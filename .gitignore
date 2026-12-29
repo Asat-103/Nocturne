@@ -1,0 +1,23 @@
+# All generated dependency binaries, test class files, ephemeral keys and private fixture state.
+android-native-sdk/
+simplex-native-startup/downloads/
+simplex-native-startup/desktop/
+simplex-native-startup/relay/
+simplex-native-startup/*.so
+adapter-qa/*.jar
+adapter-qa/benchmark/classes/
+adapter-qa/benchmark/fixture-*/
+adapter-qa/benchmark/evidence-*/
+nocturne-towns/libs/*.jar
+ci-results/
+__pycache__/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.p12
+*.jks
+*.keystore
+*.key
+*.pem
+*.apk

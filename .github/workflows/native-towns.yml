@@ -1,0 +1,58 @@
+name: Native Towns - three games
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_free_allowance:
+        description: "I checked that standard Linux Actions minutes are within my free allowance"
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: nocturne-native-towns-ci
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    if: ${{ inputs.confirm_free_allowance == true }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      CI_WORK: ${{ runner.temp }}/nocturne-native-towns-fixture
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install local runner tools
+        run: |
+          set -euo pipefail
+          # The runner's signed Ubuntu package repository provides only OS tooling.
+          if ! command -v bwrap >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends bubblewrap
+          fi
+          command -v gcc
+          command -v bwrap
+          command -v openssl
+          command -v python3
+          command -v dpkg-deb
+          test -x /usr/sbin/ip
+          test -x /usr/sbin/runuser
+      - name: Fetch and verify pinned official dependencies
+        run: bash ci/prepare-deps.sh
+      - name: Check source provenance and compile exact production model
+        run: bash ci/verify-compile.sh
+      - name: Run three complete games with local-only native relay
+        run: bash ci/run-isolated.sh
+      - name: Retain sanitized aggregate result only
+        if: always()
+        run: python3 ci/sanitize-result.py
+      - name: Upload small benchmark summary
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-towns-summary
+          path: ci-results/summary.json
+          if-no-files-found: warn
+          retention-days: 3
