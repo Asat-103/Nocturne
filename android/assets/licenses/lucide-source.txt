@@ -1,0 +1,4 @@
+Original icon set: https://github.com/lucide-icons/lucide
+Pinned commit: d12716834ef2abe45c351e72f023ab69b6738fe2
+Native VectorDrawable conversion preserves original path geometry and stroke style.
+Warning glyph is a derivative of original triangle.svg with inset exclamation strokes.

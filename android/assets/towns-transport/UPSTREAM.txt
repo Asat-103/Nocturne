@@ -1,0 +1,6 @@
+Private integration spike, not for release distribution.
+Official SimpleX Chat v7.1.10 arm64 APK asset SHA-256: 8240ff68c2ee53fc87d198150000875d2b5167af8fa830ea3283de0fa1ccac62
+Unmodified JNI/native libraries from this release.
+Corresponding upstream source: https://github.com/simplex-chat/simplex-chat/tree/v7.1.10
+Source build instructions: https://github.com/simplex-chat/simplex-chat/blob/v7.1.10/scripts/android/build-android.sh
+GNU AGPLv3. Combined distribution needs corresponding source, notices and applicable licensing.

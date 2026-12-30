@@ -2,7 +2,8 @@
 866d4e1f05807ab84130e6f5adf1f122faba9ba422644179bd48ca3c492c3a9c  ./.gitignore
 d519694861eda01713cf33da9f802b00970505daf8583436aaae63ba38998df9  ./CI-VALIDATION.md
 3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986  ./LICENSE
-dba5af205a40b8a38647e8aa940f38484c8daf8a03e39b211d13d1428dda9986  ./README.md
+1f07bd422cc71cce14a0a8f7b3fceda06fc4b0b2043b2129586b3f18d64a02d5  ./README.md
+dba5af205a40b8a38647e8aa940f38484c8daf8a03e39b211d13d1428dda9986  ./TOWNS-BENCHMARK.md
 aa667a6785bd8cdd7e89b5e72923bf933fff925d8ceb38b082c220d4f72bd574  ./adapter-qa/benchmark/NativeGameWorker.java
 0cde9063ff56d43b104eab8a888f0461f96586176fd9d1ac3ce178dc91f4d586  ./adapter-qa/benchmark/WirePrivacyAudit.java
 3f5eb84d2568e9fbb3d539fbe1d14681411f92d672551725b64252cee17cb198  ./adapter-qa/benchmark/compile.py

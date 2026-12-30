@@ -1,0 +1,5 @@
+Nocturne Towns private friend beta uses unmodified SimpleX Chat network core (official release v7.1.10 Android ARM64, AGPL-3.0). Nocturne has no central account or server. Independent public Taurix IT relay service: https://docs.taurix.net/hc/taurix-it/articles/1755865136-taurix-it-simple_x-chat-servers 
+User explicitly opts in before starting. Relay service provided as-is; no production endorsement/availability guarantee, no use of default SimpleX preset operators. 
+Official source: https://github.com/simplex-chat/simplex-chat/tree/v7.1.10
+Build recipe: https://github.com/simplex-chat/simplex-chat/blob/v7.1.10/scripts/android/build-android.sh
+License: SimpleX-AGPL-3.0.txt. No warranty. Combined Nocturne source/build must accompany privately delivered APK, with applicable license/source obligations reviewed before public distribution. This is not a legal determination.

@@ -1,22 +1,36 @@
-# Nocturne Towns native transport benchmark (private)
+<div align="center">
 
-An isolated **manual-only** development QA snapshot, not a public distribution or a full APK build. The included production transport/model Java files match `nocturne-towns/CI-PRODUCTION-SHA256.txt`. The harness compiles the actual production source with only relay address constants substituted for a fresh synthetic local SMP relay; Android OS/keystore stubs are test-only. Seven separate native core profiles drive three full actual games in two separate Towns, including a simultaneous five-request multi-slot burst (four distinct timely winners and one contested loser), timed private draws, contested slots, one-shot consumption, restart, non-owner Storyteller, public Grim projection, chat and archives. A failed game or role deadline is a failure, not a synthetic pass.
+# Nocturne
 
-## Run only after checking free minutes
+**An Android grimoire for running Blood on the Clocktower in person**
 
-1. Keep this repository private. In GitHub Billing/Usage, confirm available included Actions minutes and no unintended paid spend.
-2. Open **Actions → Native Towns - three games → Run workflow** on the default branch and check the explicit free-allowance confirmation.
-3. A standard Ubuntu 22.04 runner has a 45-minute job cap, one concurrent run, no automatic trigger and no large dependency caching. The benchmark itself has a 35-minute cap. Review the job and the small 3-day aggregate result artifact.
+[![Android 8+](https://img.shields.io/badge/Android-8%2B-453253)](android/AndroidManifest.xml)
+[![Beta 8.5.16](https://img.shields.io/badge/Beta-8.5.16-AC7734)](android/README.md)
+[![Native Java](https://img.shields.io/badge/Java-17-453253)](android/src/)
 
-Do not rerun repeatedly or pay for larger runners. This workflow is **not** evidence of physical Android/cellular or public-relay reachability.
+[Build the app](android/README.md) · [Explore the source](android/src/com/pocketgrimoire/v2/nativeapp/) · [Run the Towns benchmark](TOWNS-BENCHMARK.md)
 
-## Reproduction and safety
+</div>
 
-- `bash ci/prepare-deps.sh` fetches only checksum-pinned official upstream release binaries (SimpleX Chat 7.1.10 desktop, SMP server 7.2.0, Eclipse Temurin JDK 21.0.13.1+2, JSON 20240303, ZXing 3.5.3).
-- `bash ci/verify-compile.sh` checks exact source SHA-256, then compiles the benchmark.
-- `CI_WORK=/tmp/nocturne-unique-fixture bash ci/run-isolated.sh` requires a Linux host with sudo/unshare, bwrap and other stock OS tooling. A new network namespace contains only loopback; all native clients also use a syscall-level loopback-only guard. No external provider contacts or traffic. This is a fresh isolated relay, not public Nocturne hosting.
-- `CI_WORK=/tmp/nocturne-unique-fixture python3 ci/sanitize-result.py` retains only aggregate synthetic pass/fail checks, timing and counts. Raw relay logs, databases, invitations, tokens, roles, keys, IDs, real users, APKs and all signing material are excluded from commits and artifact uploads.
+| Choose a script | Run the town | Check a character | Browse the glossary |
+|:---:|:---:|:---:|:---:|
+| ![Dark home screen with edition tiles](android/screens/s0.png) | ![Seven seats around the grimoire](android/screens/nboard.png) | ![Fortune Teller token and ability](android/screens/stoken.png) | ![Single-column glossary in light mode](android/screens/n6.png) |
 
-## Rights and provenance
+Nocturne keeps the Storyteller’s private board, player reveals and public script reference on one device. Pick an edition or import a script, deal roles, then move through the night with reminders and character information close at hand.
 
-Original Nocturne/Pocket Grimoire code retains the GPL-3.0 project license in `LICENSE`. Official SimpleX source: https://github.com/simplex-chat/simplex-chat/tree/v7.1.10 (AGPL-3.0; included notice and license). X86 desktop and SMP executables are fetched from the official release pages, not redistributed here. ZXing uses its included Apache license. The test-only public role catalog is the exact publisher data from https://release.botc.app/resources/data/roles.json and is used only for private unofficial Blood on the Clocktower testing; game IP belongs to The Pandemonium Institute. Community policy: https://bloodontheclocktower.com/pages/community-created-content-policy. No claim of new rights or AGPL/GPL permission for commercial/public distribution.
+## At the table
+
+- **Setup** — Choose the script and characters, then distribute roles. Homebrew discovery is optional.
+- **Grimoire** — Arrange seats, track deaths and ghost votes, and attach reminders. A player’s shown role can differ from their actual role.
+- **Reference** — Read an ability, open the physical-style token or consult a downloaded official almanac. Search Discover with `@author` or tap a byline to filter by author.
+- **Towns** — Share a local player view over a common Wi-Fi network or hotspot. Internet sync remains unverified.
+
+## What changed in 8.5.16
+
+Seat rotation now advances by 90°. The glossary starts as one alphabetical list, with **Make Script** beside the display controls. Saved script names and actions are usable while logos load. The character panel adds a token view, and small-screen setup keeps the three core editions and Import in one row.
+
+The [Android project](android/) contains the mobile app. The [Towns benchmark](TOWNS-BENCHMARK.md) at the repository root is a separate manual test environment with its own pinned source snapshot. Running it does not build or publish an APK.
+
+## Credits
+
+Nocturne is an unofficial community project based on [Pocket Grimoire](https://github.com/Skateside/pocket-grimoire). Blood on the Clocktower belongs to The Pandemonium Institute. See [artwork and font provenance](android/ASSET-PROVENANCE.md), the [Android license](android/LICENSE) and [transport notices](android/assets/towns-transport/). Keep private builds and signing keys out of Git.
