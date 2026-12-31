@@ -5,6 +5,7 @@ import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
 import android.text.TextUtils
 import android.util.TypedValue
+import android.view.MotionEvent
 import android.view.Gravity
 import android.view.View
 import android.widget.*
@@ -105,7 +106,7 @@ internal object CharacterPanel {
             val ticket=++generation
             for(i in labels.indices) pages[i].visibility=if(i==index)View.VISIBLE else View.GONE
             if(official&&index==1)openAlmanac?.run()
-            if(index==(if(official)2 else 1)&&tokenPage.childCount==0) addToken(h,role,tokenPage)
+            if(index==(if(official)2 else 1)&&tokenPage.childCount==0) addToken(h,role,tokenPage,facts.reminders)
             if(scroll!=null){
                 // Let the new visible page measure before restoring its own scroll offset.
                 scroll.post{if(ticket==generation&&scroll.isAttachedToWindow)scroll.scrollTo(0,offsets[index])}
@@ -122,13 +123,13 @@ internal object CharacterPanel {
                 if(almanac.childCount==0){
                     renderReference(h,role,facts,almanac,almanacDetails,changed,extras,inline,almanacFlavour,true,favouritePainters)
                     h.add(almanac,almanacIndex,-1,-2,6)
-                    h.add(almanac,almanacArticle,-1,-2,8)
+                    h.add(almanac,almanacArticle,-1,-2,3)
                 }
                 showArticle.run()
             }
         }
     }
-    private fun addToken(h:MainActivity,role:GrimoireData.Role,page:LinearLayout){
+    private fun addToken(h:MainActivity,role:GrimoireData.Role,page:LinearLayout,reminders:Map<String,Int>){
         val token=GrimoireBoard.TokenView(h,h.data,role,if(role.evil())"evil" else "good",false,false,0)
         token.contentDescription=role.name+". "+role.ability
         token.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -139,9 +140,41 @@ internal object CharacterPanel {
                 super.onMeasure(exact,exact)
             }
         }
+        tactileToken(h,token)
         square.addView(token,FrameLayout.LayoutParams(-1,-1))
         page.addView(square,LinearLayout.LayoutParams(-2,-2).apply{gravity=Gravity.CENTER_HORIZONTAL})
-        h.add(page,h.text(role.ability,15,TEXT,false).apply{gravity=Gravity.CENTER},-1,-2,6)
+        h.add(page,h.text(role.ability,15,TEXT,false).apply{gravity=Gravity.CENTER;setPadding(h.dp(9),0,h.dp(9),h.dp(3))},-1,-2,6)
+        reminderSection(h,page,role,126,reminders,true)
+    }
+    /** Local fingertip response, not a gameplay action. Vertical scrolling still wins. */
+    private fun tactileToken(h:MainActivity,token:View){
+        token.cameraDistance=h.resources.displayMetrics.density*6000f
+        fun rest(animate:Boolean){
+            token.animate().cancel()
+            if(animate)token.animate().rotationX(0f).rotationY(0f).scaleX(1f).scaleY(1f).setDuration(190)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+            else{token.rotationX=0f;token.rotationY=0f;token.scaleX=1f;token.scaleY=1f}
+        }
+        fun tilt(event:MotionEvent,first:Boolean){
+            val x=(event.x/maxOf(1,token.width)-.5f).coerceIn(-.5f,.5f)
+            val y=(event.y/maxOf(1,token.height)-.5f).coerceIn(-.5f,.5f)
+            token.animate().cancel()
+            if(first)token.animate().rotationX(-y*18f).rotationY(x*18f).scaleX(.975f).scaleY(.975f).setDuration(85).start()
+            else{token.rotationX=-y*18f;token.rotationY=x*18f;token.scaleX=.975f;token.scaleY=.975f}
+        }
+        token.setOnTouchListener{_,e->
+            if(h.data.reduceMotion){rest(false);return@setOnTouchListener false}
+            when(e.actionMasked){
+                MotionEvent.ACTION_DOWN->{tilt(e,true);true}
+                MotionEvent.ACTION_MOVE->{tilt(e,false);true}
+                MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{rest(true);true}
+                else->true
+            }
+        }
+        token.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{
+            override fun onViewAttachedToWindow(v:View)=Unit
+            override fun onViewDetachedFromWindow(v:View){rest(false)}
+        })
     }
     private fun renderReference(h:MainActivity,role:GrimoireData.Role,facts:CharacterReferenceFacts,page:LinearLayout,details:LinearLayout,
                                 changed:Runnable?,extras:BiConsumer<LinearLayout,ImageView>?,inline:Boolean,flavour:LinearLayout,editorial:Boolean,
@@ -228,6 +261,9 @@ internal object CharacterPanel {
             val wp=if(editorialHorizontal)LinearLayout.LayoutParams(0,-2,1f)else LinearLayout.LayoutParams(-1,-2)
             if(editorialHorizontal)wp.leftMargin=h.dp(7)else wp.topMargin=h.dp(5)
             identity.addView(words,wp)
+            if(CornerStyles.normalized(h.data.cornerStyle)=="pill"){
+                abilityText.setPadding(h.dp(8),h.dp(2),h.dp(8),h.dp(9))
+            }else abilityText.setPadding(h.dp(4),0,h.dp(4),h.dp(3))
             if(editorialWide){val abilityColumn=h.vertical();val column=LinearLayout.LayoutParams(0,-2,1.25f).apply{leftMargin=h.dp(8)}
                 identity.addView(abilityColumn,column);h.add(abilityColumn,abilityText,-1,-2,0)}
             identity.addView(favorite,h.lp(48,48).apply{if(editorialHorizontal)leftMargin=h.dp(3)else topMargin=h.dp(3)})
@@ -297,7 +333,7 @@ internal object CharacterPanel {
         val copy=h.text(text,14,TEXT,false).apply{maxLines=Int.MAX_VALUE;isSingleLine=false}
         h.add(card,copy,-1,-2,0)
     }
-    private fun reminderSection(h:MainActivity,page:LinearLayout,role:GrimoireData.Role,heroSize:Int,labels:Map<String,Int>){
+    private fun reminderSection(h:MainActivity,page:LinearLayout,role:GrimoireData.Role,heroSize:Int,labels:Map<String,Int>,tactile:Boolean=false){
         if(labels.isEmpty())return
         val card=sectionCard(h,page,"Reminder tokens","circle-dot")
         val estimate=h.sheetWidthEstimateDp()
@@ -320,6 +356,7 @@ internal object CharacterPanel {
                 val ref=GrimoireData.Reminder(label,role.id,0xffd9c89b.toInt())
                 val chip=GrimoireBoard.Chip(h,h.data,ref,-1,-1,role).apply{
                     isFocusable=false;isClickable=false;isLongClickable=false;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;tag="character-reminder-art"}
+                if(tactile)tactileToken(h,chip)
                 tile.addView(chip,h.lp(chipSize,chipSize).apply{gravity=Gravity.CENTER_HORIZONTAL})
                 val count=labels.getValue(label)
                 val caption=h.text(label+if(count>1)" ×"+count else "",12,TEXT,false).apply{gravity=Gravity.CENTER;isSingleLine=false;maxLines=Int.MAX_VALUE;includeFontPadding=false}

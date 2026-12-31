@@ -202,6 +202,10 @@ object GameBackupValidator {
         if(o.has("manualDraw"))check(o.opt("manualDraw") is Boolean,"Invalid draw mode")
         if(!o.optBoolean("allowDuplicates"))check(strings(b).toSet().size==b.length(),"Duplicate bag token without override")
         if(o.has("outsiderAdjust"))check(integer(o.opt("outsiderAdjust"),-3,3),"Invalid setup adjustment")
+        if(o.has("arrangeFirst"))check(integer(o.opt("arrangeFirst"),0,19),"Invalid first seat position")
+        if(o.has("arrangeStretchX"))check(integer(o.opt("arrangeStretchX"),60,100),"Invalid horizontal arrangement stretch")
+        if(o.has("arrangeStretchY"))check(integer(o.opt("arrangeStretchY"),60,100),"Invalid vertical arrangement stretch")
+        if(o.has("arrangeSpacing"))check(integer(o.opt("arrangeSpacing"),70,100),"Invalid seat spacing")
 
         val roster=o.optJSONArray("roster")
         if(o.has("roster")){

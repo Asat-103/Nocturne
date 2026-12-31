@@ -163,7 +163,7 @@ internal class CharactersUi(@JvmField val a:MainActivity){
             }
             morph.addView(tabs,params)
             morph.addOnLayoutChangeListener{_,l,_,r,_,ol,_,or,_->
-                if(r-l!=or-ol&&state.mode==0&&!wideHeader&&!hingeHeader&&!shortHeader)CatalogueHeaderMorph.apply(a,morph,headerTitle,tabs,headerFraction)
+                if(r-l!=or-ol&&headerMotionEnabled()&&tabs.visibility==View.VISIBLE)CatalogueHeaderMorph.apply(a,morph,headerTitle,tabs,headerFraction)
             }
         }
         a.glossaryPage=this

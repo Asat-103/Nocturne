@@ -28,8 +28,11 @@ internal object NativePicker {
     @JvmStatic fun tile(h: MainActivity, v: CharacterViewer, role: GrimoireData.Role, ability: Boolean, bareIcon: Boolean, action: Runnable): Tile {
         val card = v.card(role, bareIcon, action, Runnable { CharacterPanel.show(h, role) }, ability && v.abilities)
         if (ability && v.abilities && v.mode == CharacterViewer.ICONS) {
-            val info = h.vectorButton("info", "Read ${role.name} ability", Runnable { CharacterPanel.show(h, role) })
-            h.add(card.view, info, -1, 48, 0)
+            // The visible ability text supplies the reference affordance
+            // without another full-height info button in each compact tile.
+            card.ability.setOnClickListener { CharacterPanel.show(h, role) }
+            card.ability.contentDescription = "Read ${role.name} ability. ${role.ability}"
+            card.ability.isFocusable = true
         }
         return Tile(card.view, card.art, card.name, card.badge)
     }

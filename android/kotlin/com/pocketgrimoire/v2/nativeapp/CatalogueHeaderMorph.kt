@@ -81,7 +81,7 @@ internal object CatalogueHeaderMorph {
         applyTextFit(tabs,fit)
     }
     @JvmStatic fun apply(a:MainActivity,morph:FrameLayout?,title:TextView?,tabs:AnimatedSegments?,f:Float){
-        if(morph==null||title==null||tabs==null)return
+        if(morph==null||title==null||tabs==null||tabs.visibility!=View.VISIBLE)return
         val full=maxOf(1,morph.width);val target=maxOf(1,title.width)
         if(full<=1||target<=1)return
         fitMorphText(a,tabs,target)

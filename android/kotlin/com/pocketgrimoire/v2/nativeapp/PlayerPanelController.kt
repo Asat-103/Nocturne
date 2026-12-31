@@ -45,10 +45,13 @@ class PlayerPanelController(private val h:MainActivity){
         sectionLine(arrange,"Arrange & display","layout-grid",4)
         val modes=arrayOf("circle","horseshoe","columns")
         lateinit var syncScale:Runnable
+        lateinit var fineTune:ArrangementCustomization
         val placement=AnimatedSegments(this,arrayOf("","",""),arrayOf("circle-dot","moon","columns-2"),maxOf(0,modes.indexOf(data.arrangeMode)),IntConsumer{i->
-            data.resetPositions();data.arrangeMode=modes[i];data.save();board?.reload();board?.post{syncScale.run()}
+            data.resetPositions();data.arrangeMode=modes[i];data.save();board?.reload();fineTune.refresh();board?.post{syncScale.run()}
         }).setContentDescriptions(arrayOf("Arrange circle","Arrange horseshoe","Arrange columns"))
         placement.setTrackRadius(innerRadius(20f,12f));add(arrange,placement,-1,48,6)
+        fineTune=ArrangementCustomization(h,Runnable{board?.post{syncScale.run()}})
+        add(arrange,fineTune.view(),-1,-2,6)
         val scaleGroup=vertical();scaleGroup.tag="grim-token-scale-group"
         val scaleHeader=row();scaleHeader.gravity=Gravity.CENTER_VERTICAL
         val scaleLabel=text("",13f,TEXT,false);scaleLabel.tag="grim-token-scale-label";scaleHeader.addView(scaleLabel,LinearLayout.LayoutParams(0,-2,1f))
@@ -93,7 +96,7 @@ class PlayerPanelController(private val h:MainActivity){
         val scaleRow=row();scaleRow.gravity=Gravity.CENTER_VERTICAL
         fun sizeMarker(diameter:Int,tagName:String):View=View(this).apply{
             tag=tagName;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(MUTED);setSize(dp(diameter.toFloat()),dp(diameter.toFloat()))}
+            background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(android.graphics.Color.TRANSPARENT);setStroke(dp(1.5f),MUTED);setSize(dp(diameter.toFloat()),dp(diameter.toFloat()))}
         }
         scaleRow.addView(sizeMarker(10,"grim-token-size-smaller"),lp(10,10))
         val sliderParams=LinearLayout.LayoutParams(0,dp(48f),1f);sliderParams.leftMargin=dp(3f);sliderParams.rightMargin=dp(3f);scaleRow.addView(scale,sliderParams)
@@ -130,7 +133,7 @@ class PlayerPanelController(private val h:MainActivity){
         }
         host
     }
-    fun arrangeMenu()=h.openBottom("Arrange & display",460,Consumer{h.add(it,arrangementCard(),-1,-2,0)})
+    fun arrangeMenu()=h.openBottom("Arrange & display",620,Consumer{it.addView(h.scroll(arrangementCard()),LinearLayout.LayoutParams(-1,0,1f))})
 
     fun action(icon:String,label:String,primary:Boolean,action:Runnable):TextView=with(h){
         pill(label,primary,action).also{
@@ -215,15 +218,15 @@ class PlayerPanelController(private val h:MainActivity){
                     // Legacy vertical spacers demanded a whole grid cell for a one-pixel rule.
                     // Retire the oversized feature without moving/resizing other controls.
                     if(isVertical)continue
-                    if(span==4){
+                    if(span==4||span==6){
                         if(grid.order.isNotEmpty())add(list,grid,-1,-2,0)
                         val divider=View(this);divider.tag="player-spacing-line:$id";divider.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                        divider.setBackgroundColor(LINE);val params=LinearLayout.LayoutParams(-1,dp(1f));params.topMargin=dp(9f);params.bottomMargin=dp(9f)
+                        divider.setBackgroundColor(LINE);val params=LinearLayout.LayoutParams(-1,dp(1f));val spacing=if(span==6)15f else 9f;params.topMargin=dp(spacing);params.bottomMargin=dp(spacing)
                         list.addView(divider,params);grid=HomeScriptGrid(this,3,64,Consumer{})
                     }else{
                         val line=FrameLayout(this);line.tag="player-spacing-line:$id";line.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
                         val rule=View(this);rule.setBackgroundColor(LINE);val p=FrameLayout.LayoutParams(-1,dp(1f),Gravity.CENTER);p.leftMargin=dp(5f);p.rightMargin=dp(5f)
-                        line.addView(rule,p);grid.addTile(id,line,null,false,span)
+                        line.addView(rule,p);val widthSpan=HomeGridPacking.spanWidth(span);grid.addTile(id,line,null,false,widthSpan)
                     }
                     continue
                 }
@@ -329,7 +332,7 @@ class PlayerPanelController(private val h:MainActivity){
                 hs.post{hs.scrollTo(old,0)}
             }
             val addReminder=managerAction("plus","Reminder","Add reminder",Runnable{reminderPicker(index,refreshReminders)})
-            hs.background=bg(SURFACE,LINE,10f);hs.setPadding(dp(4f),dp(2f),dp(4f),dp(2f));hs.isFillViewport=true
+            ReminderTrayStyle.apply(this,hs)
             val placeReminderButton=Runnable{
                 val oldScroll=hs.scrollX;reminderBar.removeAllViews()
                 val addP=LinearLayout.LayoutParams(dp(70f),maxOf(dp(62f),touchSize()))

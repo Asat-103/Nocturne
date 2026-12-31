@@ -20,6 +20,8 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
         }catch(_:Exception){} // corrupt/older preferences never rewrite unrelated data
     }
 
+    fun moreOrder():List<String> = immutable(config.moreOrder)
+    fun applyMoreOrder(order:List<String>?){val c=current();c.moreOrder=validated(order,MORE,false);commit(c,true)}
     fun infoOrder():List<String> = immutable(config.infoOrder)
     fun infoSize(id:String?):Int=config.infoSizes[id]?:defaultInfoSize(id)
     fun infoAttachRight()=config.infoAttachRight
@@ -114,12 +116,14 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
         var reminderAddRight:Boolean=false,
         var automaticTokenScale:Boolean=true,
         var homeColumns:Int=0,
-        var infoAttachRight:Boolean=false
+        var infoAttachRight:Boolean=false,
+        var moreOrder:MutableList<String> = ArrayList(MORE)
     ){
-        fun detached()=Config(ArrayList(controls),LinkedHashMap(controlSizes),ArrayList(infoOrder),LinkedHashMap(infoSizes),ArrayList(player),ArrayList(pull),LinkedHashMap(scale),LinkedHashMap(scriptSizes),LinkedHashMap(pullPositions),pullExplicit,reminderAddRight,automaticTokenScale,homeColumns,infoAttachRight)
+        fun detached()=Config(ArrayList(controls),LinkedHashMap(controlSizes),ArrayList(infoOrder),LinkedHashMap(infoSizes),ArrayList(player),ArrayList(pull),LinkedHashMap(scale),LinkedHashMap(scriptSizes),LinkedHashMap(pullPositions),pullExplicit,reminderAddRight,automaticTokenScale,homeColumns,infoAttachRight,ArrayList(moreOrder))
     }
 
     companion object {
+        private val MORE=immutable(listOf("history","arrangement","reference","game","script","layout"))
         private val PLAYER=immutable(listOf("hero","name","status","show","reminders","role_actions","placement","notes","remove"))
         private val PULL=immutable(listOf("Cover","Night","Notes"))
         private val PULL_ALLOWED=immutable(listOf("Cover","Night","Notes","Show","Add","Script","Undo","More"))
@@ -138,6 +142,7 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
 
         @JvmStatic fun open(c:Context)=UiPersonalization(c.getSharedPreferences("nocturne_ui_personalization",Context.MODE_PRIVATE))
         @JvmStatic fun scalableIds()=SCALABLE
+        @JvmStatic fun defaultMoreOrder()=MORE
         @JvmStatic fun defaultPlayerOrder()=PLAYER
         @JvmStatic fun defaultPullOrder()=PULL
         @JvmStatic fun allowedPullIds()=PULL_ALLOWED
@@ -237,7 +242,7 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
                 val t=JSONTokener(src);val raw=t.nextValue()
                 if(raw !is JSONObject||t.nextClean().code!=0)throw JSONException("Invalid layout file")
                 val o=raw;if(o.get("format")!=FORMAT||o.get("version") !is Int)throw JSONException("Unsupported layout format")
-                val version=o.getInt("version");if(version !in 1..9||o.length()!=when(version){1->5;2->6;3->8;in 4..6->10;7->12;8->15;else->16})throw JSONException("Unsupported layout format")
+                val version=o.getInt("version");if(version !in 1..10||o.length()!=when(version){1->5;2->6;3->8;in 4..6->10;7->12;8->15;9->16;else->17})throw JSONException("Unsupported layout format")
                 val c=Config()
                 c.player=validated(strings(o.getJSONArray("playerOrder")),PLAYER,true)
                 c.pull=if(version<3)validated(strings(o.getJSONArray("pullOrder")),PULL,false)else validatedPull(strings(o.getJSONArray("pullOrder")))
@@ -282,19 +287,22 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
                     if(o.opt("infoAttachRight") !is Boolean)throw JSONException("Invalid attachment placement")
                     c.infoAttachRight=o.getBoolean("infoAttachRight")
                 }
+                if(version>=10)c.moreOrder=validated(strings(o.getJSONArray("moreOrder")),MORE,false)
                 return c
             }catch(e:Exception){throw IllegalArgumentException("Invalid Nocturne UI layout",e)}
         }
         private fun encode(c:Config):String=try{
-            val extended=c.infoAttachRight||c.homeColumns!=0||c.reminderAddRight||!c.automaticTokenScale||c.controls.any(::verticalDivider)||c.controlSizes.keys.any(::divider)
-            val o=JSONObject().put("format",FORMAT).put("version",if(c.infoAttachRight)9 else if(extended)8 else 7).put("playerOrder",JSONArray(c.player)).put("pullOrder",JSONArray(c.pull))
+            val more=c.moreOrder!=MORE
+            val extended=more||c.infoAttachRight||c.homeColumns!=0||c.reminderAddRight||!c.automaticTokenScale||c.controls.any(::verticalDivider)||c.controlSizes.keys.any(::divider)
+            val o=JSONObject().put("format",FORMAT).put("version",if(more)10 else if(c.infoAttachRight)9 else if(extended)8 else 7).put("playerOrder",JSONArray(c.player)).put("pullOrder",JSONArray(c.pull))
             val s=JSONObject();for(id in SCALABLE)s.put(id,c.scale[id]);o.put("playerScale",s)
             val scripts=JSONObject();for(key in c.scriptSizes.keys.sorted())scripts.put(key,c.scriptSizes[key]);o.put("scriptSizes",scripts)
             val positions=JSONObject();for(id in PULL_ALLOWED)if(c.pullPositions.containsKey(id))positions.put(id,c.pullPositions[id]);o.put("pullPositions",positions);o.put("pullExplicit",c.pullExplicit)
             o.put("controlOrder",JSONArray(c.controls));val cs=JSONObject();for(id in CONTROLS+c.controlSizes.keys.filter(::divider).sorted())if(c.controlSizes.containsKey(id))cs.put(id,c.controlSizes[id]);o.put("controlSizes",cs)
             o.put("infoOrder",JSONArray(c.infoOrder));val info=JSONObject();for(id in defaultInfoOrder())if(c.infoSizes.containsKey(id))info.put(id,c.infoSizes[id]);o.put("infoSizes",info)
             if(extended){o.put("reminderAddRight",c.reminderAddRight);o.put("automaticTokenScale",c.automaticTokenScale);o.put("homeColumns",c.homeColumns)}
-            if(c.infoAttachRight)o.put("infoAttachRight",true)
+            if(c.infoAttachRight||more)o.put("infoAttachRight",c.infoAttachRight)
+            if(more)o.put("moreOrder",JSONArray(c.moreOrder))
             o.toString()
         }catch(e:JSONException){throw AssertionError(e)}
     }

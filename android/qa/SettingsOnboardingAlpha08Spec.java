@@ -43,7 +43,9 @@ public class SettingsOnboardingAlpha08Spec {
         MainActivity a=launch();a.data.theme="dark";a.data.homebrewDiscovery=false;a.data.hiddenHomeTabs.add("7");
         FirstRunHelp.replay(a);View s=sheet(a);
         Assert.assertNotNull(s.findViewWithTag("onboarding-step-0"));Assert.assertNull(text(s,"Show homebrew"));
-        click(s,"Light");Assert.assertEquals("dark",a.data.theme);
+        for(String name:List.of("Nocturne","Midnight","Rosewood","Druid","Moonlight","Parchment"))Assert.assertNotNull(s.findViewWithTag("theme-preset:"+name));
+        Assert.assertNull(text(s,"Light"));Assert.assertNull(text(s,"Theme colour"));
+        click(s,"Moonlight");Assert.assertEquals("dark",a.data.theme);
         click(s,"Next");s=sheet(a);Assert.assertNotNull(s.findViewWithTag("onboarding-step-1"));
         Assert.assertNull(text(s,"Wiki"));click(s,"Show homebrew");Assert.assertFalse(a.data.homebrewDiscovery);
         click(s,"Next");s=sheet(a);Assert.assertNotNull(s.findViewWithTag("onboarding-step-2"));click(s,"Wiki");
@@ -54,8 +56,17 @@ public class SettingsOnboardingAlpha08Spec {
         click(s,"Done");layout(a);Assert.assertEquals("light",a.data.theme);Assert.assertTrue(a.data.homebrewDiscovery);
         Assert.assertFalse(a.data.hiddenHomeTabs.contains("7"));Assert.assertTrue(a.data.players.isEmpty());
         Assert.assertNull(a.sheet);
-        FirstRunHelp.replay(a);s=sheet(a);click(s,"Dark");click(s,"Skip");
+        FirstRunHelp.replay(a);s=sheet(a);click(s,"Nocturne");click(s,"Skip");
         Assert.assertEquals("light",a.data.theme);Assert.assertNull(a.sheet);
+    }
+    @Test public void presetsAndCollapsedCustomTheme(){
+        MainActivity a=launch();a.data.theme="dark";a.data.accent="gold";a.data.backgroundPalette="classic";
+        a.navigateHomeTab(4);layout(a);a.settingsHub.gotoPage("appearance",1);View root=layout(a);
+        for(String name:List.of("Nocturne","Midnight","Rosewood","Druid","Moonlight","Parchment"))Assert.assertNotNull(root.findViewWithTag("theme-preset:"+name));
+        View controls=root.findViewWithTag("theme-custom-controls");Assert.assertNotNull(controls);Assert.assertEquals(View.GONE,controls.getVisibility());
+        click(root,"Custom theme");root=layout(a);Assert.assertEquals(View.VISIBLE,root.findViewWithTag("theme-custom-controls").getVisibility());
+        click(root,"Rosewood");root=layout(a);Assert.assertEquals("dark",a.data.theme);Assert.assertEquals("coral",a.data.accent);Assert.assertEquals("oxblood",a.data.backgroundPalette);
+        Assert.assertEquals(View.GONE,root.findViewWithTag("theme-custom-controls").getVisibility());
     }
     @Test public void settingsCloseReturnsPreviousRoutesIncludingBoard(){
         MainActivity a=launch();

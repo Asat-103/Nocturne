@@ -1,0 +1,14 @@
+NOCTURNE 9.0.0 ALPHA10 — Windows integrated validation
+Date: 2027-01-01 IST
+Application ID: com.pocketgrimoire.nativegrimoire
+Version code: 80127
+Original signing certificate SHA-256: ec53113257be0cdfaea89f3ef10d172776bf6021274d4e0c103b9bf63930dd94
+APK SHA-256: 5ed316c2181aca5d9b8005b18fc4bdc8060320b81e268d68f96c5c60f84f3185
+APK size: 28,032,814 bytes
+
+Native Windows compile: Kotlin 1.9.24, Java 22/JVM 17, Android SDK 35; D8; zipalign; APK v2/v3 signature. ZIP integrity passed. One DEX, 181 bundled almanac files, 377 character artwork assets, four Towns web assets, seven exact historical-ink files including provenance notice.
+Core regression: 174,777 invariants, unchanged legacy parity digest; 8,640 table configurations, 25,920 board configurations; 3,840 customized arrangements and 3,072 compressed auto-fit collision cases (zero overlaps); 910 UI layout backup/transaction checks.
+Windows Robolectric native graphics (4.14.1, API 34/35 pinned runtimes): 39 distinct integrated tests passed across two runs (34 initial passes; 5 initial stale UI interactions corrected in test code only, all 10 AlmanacVisualSpec/SetupDetail08 tests passed on retest against same compiled APK).
+Suites: HomeNavigationAlpha07Spec, CatalogueExplorerParity06, SettingsOnboardingAlpha08Spec, AlmanacVisualSpec, SetupDetail08, PlayerControls08Spec, ReminderTray05, LogoShimmerSpec, TokenRendererParity (86 native pixel fixtures), GrimGameplay08.
+Inspected representative native home, catalogue, separate game chip, swipe-delete, dark/light compact Almanac renders. Not a physical-device FPS or touchscreen test; IME continuity, live touch feel, tablet/foldable hardware and radio/browser gameplay require device testing.
+More customization supports drag-reordering of sections, not arbitrary independent button resizing.

@@ -35,17 +35,33 @@ public class HomeNavigationAlpha07Spec {
         a.navigateHomeTab(0);Assert.assertEquals(3,grid(a).columns);
         a.uiPersonalization.setHomeColumns(0);JSONObject old=new JSONObject(a.uiPersonalization.toJson());Assert.assertEquals(7,old.getInt("version"));Assert.assertFalse(old.has("homeColumns"));UiPersonalization.validateJson(old.toString());
     }
-    @Test public void anchoredActualNavigationAndConnectedActiveChip()throws Exception{
+    @Test public void anchoredActualNavigationAndSeparatedActiveChip()throws Exception{
         MainActivity a=launch();a.data.homeTabOrder=new ArrayList<>(List.of("8","7","5","1","6","2"));a.data.hiddenHomeTabs.remove("7");a.showHome();layout(a);
         List<Integer> routes=a.visibleHomeRoutes();Assert.assertEquals(0,(int)routes.get(0));Assert.assertEquals(8,(int)routes.get(routes.size()-1));Assert.assertTrue(routes.contains(7));
         View nav=layout(a).findViewWithTag("home-nav-tabs");View home=nav.findViewWithTag("route-0"),grim=nav.findViewWithTag("route-8"),movable=nav.findViewWithTag("route-1");
         Assert.assertFalse(home.isLongClickable());Assert.assertFalse(grim.isLongClickable());Assert.assertTrue(movable.isLongClickable());
         Assert.assertTrue(movable.performAccessibilityAction(0x1021040,null));List<Integer> moved=a.visibleHomeRoutes();Assert.assertEquals(0,(int)moved.get(0));Assert.assertEquals(8,(int)moved.get(moved.size()-1));Assert.assertEquals(routes.indexOf(1)-1,moved.indexOf(1));
         a.data.players.add(new GrimoireData.Player("Ada","chef","chef",false));a.showHome();View surface=layout(a);
-        View chip=surface.findViewWithTag("grimoire-in-game-chip"),outline=surface.findViewWithTag("grimoire-connected-outline"),tab=surface.findViewWithTag("route-8");
+        View chip=surface.findViewWithTag("grimoire-in-game-chip"),outline=surface.findViewWithTag("grimoire-tab-outline"),tab=surface.findViewWithTag("route-8");
         Assert.assertNotNull(chip);Assert.assertNotNull(outline);Assert.assertEquals(tab.getWidth(),chip.getWidth());Assert.assertEquals(tab.getWidth(),outline.getWidth());
-        Assert.assertTrue(outline.getHeight()>chip.getHeight());int[] c=new int[2],o=new int[2],t=new int[2];chip.getLocationOnScreen(c);outline.getLocationOnScreen(o);tab.getLocationOnScreen(t);
-        Assert.assertEquals(c[0],o[0]);Assert.assertEquals(t[0],o[0]);Assert.assertEquals(t[1],c[1]+chip.getHeight());snap(a,"connected-chip");
+        Assert.assertEquals(tab.getHeight(),outline.getHeight());Assert.assertNotNull(chip.getBackground());Assert.assertNotNull(outline.getBackground());int[] c=new int[2],o=new int[2],t=new int[2];chip.getLocationOnScreen(c);outline.getLocationOnScreen(o);tab.getLocationOnScreen(t);
+        Assert.assertEquals(c[0],o[0]);Assert.assertEquals(t[0],o[0]);Assert.assertEquals(t[1],o[1]);Assert.assertTrue("Independent chip and tab have a visible gap",t[1]>c[1]+chip.getHeight());snap(a,"separate-status-chip");
+    }
+    @Test public void homeScriptActionsBrowseWithoutOpeningImport()throws Exception{
+        MainActivity a=launch();
+        View browse=byDesc(layout(a),"Browse scripts");Assert.assertNotNull(browse);Assert.assertTrue(browse.performClick());
+        Assert.assertEquals(1,a.currentHomeTab);Assert.assertFalse(a.hasActiveSheet());
+        a.navigateHomeTab(0);layout(a);a.manageScripts();
+        View add=byDesc(sheet(a),"Add script");Assert.assertNotNull(add);Assert.assertTrue(add.performClick());
+        Assert.assertEquals(1,a.currentHomeTab);Assert.assertFalse(a.hasActiveSheet());
+    }
+    @Test public void resumeDeleteUsesOneClippedRoundedTrack()throws Exception{
+        MainActivity a=launch();a.data.players.add(new GrimoireData.Player("Ada","chef","chef",false));a.showHome();
+        View current=byDesc(layout(a),"Current game");Assert.assertNotNull(current);Assert.assertTrue(current.performAccessibilityAction(0x1085601,null));
+        View card=(View)current.getParent();Assert.assertTrue(card.getClipToOutline());
+        View delete=byDesc(card,"Delete current game");Assert.assertNotNull(delete);Assert.assertEquals(View.VISIBLE,delete.getVisibility());
+        Assert.assertTrue(delete.getBackground() instanceof android.graphics.drawable.ColorDrawable);Assert.assertEquals(Color.TRANSPARENT,((android.graphics.drawable.ColorDrawable)delete.getBackground()).getColor());
+        snap(a,"resume-delete");
     }
     @Test public void settingsPredictiveBackLogicalDirectionBothEdges()throws Exception{
         MainActivity a=launch();a.navigateHomeTab(4);layout(a);a.settingsHub.gotoPage("appearance",1);layout(a);a.settingsHub.gotoPage("appearance/colours",1);layout(a);a.data.reduceMotion=false;
@@ -64,7 +80,7 @@ public class HomeNavigationAlpha07Spec {
         for(int i=0;i<12;i++){list.scrollListBy(a.dp(48));layout(a);}int first=list.getFirstVisiblePosition();System.out.println("hb="+hb+" initial="+first+" entries="+adapter.getCount()+" childCount="+list.getChildCount()+" top="+list.getChildAt(0).getTop());Assert.assertTrue("initial scroll",first>0);String anchor=adapter.entries.get(first).roles.get(0).id;
         View menu=byDesc(layout(a),"Character view:");Assert.assertNotNull(menu);menu.performClick();Dialog popup=org.robolectric.shadows.ShadowDialog.getLatestDialog();View panel=dialog(a,popup);View doubleColumn=byDesc(panel,"Two columns");Assert.assertNotNull(doubleColumn);doubleColumn.performClick();for(int i=0;i<4;i++)layout(a);
         int newFirst=list.getFirstVisiblePosition();System.out.println("after="+newFirst+" anchor="+anchor+" header="+ui.headerFraction);Assert.assertTrue("after mode selection",newFirst>0);int target=-1;for(int i=0;i<adapter.entries.size();i++)if(adapter.entries.get(i).roles.stream().anyMatch(r->r.id.equals(anchor))){target=i;break;}System.out.println("anchor row="+target+" firstTop="+list.getChildAt(0).getTop()+" targetTop="+(target>=newFirst&&target-newFirst<list.getChildCount()?list.getChildAt(target-newFirst).getTop():-999));Assert.assertTrue("semantic anchor visible",target>=newFirst&&target<=list.getLastVisiblePosition());Assert.assertTrue("anchor within one row",target-newFirst<=1);Assert.assertTrue("semantic anchor at original viewport edge",Math.abs(list.getChildAt(target-newFirst).getTop())<=a.dp(4));
-        if(hb)Assert.assertEquals(1f,ui.headerFraction,.03f);else Assert.assertEquals(View.GONE,ui.topTabs.getVisibility());
+        if(hb)Assert.assertEquals(1f,ui.headerFraction,.03f);else{Assert.assertEquals(View.GONE,ui.topTabs.getVisibility());Assert.assertEquals("Disabled homebrew never reopens the hidden header lane",ui.touch(),ui.headerMorph.getHeight());}
     }
     View findType(View v,Class<?> cls){if(cls.isInstance(v))return v;if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View r=findType(g.getChildAt(i),cls);if(r!=null)return r;}return null;}
     @Test public void glossaryViewRetainsAnchorWithAndWithoutHomebrew(){glossary(false);glossary(true);}

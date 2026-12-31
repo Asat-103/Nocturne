@@ -1,10 +1,6 @@
 package com.pocketgrimoire.v2.nativeapp
 
 import android.content.ClipData
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
 import android.graphics.Color
 import android.text.TextPaint
 import android.util.TypedValue
@@ -128,30 +124,14 @@ internal class HomeNavigationDrag(private val h:MainActivity,private val root:Vi
     }
 }
 
-/** One continuous contour around the status tab, with no internal seam
- * where its label and the navigation plate meet. */
-internal class ConnectedGameStatus(private val h:MainActivity):View(h){
-    private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
-    private val path=Path()
-    private var join=0
-    init {importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO;isClickable=false}
-    fun joinAt(y:Int){if(join!=y){join=y;invalidate()}}
-    override fun onDraw(canvas:Canvas){
-        if(width<=0||height<=0)return
-        val stroke=maxOf(1,h.dp(1f)).toFloat();val inset=stroke*.5f
-        val top=minOf(width*.5f,h.cornerPixels(h.dp(8f).toFloat()))
-        val bottom=minOf(width*.5f,h.cornerPixels(h.dp(h.innerRadius(15f,5f)).toFloat()))
-        path.reset();path.addRoundRect(RectF(inset,inset,width-inset,height-inset),
-            floatArrayOf(top,top,top,top,bottom,bottom,bottom,bottom),Path.Direction.CW)
-        canvas.save();canvas.clipRect(0f,0f,width.toFloat(),join+stroke)
-        paint.style=Paint.Style.FILL;paint.color=PANEL;canvas.drawPath(path,paint);canvas.restore()
-        paint.style=Paint.Style.STROKE;paint.strokeWidth=stroke;paint.color=GOLD;canvas.drawPath(path,paint)
-    }
-}
-
 /** Compact native nav plate, using the exact existing width/overflow policy.
  * Rail/fold reuse the shared drag binder too. */
 internal object HomeNavigationUi {
+    private fun statusChip(h:MainActivity)=h.text("In game",9f,GOLD,false).apply{
+        tag="grimoire-in-game-chip";gravity=Gravity.CENTER;includeFontPadding=false;setSingleLine(true)
+        background=h.bg(PANEL,GOLD,8f);setPadding(h.dp(5f),h.dp(1f),h.dp(5f),h.dp(1f))
+        importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
     @JvmStatic fun mountRail(h:MainActivity,routes:ArrayList<Int>,inGame:Boolean){
         val aw=AdaptiveWindow.of(h);val d=aw.density;val side=Math.round(7*d);val pad=Math.round(5*d)
         val width=aw.railWidthPx()-2*side
@@ -176,7 +156,7 @@ internal object HomeNavigationUi {
             val label=h.text(name,11f,color,false);label.setSingleLine(true);label.ellipsize=null;label.gravity=Gravity.CENTER;label.includeFontPadding=false
             label.setAutoSizeTextTypeUniformWithConfiguration(Math.round(8*d),Math.round(12*d),1,TypedValue.COMPLEX_UNIT_PX)
             cell.addView(label,LinearLayout.LayoutParams(-1,-2))
-            if(active){val status=h.text("In game",9f,GOLD,false).apply{tag="grimoire-in-game-chip";includeFontPadding=false;gravity=Gravity.CENTER;setSingleLine(true);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO};cell.addView(status,LinearLayout.LayoutParams(-1,-2))}
+            if(active)cell.addView(statusChip(h),LinearLayout.LayoutParams(-2,-2).apply{topMargin=h.dp(2f)})
             cell.setOnClickListener{h.haptic();h.navigateHomeTab(n)};h.pressFeedback(cell)
             column.addView(cell,LinearLayout.LayoutParams(-1,cellHeight).apply{topMargin=Math.round(3*d)})
         }
@@ -205,7 +185,7 @@ internal object HomeNavigationUi {
                 label.gravity=Gravity.CENTER;label.setSingleLine(true);label.includeFontPadding=false
                 label.setAutoSizeTextTypeUniformWithConfiguration(maxOf(1,Math.round(8*w.density)),maxOf(2,Math.round(12*w.density)),1,TypedValue.COMPLEX_UNIT_PX)
                 cell.addView(label,LinearLayout.LayoutParams(-1,-2))
-                if(active){val mark=h.text("In game",9f,GOLD,false).apply{tag="grimoire-in-game-chip";gravity=Gravity.CENTER;includeFontPadding=false;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO};cell.addView(mark,LinearLayout.LayoutParams(-1,-2))}
+                if(active)cell.addView(statusChip(h),LinearLayout.LayoutParams(-2,-2).apply{topMargin=h.dp(2f)})
                 cell.setOnClickListener{h.haptic();h.navigateHomeTab(n)};h.pressFeedback(cell)
                 plate.addView(cell,LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=Math.round(w.density);rightMargin=Math.round(w.density)})
             }
@@ -248,34 +228,36 @@ internal object HomeNavigationUi {
         frame.addView(plate,FrameLayout.LayoutParams(-1,dp(70),Gravity.BOTTOM))
         val indicator=View(h).apply{tag="home-nav-indicator";background=h.innerBg(RAISED,0,15f,5f);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO}
         frame.addView(indicator,FrameLayout.LayoutParams(0,0))
-        val outline=if(inGame)ConnectedGameStatus(h).apply{tag="grimoire-connected-outline"}else null
+        val outline=if(inGame)View(h).apply{tag="grimoire-tab-outline";background=h.innerBg(Color.TRANSPARENT,GOLD,15f,5f);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO}else null
         outline?.let{frame.addView(it,FrameLayout.LayoutParams(0,0,Gravity.TOP or Gravity.LEFT))}
         frame.addView(tabs,FrameLayout.LayoutParams(-1,dp(70),Gravity.BOTTOM))
         val chip=if(inGame)h.text("In game",10f,GOLD,false).apply{
             tag="grimoire-in-game-chip";gravity=Gravity.CENTER;includeFontPadding=false;setPadding(0,0,0,0)
-            typeface=AppTypography.bold(h,h.data.bodyFont);setSingleLine(true);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            typeface=AppTypography.bold(h,h.data.bodyFont);background=h.bg(PANEL,GOLD,8f);setSingleLine(true);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }else null
         chip?.let{frame.addView(it,FrameLayout.LayoutParams(dp(58),dp(20),Gravity.TOP or Gravity.LEFT));tabs.bringToFront()}
         val selectedRoute=h.currentHomeTab
         val update=Runnable{
-            if(h.isSlidingHomeIndicator(indicator))return@Runnable
             val n=routes.indexOf(selectedRoute).coerceAtLeast(0);val v=tabs.getChildAt(n)?:return@Runnable
             if(v.width<=0)return@Runnable
-            val mark=indicator.layoutParams as FrameLayout.LayoutParams
-            val mw=v.width;val mh=maxOf(1,tabs.height-dp(8))
-            if(mark.width!=mw||mark.height!=mh){mark.width=mw;mark.height=mh;indicator.layoutParams=mark}
-            indicator.x=v.left.toFloat();indicator.y=(chipSpace+dp(4)).toFloat()
+            if(!h.isSlidingHomeIndicator(indicator)){
+                val mark=indicator.layoutParams as FrameLayout.LayoutParams
+                val mw=v.width;val mh=maxOf(1,tabs.height-dp(8))
+                if(mark.width!=mw||mark.height!=mh){mark.width=mw;mark.height=mh;indicator.layoutParams=mark}
+                indicator.x=v.left.toFloat();indicator.y=(chipSpace+dp(4)).toFloat()
+            }
             if(chip!=null&&outline!=null){
                 val grim=tabs.getChildAt(routes.indexOf(8));if(grim!=null&&grim.width>0){
-                    val width=grim.width;val join=chipSpace+grim.top
-                    val height=chipSpace+grim.bottom
-                    fun place(view:View,hgt:Int){
+                    val width=grim.width;val tabTop=chipSpace+grim.top
+                    fun place(view:View,top:Int,hgt:Int){
                         val p=view.layoutParams as FrameLayout.LayoutParams
-                        if(p.width!=width||p.height!=hgt||p.leftMargin!=grim.left){p.width=width;p.height=hgt;p.leftMargin=grim.left;view.layoutParams=p}
+                        if(p.width!=width||p.height!=hgt||p.leftMargin!=grim.left||p.topMargin!=top){
+                            p.width=width;p.height=hgt;p.leftMargin=grim.left;p.topMargin=top;view.layoutParams=p
+                        }
                         view.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(hgt,View.MeasureSpec.EXACTLY))
-                        view.layout(grim.left,0,grim.right,hgt)
+                        view.layout(grim.left,top,grim.right,top+hgt)
                     }
-                    outline.joinAt(join);place(outline,height);place(chip,join)
+                    place(outline,tabTop,grim.height);place(chip,0,chipSpace)
                     val max=dp(10).toFloat();val font=TextPaint(chip.paint);font.textSize=max
                     val needed=font.measureText("In game");chip.setTextSize(TypedValue.COMPLEX_UNIT_PX,minOf(max,max*maxOf(1,width-dp(6))/maxOf(1f,needed)))
                 }

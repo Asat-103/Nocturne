@@ -42,5 +42,16 @@ fun main(){
         }
     }
     m.reset();check(m.toJson()==default);checks++
-    println("Info attachment side backup/transaction fixture: $checks checks passed")
+    val moreDefault=m.moreOrder()
+    val reorder=moreDefault.reversed()
+    m.applyMoreOrder(reorder)
+    val more=m.toJson();check(JSONObject(more).getInt("version")==10);checks++
+    check(model().moreOrder()==reorder);checks++
+    check(!JSONObject(more).getBoolean("infoAttachRight"));checks++
+    m.importJson(more);check(m.toJson()==more);checks++
+    val badMore=JSONObject(more).put("moreOrder",org.json.JSONArray(listOf("unknown"))).toString()
+    try{m.importJson(badMore);error("Accepted malformed More order")}catch(_:IllegalArgumentException){checks++}
+    check(m.toJson()==more);checks++
+    m.reset();check(m.moreOrder()==moreDefault&&m.toJson()==default);checks++
+    println("Info attachment side and More ordering backup/transaction fixture: $checks checks passed")
 }

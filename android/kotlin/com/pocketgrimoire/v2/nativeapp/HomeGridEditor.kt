@@ -144,8 +144,8 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
             val tile=FrameLayout(h).apply{setPadding(dp(5),dp(5),dp(5),dp(5));background=h.bg(SURFACE,LINE,12f);isFocusable=true}
             if(key=="@manage"){
                 val plus=ImageView(h);plus.setImageDrawable(IconGlyph.drawable(h,"material:add",GOLD,42))
-                tile.addView(plus,FrameLayout.LayoutParams(dp(50),dp(50),Gravity.CENTER));tile.contentDescription="Manage and add scripts"
-                tile.setOnClickListener{h.manageScripts()};grid.addTile(key,tile,tile,false,1);continue
+                tile.addView(plus,FrameLayout.LayoutParams(dp(50),dp(50),Gravity.CENTER));tile.contentDescription="Browse scripts"
+                tile.setOnClickListener{h.openScriptCatalogue()};tile.setOnLongClickListener{h.manageScripts();true};grid.addTile(key,tile,tile,false,1);continue
             }
             val name=h.homeScriptName(key,script);val artHost=FrameLayout(h)
             tile.addView(artHost,FrameLayout.LayoutParams(-1,-1).apply{setMargins(dp(3),dp(3),dp(3),dp(3))})

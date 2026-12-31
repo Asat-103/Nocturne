@@ -123,10 +123,15 @@ internal open class NativeCatalogueExplorer(
         search.compoundDrawablePadding=dp(a,7f)
         search.contentDescription="Search for Scripts or @Author"
         searchRow.addView(clearableField(a,search),LinearLayout.LayoutParams(0,touch,1f))
-        val importButton=iconAction(a,"file-up","Import script"){
+        val importButton=button(a,"Import",false){
             if(importAction!=null)importAction.run()else if(a is MainActivity)a.importScriptMenu{}
+        }.apply{
+            contentDescription="Import script";setSingleLine(true);setPadding(dp(a,4f),0,dp(a,4f),0)
+            IconGlyph.apply(this,"file-up",MainActivity.TEXT,17,true)
+            setAutoSizeTextTypeUniformWithConfiguration(maxOf(1,dp(a,9f)),maxOf(dp(a,9f)+1,dp(a,13f)),1,TypedValue.COMPLEX_UNIT_PX)
         }
-        searchRow.addView(importButton,LinearLayout.LayoutParams(touch,touch).apply{leftMargin=space(a,6f)});add(body,searchRow,5)
+        val importWidth=maxOf(touch,minOf(dp(a,104f),available/3))
+        searchRow.addView(importButton,LinearLayout.LayoutParams(importWidth,touch).apply{leftMargin=space(a,6f)});add(body,searchRow,5)
         search.setOnEditorActionListener{_,_,_->(a.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(search.windowToken,0);runSearch();true}
         catalogueScroll.setOnTouchListener{_,event->if(event.actionMasked==MotionEvent.ACTION_DOWN||event.actionMasked==MotionEvent.ACTION_MOVE)touchedDuringLoad=true;false}
         catalogueScroll.setOnScrollChangeListener{_,_,y,_,_->scheduleVisibleBinding();releaseReadyRows();if(a is MainActivity&&host!=null)a.scriptsScrollOffset(y)}
@@ -137,7 +142,12 @@ internal open class NativeCatalogueExplorer(
         val nav=row(a);nav.gravity=Gravity.CENTER_VERTICAL
         prev=button(a,"",false){previousUrl?.let{load(it,page-1)}}.apply{contentDescription="Previous page";setPadding(0,0,0,0);IconGlyph.apply(this,"chevron-left",MainActivity.TEXT,20,false)}
         next=button(a,"",false){nextUrl?.let{load(it,page+1)}}.apply{contentDescription="Next page";setPadding(0,0,0,0);IconGlyph.apply(this,"chevron-right",MainActivity.TEXT,20,false)}
-        nav.addView(prev,LinearLayout.LayoutParams(touch,touch));pageNumbers=row(a);pageNumbers.gravity=Gravity.CENTER;nav.addView(pageNumbers,LinearLayout.LayoutParams(0,touch,1f));nav.addView(next,LinearLayout.LayoutParams(touch,touch));add(content,nav,10)
+        val pageGap=space(a,4f)
+        nav.addView(prev,LinearLayout.LayoutParams(touch,touch))
+        pageNumbers=row(a);pageNumbers.gravity=Gravity.CENTER
+        nav.addView(pageNumbers,LinearLayout.LayoutParams(0,touch,1f).apply{leftMargin=pageGap;rightMargin=pageGap})
+        nav.addView(next,LinearLayout.LayoutParams(touch,touch));add(content,nav,10)
+        pageNumbers.addOnLayoutChangeListener{_,l,_,r,_,ol,_,or,_->if(r-l!=or-ol)renderPageNumbers()}
         pageText=t(a,"",12,MainActivity.MUTED,false);pageText.gravity=Gravity.CENTER;add(content,pageText,5);renderPageNumbers()
         authorPage?.let{author.setText(it);author.isEnabled=false}
         watchText(search){restoreOnStart=null;scheduleSearch()}
@@ -424,13 +434,18 @@ internal open class NativeCatalogueExplorer(
     private fun renderPageNumbers(){
         if(!::pageNumbers.isInitialized)return
         pageNumbers.removeAllViews()
-        val width=if(pageNumbers.width>0)pageNumbers.width else if(host!=null&&a is MainActivity)AdaptiveCataloguePane.width(host,a,a.resources.displayMetrics.widthPixels-dp(a,28f))-2*touch(a)else a.resources.displayMetrics.widthPixels-dp(a,36f)-2*touch(a)
-        val capacity=Math.max(1,Math.min(3,(width-(if(totalPages>1)touch(a)else 0))/Math.max(1,touch(a))))
-        for(n in numberedPages(page,totalPages,capacity)){
+        val target=touch(a);val gap=space(a,4f)
+        val width=if(pageNumbers.width>0)pageNumbers.width else if(host!=null&&a is MainActivity)AdaptiveCataloguePane.width(host,a,a.resources.displayMetrics.widthPixels-dp(a,28f))-2*(target+gap)else a.resources.displayMetrics.widthPixels-dp(a,36f)-2*(target+gap)
+        val jumpWidth=if(totalPages>1)Math.round(target*1.25f)+gap else 0
+        val capacity=Math.max(1,Math.min(3,(width-jumpWidth+gap)/Math.max(1,target+gap)))
+        for((index,n) in numberedPages(page,totalPages,capacity).withIndex()){
             val b=button(a,n.toString(),n==page){jumpPage(n)};b.setPadding(0,0,0,0);b.setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(a,12f).toFloat());b.contentDescription="Page $n"+if(page==n)", current" else "";b.isEnabled=n!=page&&!loading
-            pageNumbers.addView(b,LinearLayout.LayoutParams(0,touch(a),1f))
+            pageNumbers.addView(b,LinearLayout.LayoutParams(0,target,1f).apply{if(index>0)leftMargin=gap})
         }
-        if(totalPages>1){val ellipsis=iconAction(a,"ellipsis","Jump to any page",::pageJumpPanel);pageNumbers.addView(ellipsis,LinearLayout.LayoutParams(touch(a),touch(a)));ellipsis.isEnabled=!loading}
+        if(totalPages>1){
+            val ellipsis=iconAction(a,"ellipsis","Jump to any page",::pageJumpPanel)
+            pageNumbers.addView(ellipsis,LinearLayout.LayoutParams(0,target,1.25f).apply{leftMargin=gap});ellipsis.isEnabled=!loading
+        }
         if(::pageText.isInitialized)pageText.text="Page $page / $totalPages"
     }
     private fun pageJumpPanel(){

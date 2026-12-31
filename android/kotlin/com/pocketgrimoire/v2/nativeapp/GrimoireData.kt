@@ -83,6 +83,10 @@ class GrimoireData(@JvmField val context:Context) {
     @JvmField var phase="night"
     @JvmField var notes=""
     @JvmField var arrangeMode="circle"
+    @JvmField var arrangeFirst=0
+    @JvmField var arrangeStretchX=100
+    @JvmField var arrangeStretchY=100
+    @JvmField var arrangeSpacing=100
     @JvmField var pickerView=0
     @JvmField var splitExpanded=true
     @JvmField var scriptOrder:MutableList<String> = ArrayList()
@@ -236,10 +240,12 @@ class GrimoireData(@JvmField val context:Context) {
         loadGame(next!!.toJson());duration=running;save();return true
     }
     fun resetPositions() {
-        checkpoint()
+        checkpoint();clearSeatPositions();orphan.forEach{it.x=Float.NaN;it.y=Float.NaN};supportPositions.clear();save()
+    }
+    /** Shape editing checkpoints once per gesture and leaves support positions alone. */
+    fun clearSeatPositions() {
         fun clear(r:Reminder){r.x=Float.NaN;r.y=Float.NaN}
         for(p in players){p.x=Float.NaN;p.y=Float.NaN;p.reminders.forEach(::clear)}
-        orphan.forEach(::clear);supportPositions.clear();save()
     }
     fun homeTabVisible(id:Int)=id==0||id==3||id==4||id==8||if(id==5)townsEnabled else id.toString() !in hiddenHomeTabs
     fun selectEdition(id:String,archive:Boolean){

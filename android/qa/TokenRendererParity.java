@@ -108,7 +108,7 @@ public class TokenRendererParity {
         int[] tones={0xff174e7a,0xff674189,0xff225b43};
         for(int pi=0;pi<phrases.length;pi++){
             Bitmap motif=blank(220,220);Canvas c=new Canvas(motif);c.translate(110,110);c.scale(100,100);
-            InfoEngraving.draw(c,new Paint(Paint.ANTI_ALIAS_FLAG),phrases[pi]);record("engraving-"+pi,motif,true);
+            InfoEngraving.draw(c,new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG),phrases[pi],a);record("engraving-"+pi,motif,true);
             for(int ti=0;ti<tones.length;ti++)for(int config=0;config<3;config++){
                 int w=config==0?120:config==1?180:300,h=config==2?160:260;
                 Drawable drawable=(Drawable)physical.invoke(null,a,tones[ti],config==1,phrases[pi],true);

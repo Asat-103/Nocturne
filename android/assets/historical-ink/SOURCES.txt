@@ -1,0 +1,37 @@
+Historical ink artwork in Nocturne
+All source scans listed below are expressly marked Public Domain / Public Domain
+Mark, and were chosen for authentic printed or engraved marks. These small
+lossless WebP plates use original source pixels, not recreated paths or AI art.
+We cropped source illustrations, removed the scanned paper by extracting ink
+luminance as alpha, resampled, and gently faded crop edges; Nocturne tints the
+transparent masks in the viewer. No endorsement by the collections is implied.
+
+town.webp — Hartmann Schedel, Nuremberg Chronicle, view of Strasbourg,
+folio CXXXIX verso / CXL recto (1493). Public domain.
+https://commons.wikimedia.org/wiki/File:Strasbourg1493.png
+https://upload.wikimedia.org/wikipedia/commons/4/40/Strasbourg1493.png
+The town view is cropped to remove page captions / outer borders.
+
+eye.webp / eyes.webp — T. Milton, The human eye: ten figures, showing the eye
+open and closed (1809), engraving. Wellcome Collection. Public Domain Mark.
+https://wellcomecollection.org/works/ujrhdw8w
+https://iiif.wellcomecollection.org/image/V0008055FA/full/full/0/default.jpg
+Two separate front-view eyes cropped from the engraving; one mirrored in pair.
+
+hands.webp — Bernard Picart, engraving with etching; hands showing lines and
+features to be interpreted by palmistry, from plate XXVIII (Wellcome 33482i).
+Wellcome Collection. Public Domain Mark.
+https://wellcomecollection.org/works/wwyz85nm
+https://iiif.wellcomecollection.org/image/V0025817ER/full/full/0/default.jpg
+
+demon.webp — title-page demon ornament, Jacques Collin de Plancy,
+Dictionnaire infernal, 6th edition (1863). Public domain mechanical scan.
+https://commons.wikimedia.org/wiki/File:D%C3%A9mon-s%C3%A9parateur.png
+https://upload.wikimedia.org/wikipedia/commons/a/ad/D%C3%A9mon-s%C3%A9parateur.png
+
+compass.webp — Piri Reis, compass rose from the 1513 chart. Public domain.
+https://commons.wikimedia.org/wiki/File:Piri_Reis_map_compass_rose.png
+https://upload.wikimedia.org/wikipedia/commons/6/6a/Piri_Reis_map_compass_rose.png
+
+Public Domain Mark:
+https://creativecommons.org/publicdomain/mark/1.0/

@@ -6,6 +6,8 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.pow
+import kotlin.math.sign
 
 /**
  * Android-independent table geometry, in physical pixels. One instance is owned by
@@ -15,7 +17,8 @@ import kotlin.math.sin
 class TableLayout {
     private data class Bounds(val width: Int, val height: Int, val inset: Int,
                               val density: Float, val count: Int, val arrangement: String?,
-                              val physical: Boolean, val names: Boolean, val absolute:Boolean)
+                              val physical: Boolean, val names: Boolean, val absolute:Boolean,
+                              val first:Int=0,val stretchX:Int=100,val stretchY:Int=100,val spacing:Int=100)
     private var bounds = Bounds(0, 0, 0, 1f, 0, null, false, true,false)
     private var initialized = false
     private var zoom = Int.MIN_VALUE
@@ -61,9 +64,16 @@ class TableLayout {
      * Manual zoom remains user's choice, limited only by the physical canvas. */
     fun measureBoardAbsolute(w:Int,h:Int,edge:Int,scale:Float,n:Int,arrangement:String?,percent:Int,names:Boolean,auto:Boolean)=
         measureInternal(w,h,edge,scale,n,arrangement,percent,true,names,true,auto)
-    private fun measureInternal(w: Int, h: Int, edge: Int, scale: Float, n: Int, arrangement: String?, percent: Int, physical: Boolean, names: Boolean,absolute:Boolean,auto:Boolean) {
+    /** Rotates the numbered seats without changing the enclosing shape or private player identity.
+     * Percentages shrink the shape around its center, never beyond the board bounds. */
+    fun measureBoardCustomized(w:Int,h:Int,edge:Int,scale:Float,n:Int,arrangement:String?,percent:Int,names:Boolean,auto:Boolean,
+                               first:Int,stretchX:Int,stretchY:Int,spacing:Int)=
+        measureInternal(w,h,edge,scale,n,arrangement,percent,true,names,true,auto,first,stretchX,stretchY,spacing)
+    private fun measureInternal(w: Int, h: Int, edge: Int, scale: Float, n: Int, arrangement: String?, percent: Int, physical: Boolean, names: Boolean,absolute:Boolean,auto:Boolean,first:Int=0,stretchX:Int=100,stretchY:Int=100,spacing:Int=100) {
+        val start=if(n==0)0 else Math.floorMod(first,n)
+        val sx=stretchX.coerceIn(60,100);val sy=stretchY.coerceIn(60,100);val space=spacing.coerceIn(70,100)
         val changed = !initialized || width != w || height != h || inset != edge ||
-            density != scale || count != n || bounds.arrangement != arrangement || bounds.physical != physical || bounds.names != names || bounds.absolute != absolute
+            density != scale || count != n || bounds.arrangement != arrangement || bounds.physical != physical || bounds.names != names || bounds.absolute != absolute || bounds.first != start || bounds.stretchX != sx || bounds.stretchY != sy || bounds.spacing != space
         if (changed) {
             if (points.size != n * 2) {
                 points = FloatArray(n * 2)
@@ -71,7 +81,7 @@ class TableLayout {
                 cosine = FloatArray(n)
                 sine = FloatArray(n)
             }
-            bounds = Bounds(w, h, edge, scale, n, arrangement, physical, names,absolute)
+            bounds = Bounds(w, h, edge, scale, n, arrangement, physical, names,absolute,start,sx,sy,space)
             initialized = true
             // Trig depends on seat order, not the candidate token size.
             if (n > 1) for (i in 0 until n) {
@@ -134,8 +144,12 @@ class TableLayout {
         var bestUnit=unit
         for (c in 1..count) {
             val rows=(count+c-1)/c
-            val cw=(width-2*inset)/c
-            val ch=(height-2*inset)/rows
+            // Grid fallback must respect the same two-axis bounds as the shaped paths,
+            // otherwise compact customization could overestimate the auto token diameter.
+            val sx=(bounds.stretchX/100f)*(bounds.spacing/100f)
+            val sy=(bounds.stretchY/100f)*(bounds.spacing/100f)
+            val cw=if(sx==1f)(width-2*inset)/c else ((width-2*inset)*sx/(sx+c-1)).toInt()
+            val ch=if(sy==1f)(height-2*inset)/rows else ((height-2*inset)*sy/(sy+rows-1)).toInt()
             val possible=min(cw-dp(12),ch-dp(labelHeight()+2))
             if (possible>best) {
                 best=possible; bestCols=c; bestUnit=min(unit,min(cw,ch))
@@ -186,9 +200,34 @@ class TableLayout {
         return true
     }
 
+    /** arc-length lookup for a rounded U. A tall board no longer crowds the central seats. */
+    private fun horseshoe(rx:Float,ry:Float):FloatArray {
+        val samples=96
+        val xs=FloatArray(samples+1);val ys=FloatArray(samples+1);val length=FloatArray(samples+1)
+        for(i in 0..samples){
+            val theta=Math.toRadians(135+270.0*i/samples)
+            val c=cos(theta);val s=sin(theta)
+            xs[i]=(sign(c)*abs(c).pow(.79)*rx).toFloat()
+            ys[i]=(sign(s)*abs(s).pow(.79)*ry).toFloat()
+            if(i>0)length[i]=length[i-1]+hypot((xs[i]-xs[i-1]).toDouble(),(ys[i]-ys[i-1]).toDouble()).toFloat()
+        }
+        var k=1
+        val result=FloatArray(count*2)
+        for(i in 0 until count){
+            val wanted=length[samples]*i/max(1,count-1)
+            while(k<samples&&length[k]<wanted)k++
+            val progress=((wanted-length[k-1])/max(.001f,length[k]-length[k-1])).coerceIn(0f,1f)
+            result[i*2]=xs[k-1]+(xs[k]-xs[k-1])*progress
+            result[i*2+1]=ys[k-1]+(ys[k]-ys[k-1])*progress
+        }
+        return result
+    }
+
     private fun position(w: Int, h: Int) {
         val cx=width*.5f; val cy=height*.5f
-        val rx=max(0f,cx-inset-w*.5f); val ry=max(0f,cy-inset-h*.5f)
+        val rx=max(0f,cx-inset-w*.5f)*(bounds.stretchX/100f)*(bounds.spacing/100f)
+        val ry=max(0f,cy-inset-h*.5f)*(bounds.stretchY/100f)*(bounds.spacing/100f)
+        val arc=if(!grid&&bounds.absolute&&bounds.arrangement=="horseshoe"&&count>1)horseshoe(rx,ry) else null
         for (i in 0 until count) {
             var px=cx; var py=cy
             if (grid) {
@@ -203,10 +242,12 @@ class TableLayout {
                 val n=if (i<left) left else count-left
                 px=cx+(if (i<left) -rx else rx)*.78f
                 if (n>1) py=cy+ry*(2f*(i%left)/(n-1)-1)
+            } else if (arc!=null) {
+                px+=arc[i*2];py+=arc[i*2+1]
             } else if (count>1) {
                 px+=rx*cosine[i]; py+=ry*sine[i]
             }
-            put(i,px,py)
+            put(if(bounds.absolute&&count>1)Math.floorMod(i-bounds.first,count) else i,px,py)
         }
     }
 

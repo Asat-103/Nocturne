@@ -104,6 +104,14 @@ public class CatalogueExplorerParity06 {
         Explorer e=new Explorer(a,a.data,s->{},s->{},host,()->{},url->{calls.add(url);CountDownLatch latch=gate.getAndSet(null);if(latch!=null)latch.await(15,TimeUnit.SECONDS);return fixture(a,url);});
         e.start();waitFor(a,()->text(host,"123 results · Page 1 of 3")!=null,"Initial fixture data");
         waitFor(a,()->ready(host)!=null,"Actual bound and revealed script card");
+        layout(a);
+        View importControl=desc(host,"Import script");Assert.assertNotNull(importControl);
+        Assert.assertTrue("Import is a labelled button",((TextView)importControl).getText().toString().contains("Import"));
+        View jump=desc(host,"Jump to any page"),numbered=desc(host,"Page 1");
+        Assert.assertNotNull(jump);Assert.assertNotNull(numbered);
+        Assert.assertTrue("Ellipsis wider than page number",jump.getWidth()>numbered.getWidth());
+        ViewGroup buttons=(ViewGroup)jump.getParent();
+        for(int i=1;i<buttons.getChildCount();i++)Assert.assertTrue("Visible gap between pages",buttons.getChildAt(i).getLeft()>buttons.getChildAt(i-1).getRight());
         snap(layout(a),"discover-page-one");
         Assert.assertNotNull(desc(host,"Next page"));desc(host,"Next page").performClick();waitFor(a,()->text(host,"123 results · Page 2 of 3")!=null,"Page two");
         Assert.assertTrue(calls.stream().anyMatch(v->v.contains("page=2")));

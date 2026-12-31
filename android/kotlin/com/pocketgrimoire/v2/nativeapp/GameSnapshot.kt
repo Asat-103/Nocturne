@@ -68,7 +68,8 @@ class GameSnapshot private constructor(
     }
     private data class BoardState(
         val arrangement: String, val tokenSize: Int, val reminderSize: Int,
-        val supports: List<String>, val supportPositions: Map<String, Position>
+        val supports: List<String>, val supportPositions: Map<String, Position>,
+        val first:Int=0,val stretchX:Int=100,val stretchY:Int=100,val spacing:Int=100
     )
     private data class BluffGroup(val label: String, val uid: String?, val roles: List<String>)
     private data class BluffState(val legacy: List<String>, val groups: List<BluffGroup>)
@@ -157,6 +158,10 @@ class GameSnapshot private constructor(
         }
         put("bluffGroups",legacyGroups); put("bluffSets",ordered)
         put("arrangeMode",board.arrangement); put("tokenSize",board.tokenSize)
+        if(board.first!=0)put("arrangeFirst",board.first)
+        if(board.stretchX!=100)put("arrangeStretchX",board.stretchX)
+        if(board.stretchY!=100)put("arrangeStretchY",board.stretchY)
+        if(board.spacing!=100)put("arrangeSpacing",board.spacing)
         put("reminderSize",board.reminderSize); put("fabled",array(board.supports))
         val supportPositions=JSONObject()
         for((id,pos) in board.supportPositions) supportPositions.put(id,JSONObject().also(pos::write))
@@ -183,7 +188,7 @@ class GameSnapshot private constructor(
             data.bluffGroups[group.label]=group.roles.toMutableList()
             group.uid?.let { groupIds[group.label]=it }
         }
-        data.arrangeMode=board.arrangement; data.tokenSize=board.tokenSize; data.reminderSize=board.reminderSize
+        data.arrangeMode=board.arrangement; data.arrangeFirst=board.first;data.arrangeStretchX=board.stretchX;data.arrangeStretchY=board.stretchY;data.arrangeSpacing=board.spacing; data.tokenSize=board.tokenSize; data.reminderSize=board.reminderSize
         data.fabled=board.supports.toMutableList(); data.supportPositions=LinkedHashMap()
         for((id,pos) in board.supportPositions) data.supportPositions[id]=floatArrayOf(pos.x,pos.y)
         data.allowDuplicates=draw.allowDuplicates; data.outsiderAdjust=draw.outsiderAdjust
@@ -230,7 +235,7 @@ class GameSnapshot private constructor(
                     data.drawIndex,data.drawSlots.toList(),data.drawChosen,data.drawActive,data.manualDraw,
                     data.allowDuplicates,data.outsiderAdjust,LinkedHashMap(data.disguises)),
                 SessionState(data.covered,data.phase,data.day,data.notes,JsonObjectValue.copyOf(data.nightDone)!!),
-                BoardState(data.arrangeMode,data.tokenSize,data.reminderSize,data.fabled.toList(),supportPositions),
+                BoardState(data.arrangeMode,data.tokenSize,data.reminderSize,data.fabled.toList(),supportPositions,data.arrangeFirst,data.arrangeStretchX,data.arrangeStretchY,data.arrangeSpacing),
                 BluffState(data.bluffs.toList(),groups),data.players.map { PlayerState.capture(it) },
                 data.orphan.map { ReminderState.capture(it) },
                 if(supplemental.length()>0)JsonArrayValue.copyOf(supplemental) else null)
@@ -266,7 +271,9 @@ class GameSnapshot private constructor(
             val supportPositions=LinkedHashMap<String,Position>()
             o.optJSONObject("supportPositions")?.let { p -> for(k in p.keys())p.optJSONObject(k)?.let{xy->supportPositions[k]=Position.read(xy)} }
             val board=BoardState(o.optString("arrangeMode","circle"),o.optInt("tokenSize",100),
-                o.optInt("reminderSize",100),strings(o.optJSONArray("fabled")),supportPositions)
+                o.optInt("reminderSize",100),strings(o.optJSONArray("fabled")),supportPositions,
+                o.optInt("arrangeFirst",0).coerceIn(0,19),o.optInt("arrangeStretchX",100).coerceIn(60,100),
+                o.optInt("arrangeStretchY",100).coerceIn(60,100),o.optInt("arrangeSpacing",100).coerceIn(70,100))
             return GameSnapshot(JsonObjectValue.copyOf(o.optJSONObject(GameDuration.KEY)),script,draw,
                 SessionState(o.optBoolean("covered"),o.optString("phase","night"),o.optInt("day",1),
                     o.optString("notes"),JsonObjectValue.copyOf(o.optJSONObject("nightDone")?:JSONObject())!!),

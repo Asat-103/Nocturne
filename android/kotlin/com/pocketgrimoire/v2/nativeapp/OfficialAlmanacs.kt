@@ -198,18 +198,12 @@ internal object OfficialAlmanacs {
             })
         }
     }
-    @JvmStatic fun header(h:MainActivity,host:LinearLayout,title:String){
-        val row=h.row().apply{gravity=Gravity.CENTER_VERTICAL}
-        row.addView(h.title(title,21f),LinearLayout.LayoutParams(0,-2,1f))
-        row.addView(h.vectorButton("rotate-cw","Check for updated official almanacs"){showDownload(h)},h.lp(48,48))
-        h.add(host,row,-1,-2,5)
-    }
     /** Native lazy binding: read the bundled article once for flavour, materialize sections on selection. */
     @JvmStatic fun bind(h:MainActivity,role:GrimoireData.Role,host:LinearLayout,overviewFlavour:LinearLayout,
                        almanacFlavour:LinearLayout,contents:LinearLayout,referenceAnchor:View):Runnable {
         val official=h.data.official[role.id]?:return Runnable{}
         val title=official.name;val store=Store(h);val block=h.vertical().apply{tag="official-almanac"}
-        h.add(host,block,-1,-2,5)
+        h.add(host,block,-1,-2,0)
         val status=h.text("Reading offline almanac…",13f,MUTED,false);h.add(block,status,-1,-2,0)
         var job:Future<*>?=null;var gen=0;var selected=false;var drawn=false;var failed=false
         var article:WikiClient.Article?=null
@@ -220,15 +214,10 @@ internal object OfficialAlmanacs {
             if(result==null&&!failed)return@Runnable
             block.removeAllViews()
             if(result!=null){
-                val sourceHeading=h.row().apply{gravity=Gravity.CENTER_VERTICAL}
-                sourceHeading.addView(h.text("Official almanac",15f,GOLD,true),LinearLayout.LayoutParams(0,-2,1f))
-                sourceHeading.addView(h.vectorButton("rotate-cw","Check for updated official almanacs"){showDownload(h)},h.lp(44,44))
-                h.add(block,sourceHeading,-1,-2,5)
                 WikiUi.renderAlmanac(h,role,result,block,contents,referenceAnchor)
                 h.add(block,h.text(WikiClient.ATTRIBUTION+" · Revision "+result.revision+" · Available offline",12f,MUTED,false),-1,-2,9)
                 drawn=true
             }else{
-                header(h,block,"Official almanac")
                 h.add(block,h.text("Official almanac unavailable offline",15f,GOLD,true),-1,-2,5)
                 h.add(block,h.text("Built-in ability, reminders and night order remain available offline.",13f,MUTED,false),-1,-2,8)
                 val retry=h.pill("Download this page",true){

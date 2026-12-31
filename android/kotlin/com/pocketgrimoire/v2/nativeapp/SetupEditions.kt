@@ -3,6 +3,7 @@ package com.pocketgrimoire.v2.nativeapp
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -46,10 +47,16 @@ internal object SetupEditions {
                 paint(h,tile,entry)
                 if(entry.key=="@import"){
                     val import=Runnable{h.importScriptMenu{h.showSetup(0)}}
-                    val icon=h.vectorButton("plus","Import script",import);tile.addView(icon,LinearLayout.LayoutParams(-1,0,1f))
-                    val label=h.text("Import",13f,MainActivity.TEXT,false).apply{gravity=Gravity.CENTER}
-                    if(tileHeight>=86)h.add(tile,label,-1,24,0)
-                    tile.setOnClickListener{import.run()};tile.contentDescription="Import custom script"
+                    // The whole tile is the affordance; avoid placing a second
+                    // independently styled/clickable button inside it.
+                    val icon=ImageView(h).apply{
+                        setImageDrawable(IconGlyph.drawable(h,"plus",MainActivity.TEXT,34))
+                        scaleType=ImageView.ScaleType.CENTER
+                        importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    }
+                    tile.addView(icon,LinearLayout.LayoutParams(h.dp(42f),h.dp(42f)))
+                    tile.isFocusable=true;tile.setOnClickListener{import.run()}
+                    tile.contentDescription="Import custom script";h.pressFeedback(tile)
                 }else{
                     h.add(tile,ScriptIdentity.logo(h,h.homeScriptName(entry.key,entry.script)),-1,tileHeight-10,0)
                     tile.setOnClickListener{if(!selected(h,entry))choose.accept(entry.key,entry.script)}

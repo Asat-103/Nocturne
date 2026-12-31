@@ -284,13 +284,40 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     fun appearance(){colours();material();typography()}
     fun label(keys:Array<String>,labels:Array<String>,key:String)=labels[maxOf(0,keys.indexOf(key))]
     fun colours(){
-        val mode=card();headingText(mode,"Theme");val values=arrayOf("light","dark","midnight")
+        val theme=card();headingText(theme,"Theme")
+        ThemePresets.mount(h,theme,usableWidthDp(),{ThemePresets.index(h.data.theme,h.data.accent,h.data.backgroundPalette)}){preset->
+            if(ThemePresets.customExpanded(h)||ThemePresets.index(h.data.theme,h.data.accent,h.data.backgroundPalette)!=ThemePresets.VALUES.indexOf(preset)){
+                h.data.theme=preset.mode;h.data.accent=preset.accent;h.data.backgroundPalette=preset.background
+                ThemePresets.setCustomExpanded(h,false)
+                h.data.save();h.applyTheme();h.refreshSettingsPage()
+            }
+        }
+        h.actionDivider(theme)
+        val custom=h.vertical().apply{tag="theme-custom-controls"}
+        val toggle=h.pill("Custom theme",false,Runnable{})
+        fun paintCustom(open:Boolean){
+            custom.visibility=if(open)View.VISIBLE else View.GONE
+            toggle.contentDescription="Custom theme, "+if(open)"expanded" else "collapsed"
+            IconGlyph.apply(toggle,if(open)"chevron-up" else "chevron-down",MainActivity.TEXT,17,true)
+        }
+        toggle.setOnClickListener{
+            val open=custom.visibility!=View.VISIBLE
+            ThemePresets.setCustomExpanded(h,open)
+            if(!h.data.reduceMotion)TransitionManager.beginDelayedTransition(theme,AutoTransition().setDuration(180))
+            paintCustom(open)
+        }
+        add(theme,toggle,touchDp(h),5)
+        val values=arrayOf("light","dark","midnight")
         val compact=usableWidthDp()/maxOf(1f,h.uiScale())<360
-        val modes=AnimatedSegments(h,arrayOf("Light","Dark","AMOLED"),if(compact)null else arrayOf("sun","moon","moon-star"),maxOf(0,values.indexOf(h.data.theme))){i->h.data.theme=values[i];h.data.save();h.applyTheme();h.refreshSettingsPage()}.setSelectionActionAfterAnimation(true)
-        add(mode,modes,touchDp(h));add(body,mode,gap=10)
-        val colours=card();AppearanceSettings.colours(h,colours,if(splitMode)usableWidthDp() else 0)
-        if(h.data.theme=="midnight")add(colours,h.text("AMOLED keeps the base pitch black. Colour tints the raised surfaces.",11f,MainActivity.MUTED,false),gap=1)
-        add(body,colours,gap=10)
+        val modes=AnimatedSegments(h,arrayOf("Light","Dark","AMOLED"),if(compact)null else arrayOf("sun","moon","moon-star"),maxOf(0,values.indexOf(h.data.theme))){i->
+            h.data.theme=values[i];h.data.save();h.applyTheme();h.refreshSettingsPage()
+        }.setSelectionActionAfterAnimation(true)
+        add(custom,modes,touchDp(h),7)
+        AppearanceSettings.colours(h,custom,if(splitMode)usableWidthDp() else 0)
+        if(h.data.theme=="midnight")add(custom,h.text("AMOLED keeps the base pitch black. Colour tints the raised surfaces.",11f,MainActivity.MUTED,false),gap=1)
+        add(theme,custom)
+        paintCustom(ThemePresets.customExpanded(h))
+        add(body,theme,gap=10)
     }
     fun material(){
         val texture=card();headingText(texture,"Surface texture");AppearanceSettings.surface(h,texture,usableWidthDp());add(body,texture,gap=10)

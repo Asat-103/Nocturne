@@ -9,7 +9,6 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.SeekBar
 import kotlin.math.max
 import kotlin.math.min
 
@@ -140,38 +139,14 @@ internal object FirstRunHelp {
             h.add(body,h.text(subtitle,13f,MainActivity.MUTED,false),-1,-2,10)
         }
         fun appearance(){
-            heading("Appearance","Choose a mode and colour. You can adjust them later.")
+            heading("Appearance","Choose a theme. Make it your own later in Settings.")
             val preview=Preview(h,draft)
             h.add(body,preview,-1,80,11)
-            val strip=PaletteStrip(h,draft)
-            val accent=h.expressiveSlider()
-            h.sectionSubheading(body,"Mode")
-            val modes=arrayOf("light","dark","midnight")
-            val control=AnimatedSegments(h,arrayOf("Light","Dark","AMOLED"),null,max(0,modes.indexOf(draft.mode))){i->
-                draft.mode=modes[i];preview.invalidate();strip.invalidate()
-                accent.thumb=SliderStyle.thumb(h,AppearanceDesign.accentFor(h,draft.accent,draft.mode,draft.background))
+            ThemePresets.mount(h,body,h.sheetWidthEstimateDp(),
+                {ThemePresets.index(draft.mode,draft.accent,draft.background)}){preset->
+                draft.mode=preset.mode;draft.accent=preset.accent;draft.background=preset.background
+                preview.invalidate()
             }
-            h.add(body,control,-1,SettingsHub.touchDp(h),12)
-            h.sectionSubheading(body,"Theme colour")
-            val label=h.text(AppearanceDesign.ACCENT_LABELS[max(0,AppearanceDesign.ACCENTS.indexOf(draft.accent))],13f,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER}
-            h.add(body,strip,-1,23,0)
-            accent.max=AppearanceDesign.ACCENTS.size-1
-            accent.progress=max(0,AppearanceDesign.ACCENTS.indexOf(draft.accent))
-            accent.contentDescription="Theme colour · "+label.text
-            accent.thumb=SliderStyle.thumb(h,AppearanceDesign.accentFor(h,draft.accent,draft.mode,draft.background))
-            h.add(body,accent,-1,SettingsHub.touchDp(h),0)
-            h.add(body,label,-1,-2,7)
-            accent.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
-                override fun onStartTrackingTouch(b:SeekBar){}
-                override fun onStopTrackingTouch(b:SeekBar){}
-                override fun onProgressChanged(b:SeekBar,i:Int,user:Boolean){
-                    draft.accent=AppearanceDesign.ACCENTS[i]
-                    label.text=AppearanceDesign.ACCENT_LABELS[i]
-                    accent.contentDescription="Theme colour · "+label.text
-                    accent.thumb=SliderStyle.thumb(h,AppearanceDesign.accentFor(h,draft.accent,draft.mode,draft.background))
-                    preview.invalidate();strip.invalidate()
-                }
-            })
         }
         fun content(){
             heading("Content & privacy","Choose what Nocturne shows.")
@@ -218,22 +193,6 @@ internal object FirstRunHelp {
                 h.add(body,line,-1,-2,8)
             }
             h.add(body,h.text("Home and Grimoire are always visible. Hold a Home script tile to customize it.",12f,MainActivity.MUTED,false),-1,-2,10)
-        }
-    }
-    private class PaletteStrip(val h:MainActivity,val draft:Draft):View(h){
-        val p=Paint(Paint.ANTI_ALIAS_FLAG)
-        init{importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO}
-        override fun onDraw(c:Canvas){
-            val inset=h.dp(12f).toFloat();val step=(width-2*inset)/(AppearanceDesign.ACCENTS.size-1f);val cy=height*.5f
-            AppearanceDesign.ACCENTS.forEachIndexed{i,key->
-                val x=inset+i*step;val rad=min(h.dp(7f).toFloat(),step*.35f)
-                p.style=Paint.Style.FILL;p.color=AppearanceDesign.accentFor(h,key,draft.mode,draft.background)
-                c.drawCircle(x,cy,rad,p)
-                if(key==draft.accent){
-                    p.style=Paint.Style.STROKE;p.strokeWidth=h.dp(1.5f).toFloat();p.color=MainActivity.TEXT
-                    c.drawCircle(x,cy,rad+h.dp(2f),p)
-                }
-            }
         }
     }
     private class Preview(val h:MainActivity,val draft:Draft):View(h){

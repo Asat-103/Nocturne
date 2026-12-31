@@ -1,6 +1,6 @@
 # Nocturne for Android
 
-**9.0.0 Alpha 09** · version code 80126 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
+**9.0.0 Alpha 10** · version code 80127 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
 
 ## Build locally
 

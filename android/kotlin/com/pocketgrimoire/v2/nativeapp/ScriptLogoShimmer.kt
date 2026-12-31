@@ -149,8 +149,8 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
             }
             val band = max(1f,bounds.width()*.78f)
             gradient = LinearGradient(0f,0f,band,band*.35f,
-                intArrayOf(sheen(0x0c,.55f,.55f),sheen(0x08,.45f,.94f),sheen(0x32,.48f,1f),sheen(0x08,.45f,.94f),sheen(0x0c,.55f,.55f)),
-                floatArrayOf(0f,.25f,.5f,.75f,1f), Shader.TileMode.REPEAT)
+                intArrayOf(sheen(0x07,.50f,.65f),sheen(0x18,.48f,.96f),sheen(0x56,.46f,1f),sheen(0x18,.48f,.96f),sheen(0x07,.50f,.65f)),
+                floatArrayOf(0f,.30f,.50f,.70f,1f), Shader.TileMode.REPEAT)
         }
         val band = max(1f,bounds.width()*.78f)
         // Move along the FULL gradient vector, including y, so the modulo seam
@@ -173,7 +173,7 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
         /** Stable timing from content, not creation order or a global synchronized loop. */
         @JvmStatic fun frameAt(seed: Long, elapsed: Long): Frame {
             val hash = mix(seed)
-            val period = 5800L + hash % 4300L
+            val period = 3000L + hash % 2100L
             val shifted = elapsed + mix(hash+71) % period
             val within = Math.floorMod(shifted,period)
             return Frame(within.toFloat()/period,42L)

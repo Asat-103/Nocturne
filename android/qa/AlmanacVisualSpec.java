@@ -59,6 +59,9 @@ public class AlmanacVisualSpec {
   Set<String> almanac=sections(surface);
   Assert.assertTrue("No duplicate quick reference",almanac.isEmpty());
   Assert.assertNull(tag(surface,"almanac-section:Quick reference"));
+  Assert.assertNull(findText(surface,"Official almanac"));
+  Assert.assertNull(findDesc(surface,"Check for updated official almanacs"));
+  Assert.assertEquals("Summary is the first article section",0,((ViewGroup)summary.getParent()).indexOfChild(summary));
   Assert.assertNotNull(findText(tag(surface,"character-almanac-lead"),role.ability));
   View info=tag(surface,"almanac-section:Information");
   if(info!=null){
@@ -75,6 +78,7 @@ public class AlmanacVisualSpec {
   Assert.assertNotNull(findText(surface,"Add to draft")); // contextual footer survives tab changes.
   assertContained(surface,tag(surface,"character-almanac-lead"));
   snap(a,prefix+"_almanac");
+  View expand=findDesc(surface,"Expand almanac contents");Assert.assertNotNull(expand);expand.performClick();surface=surface(a);
   View jump=findDesc(surface,"Jump to Summary");Assert.assertNotNull(jump);jump.performClick();surface(a);
   ScrollView sc=scroll(summary);Assert.assertNotNull(sc);Assert.assertTrue("Contents did not scroll",sc.getScrollY()>0);
   Rect rect=new Rect();Assert.assertTrue("Summary wasn't visible",summary.getGlobalVisibleRect(rect));
@@ -84,7 +88,9 @@ public class AlmanacVisualSpec {
   sc.scrollTo(0,0);surface(a);
   View favourite=findDesc(surface(a),"Add "+role.name+" to favourites");boolean already=false;if(favourite==null){favourite=findDesc(surface(a),"Remove "+role.name+" from favourites");already=true;}Assert.assertNotNull(favourite);favourite.performClick();surface(a);
   tap(a,"Overview");Assert.assertNotNull(findDesc(surface(a),(already?"Add ":"Remove ")+role.name));
-  tap(a,"Token");Assert.assertNotNull(find(surface(a),x->x instanceof GrimoireBoard.TokenView));snap(a,prefix+"_token");
+  tap(a,"Token");Assert.assertNotNull(find(surface(a),x->x instanceof GrimoireBoard.TokenView));
+  if(!role.reminders.isEmpty())Assert.assertNotNull(tag(surface(a),"character-section:Reminder tokens"));
+  snap(a,prefix+"_token");
   tap(a,"Almanac");Assert.assertNotNull(tag(surface(a),"character-almanac-lead"));
   System.out.println(prefix+" role "+id+" shared sections "+overview.size()+" -> "+almanac.size()+", native lead/index/summary/examples/favourites/token pass");
  }

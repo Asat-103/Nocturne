@@ -15,15 +15,19 @@ import com.pocketgrimoire.v2.nativeapp.MainActivity.BLUE
 class GrimToolsController(private val h:MainActivity){
     fun open()=with(h){
         openBottom("Grimoire tools",740,Consumer{outer->
-            val body=vertical();val actions=row()
+            val body=vertical();val sections=LinkedHashMap<String,LinearLayout>()
+            fun section(id:String):LinearLayout=vertical().also{sections[id]=it}
+            val history=section("history")
+            val actions=row()
             val undo=playerAction("undo-2","Undo",false,Runnable{if(data.undoBoard()){closeSheet();showBoard()}else toast("Nothing to undo")})
             val redo=playerAction("redo-2","Redo",false,Runnable{if(data.redoBoard()){closeSheet();showBoard()}else toast("Nothing to redo")})
             undo.isEnabled=data.canUndoBoard();undo.alpha=if(undo.isEnabled)1f else .45f
             redo.isEnabled=data.canRedoBoard();redo.alpha=if(redo.isEnabled)1f else .45f
-            weighted(actions,undo,2);weighted(actions,redo,2);add(body,actions,-1,48,8)
-            add(body,arrangementCard(),-1,-2,8)
-            add(body,referenceCard(),-1,-2,8)
-            sectionLine(body,"Game","file-text",6)
+            weighted(actions,undo,2);weighted(actions,redo,2);add(history,actions,-1,48,8)
+            add(section("arrangement"),arrangementCard(),-1,-2,8)
+            add(section("reference"),referenceCard(),-1,-2,8)
+            val gameSection=section("game")
+            sectionLine(gameSection,"Game","file-text",6)
             val game=row()
             val export=playerManagerAction("share-2","Export game","Export game (The Grim)",Runnable{exportCurrentGrim()})
             val archive=playerManagerAction("file-text","Archive & new","Archive & start new",Runnable{startSetup()})
@@ -33,13 +37,47 @@ class GrimToolsController(private val h:MainActivity){
             val end=playerManagerAction("x","End game","End game",Runnable{endGameMenu()})
             end.background=bg(SURFACE,RED,9f);IconGlyph.apply(end.getChildAt(0) as TextView,"x",RED,19,false)
             (end.getChildAt(1) as TextView).setTextColor(RED)
-            playerManagerWeight(game,export);playerManagerWeight(game,archive);playerManagerWeight(game,end);add(body,game,-1,60,6)
+            playerManagerWeight(game,export);playerManagerWeight(game,archive);playerManagerWeight(game,end);add(gameSection,game,-1,60,6)
             val script=row();playerManagerWeight(script,playerManagerAction("file-text","Script","Script reference",Runnable{reference()}))
             if(officialWiki())playerManagerWeight(script,playerManagerAction("book-open-text","Open Wiki","Open Wiki",Runnable{openCurrentWiki()}))
-            add(body,script,-1,60,12)
-            sectionLine(body,"Layout","sliders-horizontal",5)
-            add(body,playerAction("sliders-horizontal","Edit tabs",false,Runnable{quickViews()}),-1,48,0)
+            add(section("script"),script,-1,60,12)
+            val layout=section("layout")
+            sectionLine(layout,"Layout","sliders-horizontal",5)
+            add(layout,playerAction("sliders-horizontal","Edit tabs",false,Runnable{quickViews()}),-1,48,0)
+            val customize=playerAction("sliders-horizontal","Edit More panel",false,Runnable{})
+            fun redraw(){
+                body.removeAllViews()
+                uiPersonalization.moreOrder().forEach{id->sections[id]?.let{add(body,it,-1,-2,6)}}
+                add(body,customize,-1,48,8)
+            }
+            customize.setOnClickListener{editMore(Runnable{redraw()})}
+            redraw()
             outer.addView(scroll(body),LinearLayout.LayoutParams(-1,0,1f))
+        })
+    }
+    private fun editMore(onDone:Runnable)=with(h){
+        openBottom("Edit More panel",540,Consumer{outer->
+            var draft=ArrayList(uiPersonalization.moreOrder())
+            val names=mapOf("history" to "Undo and redo","arrangement" to "Arrange and display","reference" to "Table reference","game" to "Game actions","script" to "Script","layout" to "Layout")
+            val glyphs=mapOf("history" to "undo-2","arrangement" to "layout-grid","reference" to "users","game" to "file-text","script" to "book-open-text","layout" to "sliders-horizontal")
+            add(outer,text("Hold and drag the sections to put your most-used tools first.",13f,MUTED,false),-1,-2,6)
+            val holder=vertical()
+            fun draw(){
+                holder.removeAllViews()
+                val reorder=ReorderLayout(h,1,52,true,Consumer{ids->draft=ArrayList(ids)})
+                draft.forEach{id->
+                    val tile=playerAction(glyphs.getValue(id),names.getValue(id),false,Runnable{})
+                    tile.contentDescription="Reorder "+names.getValue(id)
+                    reorder.addTile(id,tile,tile,true)
+                }
+                add(holder,reorder,-1,-2,0)
+            }
+            draw();outer.addView(scroll(holder),LinearLayout.LayoutParams(-1,0,1f))
+            val footer=row()
+            weighted(footer,vectorButton("rotate-cw","Reset order",Runnable{draft=ArrayList(UiPersonalization.defaultMoreOrder());draw()}),2)
+            weighted(footer,pill("Discard",false,Runnable{dismissUserSheet()}),2)
+            weighted(footer,pill("Done",true,Runnable{uiPersonalization.applyMoreOrder(draft);dismissUserSheet();onDone.run();toast("More layout saved")}),2)
+            add(outer,footer,-1,48,4)
         })
     }
     private fun referenceCard():LinearLayout=with(h){

@@ -126,7 +126,7 @@ public final class ScriptIdentity {
   * exact matching silhouettes from the original edition logos. Header uses the original
   * art without hue transfer, while official card/detail/PDF artwork stays untouched. */
  static int officialHeaderArt(String title){String k=key(title);if(k.equals("trouble brewing")||k.equals("tb"))return 11;if(k.equals("bad moon rising")||k.equals("bmr"))return 1;if(k.equals("sects & violets")||k.equals("sects and violets")||k.equals("snv"))return 10;return -1;}
- private static int officialHeaderInk(int id,boolean light){if(id==11)return 0xffbd2939;if(id==1)return 0xffd58a37;return 0xff8257b8;}
+ private static int officialHeaderInk(int id,boolean light){if(id==11)return 0xffbd2939;if(id==1)return 0xffe2802b;return 0xff754bad;}
  static String officialTitle(String title){int art=officialHeaderArt(title);return art==11?"Trouble Brewing":art==1?"Bad Moon Rising":art==10?"Sects & Violets":title;}
  /** Hue-transfer all genuinely chromatic art pixels, including foliage inside coarse
   * protection cells. Neutral bone, highlights, graphite and black ink remain byte-exact.
@@ -215,7 +215,7 @@ public final class ScriptIdentity {
    expressive=owner==null||owner.data==null||owner.data.expressiveLogo;
    withArt=(owner==null||owner.data==null||owner.data.skullArtwork)&&!officialName(name);
   }
-  String cacheKey(int w,int h,boolean light){return "unified-ink-0122:"+name+'\u0000'+compact+left+expressive+withArt+":"+override+":"+Float.floatToIntBits(density)+":"+w+":"+h;}
+  String cacheKey(int w,int h,boolean light){return "unified-ink-0122-edition-chroma:"+name+'\u0000'+compact+left+expressive+withArt+":"+override+":"+Float.floatToIntBits(density)+":"+w+":"+h;}
  }
  /** Existing logo rendering operations, shared by native View and worker-local software Canvas.
   * Never calls View methods or reads mutable Activity data. Per-render Paint/geometry are private. */
@@ -238,7 +238,7 @@ public final class ScriptIdentity {
    float dx=left?pad:(w-frameW*scale)/2,dy=(h-frameH*scale)/2;
    c.save();c.translate(dx,dy);c.scale(scale,scale);c.translate(-layout.frame.x,-layout.frame.y);
    int base=override!=0?override:officialArt>=0?officialHeaderInk(officialArt,light):logoInk(name,light);
-   int[] ramp=titleStops(base,light);int top=ramp[0],core=ramp[1],bottom=ramp[2];
+   int[] ramp=override==0&&officialArt==1?new int[]{0xfff09830,0xffe2802b,0xffbd5e22}:override==0&&officialArt==10?new int[]{0xffa35fc0,0xff7951ab,0xff51439c}:titleStops(base,light);int top=ramp[0],core=ramp[1],bottom=ramp[2];
    // Official canonical square hero retains its original layering; all generated
    // responsive arrangements place measured art behind the lettering.
    boolean officialFront=!left&&officialArt>=0&&OpticalLogoComposer.canonicalOfficial(aw/ah);

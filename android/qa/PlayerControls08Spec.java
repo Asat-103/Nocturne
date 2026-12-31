@@ -56,7 +56,11 @@ public class PlayerControls08Spec {
         MainActivity a=start();a.openPlayer(0);View p=page(a,true);p=page(a,true);
         EditText name=field(p,"Player name"),notes=field(p,"Private player notes");
         Assert.assertNotNull(name);Assert.assertNotNull(notes);Assert.assertEquals(EditorInfo.IME_ACTION_DONE,name.getImeOptions()&EditorInfo.IME_MASK_ACTION);
-        name.requestFocus();name.setText("Edited seat");tap(desc(p,"Finish editing player name"));
+        View nameDone=desc(p,"Finish editing player name");
+        Assert.assertNotNull(nameDone);Assert.assertSame("Done occupies the field, not an adjacent column",name.getParent(),nameDone.getParent());
+        Assert.assertEquals(View.GONE,nameDone.getVisibility());
+        name.requestFocus();name.setText("Edited seat");Assert.assertEquals(View.VISIBLE,nameDone.getVisibility());tap(nameDone);
+        Assert.assertEquals(View.GONE,nameDone.getVisibility());
         Assert.assertFalse(name.hasFocus());Assert.assertEquals("Edited seat",a.data.players.get(0).name);
         notes.requestFocus();notes.setText("one\ntwo");tap(desc(p,"Finish editing player notes"));
         Assert.assertFalse(notes.hasFocus());Assert.assertEquals("one\ntwo",a.data.players.get(0).notes);
@@ -97,6 +101,19 @@ public class PlayerControls08Spec {
         View small=tools.findViewWithTag("grim-token-size-smaller"),large=tools.findViewWithTag("grim-token-size-larger"),slider=tools.findViewWithTag("grim-token-scale");
         Assert.assertNotNull(small);Assert.assertNotNull(large);Assert.assertNotNull(slider);
         Assert.assertTrue(small.getMeasuredWidth()<large.getMeasuredWidth());Assert.assertEquals(0,((ViewGroup)slider.getParent()).indexOfChild(small));Assert.assertEquals(2,((ViewGroup)slider.getParent()).indexOfChild(large));
+        a.finish();
+    }
+    @Test public void largeHorizontalSpacingRemainsOneCompactRule(){
+        MainActivity a=start();UiPersonalization u=a.uiPersonalization;
+        List<String> order=new ArrayList<>(u.controlOrder());
+        a.openPlayer(0);View first=page(a,true);View normal=first.findViewWithTag("player-spacing-line:divider:1");
+        Assert.assertNotNull(normal);LinearLayout.LayoutParams n=(LinearLayout.LayoutParams)normal.getLayoutParams();
+        a.closeSheet();u.applyControls(order,Map.of("divider:1",6),false);a.openPlayer(0);
+        View large=page(a,true).findViewWithTag("player-spacing-line:divider:1");
+        Assert.assertNotNull(large);LinearLayout.LayoutParams l=(LinearLayout.LayoutParams)large.getLayoutParams();
+        Assert.assertEquals(n.height,l.height);
+        Assert.assertTrue(l.topMargin>n.topMargin);
+        Assert.assertTrue(l.height+l.topMargin+l.bottomMargin<a.dp(48));
         a.finish();
     }
     @Test public void legacyVerticalSpacerRetiredWithoutDroppingControls(){

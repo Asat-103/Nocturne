@@ -2,6 +2,10 @@ package com.pocketgrimoire.v2.nativeapp
 
 import android.content.ClipData
 import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -20,11 +24,31 @@ internal object SetupCharacterPage {
         h.data.ensureSeats();h.data.save();h.refreshBag()
     }
     private fun splitCells(h:MainActivity,row:LinearLayout){
-        h.splitCells=Array(4){i->
+        h.splitCells=Array(5){i->
             h.text("",11.5f,h.teamColor(i),false).apply{
                 gravity=Gravity.CENTER;h.fitTwoLines(this,8f,11.5f)
+                tag="setup-split-count-$i"
+                visibility=if(i==4&&h.data.count<=15)View.GONE else View.VISIBLE
                 row.addView(this,LinearLayout.LayoutParams(0,h.dp(38f),1f).apply{setMargins(h.dp(2f),0,h.dp(2f),0)})
             }
+        }
+    }
+    @JvmStatic fun refreshSplit(h:MainActivity){
+        val actual=h.data.actual();val target=h.data.target()
+        val base=GrimoireData.split(h.data.count)
+        h.splitCells?.forEachIndexed{i,cell->
+            if(cell==null)return@forEachIndexed
+            val delta=target[i]-base[i]
+            cell.visibility=if(i==4&&target[i]==0&&actual[i]==0)View.GONE else View.VISIBLE
+            val count=h.teamLabel(i)+"\n"+actual[i]+" / "+target[i]
+            val adjustment=when{delta>0->" (+$delta)";delta<0->" ($delta)";else->""}
+            cell.text=if(adjustment.isEmpty())count else SpannableString(count+adjustment).apply{
+                setSpan(ForegroundColorSpan(MainActivity.GOLD),count.length,length,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(RelativeSizeSpan(.8f),count.length,length,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            cell.contentDescription=h.teamLabel(i)+", "+actual[i]+" selected of "+target[i]+
+                if(delta==0)"" else ", adjusted from base "+base[i]
+            cell.background=if(actual[i]==target[i])h.bg(MainActivity.blend(MainActivity.SURFACE,0xff4ade80.toInt(),.12f),0,8f)else null
         }
     }
     @JvmStatic fun split(h:MainActivity,changed:Runnable,touched:BooleanSupplier,onTouch:Runnable):LinearLayout{

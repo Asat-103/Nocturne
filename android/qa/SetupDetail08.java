@@ -95,4 +95,56 @@ public class SetupDetail08 {
     Assert.assertEquals(cap,fit.capHeight);Assert.assertEquals(scale,fit.fittedScale,0.0001f);
     a.closeSheet();a.finish();
   }
+
+  @Test public void compactImportAndAdjustedSummary(){
+    MainActivity a=app();a.data.selectEdition("tb",false);a.data.count=10;a.data.ensureSeats();
+    a.showSetup(0);idle(180);
+    LinearLayout importTile=(LinearLayout)tag(a,"setup-edition-@import");
+    Assert.assertEquals(1,importTile.getChildCount());
+    Assert.assertTrue(importTile.getChildAt(0) instanceof android.widget.ImageView);
+    Assert.assertFalse(importTile.getChildAt(0).isClickable());
+    Assert.assertEquals("Import custom script",importTile.getContentDescription());
+    a.data.pickerView=CharacterViewer.ICONS;
+    a.getSharedPreferences("character-viewer",0).edit().putInt("picker.mode",CharacterViewer.ICONS).putBoolean("picker.info",true).commit();
+    a.showSetup(1);idle(200);surface(a);
+    TextView towns=(TextView)tag(a,"setup-split-count-0"),outsiders=(TextView)tag(a,"setup-split-count-1");
+    Assert.assertEquals("Townsfolk\n0 / 7",towns.getText().toString());
+    Assert.assertTrue(a.data.addBag("baron"));a.refreshBag();surface(a);
+    Assert.assertEquals("Townsfolk\n0 / 5 (-2)",towns.getText().toString());
+    Assert.assertEquals("Outsiders\n0 / 2 (+2)",outsiders.getText().toString());
+    Assert.assertTrue(outsiders.getContentDescription().toString().contains("adjusted from base 0"));
+    Assert.assertArrayEquals(new int[]{7,0,2,1,0},GrimoireData.split(10));
+    LinearLayout washer=(LinearLayout)a.roleTiles.get("washerwoman");Assert.assertNotNull(washer);
+    Assert.assertEquals("Icon cards have artwork and ability copy, no added info button",2,washer.getChildCount());
+    LinearLayout copy=(LinearLayout)washer.getChildAt(1);
+    Assert.assertTrue("Ability remains visible",copy.getChildAt(1).getVisibility()==View.VISIBLE);
+    Assert.assertTrue("Ability text opens character reference",copy.getChildAt(1).isClickable());
+    a.closeSheet();a.finish();
+  }
+  @Test public void rapidSetupTransitionRetainsPages(){
+    MainActivity a=app();a.data.reduceMotion=false;
+    a.showSetup(0);surface(a);idle(300);
+    View tray=tag(a,"setup-public-actions"),pages=tag(a,"setup-pages"),grid=tag(a,"setup-editions-grid");
+    a.showSetup(1);idle(42);a.showSetup(0);idle(350);surface(a);
+    Assert.assertSame(pages,tag(a,"setup-pages"));Assert.assertSame(tray,tag(a,"setup-public-actions"));
+    Assert.assertSame(grid,tag(a,"setup-editions-grid"));
+    ViewGroup viewport=(ViewGroup)pages;int visible=0;
+    for(int i=0;i<viewport.getChildCount();i++){View v=viewport.getChildAt(i);if(v.getVisibility()==View.VISIBLE){visible++;Assert.assertEquals(1f,v.getAlpha(),0.001f);Assert.assertEquals(0f,v.getTranslationY(),0.001f);}}
+    Assert.assertEquals(1,visible);a.closeSheet();a.finish();
+  }
+  View textMatch(View v,String text){
+    if(v instanceof TextView&&text.equals(((TextView)v).getText().toString().replace("\uFFFC","").replace("\u2009","").trim()))return v;
+    if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){View result=textMatch(g.getChildAt(i),text);if(result!=null)return result;}}
+    return null;
+  }
+  @Test @Config(qualifiers="w640dp-h360dp-land-hdpi") public void shortEndConfirmKeepsActionsVisible(){
+    MainActivity a=app();a.data.uiScale=125;a.data.selectEdition("tb",false);Assert.assertTrue(a.data.addBag("washerwoman"));
+    a.endGameMenu();idle(220);View root=surface(a);
+    View discard=textMatch(root,"End without saving");Assert.assertNotNull(discard);
+    discard.performClick();idle(220);root=surface(a);
+    View cancel=textMatch(root,"Cancel"),proceed=textMatch(root,"Continue");Assert.assertNotNull(cancel);Assert.assertNotNull(proceed);
+    android.graphics.Rect bounds=new android.graphics.Rect();Assert.assertTrue("Confirmation action visible",proceed.getGlobalVisibleRect(bounds));Assert.assertEquals(proceed.getHeight(),bounds.height());
+    cancel.performClick();idle(200);Assert.assertTrue(a.data.hasActiveSession());
+    a.closeSheet();a.finish();
+  }
 }

@@ -22,7 +22,11 @@ def fetch(g,a,v,ext,dst):
  for repo in ([GOOGLE,CENTRAL] if g.startswith('androidx.') else [CENTRAL,GOOGLE]):
   p=subprocess.run(['curl','-fsSL','--retry','1','--connect-timeout','15','--max-time','240',repo+'/'+path(g,a,v,ext),'-o',str(temp)],stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
   if p.returncode==0:
-   temp.rename(dst);return dst
+   try:temp.replace(dst)
+   except FileExistsError:
+    if not dst.is_file():raise
+    temp.unlink(missing_ok=True)
+   return dst
  raise RuntimeError(f'could not fetch {g}:{a}:{v}:{ext}: {p.stderr.strip()}')
 def sub(s,props):
  for _ in range(10):
@@ -102,5 +106,5 @@ with ThreadPoolExecutor(max_workers=12) as ex:
   for coord,children in ex.map(expand,batch):queue+=children
  print(f'Resolved {len(ordered)} artifacts',flush=True)
  list(ex.map(install,ordered))
-(ROOT/'classpath.txt').write_text(':'.join(str(DEPS/f'{g}.{a}-{v}.jar') for g,a,v,typ in ordered if typ in ('jar','aar')))
+(ROOT/'classpath.txt').write_text(os.pathsep.join(str(DEPS/f'{g}.{a}-{v}.jar') for g,a,v,typ in ordered if typ in ('jar','aar')))
 print('READY',flush=True)

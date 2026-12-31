@@ -240,9 +240,9 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     private fun bindSupport(node:Support){node.setOnTouchListener(SupportDrag(node))}
     private inner class SupportDrag(private val node:Support):DragGesture() {
         override fun start(v:View){v.bringToFront();host.haptic()}
-        override fun move(v:View,dx:Float,dy:Float){v.translationX=dx;v.translationY=dy}
+        override fun move(v:View,dx:Float,dy:Float){fitDrag(v,dx,dy)}
         override fun drop(v:View,dx:Float,dy:Float){
-            data.checkpoint();data.supportPositions[node.supportId]=normalizedCenter(v);data.save();reload()
+            fitDrag(v,dx,dy);data.checkpoint();data.supportPositions[node.supportId]=normalizedCenter(v);data.save();reload()
         }
         override fun cancel(v:View){v.translationX=0f;v.translationY=0f}
     }
@@ -433,7 +433,8 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         val host=context as? MainActivity
         val auto=host?.uiPersonalization?.automaticTokenScale()?:false
         val oldSuggested=table.suggestedPercent();val oldEffective=table.effectivePercent()
-        table.measureBoardAbsolute(w,h,goldClearance(),density,nodes.size,data.arrangeMode,data.tokenSize,data.showNames,auto)
+        table.measureBoardCustomized(w,h,goldClearance(),density,nodes.size,data.arrangeMode,data.tokenSize,data.showNames,auto,
+            data.arrangeFirst,data.arrangeStretchX,data.arrangeStretchY,data.arrangeSpacing)
         if(auto&&nodes.isNotEmpty())data.tokenSize=table.effectivePercent()
         if(oldSuggested!=table.suggestedPercent()||oldEffective!=table.effectivePercent()){
             val listener=tokenScaleObserver

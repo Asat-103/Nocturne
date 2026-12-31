@@ -75,6 +75,7 @@ public class ReminderTray05 {
     View recent=tagged(a,"reminder-recents");Assert.assertEquals(View.VISIBLE,recent.getVisibility());
     HorizontalScrollView recentScroll=(HorizontalScrollView)tagged(a,"reminder-recents-scroll");
     LinearLayout recents=(LinearLayout)recentScroll.getChildAt(0);Assert.assertEquals(1,recents.getChildCount());
+    Assert.assertNotNull("Recent tray has a surface",recentScroll.getBackground());Assert.assertTrue(recentScroll.getPaddingStart()>0);Assert.assertTrue(recents.getChildAt(0) instanceof GrimoireBoard.Chip);
     Assert.assertEquals("Add custom Alpha QA marker",recents.getChildAt(0).getContentDescription());
     recents.getChildAt(0).performClick();layout(a);Assert.assertEquals(before+2,a.data.orphan.size());Assert.assertEquals(1,recents.getChildCount());
     Assert.assertNotEquals(a.data.orphan.get(before).uid,a.data.orphan.get(before+1).uid);

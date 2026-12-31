@@ -5,7 +5,7 @@
 **An Android grimoire for running Blood on the Clocktower in person**
 
 [![Android 8+](https://img.shields.io/badge/Android-8%2B-453253)](android/AndroidManifest.xml)
-[![V9 Alpha 09](https://img.shields.io/badge/V9-Alpha_09-AC7734)](android/README.md)
+[![V9 Alpha 10](https://img.shields.io/badge/V9-Alpha_10-AC7734)](android/README.md)
 [![Kotlin and Java](https://img.shields.io/badge/Kotlin_%2B_Java-17-453253)](android/kotlin/)
 
 [Build the app](android/README.md) · [Explore the source](android/src/com/pocketgrimoire/v2/nativeapp/) · [Run the Towns benchmark](TOWNS-BENCHMARK.md)
@@ -24,6 +24,10 @@ Nocturne keeps the Storyteller’s private board, player reveals and public scri
 - **Grimoire** — Arrange seats, track deaths and ghost votes, and attach reminders. A player’s shown role can differ from their actual role.
 - **Reference** — Read an ability, open the physical-style token or consult one of the 181 bundled official almanacs. Search Discover with `@author` or tap a byline to filter by author.
 - **Towns** — Share a local player view over a common Wi-Fi network or hotspot. Internet sync remains unverified.
+
+## V9 · Alpha 10
+
+Focused UI polish: grimoire arrangement customization, named appearance presets, compact character reference and token reminders, setup interaction, catalogue navigation, and historical ink artwork. Windows UI regression testing uses the pinned native renderer.
 
 ## V9 · Alpha 09
 

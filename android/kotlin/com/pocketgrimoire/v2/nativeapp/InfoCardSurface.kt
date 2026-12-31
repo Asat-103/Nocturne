@@ -42,7 +42,8 @@ internal class InfoCardSurface(
         val clip = Path().apply { addRoundRect(r,corner,corner,Path.Direction.CW) }
         c.clipPath(clip)
         if (grain != null) {
-            val shader = BitmapShader(grain,Shader.TileMode.REPEAT,Shader.TileMode.REPEAT)
+            val shader = BitmapShader(grain,Shader.TileMode.MIRROR,Shader.TileMode.MIRROR)
+            // The original grain isn't periodic; mirrored boundaries avoid a jump in pigment.
             val scale = max(.65f,unit/220f)
             shader.setLocalMatrix(Matrix().apply { setScale(scale,scale) })
             paint.shader = shader
@@ -52,7 +53,7 @@ internal class InfoCardSurface(
             paint.colorFilter = null
             paint.shader = null
         }
-        val fiber = BitmapShader(fiberPlate(),Shader.TileMode.REPEAT,Shader.TileMode.REPEAT)
+        val fiber = BitmapShader(fiberPlate(),Shader.TileMode.MIRROR,Shader.TileMode.MIRROR)
         val fiberScale = max(.8f,host.resources.displayMetrics.density*.85f)
         fiber.setLocalMatrix(Matrix().apply { setScale(fiberScale,fiberScale) })
         paint.alpha = 220
@@ -72,7 +73,7 @@ internal class InfoCardSurface(
             c.save()
             c.translate(r.centerX(),r.top+if(ht>w*1.04f) min(ht*.30f,w*.32f) else ht*.31f)
             c.scale(motif,motif)
-            InfoEngraving.draw(c,paint,phrase)
+            InfoEngraving.draw(c,paint,phrase,host)
             c.restore()
             drawWear(c,r,unit,paint,phrase.hashCode() xor tone)
         }
