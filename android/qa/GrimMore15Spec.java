@@ -46,4 +46,29 @@ public class GrimMore15Spec {
   Assert.assertNotNull(label(a.sheetBody,"Customize More panel"));
   Assert.assertEquals("arrangement",a.uiPersonalization.moreOrder().get(0));
  }
+ View exact(View v,String s){
+  if(v instanceof TextView&&s.contentEquals(((TextView)v).getText()))return v;
+  if(s.contentEquals(v.getContentDescription()==null?"":v.getContentDescription()))return v;
+  if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View hit=exact(g.getChildAt(i),s);if(hit!=null)return hit;}
+  return null;
+ }
+ private void closeRoundTrips(){
+  a.data.reduceMotion=false;
+  for(int pass=0;pass<3;pass++){
+   View more=exact(a.root,"More");Assert.assertNotNull("More tab",more);Assert.assertTrue(more.performClick());layout();
+   Assert.assertTrue(a.hasActiveSheet());Assert.assertNotNull(label(a.sheetBody,"Customize More panel"));
+   if(pass==1){SeekBar scale=(SeekBar)a.sheetBody.findViewWithTag("grim-token-scale");Assert.assertNotNull(scale);Shadows.shadowOf(scale).getOnSeekBarChangeListener().onStartTrackingTouch(scale);}
+   View close=exact(a.root,"Hide Grimoire tools");Assert.assertNotNull("Close More X",close);Assert.assertTrue(close.performClick());layout();
+   Assert.assertFalse("X closes the sheet",a.hasActiveSheet());
+   more=exact(a.root,"More");Assert.assertNotNull(more);Assert.assertTrue(more.performClick());layout();
+   Assert.assertTrue(a.hasActiveSheet());Assert.assertTrue(more.performClick());layout();
+   Assert.assertFalse("same tab closes the sheet",a.hasActiveSheet());
+   Assert.assertEquals(7,a.data.players.size());Assert.assertNotNull(a.board);
+  }
+  View more=exact(a.root,"More");Assert.assertTrue(more.performClick());Assert.assertTrue(more.performClick());layout();
+  Assert.assertFalse("rapid tap toggles cleanly",a.hasActiveSheet());
+ }
+ @Test public void landscapeCloseMoreBothWays(){closeRoundTrips();}
+ @Test @Config(qualifiers="w840dp-h1200dp-port-mdpi") public void portraitCloseMoreBothWays(){closeRoundTrips();}
+ @Test @Config(qualifiers="w1280dp-h800dp-land-mdpi") public void expandedCloseMoreBothWays(){closeRoundTrips();}
 }

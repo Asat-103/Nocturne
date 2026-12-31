@@ -60,6 +60,7 @@ public class InfoArtworkAlpha11Spec {
     }
     private void choose(MainActivity a,boolean back,String id){
         View editor=current(a);
+        if(back&&!editor.findViewWithTag("info-reverse-artwork").isShown()){tap(editor.findViewWithTag("info-reverse-toggle"));editor=current(a);}
         tap(editor.findViewWithTag(back?"info-reverse-artwork":"info-front-artwork"));
         View picker=current(a);if(!back&&"eye".equals(id))snap(layout(a,a.sheet),"info-artwork-picker");tap(picker.findViewWithTag("info-art-option:"+id));
     }
@@ -75,7 +76,12 @@ public class InfoArtworkAlpha11Spec {
         Assert.assertEquals("Six curated plates plus automatic/none",8,InfoEngraving.choices().size());
         TokenStudio.showHub(a,a.data);
         View hub=current(a);tap(desc(hub,"Add custom info token"));View editor=current(a);
-        field(editor,"Front").setText("Choose now");field(editor,"Reverse (optional)").setText("Well done");
+        Assert.assertTrue(field(editor,"Front").isShown());Assert.assertFalse(field(editor,"Reverse (optional)").isShown());Assert.assertFalse(editor.findViewWithTag("info-reverse-artwork").isShown());
+        snap(editor,"info-editor-collapsed");
+        field(editor,"Front").setText("Choose now");tap(editor.findViewWithTag("info-reverse-toggle"));editor=current(a);
+        Assert.assertTrue(field(editor,"Reverse (optional)").isShown());field(editor,"Reverse (optional)").setText("Well done");
+        snap(editor,"info-editor-expanded");tap(editor.findViewWithTag("info-reverse-toggle"));editor=current(a);
+        Assert.assertFalse(field(editor,"Reverse (optional)").isShown());Assert.assertEquals("Well done",field(editor,"Reverse (optional)").getText().toString());
         choose(a,false,"eye");editor=current(a);
         Assert.assertEquals("Choose now",field(editor,"Front").getText().toString());
         Assert.assertEquals("Artwork: eye",editor.findViewWithTag("info-custom-preview-art").getContentDescription());

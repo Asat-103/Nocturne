@@ -313,6 +313,9 @@ class AsyncCatalogueLogo(c: Context, title: String, horizontal: Boolean, private
                     try {
                         val file=diskFile(context,key)
                         ok=file!=null&&(file.isFile||writeDisk(file,raster))
+                    } catch (_:RuntimeException) {
+                        // A disposable cache failure must never crash the app.
+                        ok=false
                     } finally { synchronized(DISK_LOCK) { DISK_PENDING.remove(key);diskPendingBytes-=bytes } }
                     if (ok) UI.post {
                         val v=target.get()
@@ -340,17 +343,11 @@ class AsyncCatalogueLogo(c: Context, title: String, horizontal: Boolean, private
                 synchronized(DISK_LOCK) {
                     if (file.isFile) return true
                     if (!tmp.renameTo(file)) return false
-                    val files=dir.listFiles{_,n -> n.endsWith(".png")}
-                    if (files!=null) {
-                        files.sortBy { it.lastModified() }
-                        var used=files.sumOf{it.length()}
-                        for(f in files) if(used>DISK_LIMIT&&f!=file) {
-                            val n=f.length();if(f.delete())used-=n
-                        }
-                    }
+                    LogoDiskPruner.prune(dir,file,DISK_LIMIT)
                 }
                 return true
             } catch (_:IOException) { return false }
+            catch (_:SecurityException) { return false }
             finally { tmp?.delete() }
         }
         @Suppress("EXPOSED_PARAMETER_TYPE")

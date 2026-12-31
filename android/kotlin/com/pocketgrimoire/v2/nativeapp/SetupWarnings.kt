@@ -1,0 +1,111 @@
+package com.pocketgrimoire.v2.nativeapp
+
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.widget.LinearLayout
+import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+
+/** Shared setup bracket and selected-jinx checks, kept independent of panel state. */
+internal object SetupWarnings {
+    private val brackets=Regex("\\[([^\\]]+)\\]")
+    @JvmStatic fun reason(role:GrimoireData.Role):String{
+        val ability=role.ability
+        val rules=brackets.findAll(ability).map{it.groupValues[1]}.toList()
+        return if(rules.isEmpty())ability else rules.joinToString(" · ")
+    }
+    @JvmStatic fun bracketLines(role:GrimoireData.Role?):List<String>{
+        if(role==null)return emptyList()
+        val result=brackets.findAll(role.ability).map{it.value}.toMutableList()
+        if(result.isEmpty()&&role.setup)result.add(reason(role))
+        return result
+    }
+    @JvmStatic fun jinxWarnings(data:GrimoireData):List<String>{
+        val out=ArrayList<String>()
+        val selected=data.bag.toHashSet()
+        val seen=HashSet<String>()
+        for(i in 0 until data.jinxes.length()){
+            val entry=data.jinxes.optJSONObject(i)?:continue
+            val a=entry.optString("id")
+            if(a !in selected)continue
+            val list=entry.optJSONArray("jinx")?:continue
+            for(j in 0 until list.length()){
+                val jinx=list.optJSONObject(j)?:continue
+                val b=jinx.optString("id")
+                if(b !in selected)continue
+                val key=if(a<b)"$a|$b" else "$b|$a"
+                if(!seen.add(key))continue
+                val r1=data.role(a);val r2=data.role(b)
+                if(r1!=null&&r2!=null)out.add(r1.name+" x "+r2.name+": "+jinx.optString("reason"))
+            }
+        }
+        out.addAll(HomebrewCatalog.activeJinxWarnings(data,selected,seen))
+        return out
+    }
+    @JvmStatic fun hasJinx(data:GrimoireData,id:String):Boolean{
+        if(id !in data.bag)return false
+        for(i in 0 until data.jinxes.length()){
+            val entry=data.jinxes.optJSONObject(i)?:continue
+            val first=entry.optString("id")
+            if(first !in data.bag)continue
+            val list=entry.optJSONArray("jinx")?:continue
+            for(j in 0 until list.length()){
+                val pair=list.optJSONObject(j)?:continue
+                val second=pair.optString("id")
+                if(second in data.bag&&(first==id||second==id))return true
+            }
+        }
+        return HomebrewCatalog.hasJinx(data,id,data.bag.toHashSet())
+    }
+    @JvmStatic fun render(h:MainActivity,host:LinearLayout?)=with(h){
+        if(host==null)return@with
+        host.removeAllViews()
+        val lines=ArrayList<String>()
+        for(id in LinkedHashSet(data.bag)){
+            val role=data.role(id)?:continue
+            for(bracket in bracketLines(role))lines.add(role.name+" · "+bracket)
+        }
+        lines.addAll(SetupDrawCommands.setupReview(data))
+        lines.addAll(jinxWarnings(data).map{"Jinx · $it"})
+        if(lines.isEmpty()){host.visibility=View.GONE;return@with}
+        host.visibility=View.VISIBLE
+        val plate=vertical().apply{setPadding(dp(8f),dp(4f),dp(8f),dp(4f));background=bg(RAISED,GOLD,10f);elevation=dp(3f).toFloat()}
+        val showRules=Runnable{
+            openBottom("Setup warnings",610){l->
+                val body=vertical()
+                add(body,text("These setup rules and jinxes may change the standard distribution.",13f,MUTED,false),-1,-2,10)
+                for(line in lines){
+                    val note=text(line,15f,TEXT,false).apply{setPadding(dp(6f),dp(6f),dp(6f),dp(6f));background=bg(SURFACE,LINE,8f)}
+                    add(body,note,-1,-2,6)
+                }
+                l.addView(scroll(body),LinearLayout.LayoutParams(-1,0,1f))
+                add(l,pill("Done",true){dismissUserSheet()},-1,48,0)
+            }
+        }
+        val config=resources.configuration
+        if(config.screenHeightDp<500&&config.screenWidthDp>=550){
+            val compact=pill(lines.size.toString(),false,showRules).apply{
+                contentDescription="Read all setup rules and jinxes";setTextColor(GOLD);background=bg(RAISED,GOLD,10f)
+                setPadding(dp(4f),0,dp(4f),0)
+            }
+            IconGlyph.apply(compact,"triangle-alert",GOLD,18,true)
+            add(host,compact,-1,48,0);return@with
+        }
+        val head=row()
+        val heading=text(if(lines.size==1)"Setup rule" else "${lines.size} setup rules / jinxes",13f,GOLD,false).apply{gravity=Gravity.CENTER_VERTICAL}
+        IconGlyph.apply(heading,"triangle-alert",GOLD,18,true)
+        head.addView(heading,LinearLayout.LayoutParams(0,dp(48f),1f))
+        val expand=pill("View all",false,showRules).apply{contentDescription="Read all setup rules and jinxes"}
+        head.addView(expand,lp(100,48));add(plate,head,-1,48,0)
+        if(config.screenHeightDp>=500&&config.screenWidthDp/layoutScale()>360){
+            val first=text(lines[0],13f,TEXT,false).apply{maxLines=2;ellipsize=TextUtils.TruncateAt.END;contentDescription=lines[0];setOnClickListener{showRules.run()}}
+            add(plate,first,-1,-2,0)
+        }
+        add(host,plate,-1,-2,2)
+    }
+    @JvmStatic fun ping(h:MainActivity,role:GrimoireData.Role?){
+        if(role==null)return
+        val lines=bracketLines(role)
+        if(lines.isNotEmpty())h.toast("Setup · "+role.name+": "+lines.joinToString(" · "))
+    }
+}

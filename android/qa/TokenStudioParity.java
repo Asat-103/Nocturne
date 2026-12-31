@@ -74,7 +74,7 @@ public class TokenStudioParity {
         hub=current(a);Assert.assertNotNull(desc(hub,"Remove Fortune Teller"));Assert.assertNotNull(desc(hub,"This is the Demon, selected"));record(hub,"04-attachment-mounted");
         tap(desc(hub,"Remove Fortune Teller"));hub=current(a);Assert.assertNull(desc(hub,"Remove Fortune Teller"));
         tap(desc(hub,"Add custom info token"));View editor=current(a);record(editor,"05-custom-editor");
-        EditText front=edit(editor,"Front"),reverse=edit(editor,"Reverse (optional)");Assert.assertNotNull(front);Assert.assertNotNull(reverse);front.setText("Choose wisely");reverse.setText("Thank you");idle();
+        EditText front=edit(editor,"Front"),reverse=edit(editor,"Reverse (optional)");Assert.assertNotNull(front);Assert.assertNotNull(reverse);Assert.assertFalse(reverse.isShown());front.setText("Choose wisely");tap(editor.findViewWithTag("info-reverse-toggle"));reverse.setText("Thank you");idle();
         tap(text(editor,"Save"));hub=current(a);Assert.assertEquals(2,a.data.customInfo.length());Assert.assertEquals("Choose wisely",a.data.customInfo.optJSONArray(1).optString(0));Assert.assertNotNull(desc(hub,"Choose wisely, selected"));record(hub,"06-custom-created");
         tap(desc(hub,"Show bluff sets"));hub=current(a);record(hub,"07-bluff-expanded");
         tap(desc(hub,"Add bluff set"));hub=current(a);Assert.assertEquals(2,a.data.bluffGroups.size());

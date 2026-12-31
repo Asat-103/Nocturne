@@ -632,7 +632,15 @@ internal object TokenStudio {
             scrollBody(h,root,body)
             val f=field(h,"Front",a?.optString(0)?:"",500,true)
             val b=field(h,"Reverse (optional)",a?.optString(1)?:"",500,true)
-            h.add(fields,f,-1,-2,6);h.add(fields,b,-1,-2,8)
+            h.add(fields,f,-1,-2,6)
+            val reverseSection=h.vertical()
+            val reverseDetails=h.vertical().apply{visibility=View.GONE}
+            var reverseExpanded=false
+            val reverseToggle=h.pill("Reverse (optional)",false,Runnable{})
+            reverseToggle.tag="info-reverse-toggle"
+            h.add(reverseSection,reverseToggle,-1,48,8)
+            h.add(reverseSection,reverseDetails,-1,-2,4)
+            h.add(reverseDetails,b,-1,-2,3)
             h.sectionLine(palette,"Card colour","palette",6)
             var chosen=initialSwatch(a)
             val tint=label(h,INFO_SWATCH_NAMES[chosen],13,MainActivity.MUTED,false)
@@ -646,7 +654,7 @@ internal object TokenStudio {
             previewCard.tag="info-custom-preview"
             val artwork=InfoArtworkView(h);artwork.tag="info-custom-preview-art"
             val preview=h.text("",18f,IVORY,false);preview.gravity=Gravity.CENTER;preview.typeface=infoTypeface(h)
-            h.add(previewCard,artwork,-1,if(split)64 else 92,0);h.add(previewCard,preview,-1,-2,5)
+            h.add(previewCard,artwork,-1,if(split)64 else 76,0);h.add(previewCard,preview,-1,-2,5)
             lateinit var sides:AnimatedSegments
             val selectors=ArrayList<LinearLayout>()
             val selectorLabels=ArrayList<TextView>()
@@ -660,14 +668,13 @@ internal object TokenStudio {
                     val active=i==previewSide
                     val side=if(i==0)"Front" else "Reverse"
                     val text=artworkLabel(icons[i])
-                    selectorLabels[i].text="$side · $text"
+                    selectorLabels[i].text=if(i==0)"Artwork · $text" else "Reverse artwork · $text"
                     selectorArt[i].bind(if(i==0)get(f,500) else get(b,500),icons[i])
                     selectors[i].contentDescription="$side artwork: $text"
                     selectors[i].background=h.bg(MainActivity.SURFACE,if(active)MainActivity.GOLD else MainActivity.LINE,9f)
                     selectors[i].isSelected=active
                 }
             }
-            h.sectionLine(fields,"Artwork","image",7)
             for(i in 0..1){
                 val button=h.row();button.gravity=Gravity.CENTER_VERTICAL
                 button.setPadding(px(h,8),px(h,2),px(h,8),px(h,2))
@@ -683,12 +690,38 @@ internal object TokenStudio {
                     val face=if(i==0)"Front" else "Reverse"
                     chooseArtwork(h,if(i==0)get(f,500) else get(b,500),face,icons[i]){selected->icons[i]=selected;update.run()}
                 }
-                h.add(fields,button,-1,48,5)
+                h.add(if(i==0)fields else reverseDetails,button,-1,48,5)
             }
             sides=AnimatedSegments(h,arrayOf("Front","Reverse"),null,0){i->previewSide=i;update.run()}
+            sides.visibility=View.GONE
             h.add(palette,sides,-1,44,8)
             update.run();h.add(palette,previewCard,-1,-2,8)
-            h.watch(f){update.run()};h.watch(b){update.run()}
+            h.add(if(split)fields else body,reverseSection,-1,-2,6)
+            fun refreshDisclosure(){
+                reverseToggle.text=if(get(b,500).isEmpty())"Reverse (optional)" else "Reverse message"
+                reverseToggle.contentDescription=if(reverseExpanded)"Hide reverse face" else "Show reverse face"
+                IconGlyph.apply(reverseToggle,if(reverseExpanded)"chevron-up" else "chevron-down",MainActivity.TEXT,18,true)
+            }
+            reverseToggle.setOnClickListener{
+                if(!d.reduceMotion)android.transition.TransitionManager.beginDelayedTransition(body,
+                    android.transition.AutoTransition().setDuration(170))
+                reverseExpanded=!reverseExpanded
+                reverseDetails.visibility=if(reverseExpanded)View.VISIBLE else View.GONE
+                sides.visibility=if(reverseExpanded)View.VISIBLE else View.GONE
+                previewSide=if(reverseExpanded)1 else 0
+                sides.setSelectedIndex(previewSide,!d.reduceMotion)
+                refreshDisclosure();update.run()
+                if(reverseExpanded)reverseDetails.post{reverseDetails.requestRectangleOnScreen(
+                    Rect(0,0,reverseDetails.width,reverseDetails.height),false)}
+            }
+            f.setOnFocusChangeListener{_,focused->if(focused&&previewSide!=0){
+                previewSide=0;sides.setSelectedIndex(0,!d.reduceMotion);update.run()
+            }}
+            b.setOnFocusChangeListener{_,focused->if(focused&&previewSide!=1){
+                previewSide=1;sides.setSelectedIndex(1,!d.reduceMotion);update.run()
+            }}
+            refreshDisclosure()
+            h.watch(f){update.run()};h.watch(b){refreshDisclosure();update.run()}
             sliders.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
                 override fun onProgressChanged(seek:SeekBar,progress:Int,fromUser:Boolean){
                     chosen=progress;tint.text=INFO_SWATCH_NAMES[progress];sliders.updateThumb(progress);update.run()
