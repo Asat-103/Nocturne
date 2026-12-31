@@ -12,14 +12,66 @@ public class Visual {
  void snap(MainActivity a,String name)throws Exception{View v=surf(a);Bitmap b=Bitmap.createBitmap(v.getWidth(),v.getHeight(),Bitmap.Config.ARGB_8888);v.draw(new Canvas(b));File dir=new File(System.getProperty("probe.output"));dir.mkdirs();try(FileOutputStream os=new FileOutputStream(new File(dir,name+".png"))){b.compress(Bitmap.CompressFormat.PNG,100,os);}b.recycle();}
  View find(View v,String d){if(v.getContentDescription()!=null&&v.getContentDescription().toString().startsWith(d))return v;if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View r=find(g.getChildAt(i),d);if(r!=null)return r;}return null;}
  void shot(MainActivity a,String name)throws Exception{surf(a);surf(a);snap(a,name);}
+ View byText(View v,String text){
+  if(v instanceof TextView t&&t.getText().toString().startsWith(text))return v;
+  if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View hit=byText(g.getChildAt(i),text);if(hit!=null)return hit;}return null;
+ }
  void run(String prefix,int scale,String mode)throws Exception{
- MainActivity a=launch(mode,scale);
- for(int i:new int[]{0,6,3,5,4,2}){a.currentHomeTab=i;a.showHome();shot(a,prefix+i);}
- a.currentHomeTab=6;a.showHome();CharacterPanel.show(a,a.data.official.get("fortuneteller"));shot(a,prefix+"role");
- View tab=find(surf(a),"Token");Assert.assertNotNull(tab);if(tab!=null){tab.performClick();shot(a,prefix+"token");}
- a.closeSheet();a.showSetup(0);shot(a,prefix+"setup");
- a.data.resetGame();for(String id:new String[]{"chef","imp","empath","washerwoman","monk","spy","mayor"})a.data.players.add(new GrimoireData.Player(id,id,id,false));
- a.showBoard();shot(a,prefix+"board");a.reference();shot(a,prefix+"script");a.closeSheet();a.openPlayer(0);shot(a,prefix+"player");View rotate=find(surf(a),"Rotate 90");Assert.assertNotNull(rotate);for(int j=1;j<=4;j++){rotate.performClick();Assert.assertEquals(j*90%360,a.data.players.get(0).rotation);}
+  MainActivity a=launch(mode,scale);a.currentHomeTab=6;a.showHome();surf(a);
+  byText(surf(a),"Make Script").performClick();shot(a,prefix+"create");
+  a.data.reduceMotion=false;
+  checkBack(a,a.glossaryPage.body,prefix+"glide");
+  a.onBackPressed();surf(a);Assert.assertFalse(a.glossaryPage.creating());
+  a.currentHomeTab=4;a.showHome();surf(a);a.settingsHub.gotoPage("appearance",1);surf(a);
+  a.settingsHub.gotoPage("appearance/colours",1);surf(a);checkBack(a,a.settingsHub.scroller(),prefix+"settingsBack");
+  a.onBackPressed();Assert.assertEquals("appearance",a.settingsRoute);a.data.reduceMotion=true;
+  a.currentHomeTab=0;a.showHome();ScriptTools.share(a,a.data,a.data.publicScript);
+  shot(a,prefix+"share");
+  View options=find(surf(a),"Customize PDF options"),more=byText(surf(a),"More ways"),pdf=find(surf(a),"Share PDF");
+  Assert.assertNotNull(options);Assert.assertNotNull(more);Assert.assertNotNull(pdf);
+  Rect r=new Rect();boolean visible=more.getGlobalVisibleRect(r);
+  Assert.assertTrue(visible&&r.height()==more.getHeight());System.out.println(prefix+" more visible "+r.height()+"/"+more.getHeight());
+  options.performClick();shot(a,prefix+"expand");options.performClick();more.performClick();shot(a,prefix+"more");
+  a.closeSheet();a.data.resetGame();
+  for(String id:new String[]{"chef","imp","empath","washerwoman","monk","spy","mayor"})a.data.players.add(new GrimoireData.Player(id,id,id,false));
+  a.showBoard();int prev=0;
+  for(int scaleValue:new int[]{60,100,120,140}){
+   a.data.tokenSize=scaleValue;a.board.requestLayout();shot(a,prefix+scaleValue);
+   int size=((ViewGroup)a.board.getChildAt(0)).getChildAt(0).getWidth();
+   System.out.println(prefix+" "+scaleValue+"% "+size);
+   Assert.assertTrue(size>prev);prev=size;
+   for(int k=0;k<7;k++){View v=a.board.getChildAt(k);Assert.assertTrue(v.getLeft()>=0&&v.getTop()>=0&&v.getRight()<=a.board.getWidth()&&v.getBottom()<=a.board.getHeight());}
+  }
+  a.openPlayer(0);a.toast("Saved changes");shot(a,prefix+"toast");
+ }
+ void checkBack(MainActivity a,View target,String label)throws Exception{
+  android.window.OnBackAnimationCallback cb=(android.window.OnBackAnimationCallback)a.registerBack(a.getWindow(),()->target,()->false,a::onBackPressed);
+  cb.onBackStarted(new android.window.BackEvent(0,100,0,0));cb.onBackProgressed(new android.window.BackEvent(110,100,.55f,0));
+  shot(a,label);cb.onBackCancelled();idle();a.getWindow().getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(cb);
+ }
+ @Test public void unsavedArtwork()throws Exception{
+  MainActivity a=launch("dark",100);
+  java.lang.reflect.Field shared=HomebrewArtCache.class.getDeclaredField("shared");shared.setAccessible(true);
+  Object old=shared.get(null);
+  ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+  Bitmap b=Bitmap.createBitmap(50,50,Bitmap.Config.ARGB_8888);b.eraseColor(Color.CYAN);b.compress(Bitmap.CompressFormat.PNG,100,bytes);
+  java.util.concurrent.atomic.AtomicInteger calls=new java.util.concurrent.atomic.AtomicInteger();
+  HomebrewArtCache fake=new HomebrewArtCache(new File(a.getCacheDir(),"homebrew-art-v1"),u->{calls.incrementAndGet();return bytes.toByteArray();});shared.set(null,fake);
+  try{
+   String url=HomebrewIndex.ORIGIN+"/assets/art/fixture"+System.nanoTime()+".png";
+   JSONObject raw=new JSONObject().put("id","unlisted").put("name","Unlisted").put("ability","Test").put("team","townsfolk").put("image",new JSONArray().put(url+"?v=2"));
+   GrimoireData.Role role=new GrimoireData.Role(raw);
+   ImageView img=new ImageView(a);CharacterPanel.bindArt(a,role,img,96);
+   ScriptTools.RoleLine line=new ScriptTools.RoleLine(role.id,role.name,role.team,role.ability,raw);
+   ViewGroup row=(ViewGroup)ScriptTools.overviewRole(a,line,true);
+   for(int n=0;n<100&&!(img.getDrawable() instanceof android.graphics.drawable.BitmapDrawable);n++){Thread.sleep(15);idle();}
+   idle();idle();
+   Assert.assertNotNull(fake.hit(url));Assert.assertEquals(1,calls.get());
+   Assert.assertEquals(Color.CYAN,((android.graphics.drawable.BitmapDrawable)img.getDrawable()).getBitmap().getPixel(2,2));
+   Assert.assertNotNull(((ImageView)row.getChildAt(0)).getDrawable());
+   Assert.assertNotNull(a.data.roleArtAt(role,"good",50));
+   Assert.assertEquals("",HomebrewCatalog.artCacheKey(new JSONObject().put("image","https://untrusted.invalid/x.png")));
+  }finally{shared.set(null,old);}
  }
  @Test @Config(qualifiers="w320dp-h640dp-hdpi") public void small()throws Exception{run("s",140,"dark");}
  @Test @Config(qualifiers="w640dp-h360dp-land-hdpi") public void land()throws Exception{run("l",125,"light");}

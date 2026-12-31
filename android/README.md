@@ -1,6 +1,6 @@
 # Nocturne for Android
 
-**8.5.16 beta** · version code 80116 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
+**8.5.17 beta** · version code 80117 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
 
 ## Build locally
 
@@ -32,7 +32,7 @@ The build verifies [pack checksums](packs.sha256) and extracts the archives befo
 
 ## Verification
 
-[Visual.java](qa/Visual.java) is a Robolectric 4.14.1 test fixture using Android 14 native graphics. It needs the compiled app, Android resource APK, AndroidX test dependencies and a writable `probe.output` directory. It is separate from the production build. The four configurations exercise portrait, landscape, tablet, dark and light layouts at 100–140% app scale. Each checks four consecutive rotation taps. The [README screenshots](screens/) are test renders with synthetic seats.
+[Visual.java](qa/Visual.java) is a Robolectric 4.14.1 test fixture using Android 14 native graphics. It needs the compiled app, Android resource APK, AndroidX test dependencies and a writable `probe.output` directory. It is separate from the production build. The four configurations exercise portrait, landscape, tablet, dark and light layouts at 100–140% app scale. The checks cover the share sheet, increasing token size, board bounds, gesture previews and a simulated unsaved homebrew image. [Regression16.java](qa/Regression16.java) exercises the previous screens and four consecutive rotation taps. The [README screenshots](screens/) are test renders with synthetic seats.
 
 Live catalogue requests, physical-device installation, real hotspot behaviour and the entire range of foldable postures require separate checks. Official almanacs still use the in-app download and cache.
 

@@ -140,7 +140,7 @@ final class TownQrScanner {
             @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture surface){close();return true;}
             @Override public void onSurfaceTextureUpdated(SurfaceTexture surface){}
         });
-        dialog.setContentView(shell);dialog.setOnDismissListener(d->close());dialog.show();
+        dialog.setContentView(shell);dialog.setOnDismissListener(d->close());dialog.show();host.registerBack(dialog.getWindow(),()->shell,()->false,this::close);
         Window window=dialog.getWindow();if(window!=null){window.setLayout(-1,-1);window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);host.applyWindowPrivacy(window);window.setStatusBarColor(INK);window.setNavigationBarColor(INK);}
         if(preview.isAvailable())open(preview.getSurfaceTexture(),preview.getWidth(),preview.getHeight());
     }

@@ -97,7 +97,7 @@ public final class ScriptBuilderModel {
             try{if(!data.save())throw new IllegalStateException("Could not save script");return true;}catch(RuntimeException e){data.library=original;throw e;}
         }
     }
-    public void copyJson(Activity activity){ClipboardManager clipboard=(ClipboardManager)activity.getSystemService(Context.CLIPBOARD_SERVICE);if(clipboard==null)throw new IllegalStateException("Clipboard unavailable");clipboard.setPrimaryClip(ClipData.newPlainText(title.trim()+" · public script",json()));Toast.makeText(activity,"Public JSON copied",Toast.LENGTH_SHORT).show();}
+    public void copyJson(Activity activity){ClipboardManager clipboard=(ClipboardManager)activity.getSystemService(Context.CLIPBOARD_SERVICE);if(clipboard==null)throw new IllegalStateException("Clipboard unavailable");clipboard.setPrimaryClip(ClipData.newPlainText(title.trim()+" · public script",json()));ScriptTools.toast(activity,"Public JSON copied");}
     public void shareJson(Activity activity){ShareProvider.share(activity,"application/json",ScriptTools.safe(title.trim())+".json",json().getBytes(StandardCharsets.UTF_8));}
     private static String pdfMode(String theme,String style){String canonical="midnight".equals(theme)?"amoled":theme;if(!Arrays.asList("dark","light","amoled").contains(canonical)||!Arrays.asList("simple","fancy").contains(style))throw new IllegalArgumentException("Unknown PDF appearance");return canonical;}
     /** Exact existing PDF renderer, independently selected per output. Useful for native regression. */

@@ -30,8 +30,10 @@ final class SettingsHub {
  int usableWidthDp(){return splitMode&&detailWidth>0?Math.round(detailWidth/h.getResources().getDisplayMetrics().density):h.getResources().getConfiguration().screenWidthDp;}
  void remember(){ScrollView s=scroller();if(s!=null)h.settingsOffsets.put(visibleRoute(),s.getScrollY());}
  String parent(String route){return route.startsWith("appearance/")?"appearance":"";}
+ final java.util.Map<String,LinearLayout> history=new java.util.HashMap<>();
+ LinearLayout previousPage(){return history.get(parent(h.settingsRoute));}
  boolean back(){if(!child())return false;gotoPage(parent(h.settingsRoute),-1);return true;}
- void gotoPage(String route,int dir){if(splitMode&&route.equals(visibleRoute()))return;remember();h.settingsRoute=route;draw(true,dir);}
+ void gotoPage(String route,int dir){if(splitMode&&route.equals(visibleRoute()))return;remember();if(dir>0&&page!=null)history.put(visibleRoute(),page);else history.remove(visibleRoute());h.settingsRoute=route;draw(true,dir);}
  void repaint(){remember();View focus=page==null?null:page.findFocus();String desc=focus==null||focus.getContentDescription()==null?null:focus.getContentDescription().toString();draw(false,1);if(desc!=null){View found=findDescription(page,desc);if(found!=null)found.requestFocus();}}
  View findDescription(View v,String d){if(d.contentEquals(v.getContentDescription()==null?"":v.getContentDescription()))return v;if(v instanceof ViewGroup){ViewGroup group=(ViewGroup)v;for(int i=0;i<group.getChildCount();i++){View result=findDescription(group.getChildAt(i),d);if(result!=null)return result;}}return null;}
  void draw(boolean animate,int dir){

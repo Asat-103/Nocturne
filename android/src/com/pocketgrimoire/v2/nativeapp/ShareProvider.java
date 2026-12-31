@@ -50,7 +50,7 @@ public final class ShareProvider extends ContentProvider {
             Intent send=new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             send.setClipData(ClipData.newUri(a.getContentResolver(),safeName(filename,mime),uri));
             a.startActivity(Intent.createChooser(send,"application/zip".equals(mime)?"Export source code":"Share script"));
-        }catch(IOException|ActivityNotFoundException e){Toast.makeText(a,"Could not prepare script share",Toast.LENGTH_SHORT).show();}
+        }catch(IOException|ActivityNotFoundException e){ScriptTools.toast(a,"Could not prepare script share");}
     }
     private File resolve(Uri uri)throws FileNotFoundException{
         if(!AUTHORITY.equals(uri.getAuthority()))throw new FileNotFoundException();

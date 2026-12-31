@@ -50,7 +50,7 @@ final class ExpressiveChoices {
    WindowManager.LayoutParams p=window.getAttributes();p.gravity=Gravity.TOP|Gravity.LEFT;p.width=width;p.height=height;p.x=x;p.y=y;window.setAttributes(p);
   }
   void show(){
-   place();dialog.show();place();body.post(this::place);
+   place();dialog.show();if(a instanceof MainActivity)((MainActivity)a).registerBack(dialog.getWindow(),()->body,()->false,dialog::dismiss);place();body.post(this::place);
    if((!(a instanceof MainActivity)||!((MainActivity)a).data.reduceMotion)&&android.animation.ValueAnimator.areAnimatorsEnabled()){body.setAlpha(0);body.setScaleX(.96f);body.setScaleY(.96f);body.animate().alpha(1).scaleX(1).scaleY(1).setDuration(145).start();}
   }
  }
