@@ -1,10 +1,9 @@
 # Nocturne development
 
-Nocturne is Android-first and Android-only for the foreseeable future. Other devices can use the local guest browser. The native Android app is maintained in the private `v9/rebuild` branch. The
+Nocturne is Android-first and Android-only for the foreseeable future. Other devices can use the local guest browser. The native Android app is maintained in the `v9/rebuild` branch. The
 `main` branch is the last V8 line. Use ordinary version control: make small
 reviewable commits, keep release tags immutable, and do not overwrite another
-developer's edits. Source checkpoints and APKs belong in private release
-archives, not committed binary build output.
+developer's edits. Source checkpoints and APKs belong in release archives, not committed binary build output. Signing keys, credentials and private game data never belong in the public repository.
 
 ## Build
 
