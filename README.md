@@ -6,7 +6,7 @@
 
 An Android companion for Storytellers running Blood on the Clocktower in person.
 
-<a href="https://github.com/Asat-103/Nocturne/releases/tag/v9.0.0-alpha12"><img src="android/screens/download-nocturne.png" alt="Download Nocturne for Android" width="330"></a>
+<a href="https://github.com/Asat-103/Nocturne/releases/download/v9.0.0-alpha12/Nocturne-9.0.0-Alpha12.apk"><img src="android/screens/download-nocturne.png" alt="Download Nocturne for Android" width="330"></a>
 
 [Android 8+](android/AndroidManifest.xml) · [9.0.0 Alpha 12](https://github.com/Asat-103/Nocturne/releases/tag/v9.0.0-alpha12) · [Release history](CHANGELOG.md)
 
