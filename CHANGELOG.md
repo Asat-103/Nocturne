@@ -4,6 +4,14 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 13: A grimoire in focus
+
+- Landscape tablets switch between a board-focused workspace and a larger Storyteller panel with a responsive, interruptible animation. Tap an area or use the focus control; drags and scrolling do not switch focus.
+- The live board and open panel stay mounted during the transition. The familiar portrait layout and hinge-safe layouts are retained.
+- The grimoire cover now follows the exact canvas dimensions as the workspace changes. Covered state and the active player panel are restored across configuration recreation.
+
+**Verification:** 17 of 18 initial integrated cases passed, followed by 5 of 5 targeted checks with the corrected recreation fixture. The 1,344-case adaptive geometry matrix passed. Real tablet animation performance still needs a hands-on check. [Detailed results](android/qa/ALPHA13-INTEGRATED-RESULT.txt).
+
 ## 9.0.0 Alpha 12: Built for bigger screens
 
 A dedicated adaptive-layout release for Storytellers who prefer tablets and foldables, while retaining the familiar phone experience.

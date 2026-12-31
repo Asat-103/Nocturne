@@ -1,0 +1,10 @@
+Nocturne 9.0.0 Alpha 13: Focus workspace and cover verification
+2027-01-01
+
+Final candidate: 28,222,648 bytes, SHA-256 a5537a402dbd430c0f0634442b2cec6e2fe5244251144e5f6c93bb6fb6440713.
+Windows native build completed using Kotlin 1.9.24, API 35, build-tools 36 aapt2, Java 17 target; APK v2/v3 signature uses original release certificate.
+
+Integrated native renderer: 18 cases, 17 passed. The sole failure was the test harness retaining old Activity resource configuration in its simulated rotation. Targeted rerun using genuine Activity recreation with saved state: 5/5 passed, including that corrected case. Total distinct cases: 18, all passed across the final runs. 1,344 synthetic adaptive window geometry cases passed. Existing phone, portrait tablet, large landscape, vertical/horizontal hinge, navigation, cover clipping on all four edges and adaptive screen smoke checks passed.
+New tests verify both primary pane widths, mounted board and panel identity, no focus switch on drag, tap focus, actual intermediate ValueAnimator geometry, interruption, covered viewport matching both focus widths, restored covered board + player inspector after portrait recreation, and fixed separating hinge layout.
+Screens inspected: 960x600 board-focused, inspector-focused, covered in both; 840x1200 portrait after covered state recreation. Nocturne wordmark centered, gold outline preserved, user can close the independent private panel.
+Limitations: The separate read-only emulator did not finish booting in the test window. This release's checks are native renderer tests, not physical Lenovo/foldable or emulator frame-pacing certification.
