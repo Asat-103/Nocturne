@@ -9,8 +9,9 @@ Back up your games and preferences before updating. APKs signed with the same in
 - One landscape grimoire rail brings Night, Notes, Info, Add, More and Home together. The duplicated inspector toolbar is removed, leaving more room for the active panel.
 - Only the active tool is highlighted. Portrait tablets retain their stacked layout with Night and Notes in the supporting pane and a single Info control.
 - Explicitly assigned pull tabs and saved quick-tool order are preserved. The animated workspace focus and covered-board state remain intact.
+- The Home script grid uses an edit icon to open Manage scripts directly. Add script opens the Scripts tab without opening the import panel.
 
-**Verification:** 15 native renderer regressions passed, including custom placements, tablet and phone geometry, animated focus and covered state recreation. Physical tablet testing remains ongoing. [Detailed results](android/qa/ALPHA14-INTEGRATED-RESULT.txt).
+**Verification:** 18 native renderer regressions passed, including the Home management flow, custom placements, tablet and phone geometry, animated focus and covered state recreation. Physical tablet testing remains ongoing. [Detailed results](android/qa/ALPHA14-INTEGRATED-RESULT.txt).
 
 ## 9.0.0 Alpha 13: A grimoire in focus
 

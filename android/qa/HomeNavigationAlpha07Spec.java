@@ -49,9 +49,8 @@ public class HomeNavigationAlpha07Spec {
     }
     @Test public void homeScriptActionsBrowseWithoutOpeningImport()throws Exception{
         MainActivity a=launch();
-        View browse=byDesc(layout(a),"Browse scripts");Assert.assertNotNull(browse);Assert.assertTrue(browse.performClick());
-        Assert.assertEquals(1,a.currentHomeTab);Assert.assertFalse(a.hasActiveSheet());
-        a.navigateHomeTab(0);layout(a);a.manageScripts();
+        View manage=layout(a).findViewWithTag("home-manage-scripts");Assert.assertNotNull(manage);Assert.assertEquals("Manage scripts",manage.getContentDescription());Assert.assertTrue(manage.performClick());
+        Assert.assertEquals(0,a.currentHomeTab);Assert.assertTrue(a.hasActiveSheet());
         View add=byDesc(sheet(a),"Add script");Assert.assertNotNull(add);Assert.assertTrue(add.performClick());
         Assert.assertEquals(1,a.currentHomeTab);Assert.assertFalse(a.hasActiveSheet());
     }

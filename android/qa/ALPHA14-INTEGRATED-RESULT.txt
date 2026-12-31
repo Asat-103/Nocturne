@@ -1,7 +1,8 @@
 Nocturne 9.0.0 Alpha 14: tablet control consolidation
 2027-01-01
 
-Signed Windows native build: 28,226,744 bytes. SHA-256 f18c60418d5f93c27a6f4c372deb940a0dbd9d9331fa069a54759731da7665a3. Matching original release certificate.
-Native renderer regression run: GrimToolbar14Spec, GrimFocus13Spec, AdaptiveBoard12Spec; 15/15 passed.
+Signed Windows native build: 28,226,744 bytes. SHA-256 8590ad08efdcd493f06a463f2beb3c59676a65ed73f0d3732cadf848c36ced16. Matching original release certificate.
+Native renderer regression run: HomeManage14Spec, GrimToolbar14Spec, GrimFocus13Spec, AdaptiveBoard12Spec; 18/18 passed.
 Default 960x600 rail has Night, Notes, Info, Add, More, Home with no duplicated inspector toolbar. Actual native screenshots inspected in board focus, night focus and 840x1200 portrait. Selection highlight reflects the currently open tool. Explicitly anchored pull tabs and normalized custom quick-tool order retained. All 5 Alpha13 focus tests and 6 adaptive board tests passed again, including phone, tablet, separating hinge and covered recreation.
+Home Manage scripts tile opens the native panel on phone, landscape and portrait tablet; Add script closes it and opens the Scripts tab rather than an import panel. All three routes passed.
 Limitations: this build was verified with native renderer tests rather than physical tablet or foldable frame-pacing tests.
