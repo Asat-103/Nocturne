@@ -25,10 +25,7 @@ public final class HomebrewCatalog {
  private static final long DISK_LIMIT=256L*1024*1024;
  private static final ConcurrentMap<String,CompletableFuture<Boolean>> RETAINING=new ConcurrentHashMap<>();
  private static final LruCache<String,Boolean> FULL_ART=new LruCache<>(4096);
- private static final Set<String> TEAMS=new HashSet<>(Arrays.asList("townsfolk","outsider","minion","demon","traveller","fabled","loric","other"));
  private static final Set<String> PLAYABLE=new HashSet<>(Arrays.asList(GrimoireData.TEAMS));
- private static final Set<String> STRINGS=new LinkedHashSet<>(Arrays.asList("id","name","team","edition","ability","flavor","firstNightReminder","otherNightReminder"));
- private static final Set<String> STRING_ARRAYS=new LinkedHashSet<>(Arrays.asList("reminders","remindersGlobal","globalReminders"));
  private static final ExecutorService IO=Executors.newFixedThreadPool(2,r->{Thread t=new Thread(r,"Nocturne-Homebrew-IO");t.setDaemon(true);return t;});
  private static final Object LOCK=new Object();
  private static final LruCache<String,Bitmap> ART=new LruCache<String,Bitmap>(16*1024*1024){@Override protected int sizeOf(String key,Bitmap b){return b.getByteCount();}};
@@ -44,21 +41,9 @@ public final class HomebrewCatalog {
  }
  public record ImportResult(List<String> imported,List<String> duplicates,List<String> conflicts,List<String> errors){public ImportResult{imported=Collections.unmodifiableList(new ArrayList<>(imported));duplicates=Collections.unmodifiableList(new ArrayList<>(duplicates));conflicts=Collections.unmodifiableList(new ArrayList<>(conflicts));errors=Collections.unmodifiableList(new ArrayList<>(errors));}}
  public HomebrewCatalog(GrimoireData data){this.data=Objects.requireNonNull(data);context=data.context.getApplicationContext();prefs=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE);}
- private static String cleanLabel(String s,int max){if(s==null)return "";s=s.trim().replace('\n',' ').replace('\r',' ');if(s.length()>max)s=s.substring(0,max);return s;}
- private static String required(JSONObject o,String key,int max)throws JSONException{Object x=o.opt(key);if(!(x instanceof String)||((String)x).trim().isEmpty()||((String)x).length()>max)throw new IllegalArgumentException("Missing or invalid "+key);return (String)x;}
- private static boolean validId(String id){return id!=null&&!"_meta".equals(id)&&id.matches("[A-Za-z0-9_:-]{1,120}");}
+ private static String cleanLabel(String s,int max){return HomebrewDefinitionPolicy.cleanLabel(s,max);}
  private boolean officialCollision(String id){for(String known:data.official.keySet())if(known.equalsIgnoreCase(id))return true;return false;}
- static JSONObject sanitize(JSONObject raw)throws JSONException{
-  JSONObject out=new JSONObject();String id=required(raw,"id",120),name=required(raw,"name",240),team=required(raw,"team",32),ability=required(raw,"ability",12000);if(!validId(id)||!TEAMS.contains(team))throw new IllegalArgumentException("Invalid character ID or team");
-  for(String key:STRINGS)if(raw.has(key)){Object v=raw.opt(key);if(v==JSONObject.NULL&&Arrays.asList("firstNightReminder","otherNightReminder","flavor").contains(key))out.put(key,JSONObject.NULL);else if(v instanceof String&&((String)v).length()<=12000)out.put(key,v);else throw new IllegalArgumentException("Invalid "+key);}
-  // Preserve source character's public definition, not data from a grimoire/session export.
-  for(String key:STRING_ARRAYS)if(raw.has(key)){JSONArray a=raw.optJSONArray(key);if(a==null||a.length()>100)throw new IllegalArgumentException("Invalid "+key);JSONArray clean=new JSONArray();for(int i=0;i<a.length();i++){Object v=a.opt(i);if(!(v instanceof String)||((String)v).length()>500)throw new IllegalArgumentException("Invalid "+key);clean.put(v);}out.put(key,clean);}
-  for(String key:new String[]{"firstNight","otherNight"})if(raw.has(key)){Object v=raw.opt(key);if(!(v instanceof Number)||!Double.isFinite(((Number)v).doubleValue())||((Number)v).doubleValue()<0||((Number)v).doubleValue()>10000)throw new IllegalArgumentException("Invalid "+key);out.put(key,v);}
-  if(raw.has("setup")){Object v=raw.opt("setup");if(!(v instanceof Boolean))throw new IllegalArgumentException("Invalid setup flag");out.put("setup",v);}
-  if(raw.has("image")||raw.has("art")){Object v=raw.opt("image");if(v==null||v==JSONObject.NULL)v=raw.opt("art");if(v instanceof String){if(((String)v).length()>2048)throw new IllegalArgumentException("Image reference too long");out.put("image",v);}else if(v instanceof JSONArray){JSONArray a=(JSONArray)v;if(a.length()>12)throw new IllegalArgumentException("Too many image references");JSONArray clean=new JSONArray();for(int i=0;i<a.length();i++){Object x=a.opt(i);if(!(x instanceof String)||((String)x).length()>2048)throw new IllegalArgumentException("Invalid image reference");clean.put(x);}out.put("image",clean);}else throw new IllegalArgumentException("Invalid image reference");}
-  for(String key:new String[]{"jinxes","special"})if(raw.has(key)){JSONArray a=raw.optJSONArray(key);if(a==null||a.length()>100)throw new IllegalArgumentException("Invalid "+key);JSONArray clean=new JSONArray();for(int i=0;i<a.length();i++){JSONObject row=a.optJSONObject(i);if(row==null)throw new IllegalArgumentException("Invalid "+key+" item");JSONObject x=new JSONObject();Set<String> allowed=key.equals("jinxes")?new HashSet<>(Arrays.asList("id","reason")):new HashSet<>(Arrays.asList("name","type","time","value","global"));for(String field:allowed)if(row.has(field)){Object val=row.opt(field);if(val instanceof String&&((String)val).length()<=12000||val instanceof Boolean||val instanceof Number&&Double.isFinite(((Number)val).doubleValue()))x.put(field,val);else throw new IllegalArgumentException("Invalid "+key+" value");}if(key.equals("jinxes")&&(!validId(x.optString("id"))||x.optString("reason").isEmpty()))throw new IllegalArgumentException("Invalid jinx");clean.put(x);}out.put(key,clean);}
-  if(out.toString().length()>96_000)throw new IllegalArgumentException("Character definition too large");return out;
- }
+ static JSONObject sanitize(JSONObject raw)throws JSONException{return HomebrewDefinitionPolicy.sanitize(raw);}
  private Map<String,Entry> readLocked(){
   String saved=prefs.getString(KEY,"[]");if(saved==null||saved.length()>MAX_STORE)throw new IllegalStateException("Homebrew collection cannot be read; existing data preserved");if(saved.equals(cachedJson)&&cachedEntries!=null)return new LinkedHashMap<>(cachedEntries);
   LinkedHashMap<String,Entry> map=new LinkedHashMap<>();try{JSONArray rows=new JSONArray(saved);if(rows.length()>MAX_ENTRIES)throw new IllegalArgumentException("Collection size invalid");for(int i=0;i<rows.length();i++){JSONObject row=rows.getJSONObject(i);JSONObject clean=sanitize(row.getJSONObject("definition"));String id=clean.optString("id");if(containsFold(map,id))throw new IllegalArgumentException("Duplicate stored character ID");String source=storedSource(row.optString("source"));boolean verified=row.optBoolean("verified")&&!source.isEmpty();Entry e=new Entry(clean,cleanLabel(row.optString("creator"),240),source,cleanLabel(row.optString("namespace"),120),cleanLabel(row.optString("iconCredit"),240),verified);map.put(id,e);}}catch(Exception e){throw new IllegalStateException("Homebrew collection cannot be read; existing data preserved",e);}cachedJson=saved;cachedEntries=new LinkedHashMap<>(map);return map;
@@ -72,46 +57,16 @@ public final class HomebrewCatalog {
  public boolean remove(String id){synchronized(LOCK){Map<String,Entry> map=readLocked();if(map.remove(id)==null)return false;writeLocked(map);new HomebrewArticleStore(context).remove(id);return true;}}
  /** URL references in an imported file are inert data. Only a verified public character URL
   * from this exact wiki is offered as a source link; other claims remain unverified text. */
- static String storedSource(String source){if(source==null||source.trim().isEmpty())return "";try{return exportUri(source).toString();}catch(Exception e){return "";}}
- static URI pageUri(String input){return checkedUri(input,"/c/[A-Za-z0-9_-]{1,100}/[A-Za-z0-9_-]{1,160}/?");}
- /** Only explicit public page patterns whose visible UI offers a JSON export.
-  * Never requests search/index API, creator libraries or undocumented routes. */
- static URI exportUri(String input){return checkedUri(input,"/(?:c/[A-Za-z0-9_-]{1,100}/[A-Za-z0-9_-]{1,160}|collection/[A-Za-z0-9_-]{1,160}|s/[A-Za-z0-9_-]{1,160})/?");}
-
- static URI artUri(String input){
-  if("https://menagerie.towerrangers.net/images/nut.png".equals(input))return URI.create(input);
-  String ref=input==null?"":input.trim();
-  if(ref.startsWith("art/"))ref="/assets/"+ref;
-  if(ref.startsWith("/assets/"))ref=HomebrewIndex.ORIGIN+ref;
-  if(ref.startsWith("assets/"))ref=HomebrewIndex.ORIGIN+"/"+ref;
-  String original=HomebrewIndex.originalThumb(ref);
-  if(!original.isEmpty())ref=original;
-  ref=ref.replaceFirst("[?]v=[A-Za-z0-9_-]{1,64}$","");
-  return checkedUri(ref,"/assets/(?:art/)?[A-Za-z0-9_.-]{1,200}\\.(?i:png|webp|jpg|jpeg)");
- }
- private static URI checkedUri(String input,String path){try{URI u=new URI(input==null?"":input.trim());String host=u.getHost();if(!"https".equals(u.getScheme())||host==null||!(host.equalsIgnoreCase("botchomebrew.wiki")||host.equalsIgnoreCase("www.botchomebrew.wiki"))||u.getRawUserInfo()!=null||u.getPort()!=-1||u.getRawQuery()!=null||u.getRawFragment()!=null||u.getRawPath()==null||u.getRawPath().contains("..")||!u.getRawPath().matches(path))throw new IllegalArgumentException("Use a public Homebrew Wiki character, collection or script link");return new URI("https",host.toLowerCase(Locale.ROOT),u.getRawPath(),null);}catch(URISyntaxException e){throw new IllegalArgumentException("Invalid Homebrew Wiki link");}}
- private static boolean publicAddress(InetAddress a){if(a.isAnyLocalAddress()||a.isLoopbackAddress()||a.isLinkLocalAddress()||a.isSiteLocalAddress()||a.isMulticastAddress())return false;byte[] b=a.getAddress();if(b.length==16&&(b[0]&0xfe)==0xfc)return false;if(b.length==4){int x=b[0]&255,y=b[1]&255;if(x==0||x>=224||x==100&&(y&0xc0)==64||x==169&&y==254||x==198&&(y==18||y==19))return false;}return true;}
- private static byte[] readBounded(InputStream in,int max)throws IOException{ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];for(int n;(n=in.read(b))!=-1;){if(out.size()+n>max)throw new IOException("Response exceeds import limit");out.write(b,0,n);}return out.toByteArray();}
- private static byte[] fetch(URI uri,int limit,boolean artwork)throws IOException{
-  for(InetAddress address:InetAddress.getAllByName(uri.getHost()))if(!publicAddress(address))throw new IOException("Non-public address rejected");
-  HttpsURLConnection c=(HttpsURLConnection)uri.toURL().openConnection(Proxy.NO_PROXY);c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setRequestMethod("GET");c.setRequestProperty("Accept",artwork?"image/png,image/webp,image/jpeg":"text/html");c.setRequestProperty("Accept-Encoding","identity");c.setRequestProperty("User-Agent","Nocturne private character import");
-  try{if(c.getResponseCode()!=200)throw new IOException("Public page or icon unavailable");String mime=c.getContentType();mime=mime==null?"":mime.toLowerCase(Locale.ROOT).split(";")[0].trim();if(artwork?!Arrays.asList("image/png","image/webp","image/jpeg").contains(mime):!mime.equals("text/html"))throw new IOException("Unexpected response type");long length=c.getContentLengthLong();if(length>limit)throw new IOException("Response exceeds import limit");try(InputStream in=c.getInputStream()){return readBounded(in,limit);}}finally{c.disconnect();}
- }
- /** The public site intentionally collapses its JSON <pre hidden> behind
-  * a visible Copy/Download control. Reject other hidden transport/data nodes. */
- private static boolean explicitlyHidden(Element e){if(e==null)return false;String style=e.attr("style").toLowerCase(Locale.ROOT).replaceAll("\\s+","");return e.hasAttr("hidden")||"true".equalsIgnoreCase(e.attr("aria-hidden"))||style.contains("display:none")||style.contains("visibility:hidden");}
- private static boolean visibleNode(Element e){for(Element at=e;at!=null;at=at.parent())if(explicitlyHidden(at))return false;return true;}
- private static List<Element> publicJsonBlocks(Document doc){ArrayList<Element> out=new ArrayList<>();for(Element code:doc.select("pre.json-body code")){Element pre=code.closest("pre.json-body");if(pre==null||explicitlyHidden(code)||!visibleNode(pre.parent()))continue;if(!explicitlyHidden(pre)){out.add(code);continue;}Element box=pre.closest(".json-box");if(box==null||!visibleNode(box))continue;boolean control=false;for(Element button:box.select("button.json-copy"))if(visibleNode(button)){control=true;break;}if(!control)for(Element download:doc.select("a#json-download[download],a.json-download[download]"))if(visibleNode(download)){control=true;break;}if(control)out.add(code);}return out;}
+ static String storedSource(String source){return HomebrewDefinitionPolicy.storedSource(source);}
+ static URI pageUri(String input){return HomebrewDefinitionPolicy.pageUri(input);}
+ static URI exportUri(String input){return HomebrewDefinitionPolicy.exportUri(input);}
+ static URI artUri(String input){return HomebrewDefinitionPolicy.artUri(input);}
+ private static byte[] readBounded(InputStream in,int max)throws IOException{return HomebrewDefinitionPolicy.readBounded(in,max);}
+ private static byte[] fetch(URI uri,int limit,boolean artwork)throws IOException{return HomebrewDefinitionPolicy.fetch(uri,limit,artwork);}
  private record Published(String json,String creator,String namespace,String iconCredit){}
- static Published parsePage(String html,URI uri){Document doc=Jsoup.parse(html,uri.toString());List<Element> blocks=publicJsonBlocks(doc);if(blocks.size()!=1)throw new IllegalArgumentException("No single public character JSON export found");String json=blocks.get(0).wholeText();if(json.length()>MAX_JSON)throw new IllegalArgumentException("Character export too large");String creator="",icon="";for(Element dt:doc.select("dl dt")){Element dd=dt.nextElementSibling();if(dd==null||!dd.tagName().equals("dd"))continue;String label=dt.text().trim().toLowerCase(Locale.ROOT).replace(":","");if(label.equals("creator")||label.equals("creators"))creator=cleanLabel(dd.text(),240);else if(label.equals("icon from")||label.equals("icon by"))icon=cleanLabel(dd.text(),240);}
-  return new Published(json,creator,uri.getPath().split("/")[2],icon);
- }
- /** Public collection/script exports may contain multiple creators. Preserve the
-  * actual page reference and any per-role creator/icon credits in the export;
-  * never assign the collection author as creator of every character. */
- static String parseExportPage(String html,URI uri){if(uri==null||!exportUri(uri.toString()).equals(uri)||uri.getPath().startsWith("/c/"))throw new IllegalArgumentException("Expected a public collection or script page");Document doc=Jsoup.parse(html,uri.toString());List<Element> blocks=publicJsonBlocks(doc);if(blocks.size()!=1)throw new IllegalArgumentException("No single public JSON export found");String value=blocks.get(0).wholeText();if(value.length()>MAX_JSON)throw new IllegalArgumentException("Export too large");checkDepth(value);try{JSONTokener t=new JSONTokener(value);Object parsed=t.nextValue();if(!(parsed instanceof JSONArray)||t.nextClean()!=0||((JSONArray)parsed).length()>MAX_IMPORT)throw new IllegalArgumentException("Expected a bounded public script/collection JSON array");}catch(JSONException ex){throw new IllegalArgumentException("Invalid public export",ex);}return value;}
- /** A transient native browse of one user-selected visible JSON export. The
-  * preview does not mutate local storage or fetch art until explicit selection. */
+ static Published parsePage(String html, URI uri){HomebrewDefinitionPolicy.Published result=HomebrewDefinitionPolicy.parsePage(html,uri);return new Published(result.json,result.creator,result.namespace,result.iconCredit);}
+ static String parseExportPage(String html,URI uri){return HomebrewDefinitionPolicy.parseExportPage(html,uri);}
+ /** Non-mutating preview of the selected public JSON export. */
  public record Preview(List<Entry> entries,String source,String namespace,int omitted){public Preview{entries=Collections.unmodifiableList(new ArrayList<>(entries));}}
  Preview previewPage(String html,URI uri){
   URI safe=exportUri(uri.toString());String json,creator="",namespace,icon="";
@@ -138,7 +93,7 @@ public final class HomebrewCatalog {
  private static <T> CompletableFuture<T> failed(Throwable e){CompletableFuture<T> f=new CompletableFuture<>();f.completeExceptionally(e);return f;}
  public CompletableFuture<ImportResult> fetchCharacter(String url){final URI uri;try{uri=pageUri(url);}catch(IllegalArgumentException e){return failed(e);}return CompletableFuture.supplyAsync(()->{try{String html=new String(fetch(uri,MAX_HTML,false),StandardCharsets.UTF_8);Published p=parsePage(html,uri);ImportResult result=importInternal(p.json,p.creator,uri.toString(),p.namespace,p.iconCredit,true,true);try{HomebrewArticle article=HomebrewArticle.parse(html,uri.toString(),null);rememberArticle(article);}catch(RuntimeException ignored){}return result;}catch(Exception e){throw new CompletionException(e instanceof IllegalArgumentException?e:new IOException("Could not import public character page",e));}},IO);}
  public ImportResult importJson(String json,String claimedCreator,String sourceUrl){return importInternal(json,cleanLabel(claimedCreator,240),storedSource(sourceUrl),"","",false,false);}
- private static void checkDepth(String input){int depth=0;boolean quoted=false,escaped=false;for(int i=0;i<input.length();i++){char ch=input.charAt(i);if(quoted){if(escaped)escaped=false;else if(ch=='\\')escaped=true;else if(ch=='"')quoted=false;}else if(ch=='"')quoted=true;else if(ch=='{'||ch=='['){if(++depth>24)throw new IllegalArgumentException("JSON nesting exceeds import limit");}else if(ch=='}'||ch==']')depth--;}}
+ private static void checkDepth(String input){HomebrewDefinitionPolicy.checkDepth(input);}
  private ImportResult importInternal(String input,String creator,String source,String namespace,String icon,boolean verified,boolean single){
   if(input==null||input.length()>MAX_JSON)throw new IllegalArgumentException("JSON file exceeds import limit");checkDepth(input);JSONArray rows;try{JSONTokener tokenizer=new JSONTokener(input);Object parsed=tokenizer.nextValue();if(tokenizer.nextClean()!=0)throw new IllegalArgumentException("Trailing data after JSON document");if(parsed instanceof JSONArray)rows=(JSONArray)parsed;else if(parsed instanceof JSONObject){rows=new JSONArray();rows.put(parsed);}else throw new IllegalArgumentException("Expected a character object or exported script array");}catch(JSONException e){throw new IllegalArgumentException("Invalid character JSON",e);}if(rows.length()>MAX_IMPORT)throw new IllegalArgumentException("Import contains too many characters");
   ArrayList<String> added=new ArrayList<>(),dupes=new ArrayList<>(),conflict=new ArrayList<>(),errors=new ArrayList<>();ArrayList<Entry> candidates=new ArrayList<>();
