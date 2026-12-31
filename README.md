@@ -1,29 +1,47 @@
 <div align="center">
-
-# Nocturne
-
-**An Android grimoire for running Blood on the Clocktower in person**
-
-[![Android 8+](https://img.shields.io/badge/Android-8%2B-453253)](android/AndroidManifest.xml)
-[![V9 Alpha 11](https://img.shields.io/badge/V9-Alpha_11-AC7734)](android/README.md)
-[![Kotlin and Java](https://img.shields.io/badge/Kotlin_%2B_Java-17-453253)](android/kotlin/)
-
-[Build the app](android/README.md) · [Explore the source](android/src/com/pocketgrimoire/v2/nativeapp/) · [Run the Towns benchmark](TOWNS-BENCHMARK.md)
-
+<img src="android/screens/nocturne-wordmark.png" alt="Nocturne — An Unofficial Grimoire App" width="520">
+<p><strong>An Android grimoire for running Blood on the Clocktower in person</strong></p>
+<p>Android 8+ · V9 Alpha 11 · Kotlin + Java 17</p>
+<p><a href="#your-table-in-one-place">Overview</a> · <a href="#take-a-closer-look">Screenshots</a> · <a href="#made-for-the-table">Features</a> · <a href="#build--explore">Build</a> · <a href="#credits">Credits</a></p>
 </div>
 
-| Choose a script | Run the town | Check a character | Browse the glossary |
-|:---:|:---:|:---:|:---:|
-| ![V9 home screen with edition tiles](android/screens/s0.png) | ![Seven seats around the grimoire](android/screens/nboard.png) | ![Fortune Teller token and ability](android/screens/stoken.png) | ![Single-column glossary in light mode](android/screens/n6.png) |
+## Your table, in one place
 
-Nocturne keeps the Storyteller’s private board, player reveals and public script reference on one device. Pick an edition or import a script, deal roles, then move through the night with reminders and character information close at hand.
+Nocturne brings the Storyteller's private board, player reveals and public script reference together on one Android device. Choose an edition or import a script, deal roles, and move through the night with reminders and character information close at hand.
 
-## At the table
+## Take a closer look
 
-- **Setup** — Choose the script and characters, then distribute roles. Homebrew discovery is optional.
-- **Grimoire** — Arrange seats, track deaths and ghost votes, and attach reminders. A player’s shown role can differ from their actual role.
-- **Reference** — Read an ability, open the physical-style token or consult one of the 181 bundled official almanacs. Search Discover with `@author` or tap a byline to filter by author.
-- **Towns** — Share a local player view over a common Wi-Fi network or hotspot. Internet sync remains unverified.
+<p align="center">
+<img src="android/screens/phone-home.png" alt="Home" width="150">
+<img src="android/screens/phone-grimoire-dark.png" alt="Midnight grimoire" width="150">
+<img src="android/screens/phone-glossary.png" alt="Glossary" width="150">
+<img src="android/screens/phone-grimoire-parchment.png" alt="Parchment grimoire" width="150">
+<img src="android/screens/phone-appearance.png" alt="Appearance settings" width="150">
+</p>
+<p align="center"><sub>HOME · MIDNIGHT · GLOSSARY · PARCHMENT · APPEARANCE</sub></p>
+
+## Made for the table
+
+| 🎭 Setup | 🕯️ Grimoire |
+| :--- | :--- |
+| Choose a script and characters, then distribute roles. Homebrew discovery is optional. Custom scripts get dynamically generated skull logos. | Arrange seats, track deaths and ghost votes, and attach reminders. |
+| 📖 **Reference** | 🏘️ **Towns** |
+| Read abilities, open physical-style tokens, and consult the official almanacs. | Share a local player view over common Wi-Fi or a hotspot. Internet sync remains unverified. |
+
+## Towns
+
+Towns connects the table through a local session. Players can open a browser-based player view served by Nocturne over shared Wi-Fi or a hotspot while the Storyteller runs the grimoire. Internet sync and physical-device/radio reliability remain unverified.
+
+## Before you begin
+
+> **V9 Alpha 11 is in development.** Export a backup before installing the alpha. It shares an Android application ID with the 8.5.17 beta; a build signed with the original key replaces the beta, and Android usually blocks a downgrade.
+
+## Build & explore
+
+The [Android project](android/) contains the mobile app. Follow the [Android guide](android/README.md) to build it, or explore the [development and release guide](DEVELOPMENT.md).
+
+<details>
+<summary>Development history</summary>
 
 ## V9 · Alpha 11
 
@@ -115,6 +133,8 @@ Homebrew art loads from supported wiki image references without requiring a sepa
 Seat rotation now advances by 90°. The glossary starts as one alphabetical list, with **Make Script** beside the display controls. Saved script names and actions are usable while logos load. The character panel adds a token view, and small-screen setup keeps the three core editions and Import in one row.
 
 The [Android project](android/) contains the mobile app. The [Towns benchmark](TOWNS-BENCHMARK.md) at the repository root is a separate manual test environment with its own pinned source snapshot. Running it does not build or publish an APK.
+
+</details>
 
 ## Credits
 
