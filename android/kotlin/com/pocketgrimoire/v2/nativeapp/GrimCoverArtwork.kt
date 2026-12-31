@@ -175,6 +175,8 @@ object GrimCoverArtwork {
             // Canonical endpoints make matching shard edges share the same microscopic
             // fractures even when traced in the opposite direction.
             fun edge(ax:Float,ay:Float,bx:Float,by:Float) {
+                // Shard facets meet the canvas edge cleanly; only interior shared seams fracture.
+                if((ax==0f&&bx==0f)||(ax==1f&&bx==1f)||(ay==0f&&by==0f)||(ay==1f&&by==1f)){p.lineTo(bx*w,by*h);return}
                 val x1=ax*w;val y1=ay*h;val x2=bx*w;val y2=by*h
                 val dx=x2-x1;val dy=y2-y1;val len=hypot(dx,dy)
                 if(len<2f){p.lineTo(x2,y2);return}
@@ -205,7 +207,7 @@ object GrimCoverArtwork {
             cracks += poly(w,h,false, .01f,.19f,.16f,.23f,.30f,.13f,.43f,.17f,.55f,.00f)
             cracks += poly(w,h,false, .16f,.23f,.21f,.34f,.14f,.43f,.18f,.58f,.00f,.73f)
             cracks += poly(w,h,false, .14f,.43f,.06f,.39f,.00f,.43f)
-            cracks += poly(w,h,false, .18f,.58f,.29f,.72f,.22f,.85f,.38f,.99f)
+            cracks += poly(w,h,false, .18f,.58f,.29f,.72f,.22f,.85f,.38f,1f)
             cracks += poly(w,h,false, .29f,.72f,.45f,.77f,.54f,.92f,.72f,1f)
             cracks += poly(w,h,false, .98f,.02f,.83f,.20f,.69f,.20f,.62f,.11f,.43f,.17f)
             cracks += poly(w,h,false, .83f,.20f,.90f,.34f,.81f,.43f,.87f,.61f,1f,.68f)
@@ -215,7 +217,7 @@ object GrimCoverArtwork {
             cracks += poly(w,h,false, .79f,.85f,.94f,.91f,1f,.88f)
             facets += poly(w,h,true,.0f,.19f,.16f,.23f,.30f,.13f,.43f,.17f,.55f,.0f,.0f,.0f)
             facets += poly(w,h,true,.0f,.43f,.06f,.39f,.14f,.43f,.18f,.58f,.0f,.73f)
-            facets += poly(w,h,true,.18f,.58f,.29f,.72f,.22f,.85f,.38f,.99f,.0f,.99f,.0f,.73f)
+            facets += poly(w,h,true,.18f,.58f,.29f,.72f,.22f,.85f,.38f,1f,.0f,1f,.0f,.73f)
             facets += poly(w,h,true,.43f,.17f,.62f,.11f,.69f,.20f,.83f,.20f,.98f,.02f,.55f,.0f)
             facets += poly(w,h,true,.83f,.20f,.90f,.34f,.81f,.43f,.96f,.47f,1f,.40f,1f,.0f,.98f,.02f)
             facets += poly(w,h,true,.87f,.61f,.72f,.74f,.79f,.85f,.94f,.91f,1f,.88f,1f,.68f)

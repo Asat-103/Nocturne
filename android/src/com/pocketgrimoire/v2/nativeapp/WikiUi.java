@@ -114,60 +114,10 @@ final class WikiUi {
         void bind(Topic t){bound=t;title.setText(t.title);subtitle.setText(t.subtitle);subtitle.setVisibility(t.subtitle.isEmpty()?View.GONE:View.VISIBLE);if(t.role!=null){art.setImageBitmap(data.roleArtAt(t.role,t.role.evil()?"evil":"good",dp(38)));if(art.getDrawable() instanceof BitmapDrawable)((BitmapDrawable)art.getDrawable()).setFilterBitmap(true);glyph.setVisibility(View.GONE);art.setVisibility(View.VISIBLE);}else{art.setImageDrawable(null);art.setVisibility(View.GONE);glyph.setVisibility(View.VISIBLE);String g=t.group;String icon="Getting started".equals(g)?"book-open":"Rulebook".equals(g)?"shield":"At the table".equals(g)?"users":"Editions & characters".equals(g)?"book-marked":"Updates".equals(g)?"refresh-cw":"book-open-text";IconGlyph.apply(glyph,icon,MainActivity.GOLD,22,false);}card.setContentDescription("Open Wiki article: "+t.title);if(pane!=null)pane.register("wiki:"+t.title,card);}
     }
 
-    /** Shared native almanac content. Semantic blocks use the same hardened parser,
-     * link spans, native tables and local role icons as the standalone Wiki reader. */
+    /** Native editorial article composition is Kotlin; the semantic views and
+     * public Wiki reader remain shared, with the same Java entry point. */
     static void renderAlmanac(MainActivity a,GrimoireData.Role role,WikiClient.Article article,LinearLayout host,LinearLayout contents,View referenceAnchor){
-        WikiUi ui=new WikiUi(a);Reader r=ui.new Reader(article.title);r.almanacHost=host;r.linkedArtBudget=24;
-        LinearLayout section=null;LinkedHashMap<String,GrimoireData.Role> links=new LinkedHashMap<>();
-        LinkedHashMap<String,View> anchors=new LinkedHashMap<>();if(referenceAnchor.getVisibility()==View.VISIBLE)anchors.put("Quick reference",referenceAnchor);
-        for(int i=0;i<article.blocks.size();){
-            WikiClient.Block b=article.blocks.get(i);
-            if(b.kind==WikiClient.Kind.HEADING){
-                String semantic=b.semantic==WikiClient.Semantic.BODY?b.section.name():b.semantic.name();
-                if(section!=null&&b.level>2){TextView sub=AlmanacPresentation.subheading(a,section,b.text,semantic);sub.setText(r.spans(b));r.enableLinks(sub,b.runs);i++;continue;}
-                if(section!=null)r.addRelated(section,links,role);links.clear();
-                section=AlmanacPresentation.section(a,host,b.text,semantic,r.semanticGlyph(semantic));
-                anchors.putIfAbsent(b.text,section);i++;continue;
-            }
-            if((b.semantic==WikiClient.Semantic.ABILITY&&b.text.replaceAll("[^\\p{L}\\p{N}]","").equalsIgnoreCase(role.ability.replaceAll("[^\\p{L}\\p{N}]","")))||b.semantic==WikiClient.Semantic.QUOTE&&b.section==WikiClient.Semantic.BODY){i++;continue;}
-            if(b.semantic==WikiClient.Semantic.MEDIA&&b.media!=null){
-                String edition=r.officialEdition(b.media.characterTitle);
-                if(edition!=null){if(section==null){section=AlmanacPresentation.section(a,host,"Information","INFOBOX","info");anchors.putIfAbsent("Information",section);}
-                    LinearLayout tile=ui.row();tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(ui.dp(8),ui.dp(6),ui.dp(8),ui.dp(6));tile.setBackground(a.bg(MainActivity.PANEL,MainActivity.LINE,12));View logo=ScriptIdentity.logo(a,b.media.characterTitle);tile.addView(logo,new LinearLayout.LayoutParams(ui.dp(80),ui.dp(64)));TextView caption=ui.text(b.media.characterTitle,15,MainActivity.TEXT,true);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.leftMargin=ui.dp(10);tile.addView(caption,cp);tile.setOnClickListener(v->open(a,b.media.characterTitle));tile.setContentDescription("Read "+b.media.characterTitle);a.pressFeedback(tile);ui.add(section,tile,-2,7);i++;continue;}
-                if(r.officialRole(b.media.characterTitle)==null&&b.text.isEmpty()){i++;continue;}
-            }
-            if(b.section==WikiClient.Semantic.BODY&&b.text.equals("Information")){i++;continue;}
-            if(section==null){section=AlmanacPresentation.section(a,host,"Information","INFOBOX","info");anchors.putIfAbsent("Information",section);}
-            Reader.RoleSequence sequence=r.roleSequence(article.blocks,i);
-            if(sequence!=null){
-                List<Reader.RoleItem> items=new ArrayList<>();for(Reader.RoleItem item:sequence.items){if(role.id.equals(item.role.id))continue;items.add(item);r.shownRelated.add(item.role.id);links.remove(item.role.id);}
-                if(!items.isEmpty())ui.add(section,r.roleGrid(items,0),-2,9);i=sequence.end;continue;
-            }
-            r.collectLinks(b.runs,links,role);
-            String local=b.semantic.name(),effective="BODY".equals(local)?b.section.name():local;
-            if(b.kind==WikiClient.Kind.TABLE&&!b.cells.isEmpty()){List<WikiClient.Block> rows=new ArrayList<>();int j=i;while(j<article.blocks.size()){WikiClient.Block item=article.blocks.get(j);if(item.kind!=WikiClient.Kind.TABLE||item.group!=b.group||item.cells.isEmpty())break;rows.add(item);r.collectLinks(item.runs,links,role);j++;}ui.add(section,r.table(rows),-2,10);i=j;continue;}
-            if("EXAMPLE".equals(effective)){
-                ui.add(section,r.example(b),-2,9);
-            }else if(b.kind==WikiClient.Kind.LIST){
-                LinearLayout list=ui.column();list.setPadding(ui.dp(10),ui.dp(7),ui.dp(10),ui.dp(7));list.setBackground(a.bg(MainActivity.PANEL,MainActivity.LINE,11));
-                int j=i;while(j<article.blocks.size()){WikiClient.Block item=article.blocks.get(j);if(item.kind!=WikiClient.Kind.LIST||(j>i&&item.group!=b.group))break;r.collectLinks(item.runs,links,role);ui.add(list,r.listItem(item),-2,j==i?0:4);j++;}
-                ui.add(section,list,-2,8);i=j;continue;
-            }else if("DEFINITION".equals(local)){
-                LinearLayout defs=ui.column();defs.setPadding(ui.dp(11),ui.dp(7),ui.dp(11),ui.dp(9));defs.setBackground(a.bg(MainActivity.PANEL,MainActivity.LINE,11));
-                int j=i;while(j<article.blocks.size()){WikiClient.Block item=article.blocks.get(j);if(item.semantic!=WikiClient.Semantic.DEFINITION||item.group!=b.group||item.kind==WikiClient.Kind.HEADING)break;r.collectLinks(item.runs,links,role);boolean term=item.level>=4;TextView line=r.paragraph(item,term?16:15);if(term){line.setTypeface(AppTypography.bold(a,a.data.bodyFont));line.setTextColor(MainActivity.GOLD);}ui.add(defs,line,-2,j==i?0:(term?10:4));j++;}
-                ui.add(section,defs,-2,9);i=j;continue;
-            }else if(b.semantic==WikiClient.Semantic.MEDIA){View media=r.media(b,role);if(media!=null)ui.add(section,media,-2,8);}
-            else if(b.semantic==WikiClient.Semantic.DIVIDER){View divider=new View(a);divider.setBackgroundColor(MainActivity.LINE);ui.add(section,divider,ui.dp(1),8);}
-            else if("ABILITY".equals(effective)||"QUOTE".equals(local)||"ASIDE".equals(local)||"INFOBOX".equals(local)||"RULE".equals(local)&&!"RULE".equals(b.section.name())){ui.add(section,r.callout(b,effective),-2,9);}
-            else if("CAPTION".equals(local)){TextView caption=r.paragraph(b,12);caption.setTextColor(MainActivity.MUTED);caption.setGravity(Gravity.CENTER);ui.add(section,caption,-2,7);}
-            else if(!b.text.isEmpty()){
-                TextView copy=r.paragraph(b,"SUMMARY".equals(effective)?17:15);
-                ui.add(section,copy,-2,10);
-            }
-            i++;
-        }
-        if(section!=null)r.addRelated(section,links,role);
-        AlmanacPresentation.contents(a,contents,anchors);
+        AlmanacArticleRenderer.render(a,role,article,host,contents,referenceAnchor);
     }
     static void renderFlavour(MainActivity a,WikiClient.Article article,LinearLayout host){WikiUi ui=new WikiUi(a);Reader r=ui.new Reader(article.title);for(WikiClient.Block b:article.blocks)if(b.semantic==WikiClient.Semantic.QUOTE&&b.section==WikiClient.Semantic.BODY&&!b.text.isEmpty()){View quote=r.callout(b,"QUOTE");ui.add(host,quote,-2,5);}}
 

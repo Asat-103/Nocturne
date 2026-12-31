@@ -714,192 +714,29 @@ public final class ScriptTools {
 
     };refresh[0].run();if(adaptiveSaved){MainActivity h=(MainActivity)a;int restoreY=SAVED_SCROLL.getOrDefault(h,0);sc.post(()->sc.scrollTo(0,restoreY));}Handler savedUi=new Handler(Looper.getMainLooper());watchText(search,()->{if(adaptiveSaved)SAVED_QUERY.put((MainActivity)a,get(search));savedUi.removeCallbacks(refresh[0]);savedUi.postDelayed(refresh[0],100);});
   }
-  /** Public native A4 preview. Same page/zoom viewer, no PDF byte encoding required to inspect the print cover. */
-  static void openSetupSheet(MainActivity a,GrimoireData data,JSONArray script){openPdfPreview(a,data,script,PdfExportOptions.digital(data),"Script sheet");}
-  static void openPdfPreview(Activity a,GrimoireData data,JSONArray source,PdfExportOptions.Selection options){openPdfPreview(a,data,source,options,options.print()?"Print preview":"PDF preview");}
-  static void openPdfPreview(Activity a,GrimoireData data,JSONArray source,PdfExportOptions.Selection options,String caption){
-    Window w=new Window(a,caption);TextView status=t(a,"Preparing sheet…",15,MainActivity.MUTED,false);add(w.body,status,0);
-    JSONArray snapshot=exportScript(source);List<RoleLine> roles=roleLines(data,snapshot);JSONObject metadata=GrimoireData.cloneObj(meta(snapshot));
-    IO.execute(()->{try{List<Picture> pages=ScriptSheetPdf.preview(a,roles,metadata,options.theme,options.style,options.print());a.runOnUiThread(()->{if(!w.d.isShowing())return;if(pages.isEmpty()){status.setText("No sheet to display.");return;}w.root.removeView(w.scroll);SheetViewer viewer=new SheetViewer(a,true);viewer.printOutput=options.print();w.root.addView(viewer,new LinearLayout.LayoutParams(-1,0,1));viewer.setPages(pages,0,true);});}catch(Exception e){a.runOnUiThread(()->{if(w.d.isShowing())status.setText("Could not prepare sheet. Close and retry.");});}});
-  }
-  static void openScript(Activity a,GrimoireData data,JSONArray script){
-    Window view=new Window(a,"Open script");TextView status=t(a,"Preparing script…",15,MainActivity.MUTED,false);add(view.body,status,0);String filename=safe(meta(script).optString("name","Script"));List<RoleLine> roles=roleLines(data,script);JSONObject metadata=meta(script);
-    IO.execute(()->{try{byte[] bytes=pdfDocument(a,roles,metadata,data.pdfTheme,data.pdfStyle);Uri uri=ShareProvider.create(a,"application/pdf",filename+".pdf",bytes);a.runOnUiThread(()->{if(!view.d.isShowing())return;showPdfFallback(a,view,uri,bytes,filename);});}catch(Exception e){a.runOnUiThread(()->status.setText("Could not prepare script. Please retry."));}});
-  }
-  static void showPdfFallback(Activity a,Window view,Uri uri,byte[] bytes,String filename){
-    view.body.removeAllViews();try{
-      android.os.ParcelFileDescriptor fd=a.getContentResolver().openFileDescriptor(uri,"r");android.graphics.pdf.PdfRenderer renderer=new android.graphics.pdf.PdfRenderer(fd);int count=renderer.getPageCount();ImageView art=new ImageView(a);art.setAdjustViewBounds(true);art.setScaleType(ImageView.ScaleType.FIT_CENTER);add(view.body,art,0);TextView page=t(a,"",13,MainActivity.MUTED,false);page.setGravity(Gravity.CENTER);add(view.body,page,6);int[] current={0};Runnable redraw=()->{try(android.graphics.pdf.PdfRenderer.Page p=renderer.openPage(current[0])){int width=Math.min(1440,Math.max(500,a.getResources().getDisplayMetrics().widthPixels));Bitmap b=Bitmap.createBitmap(width,Math.round(width*(p.getHeight()/(float)p.getWidth())),Bitmap.Config.ARGB_8888);b.eraseColor(Color.WHITE);p.render(b,null,null,android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);art.setImageBitmap(b);page.setText((current[0]+1)+" / "+count);view.scroll.scrollTo(0,0);}catch(Exception e){page.setText("Page could not load");}};
-      LinearLayout nav=row(a);pair(nav,button(a,"Previous",false,()->{if(current[0]>0){current[0]--;redraw.run();}}),button(a,"Next",false,()->{if(current[0]+1<count){current[0]++;redraw.run();}}));add(view.body,nav,6);add(view.body,button(a,"Share script",false,()->ShareProvider.share(a,"application/pdf",filename+".pdf",bytes)),8);view.d.setOnDismissListener(d->renderer.close());redraw.run();
-    }catch(Exception e){add(view.body,t(a,"No PDF reader installed. You may still share the script.",14,MainActivity.TEXT,false),0);add(view.body,button(a,"Share script",true,()->ShareProvider.share(a,"application/pdf",filename+".pdf",bytes)),8);}
-  }
-
-  static final Set<String> META_KEYS=new HashSet<>(Arrays.asList("id","name","author","logo","hideTitle","background","almanac","bootlegger","firstNight","otherNight","script_type","notes","tags","catalogue_id","catalogue_version","score"));
-  static final Set<String> ROLE_KEYS=new HashSet<>(Arrays.asList("id","name","team","ability","image","edition","flavor","reminders","remindersGlobal","globalReminders","firstNight","otherNight","firstNightReminder","otherNightReminder","setup","jinxes","special","creator","source_url","icon_credit"));
-  static JSONObject meta(JSONArray arr){for(int i=0;i<arr.length();i++){JSONObject o=arr.optJSONObject(i);if(o!=null&&"_meta".equals(o.optString("id")))return o;}return new JSONObject();}
-  static JSONArray prependMeta(JSONArray arr,JSONObject m){JSONArray out=new JSONArray();try{m.put("id","_meta");}catch(Exception ignored){}out.put(m);for(int i=0;i<arr.length();i++)if(!"_meta".equals(GrimoireData.idOf(arr.opt(i))))out.put(arr.opt(i));return out;}
-  static JSONArray cleanStrings(JSONArray a){JSONArray b=new JSONArray();if(a!=null)for(int i=0;i<Math.min(a.length(),250);i++)if(a.opt(i) instanceof String)b.put(a.opt(i));return b;}
-  static Object cleanField(String k,Object v,boolean isMeta){
-    if(k.equals("script_type"))return v instanceof String&&(v.equals("Full")||v.equals("Teensyville"))?v:null;
-    if(v instanceof String||v instanceof Boolean||v instanceof Number)return v;
-    if(!(v instanceof JSONArray))return null;JSONArray a=(JSONArray)v;
-    if((k.equals("jinxes")||k.equals("special"))&&!isMeta){
-      JSONArray out=new JSONArray();Set<String> keys=k.equals("jinxes")?new HashSet<>(Arrays.asList("id","reason")):new HashSet<>(Arrays.asList("name","type","time","value","global"));
-      for(int i=0;i<Math.min(a.length(),250);i++){JSONObject x=a.optJSONObject(i);if(x==null)continue;JSONObject y=new JSONObject();for(String field:keys){Object val=x.opt(field);if(val instanceof String||val instanceof Number||val instanceof Boolean)try{y.put(field,val);}catch(Exception ignored){}}out.put(y);}return out;
-    }
-    if(Arrays.asList("tags","image","bootlegger","firstNight","otherNight","reminders","remindersGlobal","globalReminders").contains(k))return cleanStrings(a);return null;
-  }
-  public static JSONArray publicOnly(JSONArray source){
-    JSONArray out=new JSONArray();if(source==null)return out;
-    for(int i=0;i<Math.min(source.length(),250);i++){Object e=source.opt(i);if(e instanceof String){out.put(e);continue;}if(!(e instanceof JSONObject))continue;JSONObject o=(JSONObject)e;if(!(o.opt("id") instanceof String))continue;boolean isMeta="_meta".equals(o.optString("id"));
-      JSONObject clean=new JSONObject();for(String k:isMeta?META_KEYS:ROLE_KEYS){Object value=cleanField(k,o.opt(k),isMeta);if(value!=null)try{clean.put(k,value);}catch(Exception ignored){}}
-      out.put(clean);
-    }return out;
-  }
-  static JSONArray exportScript(JSONArray source){JSONArray result=publicOnly(source);JSONObject m=meta(result);for(String key:new String[]{"catalogue_id","catalogue_version","score","tags"})m.remove(key);return result;}
-  static String safe(String name){String s=name.replaceAll("[^A-Za-z0-9 ._()\u002D]","").trim();if(s.isEmpty())s="Clocktower script";return s.substring(0,Math.min(75,s.length()));}
-  public static void share(Activity a,GrimoireData data,JSONArray source){
-    JSONArray script=exportScript(source);JSONObject m=meta(script);String name=m.optString("name","Clocktower script"),filename=safe(name);
-    MainActivity host=(MainActivity)a;
-    host.openBottom("Share script",680,container->{
-      LinearLayout body=column(a);body.setPadding(0,dp(a,4),0,dp(a,8));
-      ScrollView scroll=host.scroll(body);scroll.setFillViewport(false);
-      container.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-      TextView scriptTitle=t(a,name,16,MainActivity.TEXT,true);scriptTitle.setMaxLines(1);scriptTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);add(body,scriptTitle,0);
-      final byte[] json=script.toString().getBytes(StandardCharsets.UTF_8);
-      PdfExportOptions options=new PdfExportOptions(data);
-      LinearLayout customize=column(a);customize.setTag("share-pdf-options");customize.setBackground(host.bg(MainActivity.PANEL,MainActivity.LINE,12));customize.setPadding(dp(a,8),dp(a,7),dp(a,8),dp(a,8));customize.setVisibility(View.GONE);
-      final Runnable[] repaint={()->{}};
-      SharePdfSummary summary=new SharePdfSummary(host,()->{
-        boolean expand=customize.getVisibility()!=View.VISIBLE;customize.setVisibility(expand?View.VISIBLE:View.GONE);
-        host.refitActiveSheet(body);repaint[0].run();
-      });
-      repaint[0]=()->{summary.update(options.selection(),customize.getVisibility()==View.VISIBLE);if(customize.isShown())host.refitActiveSheet(body);};
-      repaint[0].run();add(body,summary,7);add(customize,options.content(a,repaint[0]),0);add(body,customize,5);
-
-      // Preview and the official tool are secondary destinations, independent of the JSON/PDF action strip.
-      LinearLayout secondary=host.row();TextView preview=host.pill("Preview PDF",false,()->openPdfPreview(a,data,script,options.selection()));preview.setContentDescription("Preview PDF");preview.setTag("share-preview");
-      TextView tool=host.pill("Open Script Tool",false,()->open(a,"https://script.bloodontheclocktower.com/"));tool.setContentDescription("Open official Script Tool");tool.setTag("share-script-tool");IconGlyph.apply(tool,"external-link",MainActivity.TEXT,17,true);
-      for(TextView action:new TextView[]{preview,tool}){action.setPadding(dp(a,3),0,dp(a,3),0);host.fitLine(action,9,13);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,touch(a),1);if(secondary.getChildCount()>0)p.leftMargin=dp(a,6);secondary.addView(action,p);}
-      add(body,secondary,8);
-      TextView info=t(a,"",13,MainActivity.MUTED,false);info.setVisibility(View.GONE);add(body,info,4);
-
-      TextView pdf=host.pill("Share",true,()->{});pdf.setTag("share-pdf-action");pdf.setContentDescription("Share PDF");IconGlyph.apply(pdf,"share-2",MainActivity.ON_ACCENT,20,true);host.fitLine(pdf,11,15);
-      pdf.setOnClickListener(v->{host.haptic();PdfExportOptions.Selection selected=options.selection();pdf.setEnabled(false);info.setVisibility(View.VISIBLE);host.refitActiveSheet(body);info.setText(selected.print()?"Preparing duplex print sheet…":"Preparing PDF…");
-        // Snapshot only public roles and choices before worker dispatch; never access current game secrets.
-        List<RoleLine> roles=roleLines(data,script);JSONObject metadata=GrimoireData.cloneObj(meta(script));String output=filename+selected.suffix()+".pdf";
-        IO.execute(()->{try{byte[] bytes=pdfDocument(a,roles,metadata,selected.theme,selected.style,selected.print());a.runOnUiThread(()->{if(container.isAttachedToWindow()){pdf.setEnabled(true);info.setText("PDF ready");ShareProvider.share(a,"application/pdf",output,bytes);}});}catch(Exception e){a.runOnUiThread(()->{if(container.isAttachedToWindow()){pdf.setEnabled(true);info.setText("Could not generate PDF.");}});}});
-      });
-      TextView copy=ShareActions.json(host,"Copy JSON","Copy JSON text","copy",()->{ClipboardManager cm=(ClipboardManager)a.getSystemService(Context.CLIPBOARD_SERVICE);if(cm==null){toast(a,"Clipboard unavailable");return;}cm.setPrimaryClip(ClipData.newPlainText(name+" · public script",script.toString()));toast(a,"Public JSON copied");});
-      copy.setTag("share-copy-json");
-      TextView shareJson=ShareActions.json(host,"Share JSON","Share JSON file","file-up",()->ShareProvider.share(a,"application/json",filename+".json",json));shareJson.setTag("share-json-action");
-      // Fixed, always reachable primary action row. Only the configuration body scrolls.
-      LinearLayout footer=host.row();footer.setTag("share-action-strip");footer.setPaddingRelative(0,dp(a,6),PanelScrollbars.gutterPx(footer),dp(a,6));
-      int barHeight=shortLandscape(a)?host.touchSize():Math.max(touch(a),dp(a,54));
-      int compactWidth=Math.max(host.touchSize(),Math.min(dp(a,82),dp(a,Math.max(48,(host.sheetWidthEstimateDp()-108)/2))));
-      footer.addView(copy,new LinearLayout.LayoutParams(compactWidth,barHeight));
-      LinearLayout.LayoutParams jsonSize=new LinearLayout.LayoutParams(compactWidth,barHeight);jsonSize.leftMargin=dp(a,5);footer.addView(shareJson,jsonSize);
-      LinearLayout.LayoutParams primary=new LinearLayout.LayoutParams(0,barHeight,1);primary.leftMargin=dp(a,7);footer.addView(pdf,primary);
-      container.addView(footer);
-    });
-  }
-  /**
-   * Public sheet QR. Only script name and official IDs leave the device (in the
-   * QR text). Scripts containing public mechanics overrides must use JSON/PDF.
-   */
-  public static void qr(MainActivity h,GrimoireData data,JSONArray source){qr(h,data,source,false);}
-  public static void qrFromSetup(MainActivity h,GrimoireData data,JSONArray source){qr(h,data,source,true);}
-  private static void qr(MainActivity h,GrimoireData data,JSONArray source,boolean fromSetup){
-    JSONArray script=publicOnly(source);JSONObject meta=meta(script);
-    ArrayList<String> ids=new ArrayList<>();boolean representable=true;
-    JSONArray boot=meta.optJSONArray("bootlegger");
-    if(boot!=null&&boot.length()>0)representable=false;
-    if(meta.has("firstNight")||meta.has("otherNight"))representable=false;
-    for(int i=0;i<script.length();i++){
-      Object x=script.opt(i);String id=GrimoireData.idOf(x);
-      if(id.isEmpty()||id.equals("_meta"))continue;
-      GrimoireData.Role known=data.official.get(id);
-      if(known==null){representable=false;break;}
-      if(x instanceof JSONObject&&((JSONObject)x).length()>1){representable=false;break;}
-      if(!ids.contains(id))ids.add(id);
-    }
-    if(!representable||ids.isEmpty()){
-      qrFallback(h,data,script,"Custom characters or rules need JSON / PDF.",fromSetup);return;
-    }
-    final ImageView qr;
-    try{qr=ThemedQr.image(h,PublicSheetQR.url(meta.optString("name","Clocktower script"),ids),720,"Public character-sheet QR");}
-    catch(Exception e){qrFallback(h,data,script,"This script is too large to encode.",fromSetup);return;}
-    if(fromSetup){h.showPrivateOverlay((frame,done)->renderQrPage(h,frame,qr,meta,ids.size(),done,true));return;}
-    data.covered=true;data.save();h.resetRoot("private");h.root.setBackgroundColor(MainActivity.BG);
-    renderQrPage(h,h.root,qr,meta,ids.size(),h::returnToGrimoire,false);
-  }
-  private static void renderQrPage(MainActivity h,FrameLayout frame,ImageView qr,JSONObject meta,int count,Runnable done,boolean fromSetup){
-    LinearLayout base=h.vertical();base.setGravity(Gravity.CENTER_HORIZONTAL);
-    base.setPadding(h.dp(16),h.dp(15),h.dp(16),h.dp(12));frame.addView(base,new FrameLayout.LayoutParams(-1,-1));
-    TextView eye=h.text("PUBLIC SCRIPT",11,MainActivity.GOLD,false);eye.setLetterSpacing(.13f);eye.setGravity(Gravity.CENTER);h.add(base,eye,-1,24,6);
-    TextView title=h.title(meta.optString("name","Character sheet"),23);title.setGravity(Gravity.CENTER);title.setMaxLines(2);title.setEllipsize(android.text.TextUtils.TruncateAt.END);h.add(base,title,-1,-2,10);
-    FrameLayout well=new FrameLayout(h);well.addView(qr,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));base.addView(well,new LinearLayout.LayoutParams(-1,0,1));
-    TextView detail=h.text(count+" characters · Scan to open the role sheet",12,MainActivity.MUTED,false);detail.setGravity(Gravity.CENTER);h.add(base,detail,-1,-2,11);
-    h.add(base,h.pill(fromSetup?"Done":"Return to grimoire",true,done),-1,48,fromSetup?0:3);
-    if(!fromSetup)h.add(base,h.pill("Cover",false,()->{h.returnFromShow=null;h.data.covered=true;h.data.save();h.showCover();}),-1,48,0);
-  }
-  /**
-   * Local-only representation of Skateside/pocket-grimoire upstream export.js schema.
-   * The upstream hosted QR endpoint transmits live game state; intentionally not used.
-   * Since The Grim importer has not been exercised, this is explicitly a JSON export,
-   * not a claimed interoperable player QR or full Pocket Grimoire backup.
-   */
-  public static void exportGame(MainActivity h,GrimoireData data){
-    if(data.players.isEmpty()){h.toast("No active game");return;}
-    h.openBottom("Private game export",430,root->{LinearLayout detail=h.vertical();root.addView(h.scroll(detail),new LinearLayout.LayoutParams(-1,0,1));
-      h.add(detail,h.text("The Grim format",18,MainActivity.GOLD,true),-1,-2,7);h.add(detail,h.text("Contains script name, player names, deaths and visible character tokens. No notes or reminders. Import not verified.",14,MainActivity.TEXT,false),-1,-2,12);
-      h.add(detail,h.pill("Share private JSON",true,()->{
-        JSONObject export=grimExport(data);byte[] bytes=export.toString().getBytes(StandardCharsets.UTF_8);
-        h.closeSheet();data.covered=true;data.save();h.showCover();ShareProvider.share(h,"application/json",safe(data.scriptName)+"-grim.json",bytes);
-      }),-1,48,8);
-      h.add(detail,h.pill("Cancel",false,h::closeSheet),-1,48,0);
-    });
-  }
-  static JSONObject grimExport(GrimoireData data){
-    JSONObject game=new JSONObject();JSONArray players=new JSONArray();
-    GrimoireData.put(game,"script",data.scriptName);GrimoireData.put(game,"date",java.time.Instant.now().toString());GrimoireData.put(game,"day",Math.max(1,data.day));
-    for(GrimoireData.Player p:data.players){JSONObject item=new JSONObject(),role=new JSONObject();GrimoireData.Role shown=data.displayRole(p);GrimoireData.put(role,"id",shown==null?p.perceived:shown.id);
-      GrimoireData.put(item,"tokens",new JSONArray());GrimoireData.put(item,"name",p.name);GrimoireData.put(item,"me",false);GrimoireData.put(item,"dead",p.dead);GrimoireData.put(item,"id",p.uid);GrimoireData.put(item,"suspectedRole",role);players.put(item);}
-    GrimoireData.put(game,"players",players);return game;
-  }
-  private static void qrFallback(MainActivity h,GrimoireData data,JSONArray script,String reason,boolean fromSetup){
-    Runnable dismiss=fromSetup?h::dismissUserSheet:h::closeSheet;
-    h.openBottom("Script QR unavailable",300,root->{h.add(root,h.text(reason,16,MainActivity.TEXT,false),-1,-2,12);h.add(root,h.pill("Share JSON / PDF",true,()->{dismiss.run();share(h,data,script);}),-1,48,8);h.add(root,h.pill("Cancel",false,dismiss),-1,48,0);});
-  }
+  /** Native Kotlin exporter/controller delegates; keep existing call sites stable. */
+  static void openSetupSheet(MainActivity a,GrimoireData data,JSONArray script){ScriptExportController.openSetupSheet(a,data,script);}
+  static void openPdfPreview(Activity a,GrimoireData data,JSONArray source,PdfExportOptions.Selection options){ScriptExportController.openPdfPreview(a,data,source,options);}
+  static void openPdfPreview(Activity a,GrimoireData data,JSONArray source,PdfExportOptions.Selection options,String caption){ScriptExportController.openPdfPreview(a,data,source,options,caption);}
+  static void openScript(Activity a,GrimoireData data,JSONArray script){ScriptExportController.openScript(a,data,script);}
+  static void showPdfFallback(Activity a,Window view,Uri uri,byte[] bytes,String filename){ScriptExportController.showPdfFallback(a,view,uri,bytes,filename);}
+  static final Set<String> META_KEYS=ScriptExportCodec.META_KEYS,ROLE_KEYS=ScriptExportCodec.ROLE_KEYS;
+  static JSONObject meta(JSONArray arr){return ScriptExportCodec.meta(arr);}
+  static JSONArray prependMeta(JSONArray arr,JSONObject m){return ScriptExportCodec.prependMeta(arr,m);}
+  static JSONArray cleanStrings(JSONArray a){return ScriptExportCodec.cleanStrings(a);}
+  static Object cleanField(String k,Object v,boolean isMeta){return ScriptExportCodec.cleanField(k,v,isMeta);}
+  public static JSONArray publicOnly(JSONArray source){return ScriptExportCodec.publicOnly(source);}
+  static JSONArray exportScript(JSONArray source){return ScriptExportCodec.exportScript(source);}
+  static String safe(String name){return ScriptExportCodec.safe(name);}
+  public static void share(Activity a,GrimoireData data,JSONArray source){ScriptExportController.share(a,data,source);}
+  public static void qr(MainActivity h,GrimoireData data,JSONArray source){ScriptExportController.qr(h,data,source,false);}
+  public static void qrFromSetup(MainActivity h,GrimoireData data,JSONArray source){ScriptExportController.qr(h,data,source,true);}
+  public static void exportGame(MainActivity h,GrimoireData data){ScriptExportController.exportGame(h,data);}
+  static JSONObject grimExport(GrimoireData data){return ScriptExportCodec.grimExport(data);}
   static final class RoleLine{final String id,name,team,ability;final JSONObject raw;RoleLine(String id,String n,String t,String a){this(id,n,t,a,new JSONObject());}RoleLine(String id,String n,String t,String a,JSONObject raw){this.id=id;name=n;team=t;ability=a;this.raw=GrimoireData.cloneObj(raw);}}
-  static GrimoireData.Role publicRole(GrimoireData data,RoleLine line){GrimoireData.Role known=data.official.get(line.id);JSONObject raw=known==null?new JSONObject():GrimoireData.cloneObj(known.raw);Iterator<String> it=line.raw.keys();while(it.hasNext()){String k=it.next();GrimoireData.put(raw,k,line.raw.opt(k));}GrimoireData.put(raw,"id",line.id);GrimoireData.put(raw,"name",line.name);GrimoireData.put(raw,"team",line.team);GrimoireData.put(raw,"ability",line.ability);return new GrimoireData.Role(raw);}
-  static List<RoleLine> roleLines(GrimoireData data,JSONArray script){
-    List<RoleLine> out=new ArrayList<>();for(int i=0;i<script.length();i++){
-      Object x=script.opt(i);String id=GrimoireData.idOf(x);if(id.isEmpty()||id.equals("_meta"))continue;
-      // Only the official public catalogue plus explicit script override, never data.roles (which can contain current session overrides).
-      GrimoireData.Role r=data.official.get(id);JSONObject o=x instanceof JSONObject?(JSONObject)x:new JSONObject();
-      String name=o.optString("name",r==null?id:r.name),team=o.optString("team",r==null?"other":r.team),ability=o.optString("ability",r==null?"Refer to the script character definition.":r.ability);
-      if(!Arrays.asList(TEAMS).contains(team))team="other";
-      out.add(new RoleLine(id,name,team,ability,o));
-    }return out;
-  }
-  static byte[] pdfDocument(Activity a,List<RoleLine> roles,JSONObject meta)throws IOException{
-    if(a instanceof MainActivity){GrimoireData data=((MainActivity)a).data;return pdfDocument(a,roles,meta,data.pdfTheme,data.pdfStyle);}return pdfDocument(a,roles,meta,"light","simple");
-  }
-  static byte[] pdfDocument(Activity a,List<RoleLine> roles,JSONObject meta,String theme,String style)throws IOException{return ScriptSheetPdf.render(a,roles,meta,theme,style);}
-  static byte[] pdfDocument(Activity a,List<RoleLine> roles,JSONObject meta,String theme,String style,boolean print)throws IOException{return ScriptSheetPdf.render(a,roles,meta,theme,style,print);}
-
-}
-
-/** Pure Java QR construction, independently round-trip tested with ZXing. */
-final class PublicSheetQR {
- static String url(String name,List<String> ids)throws UnsupportedEncodingException{
-   return "https://www.pocketgrimoire.co.uk/en_GB/sheet?name="+URLEncoder.encode(name,"UTF-8")+"&characters="+URLEncoder.encode(String.join(",",ids),"UTF-8");
- }
- static com.google.zxing.common.BitMatrix matrix(String payload,int size)throws com.google.zxing.WriterException{
-   java.util.Map<com.google.zxing.EncodeHintType,Object> hints=new java.util.EnumMap<>(com.google.zxing.EncodeHintType.class);
-   hints.put(com.google.zxing.EncodeHintType.ERROR_CORRECTION,com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M);
-   hints.put(com.google.zxing.EncodeHintType.CHARACTER_SET,"UTF-8");
-   hints.put(com.google.zxing.EncodeHintType.MARGIN,4);
-   return new com.google.zxing.qrcode.QRCodeWriter().encode(payload,com.google.zxing.BarcodeFormat.QR_CODE,size,size,hints);
- }
+  static GrimoireData.Role publicRole(GrimoireData data,RoleLine line){return ScriptExportCodec.publicRole(data,line);}
+  static List<RoleLine> roleLines(GrimoireData data,JSONArray script){return ScriptExportCodec.roleLines(data,script);}
+  static byte[] pdfDocument(Activity a,List<RoleLine> roles,JSONObject meta)throws IOException{return ScriptExportController.pdfDocument(a,roles,meta);}
+  static byte[] pdfDocument(Activity a,List<RoleLine> roles,JSONObject meta,String theme,String style)throws IOException{return ScriptExportController.pdfDocument(a,roles,meta,theme,style);}
+  static byte[] pdfDocument(Activity a,List<RoleLine> roles,JSONObject meta,String theme,String style,boolean print)throws IOException{return ScriptExportController.pdfDocument(a,roles,meta,theme,style,print);}
 }

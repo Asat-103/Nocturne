@@ -4,23 +4,28 @@ on:
   push:
     branches: [v9/rebuild]
     paths:
-      - 'android/kotlin/com/nocturne/session/**'
-      - 'android/qa/SessionSpec.kt'
-      - 'android/kotlin/com/nocturne/core/**'
-      - 'android/kotlin/com/pocketgrimoire/v2/nativeapp/CornerMath.kt'
-      - 'android/kotlin/com/pocketgrimoire/v2/nativeapp/SetupBagPlanner.kt'
-      - 'android/qa/CoreMigrationSpec.java'
-      - 'android/qa/TableSpec.java'
-      - 'android/qa/check-core.sh'
+      - 'android/kotlin/**'
+      - 'android/src/**'
+      - 'android/qa/**'
+      - 'android/assets/**'
+      - 'android/packs/**'
+      - 'android/packs.sha256'
+      - 'android/AndroidManifest.xml'
+      - 'android/build.sh'
+      - '.github/workflows/v9-kotlin.yml'
 permissions:
   contents: read
 jobs:
   session:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Verify Kotlin compiler and test the session model
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify Kotlin compiler and test the session and geometry models
         shell: bash
         run: |
           set -euo pipefail
@@ -33,6 +38,29 @@ jobs:
           kotlinc/bin/kotlinc android/kotlin/com/nocturne/session/*.kt android/qa/SessionSpec.kt -d tests.jar
           kotlinc/bin/kotlin -classpath tests.jar SessionSpecKt
           KOTLINC="$PWD/kotlinc/bin/kotlinc" bash android/qa/check-core.sh
+      - name: Cross-version Towns persistence parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          baseline=792ab09e77f52ce9c89c8849e6b0690eac7eab5c
+          git fetch --no-tags --depth=1 origin "$baseline"
+          mkdir -p "$RUNNER_TEMP/towns-baseline"
+          git archive "$baseline" android/src/com/nocturne/towns | tar -x -C "$RUNNER_TEMP/towns-baseline"
+          KOTLINC="$PWD/kotlinc/bin/kotlinc" bash android/qa/check-towns-persistence.sh "$RUNNER_TEMP/towns-baseline/android" "$PWD/android"
+      - name: Compile the complete native Android source
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [[ ! -f "$ANDROID_SDK_ROOT/platforms/android-35/android.jar" || ! -x "$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt2" ]]; then
+            "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          export KOTLINC="$PWD/kotlinc/bin/kotlinc"
+          export GRIMOIRE_SIGNING_KEY="$RUNNER_TEMP/nocturne-ci-dev.jks"
+          export GRIMOIRE_KS_PASS="$(openssl rand -hex 24)"
+          export GRIMOIRE_KEY_PASS="$GRIMOIRE_KS_PASS"
+          bash android/build.sh "$RUNNER_TEMP/nocturne-ci.apk"
+          rm -f "$GRIMOIRE_SIGNING_KEY" "$RUNNER_TEMP/nocturne-ci.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: verified-kotlin-toolchain

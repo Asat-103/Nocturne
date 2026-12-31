@@ -43,3 +43,14 @@ The goal is full Kotlin for application code where it makes sense, with the nati
 | 5 | Towns authority/public/reveal state and browser server first; then transport and Towns UI | Concurrent claims, one-shot reveal, reconnect/late join, multiple games per town, three-game benchmark; physical LAN/hotspot later |
 
 Keep the player browser JavaScript/CSS as an independent client, and do not mechanically convert generated assets or external JNI glue without binary compatibility tests. Retain the private signed checkpoint at each green slice. A new alpha is not promoted until regression checks are green; a physical-device check remains separate from native-renderer evidence.
+
+## Alpha 04 migrated responsibilities
+
+- Kotlin snapshots, validation, board history, immutable preference grouping and atomic save/recovery transactions, retaining the interim GrimoireData field/model bridge.
+- Kotlin Homebrew indexes, query/page policy and native discovery/collection controllers.
+- Kotlin CharacterViewer, common reference facts and native almanac article composition.
+- Kotlin script export codec/controller and PDF choice model, retaining the current exact printed renderer.
+- Kotlin physical token skin, engraving and Info card drawable; shared design palette/materials, typography/cache and native controls now Kotlin.
+- Kotlin Towns persistent authority service, atomic envelope, completed/social archive and seat ordering; core authority protocol and radio transport remain pending.
+
+Next vertical slices continue replacing the remaining Java implementations rather than changing UI style or save schemas.
