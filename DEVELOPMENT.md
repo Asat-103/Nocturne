@@ -11,12 +11,18 @@ archives, not committed binary build output.
 - Java 21 JDK (JDK, not only JRE), Kotlin CLI 1.9.24, SDK Platform 35, Android
   Build Tools 35.0.0; Android minimum SDK 26. The application uses native
   Android Views and Canvas. Browser guest assets are intentional and local.
-- From the Android directory, the existing `build-local.sh` compiles both
-  Kotlin and Java, links resources and signs the APK. The vendored
-  `libs/` and `assets/` are part of the reproducible private source package.
+- In the Git checkout, `android/build.sh` verifies the committed
+  `packs.sha256` manifest and unpacks the eleven dependency/asset archives,
+  compiles Kotlin and Java, links resources, and signs the APK.
+  From the repository root use `bash android/build.sh android/out/Nocturne.apk`.
+  The complete private source-checkpoint ZIP includes the unpacked
+  `libs/`, `assets/`, and the alternate `android/build-local.sh`; this is
+  a recovery package, not another working checkout. In that extracted
+  checkpoint only, `bash build-local.sh out/Nocturne.apk` from its Android
+  directory skips unpacking and builds the same source.
 - Set `ANDROID_SDK_ROOT`, `KOTLINC`, `JAVA_OPTS` (2.8 GiB heap if available),
   `GRIMOIRE_SIGNING_KEY`, `GRIMOIRE_KS_PASS` and `GRIMOIRE_KEY_PASS` in a
-  private shell environment. Run `bash build-local.sh out/Nocturne.apk`.
+  private shell environment before invoking the chosen build script.
   Do not put credentials, signing keys, private backups, game state or
   personal information in Git. Use the existing private key to preserve the
   installed application's identity. Confirm the certificate after signing.
@@ -78,7 +84,7 @@ same seven-second limit and no replay. Prior private archives remain private.
    licensing before changing visibility or distributing outside private testing.
 
 Use `android/qa/check-setup08.sh` for the pure setup planner. For reproducible native renderer setup, run `bash android/qa/renderer/bootstrap.sh` once (downloads test-only dependencies), then `bash android/qa/renderer/run-native.sh TestClassName` with SDK configured and a matching compiled build. Do not commit the downloaded jars or test outputs. The QA
-classes for actual Android/native and local-authority regressions. Inspect
+classes cover actual Android/native and local-authority regressions. Inspect
 the previous `android/qa/ALPHA*-INTEGRATED-RESULT.txt` reports for scope;
 do not mistake synthetic tests for a physical tablet, iPhone Safari or
 multi-device RF playtest.
