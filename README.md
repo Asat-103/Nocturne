@@ -17,11 +17,11 @@ Nocturne brings the Storyteller's private board, player reveals and public scrip
 
 ## Take a closer look
 
-| Choose a script | Run the town |
+| Home | Midnight grimoire |
 | :---: | :---: |
-| <img src="android/screens/s0.png" alt="Nocturne home screen with edition tiles" width="240"> | <img src="android/screens/nboard.png" alt="Seven seats around the grimoire" width="240"> |
-| **Check a character** | **Browse the glossary** |
-| <img src="android/screens/stoken.png" alt="Fortune Teller token and ability" width="240"> | <img src="android/screens/n6.png" alt="Single-column glossary in light mode" width="240"> |
+| <img src="android/screens/phone-home.png" alt="Nocturne home screen on a phone" width="240"> | <img src="android/screens/phone-grimoire-dark.png" alt="Grimoire in the Midnight theme" width="240"> |
+| **Parchment grimoire** | **Appearance settings** |
+| <img src="android/screens/phone-grimoire-parchment.png" alt="Grimoire in the Parchment theme" width="240"> | <img src="android/screens/phone-appearance.png" alt="Appearance settings on a phone" width="240"> |
 
 ## Made for the table
 
