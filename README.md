@@ -12,7 +12,7 @@ Android 8+ · [9.0.0 Alpha 15](https://github.com/Asat-103/Nocturne/releases/tag
 
 <div align="center">
 
-App is still in Pre-Release, use with caution.
+App is still in Pre-Release, expect issues.
 
 Nocturne is an open-source Android app based on [Pocket Grimoire](https://pocketgrimoire.co.uk), for Storytellers running Blood on the Clocktower in person.  
 The app provides a Digital Grimoire, Role Distribution, Night Order, Reminders, Community Script Browsing, Customisation and much more.
