@@ -2,7 +2,8 @@
 <img src="android/screens/nocturne-wordmark.png" alt="Nocturne — An Unofficial Grimoire App" width="520">
 <p><strong>An Android grimoire for running Blood on the Clocktower in person</strong></p>
 <p>Android 8+ · V9 Alpha 11 · Kotlin + Java 17</p>
-<p><a href="#your-table-in-one-place">Overview</a> · <a href="#take-a-closer-look">Screenshots</a> · <a href="#made-for-the-table">Features</a> · <a href="#build--explore">Build</a> · <a href="#credits">Credits</a></p>
+<p><a href="https://github.com/Asat-103/Nocturne/releases"><img src="https://img.shields.io/badge/DOWNLOAD-LATEST%20RELEASE-5c456c?style=for-the-badge&amp;logo=android&amp;logoColor=white" width="320" alt="Download Nocturne"></a>a></p>p>
+  <p><a href="#your-table-in-one-place">Overview</a> · <a href="#take-a-closer-look">Screenshots</a> · <a href="#made-for-the-table">Features</a> · <a href="#build--explore">Build</a> · <a href="#credits">Credits</a></p>
 </div>
 
 ## Your table, in one place
@@ -22,11 +23,24 @@ Nocturne brings the Storyteller's private board, player reveals and public scrip
 
 ## Made for the table
 
-| 🎭 Setup | 🕯️ Grimoire |
-| :--- | :--- |
-| Choose a script and characters, then distribute roles. Homebrew discovery is optional. Custom scripts get dynamically generated skull logos. | Arrange seats, track deaths and ghost votes, and attach reminders. |
-| 📖 **Reference** | 🏘️ **Towns** |
-| Read abilities, open physical-style tokens, and consult the official almanacs. | Share a local player view over common Wi-Fi or a hotspot. Internet sync remains unverified. |
+### 1. Set up the game
+
+Choose the script and characters for your table, then distribute roles.
+
+- **Scripts:** Pick an edition or import a custom script. Custom scripts get dynamically generated skull logos.
+- **Homebrew:** Discovery is optional, so you can choose whether to include it.
+
+### 2. Run the grimoire
+
+Arrange seats on the Storyteller's private board, track deaths and ghost votes, and attach reminders as the game unfolds.
+
+### 3. Explore the reference
+
+Read character abilities, open physical-style tokens, and consult the official almanacs alongside the public script reference.
+
+### 4. Make it yours
+
+Customize the app's appearance, including themes such as Midnight and Parchment.
 
 ## Towns
 
