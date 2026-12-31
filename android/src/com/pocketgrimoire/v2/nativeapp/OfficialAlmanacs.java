@@ -161,7 +161,7 @@ final class OfficialAlmanacs {
    int token=++gen[0];boolean online="online".equals(status.getTag());status.setTag(null);
    job[0]=IO.submit(()->{WikiClient.Article result=null;try{result=online?store.load(title,LIVE):store.read(title);}catch(Exception ignored){}WikiClient.Article ready=result;
     h.runOnUiThread(()->{if(token!=gen[0]||!overviewFlavour.isAttachedToWindow())return;job[0]=null;article[0]=ready;failed[0]=ready==null;drawn[0]=false;
-     if(ready!=null){overviewFlavour.removeAllViews();almanacFlavour.removeAllViews();WikiUi.renderFlavour(h,ready,overviewFlavour);WikiUi.renderFlavour(h,ready,almanacFlavour);}
+     if(ready!=null){overviewFlavour.removeAllViews();almanacFlavour.removeAllViews();AlmanacPresentation.flavour(h,ready,overviewFlavour);AlmanacPresentation.flavour(h,ready,almanacFlavour);}
      publish.run();
     });
    });

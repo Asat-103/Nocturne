@@ -42,11 +42,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          baseline=792ab09e77f52ce9c89c8849e6b0690eac7eab5c
+          baseline=d7de387acab014e7474418958fcea31fbb7c6727
           git fetch --no-tags --depth=1 origin "$baseline"
           mkdir -p "$RUNNER_TEMP/towns-baseline"
-          git archive "$baseline" android/src/com/nocturne/towns | tar -x -C "$RUNNER_TEMP/towns-baseline"
-          KOTLINC="$PWD/kotlinc/bin/kotlinc" bash android/qa/check-towns-persistence.sh "$RUNNER_TEMP/towns-baseline/android" "$PWD/android"
+          git archive "$baseline" android/src/com/nocturne/towns android/kotlin/com/nocturne/towns android/qa/TownsPersistenceParity.java | tar -x -C "$RUNNER_TEMP/towns-baseline"
+          KOTLINC="$PWD/kotlinc/bin/kotlinc" bash android/qa/check-towns-authority-parity.sh "$RUNNER_TEMP/towns-baseline/android" "$PWD/android"
       - name: Compile the complete native Android source
         shell: bash
         run: |

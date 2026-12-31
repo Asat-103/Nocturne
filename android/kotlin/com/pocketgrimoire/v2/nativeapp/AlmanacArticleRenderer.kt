@@ -32,7 +32,7 @@ internal object AlmanacArticleRenderer {
         fun begin(label: String, semantic: String, glyph: String): LinearLayout {
             return AlmanacPresentation.section(a, host, label, semantic, glyph).also {
                 section = it
-                anchors.putIfAbsent(label, it)
+                anchors.putIfAbsent(label, AlmanacPresentation.sectionAnchor(it))
             }
         }
         fun body(): LinearLayout = section ?: begin("Information", "INFOBOX", "info")

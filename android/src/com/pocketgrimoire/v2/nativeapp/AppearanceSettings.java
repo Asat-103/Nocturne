@@ -48,30 +48,48 @@ final class AppearanceSettings {
   * the knob does not remount the surrounding settings tree while dragging. */
  static void corners(MainActivity h,LinearLayout target){
   int initial=Arrays.asList(CornerStyles.KEYS).indexOf(CornerStyles.normalized(h.data.cornerStyle));CornerPreview preview=new CornerPreview(h,initial);
-  h.add(target,preview,-1,92,6);
+  h.add(target,preview,-1,96,6);
   SeekBar slider=h.expressiveSlider();slider.setTag("corner-style-slider");slider.setMax(CornerStyles.KEYS.length-1);slider.setProgress(initial);
+  CornerStops stops=new CornerStops(h,slider,initial);int labelInset=stops.safeInset();slider.setPadding(Math.max(slider.getPaddingLeft(),labelInset),0,Math.max(slider.getPaddingRight(),labelInset),0);
   slider.setContentDescription("Corner shape · "+CornerStyles.LABELS[initial]);h.add(target,slider,-1,SettingsHub.touchDp(h),1);
-  LinearLayout stops=h.row();stops.setGravity(Gravity.CENTER_VERTICAL);
-  for(String label:CornerStyles.LABELS){TextView tick=h.text(label,11,MainActivity.MUTED,false);tick.setGravity(Gravity.CENTER);h.fitLine(tick,9,11);stops.addView(tick,new LinearLayout.LayoutParams(0,h.dp(22),1));}
   h.add(target,stops,-1,23,1);
   final boolean[] dragging={false};final int[] committed={initial};
   Runnable commit=()->{int value=slider.getProgress();if(value==committed[0])return;committed[0]=value;h.data.cornerStyle=CornerStyles.KEYS[value];h.refreshCornerAppearance();};
   slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
    public void onStartTrackingTouch(SeekBar b){dragging[0]=true;b.removeCallbacks(commit);}
-   public void onProgressChanged(SeekBar b,int n,boolean user){preview.select(n);b.setContentDescription("Corner shape · "+CornerStyles.LABELS[n]);for(int i=0;i<stops.getChildCount();i++)((TextView)stops.getChildAt(i)).setTextColor(i==n?MainActivity.GOLD:MainActivity.MUTED);if(user){b.removeCallbacks(commit);if(!dragging[0])b.postDelayed(commit,160);}}
+   public void onProgressChanged(SeekBar b,int n,boolean user){preview.select(n);b.setContentDescription("Corner shape · "+CornerStyles.LABELS[n]);stops.select(n);if(user){b.removeCallbacks(commit);if(!dragging[0])b.postDelayed(commit,160);}}
    public void onStopTrackingTouch(SeekBar b){dragging[0]=false;b.removeCallbacks(commit);commit.run();}
   });
-  ((TextView)stops.getChildAt(initial)).setTextColor(MainActivity.GOLD);
+ }
+ /** Noninteractive labels centered at the thumb's real native stop positions. */
+ static final class CornerStops extends View{
+  final MainActivity h;final SeekBar slider;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);int selected;
+  CornerStops(MainActivity h,SeekBar slider,int initial){super(h);this.h=h;this.slider=slider;selected=initial;setTag("corner-style-stops");setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);p.setTypeface(AppTypography.body(h,h.data.bodyFont));p.setTextSize(h.dp(11));p.setTextAlign(Paint.Align.CENTER);}
+  int safeInset(){float max=0;for(String label:CornerStyles.LABELS)max=Math.max(max,p.measureText(label));return Math.max(h.dp(12),(int)Math.ceil(max*.5f+h.dp(2)));}
+  float position(int i){int thumbWidth=slider.getThumb()==null?0:slider.getThumb().getIntrinsicWidth();int offset=slider.getThumbOffset();int extent=slider.getWidth()-slider.getPaddingLeft()-slider.getPaddingRight()-thumbWidth+2*offset;float step=slider.getLayoutDirection()==LAYOUT_DIRECTION_RTL?1-i/(float)slider.getMax():i/(float)slider.getMax();return slider.getPaddingLeft()-offset+thumbWidth*.5f+Math.round(Math.max(0,extent)*step);}
+  void select(int i){selected=i;invalidate();}
+  @Override protected void onDraw(Canvas c){float y=getHeight()*.5f-(p.ascent()+p.descent())*.5f;for(int i=0;i<CornerStyles.LABELS.length;i++){p.setColor(i==selected?MainActivity.GOLD:MainActivity.MUTED);c.drawText(CornerStyles.LABELS[i],position(i),y,p);}}
  }
  static final class CornerPreview extends View{
   final MainActivity h;int index;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-  CornerPreview(MainActivity h,int initial){super(h);this.h=h;index=initial;setContentDescription("Corner shape preview · "+CornerStyles.LABELS[index]);}
+  CornerPreview(MainActivity h,int initial){super(h);this.h=h;index=initial;setTag("corner-shape-preview");setClickable(false);setFocusable(false);setContentDescription("Corner shape preview · "+CornerStyles.LABELS[index]);}
   void select(int n){index=Math.max(0,Math.min(CornerStyles.KEYS.length-1,n));setContentDescription("Corner shape preview · "+CornerStyles.LABELS[index]);invalidate();}
   void shape(Canvas c,RectF box,float radius,int tone,int line){radius=CornerStyles.cap(radius,box.width(),box.height());p.setStyle(Paint.Style.FILL);p.setColor(tone);c.drawRoundRect(box,radius,radius,p);h.textureRound(c,box,radius,tone);if(line!=0){p.setColor(line);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(h.dp(1));c.drawRoundRect(box,radius,radius,p);p.setStyle(Paint.Style.FILL);}}
-  @Override protected void onDraw(Canvas c){String style=CornerStyles.KEYS[index];float gap=h.dp(9),w=getWidth(),ht=getHeight();RectF outer=new RectF(1,1,w-1,ht-1);shape(c,outer,CornerStyles.cardRadius(style,h.dp(16)),MainActivity.PANEL,MainActivity.LINE);
-   RectF chip=new RectF(gap,ht*.27f,w*.29f,ht*.73f),button=new RectF(w*.34f,ht*.22f,w-gap,ht*.78f);
-   shape(c,chip,CornerStyles.cardRadius(style,h.dp(11)),MainActivity.RAISED,MainActivity.LINE);shape(c,button,CornerStyles.previewButtonRadius(style,h.dp(11),button.width(),button.height()),MainActivity.GOLD,0);
-   p.setTypeface(AppTypography.bold(h,h.data.bodyFont));p.setTextSize(h.dp(12));p.setTextAlign(Paint.Align.CENTER);p.setColor(MainActivity.TEXT);c.drawText("Card",chip.centerX(),chip.centerY()-(p.ascent()+p.descent())/2,p);p.setColor(MainActivity.ON_ACCENT);c.drawText("Button",button.centerX(),button.centerY()-(p.ascent()+p.descent())/2,p);
+  void sampleText(Canvas c,String text,float x,float y,int color,float size){p.setColor(color);p.setTypeface(AppTypography.body(h,h.data.bodyFont));p.setTextSize(h.dp(size));p.setTextAlign(Paint.Align.CENTER);c.drawText(text,x,y-(p.ascent()+p.descent())*.5f,p);}
+  @Override protected void onDraw(Canvas c){
+   String style=CornerStyles.KEYS[index];float w=getWidth(),ht=getHeight(),gap=h.dp(7),split=w*.60f;
+   sampleText(c,"Preview",w*.5f,h.dp(10),MainActivity.MUTED,10);
+   RectF outer=new RectF(h.dp(2),h.dp(22),split-gap,ht-h.dp(2));
+   float outerActual=CornerStyles.cap(CornerStyles.cardRadius(style,h.dp(16)),outer.width(),outer.height());
+   shape(c,outer,outerActual,MainActivity.PANEL,MainActivity.LINE);
+   RectF inset=new RectF(outer);inset.inset(gap,gap);
+   float inner=Math.max(0,outerActual-gap);shape(c,inset,inner,MainActivity.RAISED,MainActivity.LINE);
+   sampleText(c,"Nested",inset.centerX(),inset.centerY(),MainActivity.MUTED,11);
+   // Standalone capsule sample is outlined, subdued, and labelled as geometry.
+   RectF standalone=new RectF(split+gap,h.dp(31),w-h.dp(2),ht-h.dp(12));
+   float standaloneRadius=CornerStyles.previewButtonRadius(style,h.dp(11),standalone.width(),standalone.height());
+   shape(c,standalone,standaloneRadius,MainActivity.PANEL,MainActivity.LINE);
+   sampleText(c,"Standalone",standalone.centerX(),standalone.centerY(),MainActivity.MUTED,10);
   }
  }
  /** Aligned color samples use the same end-padding as the track; they are visual previews, not undersized touch targets. */
@@ -88,7 +106,7 @@ final class AppearanceSettings {
   final MainActivity h;int background,accentIndex;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
   PaletteMock(MainActivity h){super(h);this.h=h;background=Math.max(0,Arrays.asList(AppearanceDesign.BACKGROUNDS).indexOf(h.data.backgroundPalette));accentIndex=Math.max(0,Arrays.asList(AppearanceDesign.ACCENTS).indexOf(h.data.accent));setContentDescription("Live colour preview");}
   void setSelected(boolean bg,int i){if(bg)background=i;else accentIndex=i;invalidate();}
-  @Override protected void onDraw(Canvas c){String backdrop=AppearanceDesign.BACKGROUNDS[background],accent=AppearanceDesign.ACCENTS[accentIndex];int[] roles=AppearanceDesign.backgroundRoles(h.data.theme,backdrop);int gold=AppearanceDesign.accentFor(h,accent,h.data.theme,backdrop);boolean light="light".equals(h.data.theme);float in=h.dp(6),outer=h.cornerPixels(h.dp(14)),r=Math.max(0,outer-in);RectF base=new RectF(0,0,getWidth(),getHeight());p.setColor(roles[0]);c.drawRoundRect(base,outer,outer,p);h.textureRound(c,base,outer,roles[0]);RectF panel=new RectF(in,in,getWidth()-in,getHeight()-in);p.setColor(roles[2]);c.drawRoundRect(panel,r,r,p);h.textureRound(c,panel,r,roles[2]);p.setColor(gold);c.drawRoundRect(new RectF(in*2,in*2,getWidth()*.26f,getHeight()-in*2),Math.max(0,r-in),Math.max(0,r-in),p);p.setTypeface(AppTypography.secondary(h,h.data.secondaryFont));p.setColor(light?0xff2c2530:0xfff5f0fa);p.setTextSize(h.dp(15));c.drawText("Nocturne",getWidth()*.32f,getHeight()*.45f,p);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(h.dp(3));p.setColor(roles[4]);c.drawLine(getWidth()*.32f,getHeight()*.70f,getWidth()*.86f,getHeight()*.70f,p);p.setColor(gold);c.drawLine(getWidth()*.32f,getHeight()*.70f,getWidth()*.57f,getHeight()*.70f,p);}
+  @Override protected void onDraw(Canvas c){String backdrop=AppearanceDesign.BACKGROUNDS[background],accent=AppearanceDesign.ACCENTS[accentIndex];int[] roles=AppearanceDesign.backgroundRoles(h.data.theme,backdrop);int gold=AppearanceDesign.accentFor(h,accent,h.data.theme,backdrop);boolean light="light".equals(h.data.theme);float in=h.dp(6);RectF base=new RectF(0,0,getWidth(),getHeight());float outer=CornerStyles.cap(h.cornerPixels(h.dp(14)),base.width(),base.height()),r=CornerStyles.cap(Math.max(0,outer-in),base.width()-2*in,base.height()-2*in);p.setColor(roles[0]);c.drawRoundRect(base,outer,outer,p);h.textureRound(c,base,outer,roles[0]);RectF panel=new RectF(in,in,getWidth()-in,getHeight()-in);p.setColor(roles[2]);c.drawRoundRect(panel,r,r,p);h.textureRound(c,panel,r,roles[2]);p.setColor(gold);c.drawRoundRect(new RectF(in*2,in*2,getWidth()*.26f,getHeight()-in*2),Math.max(0,r-in),Math.max(0,r-in),p);p.setTypeface(AppTypography.secondary(h,h.data.secondaryFont));p.setColor(light?0xff2c2530:0xfff5f0fa);p.setTextSize(h.dp(15));c.drawText("Nocturne",getWidth()*.32f,getHeight()*.45f,p);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(h.dp(3));p.setColor(roles[4]);c.drawLine(getWidth()*.32f,getHeight()*.70f,getWidth()*.86f,getHeight()*.70f,p);p.setColor(gold);c.drawLine(getWidth()*.32f,getHeight()*.70f,getWidth()*.57f,getHeight()*.70f,p);}
  }
  static void surface(MainActivity h,LinearLayout appearance){surface(h,appearance,h.getResources().getConfiguration().screenWidthDp);}
  static void surface(MainActivity h,LinearLayout appearance,int usable){
@@ -130,8 +148,8 @@ final class AppearanceSettings {
   @Override public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info){super.onInitializeAccessibilityNodeInfo(info);info.setSelected(selected());if(!smooth()){info.setClassName("android.widget.SeekBar");info.setRangeInfo(android.view.accessibility.AccessibilityNodeInfo.RangeInfo.obtain(android.view.accessibility.AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT,0,100,h.data.materialIntensity(type)));info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);info.addAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);info.addAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);}}
   @Override public boolean performAccessibilityAction(int action,android.os.Bundle args){if(!smooth()){int n=h.data.materialIntensity(type);if(action==android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)n+=10;else if(action==android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)n-=10;else if(action==android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId()&&args!=null)n=Math.round(args.getFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,n));else return super.performAccessibilityAction(action,args);apply(n);h.data.save();return true;}return super.performAccessibilityAction(action,args);}
   @Override protected void onDraw(Canvas c){
-   float w=getWidth(),ht=getHeight(),in=h.dp(5),r=h.cornerPixels(h.dp(14));RectF box=new RectF(0,0,w,ht);p.setShader(null);p.setStyle(Paint.Style.FILL);p.setColor(selected()?MainActivity.PANEL:MainActivity.SURFACE);c.drawRoundRect(box,r,r,p);p.setColor(selected()?MainActivity.GOLD:MainActivity.LINE);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(h.dp(selected()?2:1));c.drawRoundRect(new RectF(in/3,in/3,w-in/3,ht-in/3),r,r,p);p.setStyle(Paint.Style.FILL);
-   RectF swatch=new RectF(in,in,w-in,ht-h.dp(35));float ir=Math.max(0,r-in);p.setColor(MainActivity.RAISED);c.drawRoundRect(swatch,ir,ir,p);BitmapShader material=h.settingsTextureShader(type,MainActivity.RAISED);int intensity=h.data.materialIntensity(type);
+   float w=getWidth(),ht=getHeight(),in=h.dp(5),r=CornerStyles.cap(h.cornerPixels(h.dp(14)),w,ht);RectF box=new RectF(0,0,w,ht);p.setShader(null);p.setStyle(Paint.Style.FILL);p.setColor(selected()?MainActivity.PANEL:MainActivity.SURFACE);c.drawRoundRect(box,r,r,p);p.setColor(selected()?MainActivity.GOLD:MainActivity.LINE);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(h.dp(selected()?2:1));c.drawRoundRect(new RectF(in/3,in/3,w-in/3,ht-in/3),Math.max(0,r-in/3),Math.max(0,r-in/3),p);p.setStyle(Paint.Style.FILL);
+   RectF swatch=new RectF(in,in,w-in,ht-h.dp(35));float ir=CornerStyles.cap(Math.max(0,r-in),swatch.width(),swatch.height());p.setColor(MainActivity.RAISED);c.drawRoundRect(swatch,ir,ir,p);BitmapShader material=h.settingsTextureShader(type,MainActivity.RAISED);int intensity=h.data.materialIntensity(type);
    if(material!=null&&!smooth()){p.setShader(material);p.setAlpha(AppearanceDesign.alpha(255,intensity));c.drawRoundRect(swatch,ir,ir,p);p.setShader(null);p.setAlpha(255);Path clip=new Path();clip.addRoundRect(swatch,ir,ir,Path.Direction.CW);c.save();c.clipPath(clip);boolean rtl=getLayoutDirection()==LAYOUT_DIRECTION_RTL;float fillX=rtl?swatch.right-swatch.width()*intensity/100f:swatch.left+swatch.width()*intensity/100f;p.setColor((MainActivity.GOLD&0xffffff)|0x30000000);c.drawRect(rtl?fillX:swatch.left,swatch.top,rtl?swatch.right:fillX,swatch.bottom,p);p.setColor(MainActivity.GOLD);p.setStrokeWidth(h.dp(2));c.drawLine(fillX,swatch.top,fillX,swatch.bottom,p);c.restore();}
    p.setTypeface(AppTypography.bold(h,h.data.bodyFont));p.setTextAlign(Paint.Align.CENTER);p.setTextSize(h.dp(13));p.setColor(selected()?MainActivity.GOLD:MainActivity.TEXT);c.drawText(name,w/2,ht-h.dp(19),p);if(!smooth()){p.setTypeface(AppTypography.body(h,h.data.bodyFont));p.setTextSize(h.dp(11));p.setColor(MainActivity.MUTED);c.drawText(intensity+"%",w/2,ht-h.dp(6),p);}
   }

@@ -54,3 +54,14 @@ Keep the player browser JavaScript/CSS as an independent client, and do not mech
 - Kotlin Towns persistent authority service, atomic envelope, completed/social archive and seat ordering; core authority protocol and radio transport remain pending.
 
 Next vertical slices continue replacing the remaining Java implementations rather than changing UI style or save schemas.
+
+## Alpha 05 migrated responsibilities
+
+- The entire GrimoireData and nested Role/Player/Reminder model are now Kotlin, including setup/draw commands, catalogue and role artwork repository; old public JVM descriptors and persisted formats are preserved.
+- Complete native PDF canvas renderer and character detail panel, private token reveal renderer/orchestration, appearance and portable UI-layout backup are Kotlin. Native picker now reuses one viewer session across each render.
+- Towns core authority and codec are Kotlin, preserving the protocol records/envelope, single claim, private reveal, public projection and cross-version persistence.
+- Catalogue back-and-forth scrolling: canonical native window-space gesture compensation, stable segmented control layout and actual fling completion.
+- Shared zero-scrollbar policy, compact reminder tray, actual measured nested corner geometry, accurately placed stop labels and noninteractive preview.
+- Cover art derives from attributed public-domain museum artwork and explicitly CC0 artist-authored fluid simulation, not procedurally drawn substitutes.
+
+Remaining large native Java implementations include MainActivity, TownsUi, ScriptTools, CharactersUi, GrimoireBoard, TokenStudio, SettingsHub, WikiUi and the logo composition system. The target for the next major migration checkpoint is Kotlin majority by source bytes, as well as a substantial reduction in duplicated implementation. Browser player client remains its deliberately separate web runtime. No requirement to increase Kotlin byte count by padding; report actual code bytes and deleted responsibilities.

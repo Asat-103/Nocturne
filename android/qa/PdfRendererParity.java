@@ -1,16 +1,92 @@
 package com.pocketgrimoire.v2.nativeapp;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.*;
 import android.graphics.pdf.PdfDocument;
-import org.json.*;
+import android.os.Looper;
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.regex.*;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import org.json.*;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.*;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=34,qualifiers="w411dp-h820dp-hdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@LooperMode(LooperMode.Mode.PAUSED)
+public class PdfRendererParity {
+    private MainActivity app(){
+        Context c=RuntimeEnvironment.getApplication();
+        for(String k:Arrays.asList("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))
+            c.getSharedPreferences(k,0).edit().clear().commit();
+        new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+        MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300));return a;
+    }
+    private int[] pixels(Picture p){
+        Bitmap b=Bitmap.createBitmap(595,842,Bitmap.Config.ARGB_8888);
+        new Canvas(b).drawPicture(p,new Rect(0,0,595,842));
+        int[] result=new int[595*842];b.getPixels(result,0,595,0,0,595,842);b.recycle();return result;
+    }
+    private int pair(MainActivity a,List<ScriptTools.RoleLine> roles,JSONObject meta,String theme,String style,boolean print){
+        List<Picture> old=LegacyScriptSheetPdf.preview(a,roles,meta,theme,style,print);
+        List<Picture> now=ScriptSheetPdf.preview(a,roles,meta,theme,style,print);
+        String label=meta.optString("name")+" "+theme+" "+style+" "+print;
+        Assert.assertEquals(label,old.size(),now.size());Assert.assertFalse(old.isEmpty());
+        if(print){Assert.assertTrue(old.size()>=2);Assert.assertEquals(0,old.size()%2);}
+        for(int i=0;i<old.size();i++){
+            int[] expected=pixels(old.get(i)), actual=pixels(now.get(i));
+            if(!Arrays.equals(expected,actual)){
+                int n=0,first=-1;
+                for(int j=0;j<expected.length;j++)if(expected[j]!=actual[j]){n++;if(first<0)first=j;}
+                Assert.fail(label+" page "+i+": "+n+" changed pixels, first "+first+" ("+first%595+","+first/595+") expected "+Integer.toHexString(expected[first])+" got "+Integer.toHexString(actual[first]));
+            }
+        }
+        return old.size();
+    }
+    @Test public void officialPairs()throws Exception{
+        MainActivity a=app();int pairs=0,pages=0;
+        for(String e:Arrays.asList("tb","bmr","snv")){
+            JSONArray s=ScriptTools.exportScript(ScriptTools.officialScript(a.data,e));
+            List<ScriptTools.RoleLine> roles=ScriptTools.roleLines(a.data,s);JSONObject m=ScriptTools.meta(s);
+            for(String style:Arrays.asList("simple","fancy")){
+                for(String theme:Arrays.asList("light","dark","amoled")){pages+=pair(a,roles,m,theme,style,false);pairs++;}
+                pages+=pair(a,roles,m,"dark",style,true);pairs++;
+            }
+        }
+        Assert.assertEquals(24,pairs);System.out.println("24 official old-Java/new-Kotlin native Picture pairs; "+pages+" pages bit-identical.");a.finish();
+    }
+    @Test public void multipageCustom()throws Exception{
+        MainActivity a=app();
+        List<ScriptTools.RoleLine> roles=new ArrayList<>(ScriptTools.roleLines(a.data,ScriptTools.officialScript(a.data,"snv")));
+        for(int i=0;i<28;i++){
+            String[] teams={"townsfolk","outsider","minion","demon","traveller","fabled","loric","other"};
+            JSONObject r=new JSONObject().put("jinxes",new JSONArray().put(new JSONObject().put("id","fanggu")));
+            String ability="தமிழ் 🜁 [A setup rule] each character may choose one player. ".repeat(3+i%3)+" AReallyLongWord".repeat(12);
+            roles.add(new ScriptTools.RoleLine("custom"+i,"Role "+i+" — A longer name",teams[i%8],ability,r));
+        }
+        JSONObject m=new JSONObject().put("name","The Long Road — A Long Title of Uneven Length").put("author","An exceptionally long author credit")
+            .put("bootlegger",new JSONArray().put("Rule one: "+"special ability only if chosen. ".repeat(20)).put("Rule two: all players listen."));
+        int pages=pair(a,roles,m,"light","simple",false);
+        Assert.assertTrue("multipage fixture",pages>=2);
+        int fancy=pair(a,roles,m,"amoled","fancy",false);
+        int print=pair(a,roles,m,"dark","fancy",true);
+        Assert.assertTrue(fancy>=2);System.out.println("Custom fixture: "+pages+" simple, "+fancy+" fancy, "+print+" print pages.");a.finish();
+    }
+    @Test public void printHelpers(){
+        for(int i=1;i<=10;i++)Assert.assertEquals(LegacyScriptSheetPdf.printExtraPages(i),ScriptSheetPdf.printExtraPages(i));
+        for(String s:Arrays.asList("Trouble Brewing","Bad Moon Rising","Sects & Violets","All Hands on Deck","தமிழ்",""))Assert.assertEquals(LegacyScriptSheetPdf.reversePigment(s),ScriptSheetPdf.reversePigment(s));
+    }
+}
 
 /** Measured two-column player sheet with optional print-ready duplex reverse, native Android PDF output. */
-final class ScriptSheetPdf {
+final class LegacyScriptSheetPdf {
     static final int W=595,H=842,INK=0xff171717,BLUE=0xff0067ab,RED=0xff9c1118,GOLD=0xff9a7c5e,MUTED=0xff777777;
     static final class Palette {
       final boolean light;final int background,ink,blue,red,gold,muted,support,header;
@@ -25,18 +101,18 @@ final class ScriptSheetPdf {
     final String title,author;final List<ScriptTools.RoleLine> roles;final Map<String,ScriptTools.RoleLine> byId=new LinkedHashMap<>();
     final Map<String,List<String>> jinxes=new LinkedHashMap<>();final List<ScriptTools.RoleLine> supporters=new ArrayList<>();final Map<String,Art> art=new HashMap<>();
     PdfDocument.Page page;Canvas c;int pageIndex;float y,pageStartY,scale=1f;
-    private ScriptSheetPdf(Activity a,List<ScriptTools.RoleLine> roles,JSONObject meta){this(a,roles,meta,true,"light","simple");}
-    private ScriptSheetPdf(Activity a,List<ScriptTools.RoleLine> roles,JSONObject meta,boolean pdf,String theme,String style){this(a,roles,meta,pdf,theme,style,false);}
-    private ScriptSheetPdf(Activity a,List<ScriptTools.RoleLine> roles,JSONObject meta,boolean pdf,String theme,String style,boolean print){this.a=a;doc=pdf?new PdfDocument():null;palette=new Palette(print?"light":theme);fancy="fancy".equals(style);this.print=print;this.roles=roles;title=meta.optString("name","Clocktower script");author=meta.optString("author","");serif=AppTypography.token(a);italic=AppTypography.italic(a);for(ScriptTools.RoleLine r:roles){byId.put(r.id,r);if(r.team.equals("fabled")||r.team.equals("loric"))supporters.add(r);}loadJinxes();if(!jinxes.isEmpty()&&!byId.containsKey("djinn")){ScriptTools.RoleLine d=new ScriptTools.RoleLine("djinn","Djinn","fabled","Use the Djinn’s special rule. All players know what it is.");supporters.add(d);}}
+    private LegacyScriptSheetPdf(Activity a,List<ScriptTools.RoleLine> roles,JSONObject meta){this(a,roles,meta,true,"light","simple");}
+    private LegacyScriptSheetPdf(Activity a,List<ScriptTools.RoleLine> roles,JSONObject meta,boolean pdf,String theme,String style){this(a,roles,meta,pdf,theme,style,false);}
+    private LegacyScriptSheetPdf(Activity a,List<ScriptTools.RoleLine> roles,JSONObject meta,boolean pdf,String theme,String style,boolean print){this.a=a;doc=pdf?new PdfDocument():null;palette=new Palette(print?"light":theme);fancy="fancy".equals(style);this.print=print;this.roles=roles;title=meta.optString("name","Clocktower script");author=meta.optString("author","");serif=AppTypography.token(a);italic=AppTypography.italic(a);for(ScriptTools.RoleLine r:roles){byId.put(r.id,r);if(r.team.equals("fabled")||r.team.equals("loric"))supporters.add(r);}loadJinxes();if(!jinxes.isEmpty()&&!byId.containsKey("djinn")){ScriptTools.RoleLine d=new ScriptTools.RoleLine("djinn","Djinn","fabled","Use the Djinn’s special rule. All players know what it is.");supporters.add(d);}}
     Typeface font(String name,Typeface fallback){try{return Typeface.createFromAsset(a.getAssets(),"fonts/"+name);}catch(Exception e){return fallback;}}
     void loadJinxes(){try(InputStream in=a.getAssets().open("data/jinxes.json")){ByteArrayOutputStream bytes=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)bytes.write(b,0,n);JSONArray data=new JSONArray(bytes.toString(StandardCharsets.UTF_8.name()));for(int i=0;i<data.length();i++){JSONObject owner=data.optJSONObject(i);if(owner==null)continue;String id=owner.optString("id");if(!byId.containsKey(id))continue;JSONArray arr=owner.optJSONArray("jinx");if(arr==null)continue;LinkedHashSet<String> ids=new LinkedHashSet<>();for(int k=0;k<arr.length();k++){JSONObject j=arr.optJSONObject(k);if(j!=null&&byId.containsKey(j.optString("id")))ids.add(j.optString("id"));}if(!ids.isEmpty())jinxes.put(id,new ArrayList<>(ids));}}catch(Exception ignored){}for(ScriptTools.RoleLine role:roles){JSONArray rows=role.raw.optJSONArray("jinxes");if(rows==null)continue;LinkedHashSet<String> ids=new LinkedHashSet<>(jinxes.getOrDefault(role.id,Collections.emptyList()));for(int i=0;i<rows.length();i++){JSONObject j=rows.optJSONObject(i);if(j!=null&&byId.containsKey(j.optString("id")))ids.add(j.optString("id"));}if(!ids.isEmpty())jinxes.put(role.id,new ArrayList<>(ids));}}
     static byte[] render(Activity a,List<ScriptTools.RoleLine> roles,JSONObject meta)throws IOException{return render(a,roles,meta,"light","simple");}
     static byte[] render(Activity a,List<ScriptTools.RoleLine> roles,JSONObject meta,String theme,String style)throws IOException{return render(a,roles,meta,theme,style,false);}
-    static byte[] render(Activity a,List<ScriptTools.RoleLine> roles,JSONObject meta,String theme,String style,boolean print)throws IOException{ScriptSheetPdf s=new ScriptSheetPdf(a,roles,meta,true,theme,style,print);try{return s.write(meta);}finally{s.doc.close();}}
+    static byte[] render(Activity a,List<ScriptTools.RoleLine> roles,JSONObject meta,String theme,String style,boolean print)throws IOException{LegacyScriptSheetPdf s=new LegacyScriptSheetPdf(a,roles,meta,true,theme,style,print);try{return s.write(meta);}finally{s.doc.close();}}
     /** Same renderer and pagination as PDF, recording actual vector page drawing for instant native fit/zoom. */
     static List<Picture> preview(Activity a,List<ScriptTools.RoleLine> roles,JSONObject meta){return preview(a,roles,meta,"light","simple");}
     static List<Picture> preview(Activity a,List<ScriptTools.RoleLine> roles,JSONObject meta,String theme,String style){return preview(a,roles,meta,theme,style,false);}
-    static List<Picture> preview(Activity a,List<ScriptTools.RoleLine> roles,JSONObject meta,String theme,String style,boolean print){ScriptSheetPdf s=new ScriptSheetPdf(a,roles,meta,false,theme,style,print);s.drawAll(meta);return Collections.unmodifiableList(s.previewPages);}
+    static List<Picture> preview(Activity a,List<ScriptTools.RoleLine> roles,JSONObject meta,String theme,String style,boolean print){LegacyScriptSheetPdf s=new LegacyScriptSheetPdf(a,roles,meta,false,theme,style,print);s.drawAll(meta);return Collections.unmodifiableList(s.previewPages);}
     float size(){return 9.2f*scale;}float leading(){return 10.7f*scale;}float iconSize(){return 42.5f*scale;}float gap(){return 5.0f*scale;}
     void style(Typeface face,float size,int color){paint.setShader(null);paint.setColor(color);paint.setStyle(Paint.Style.FILL);paint.setTypeface(face);paint.setTextSize(size);paint.setTextAlign(Paint.Align.LEFT);paint.setAlpha(255);}
     float measure(String text,Typeface face,float size){style(face,size,INK);return paint.measureText(text);}

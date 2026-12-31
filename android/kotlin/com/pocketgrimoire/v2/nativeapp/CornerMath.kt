@@ -32,5 +32,30 @@ object CornerMath {
         for (i in out.indices) out[i]*=f
         return out
     }
+
+    /** Child corner arcs sharing the parent's corner are inset concentrically,
+     * using measured radii (after the parent has been capped). Non-aligned
+     * corners remain independent, e.g. the inside ends of two side-by-side
+     * actions. Insets are in actual pixels and may differ by axis. */
+    @JvmStatic fun concentricRadii(outer: FloatArray, requested: FloatArray,
+                                    left: Float, top: Float, right: Float, bottom: Float,
+                                    childWidth: Float, childHeight: Float, proximity: Float): FloatArray {
+        require(outer.size==8 && requested.size==8)
+        val h=floatArrayOf(safe(left),safe(right),safe(right),safe(left))
+        val v=floatArrayOf(safe(top),safe(top),safe(bottom),safe(bottom))
+        val w=safe(childWidth);val ht=safe(childHeight)
+        val result=limitRadii(requested,w,ht)
+        for(i in 0..3) {
+            val x=i*2;val y=x+1
+            // Only the corners actually adjacent to the ancestor's corner
+            // should inherit its arc. Deep/central controls are standalone.
+            if(h[i]<=max(safe(outer[x]),safe(proximity)) && v[i]<=max(safe(outer[y]),safe(proximity))) {
+                result[x]=min(result[x],min(w*.5f,max(0f,safe(outer[x])-h[i])))
+                result[y]=min(result[y],min(ht*.5f,max(0f,safe(outer[y])-v[i])))
+            }
+        }
+        return limitRadii(result,w,ht)
+    }
+    @JvmStatic fun uniformRadii(radius:Float):FloatArray = FloatArray(8){safe(radius)}
 }
 

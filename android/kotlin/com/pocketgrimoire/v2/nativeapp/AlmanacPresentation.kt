@@ -5,6 +5,7 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -59,9 +60,46 @@ internal object AlmanacPresentation {
         return title
     }
 
-    /** Major sections are visibly differentiated; nested headings stay within their section. */
+    /** Source flavour is secondary to the gameplay ability; preserve safe source spans. */
+    @JvmStatic fun flavour(h: MainActivity, article: WikiClient.Article, host: LinearLayout) {
+        val ui = WikiUi(h)
+        val reader = ui.Reader(article.title)
+        for (block in article.blocks) {
+            if (block.semantic != WikiClient.Semantic.QUOTE || block.section != WikiClient.Semantic.BODY || block.text.isEmpty()) continue
+            val quote = h.text(block.text, 12f, MainActivity.MUTED, false)
+            quote.text = reader.spans(block)
+            quote.typeface = Typeface.create(AppTypography.secondary(h, h.data.secondaryFont), Typeface.ITALIC)
+            quote.setLineSpacing(h.dp(2f).toFloat(), 1.06f)
+            quote.setTag("character-flavour")
+            quote.gravity = Gravity.CENTER_HORIZONTAL
+            quote.setPadding(h.dp(9f), h.dp(2f), h.dp(9f), h.dp(3f))
+            reader.enableLinks(quote, block.runs)
+            h.add(host, quote, -1, -2, 5)
+        }
+    }
+
+    private class SectionCard(h: MainActivity) : LinearLayout(h) {
+        val content = h.vertical()
+        lateinit var header: LinearLayout
+        lateinit var toggle: TextView
+        lateinit var label: String
+        var open = true
+        fun setOpen(h: MainActivity, value: Boolean) {
+            if (open == value) return
+            open = value
+            content.visibility = if (open) View.VISIBLE else View.GONE
+            IconGlyph.apply(toggle, if(open) "chevron-up" else "chevron-down", MainActivity.MUTED, 20, false)
+            header.contentDescription = (if(open) "Collapse " else "Expand ") + label
+            header.isSelected = open
+            header.requestLayout()
+        }
+    }
+
+    /** Major sections are independently collapsible; their native content remains mounted. */
     @JvmStatic fun section(h: MainActivity, host: LinearLayout, label: String, semantic: String, glyph: String): LinearLayout {
-        val card = h.vertical()
+        val card = SectionCard(h)
+        card.orientation = LinearLayout.VERTICAL
+        card.label = label
         card.setTag("almanac-section:$label")
         card.setPadding(h.dp(12f), h.dp(11f), h.dp(12f), h.dp(13f))
         card.background = h.bg(MainActivity.SURFACE, MainActivity.LINE, 17f)
@@ -83,13 +121,31 @@ internal object AlmanacPresentation {
         val lp = LinearLayout.LayoutParams(0, -2, 1f)
         lp.leftMargin = h.dp(9f)
         header.addView(title, lp)
-        h.add(card, header, -1, -2, 9)
+        val toggle = h.vectorButton("chevron-up", "") { }
+        toggle.isClickable = false
+        toggle.isFocusable = false
+        toggle.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        toggle.background = null
+        IconGlyph.apply(toggle, "chevron-up", MainActivity.MUTED, 20, false)
+        header.addView(toggle, h.lp(48, 48))
+        card.header = header
+        card.toggle = toggle
+        header.isFocusable = true
+        header.isSelected = true
+        header.contentDescription = "Collapse $label"
+        header.setOnClickListener { card.setOpen(h,!card.open) }
+        h.pressFeedback(header)
+        h.add(card, header, -1, -2, 0)
         val rule = View(h)
         rule.setBackgroundColor(tone)
-        h.add(card, rule, -1, 1, 12)
+        card.content.setPadding(0,h.dp(9f),0,0)
+        h.add(card.content, rule, -1, 1, 12)
+        h.add(card,card.content,-1,-2,0)
         h.add(host, card, -1, -2, 14)
-        return card
+        return card.content
     }
+
+    @JvmStatic fun sectionAnchor(body: LinearLayout): View = body.parent as? SectionCard ?: body
 
     @JvmStatic fun subheading(h: MainActivity, body: LinearLayout, label: String, semantic: String): TextView {
         val sub = h.text(label, 16f, color(semantic), false)
@@ -158,10 +214,23 @@ internal object AlmanacPresentation {
         var parent = target.parent
         while (parent != null && parent !is ScrollView) parent = parent.parent
         val scroll = parent as? ScrollView ?: return
-        val rect = Rect(0, 0, target.width, target.height)
-        scroll.offsetDescendantRectToMyCoords(target, rect)
-        val y = maxOf(0, rect.top-h.dp(8f))
-        if(h.data.reduceMotion) scroll.scrollTo(0,y) else scroll.smoothScrollTo(0,y)
+        fun position() {
+            val rect = Rect(0, 0, target.width, target.height)
+            scroll.offsetDescendantRectToMyCoords(target, rect)
+            val y = maxOf(0, rect.top-h.dp(8f))
+            if(h.data.reduceMotion) scroll.scrollTo(0,y) else scroll.smoothScrollTo(0,y)
+        }
+        if(target is SectionCard && !target.open) {
+            target.setOpen(h,true)
+            val observer=scroll.viewTreeObserver
+            observer.addOnGlobalLayoutListener(object:ViewTreeObserver.OnGlobalLayoutListener{
+                override fun onGlobalLayout(){
+                    if(scroll.viewTreeObserver.isAlive)scroll.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                    position()
+                }
+            })
+            scroll.requestLayout()
+        } else position()
     }
 }
 

@@ -1,0 +1,4 @@
+Alpha04 Java baseline and Alpha05 Kotlin replacement, both native JVM Android test environment.
+Native tests: 2/2 each. v1-v7 UI layout import/serialize, custom sizing and pull placement, invalid inputs transactional, needs-backup behavior, personal appearance backup round-trip, old migration and private game state exclusion.
+ui-layout SHA256 6fbc7d99958daef09d55d9079c565b2b23c17044fb919c0688f35f2f27666d2a
+appearance SHA256 50617dabd310f855d518cd3ff6e3980afec67b5fd01130bf177f4d20cd39f94b

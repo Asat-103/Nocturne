@@ -104,11 +104,10 @@ public class SharePanelVisual {
             for(int i=0;i<24;i++){TextView row=a.pill("Scrollable card "+(i+1),false,()->{});a.add(body,row,-1,48,5);}
             holder[0]=a.scroll(body);l.addView(holder[0],new LinearLayout.LayoutParams(-1,0,1));});
         View root=surface(a);ScrollView s=holder[0];Assert.assertNotNull(s);
-        Assert.assertEquals(View.SCROLLBARS_INSIDE_INSET,s.getScrollBarStyle());Assert.assertEquals(PanelScrollbars.gutterPx(s),s.getScrollBarSize());Assert.assertTrue(s.isVerticalScrollBarEnabled());
-        Assert.assertTrue(s.getVerticalScrollbarThumbDrawable() instanceof InsetDrawable);Assert.assertTrue(s.getVerticalScrollbarTrackDrawable() instanceof InsetDrawable);
-        Assert.assertTrue("Scrollbar gutter reserved: "+s.getPaddingEnd(),s.getPaddingEnd()>=PanelScrollbars.gutterPx(s));
-        Assert.assertTrue("Cards don't underlay scrollbar",rows[0].getWidth()<=s.getWidth()-PanelScrollbars.gutterPx(s));
-        int padding=s.getPaddingEnd();PanelScrollbars.applyTree(root);surface(a);Assert.assertEquals("Idempotent gutter",padding,s.getPaddingEnd());
+        Assert.assertEquals(0,PanelScrollbars.gutterPx(s));Assert.assertFalse(s.isVerticalScrollBarEnabled());Assert.assertFalse(s.isHorizontalScrollBarEnabled());
+        Assert.assertEquals("No scrollbar gutter",0,s.getPaddingEnd());
+        Assert.assertEquals("Cards use full viewport width",s.getWidth(),rows[0].getWidth());
+        int padding=s.getPaddingEnd();PanelScrollbars.applyTree(root);surface(a);Assert.assertEquals("No gutter added",padding,s.getPaddingEnd());
         s.scrollTo(0,a.dp(210));idle(120);Assert.assertTrue(s.getScrollY()>0);snap(a,"scrollbar-"+theme);
         a.closeSheet();a.finish();
     }

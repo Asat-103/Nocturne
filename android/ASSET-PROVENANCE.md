@@ -58,3 +58,66 @@ The launcher/notification N uses the exact primary LHF glyph, optically placed s
 
 ## 8.5.16 typography
 Native body/token/PDF text now uses the pinned authentic OFL Literata regular, bold and italic static instances at optical size 12; the primary title face and secondary heading options remain. Original Goudy/Sorts Mill Goudy license/provenance records are preserved; obsolete binary font payloads with zero remaining runtime references are removed. Literata copyright and OFL text are bundled under assets/fonts/Literata-OFL.txt. This change introduces no AI artwork.
+
+## Alpha05 grimoire cover artwork
+
+Only human-created historical artwork or explicitly CC0 artist-authored
+simulation footage is used. No generated artwork, no marketplace stock license,
+no AI content, no procedural crack/ornament/sigil/smoke replacement. The app
+stores only compact derivatives; original bytes, API metadata and derivative
+tool are separately preserved for reproducibility.
+
+- **Kintsugi**: Shigaraki Tea Jar (Chatsubo), Japan, anonymous ceramic artist,
+  Edo period, 17th century; gold lacquer repairs, Met accession 2015.300.274.
+  The Met identifies the image Public Domain and API object 670995 confirms
+  isPublicDomain=true. Credit: Mary Griggs Burke Collection, Gift of the Mary
+  and Jackson Burke Foundation, 2015. Source:
+  https://www.metmuseum.org/art/collection/search/670995
+  and https://collectionapi.metmuseum.org/public/collection/v1/objects/670995 .
+  Original photo:
+  https://images.metmuseum.org/CRDImages/as/original/2015_300_274_S2_Burke.jpg
+  SHA256 db31a7cd0e5716d9069e7325c366e0ee37f30d24de6c49661984337c9e9f97b2 .
+  Derivatives ceramic-grain.webp and ceramic-gold.webp: crop of actual repaired
+  surface, rotated 90°, grayscale patina and real image-derived gold-pigment
+  highlight alpha plate. Gold seam appearance is sampled, not drawn.
+- **Gothic**: German book cover, anonymous artist, silver filigree, silver gilt;
+  silver 18th century, book 1731; Met accession 13.41.22, Rogers Fund 1913.
+  Met object 192073 Public Domain; API isPublicDomain=true. Source:
+  https://www.metmuseum.org/art/collection/search/192073
+  and https://collectionapi.metmuseum.org/public/collection/v1/objects/192073 .
+  Original photo:
+  https://images.metmuseum.org/CRDImages/es/original/DP-47177-001.jpg
+  SHA256 b06db44ebb773eba410c1a5263adb7310331e684505b8ec1e5f8a9c5d9e61613 .
+  Derivative gothic-metalwork.webp is the actual front cover photographed and
+  perspective-rectified; luminance mapped to alpha for theme tinting.
+- **Ritual**: ceremonial magic circle from Pseudo-Peter de Abano's
+  *Heptameron*, printed 1565. Historical engraving (public domain by age;
+  faithful cropped reproduction, Commons marks source as public domain in US).
+  Source:
+  https://commons.wikimedia.org/wiki/File:Heptameron_magic_circle.jpg
+  and https://upload.wikimedia.org/wikipedia/commons/0/02/Heptameron_magic_circle.jpg .
+  SHA256 fb67de8f6bf0c5b7f399a0cab351203bd9e512e3b676058df290e1e248daa803 .
+  Derivative ritual-engraving.webp uses inverted luminance as alpha to retain
+  all original printed strokes and symbols. No new sigil geometry.
+- **Smoke**: Unity Labs Paris, Thomas Iché, *Free VFX image sequences and
+  flipbooks*, 28 Nov 2016. CandleSmoke01 Houdini-authored actual smoke
+  simulation frames. Publisher explicitly released the sequence under CC0:
+  https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks
+  and https://creativecommons.org/publicdomain/zero/1.0/ .
+  Source:
+  https://unity3d.com/files/labs/downloads/vfx/assets01/CandleSmoke01/CandleSmoke01-sequence-tga.zip
+  SHA256 f47e6d3ad358dd36c764962e09ece519a8a8d936a35137b2d37f3d1e0ae007ca .
+  Derivative smoke-atlas.webp consists of 74 actual source frames sampled
+  from the continuous 480-frame simulation, resized to 128x208, with
+  8-frame loop-end crossfade between original images. Render interpolates
+  adjacent frames, preserving the original fluid motion.
+
+Met Open Access policy:
+https://www.metmuseum.org/about-the-met/policies-and-documents/open-access
+The underlying public-domain works and corresponding Open Access images can
+be reused without fee or permission. Source credit recorded for transparency.
+
+All artwork is an optional purely decorative background; no private state,
+networking, or external resource fetch occurs during drawing. Privacy
+mechanics remain unchanged.
+

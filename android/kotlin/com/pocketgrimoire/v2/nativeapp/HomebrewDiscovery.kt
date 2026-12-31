@@ -333,7 +333,7 @@ internal class HomebrewDiscovery(
     fun filters(){
         ui.hideKeyboard(search)
         a.openBottom("Homebrew filters",650){l->
-            val scroll=ScrollView(a);val page=ui.column()
+            val scroll=PanelScrollbars.create(a);val page=ui.column()
             scroll.addView(page);l.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
             val f=session.filter
             ui.multiOptionSection(page,"Team","All teams",CharactersUi.TEAMS,CharactersUi.TEAM_LABELS,f.teams,::changed)

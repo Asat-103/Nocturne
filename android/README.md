@@ -1,6 +1,6 @@
 # Nocturne for Android
 
-**9.0.0 Alpha 04** · version code 80121 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
+**9.0.0 Alpha 05** · version code 80122 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
 
 ## Build locally
 
@@ -65,3 +65,7 @@ New native Kotlin components cover visual momentum, anchored catalogue sorting, 
 State codec/history and preferences/atomic persistence, Homebrew directory models and native controllers, CharacterViewer/reference facts/editorial compositor, script JSON/QR/native export flow and PDF options, token/Info primitive renderers, shared appearance/material/typography/cache/slider/segmented controls, and durable Towns file/service/archive/seat order now use Kotlin. The external Java-facing APIs and version-one saves/wire contracts remain compatible during migration.
 
 CI checks the core models, bidirectional Towns persistence against the frozen Java Alpha03 fixture, and compiles the full native app with a disposable CI-only key. No production key or APK is uploaded by CI. Physical Android upgrade and network testing still require real devices.
+
+## Alpha 05
+
+Complete Kotlin GrimoireData, Role/Player/Reminder, setup/catalogue/repository, PDF renderer, character panel, token reveal, portable layout and appearance backup, native picker session, TownAuthority and TownCodec. CI now uses adequate compiler heap and compares the authority and codec against Alpha04. See V9-MIGRATION.md for current scope.

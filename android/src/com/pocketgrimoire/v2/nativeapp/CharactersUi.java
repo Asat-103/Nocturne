@@ -67,9 +67,9 @@ final class CharactersUi {
     // covers touch flings, direct scrollListBy and native layout restoration.
     static final class CatalogueList extends ListView {
         final CharactersUi owner; final android.util.SparseIntArray spans=new android.util.SparseIntArray();
-        final ScrollMomentum momentum; int lastOffset=Integer.MIN_VALUE;
+        final ScrollMomentum momentum; final StableScrollTouch steadyTouch; int lastOffset=Integer.MIN_VALUE;
         CatalogueList(CharactersUi owner){
-            super(owner.a);this.owner=owner;
+            super(owner.a);this.owner=owner;steadyTouch=new StableScrollTouch(this);
             momentum=new ScrollMomentum(this,owner.a,()->CatalogueHeaderMorph.boundary(owner.a),this::headerOffset,target->{int delta=target-headerOffset();if(delta!=0)super.scrollListBy(delta);report();},owner::headerMotionEnabled,true);
         }
         // During ordinary native touch scrolling every row crossing the header
@@ -78,11 +78,15 @@ final class CharactersUi {
         int headerOffset(){if(owner==null||getChildCount()==0)return 0;int first=Math.max(0,getFirstVisiblePosition()),y=getPaddingTop()-getChildAt(0).getTop(),boundary=CatalogueHeaderMorph.boundary(owner.a);if(first>=12)return boundary;for(int i=0;i<first;i++){y+=spans.get(i,owner.dp(48));if(y>=boundary)return boundary;}return Math.max(0,y);}
         void resetMotionMetrics(){spans.clear();lastOffset=Integer.MIN_VALUE;}
         void report(){if(owner==null||momentum==null||getChildCount()==0)return;measurePrefix();int y=headerOffset();if(y==lastOffset)return;lastOffset=y;owner.queueCatalogueOffset(this,y);momentum.positionChanged();}
-        @Override public boolean dispatchTouchEvent(MotionEvent e){int action=e.getActionMasked();if(action==MotionEvent.ACTION_DOWN)momentum.beginTouch();boolean handled=super.dispatchTouchEvent(e);if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)momentum.endTouch();return handled;}
+        @Override public void setOnScrollListener(AbsListView.OnScrollListener listener){super.setOnScrollListener(new AbsListView.OnScrollListener(){
+            public void onScrollStateChanged(AbsListView view,int state){if(momentum!=null)momentum.nativeFling(state==SCROLL_STATE_FLING);if(listener!=null)listener.onScrollStateChanged(view,state);}
+            public void onScroll(AbsListView view,int first,int visible,int total){if(listener!=null)listener.onScroll(view,first,visible,total);}
+        });}
+        @Override public boolean dispatchTouchEvent(MotionEvent e){int action=e.getActionMasked();if(action==MotionEvent.ACTION_DOWN)momentum.beginTouch();MotionEvent stable=steadyTouch.event(e);boolean handled;try{handled=super.dispatchTouchEvent(stable);}finally{if(stable!=e)stable.recycle();}if(action==MotionEvent.ACTION_UP)momentum.endTouch();else if(action==MotionEvent.ACTION_CANCEL)momentum.cancelTouch();return handled;}
         @Override protected void onLayout(boolean changed,int l,int t,int r,int b){super.onLayout(changed,l,t,r,b);report();}
         @Override protected void dispatchDraw(android.graphics.Canvas canvas){report();super.dispatchDraw(canvas);}
         @Override public void scrollListBy(int y){super.scrollListBy(y);report();}
-        @Override protected void onDetachedFromWindow(){momentum.detach();super.onDetachedFromWindow();}
+        @Override protected void onDetachedFromWindow(){momentum.detach();steadyTouch.reset();super.onDetachedFromWindow();}
     }
     boolean headerMotionEnabled(){return headerMorph!=null&&state.mode==0&&topTabs!=null&&!wideHeader&&!shortHeader&&!hingeHeader&&CatalogueHeaderMorph.canMorph(a,true);}
     void catalogueScrollOffset(View source,int first,int top){if(source instanceof CatalogueList){((CatalogueList)source).report();return;}queueCatalogueOffset(source,Math.max(0,first*dp(48)-top));}
@@ -184,7 +188,7 @@ final class CharactersUi {
             LinearLayout layout=viewer.controls(()->{options.first=0;refresh(false);animateList();});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(2*tap+dp(14),touch());lp.leftMargin=dp(4);group.addView(layout,lp);toolbar.addView(group,new LinearLayout.LayoutParams(-2,-2));
             if(savedHomebrew){View space=new View(a);toolbar.addView(space,new LinearLayout.LayoutParams(0,1,1));if(a.data.homebrewDiscovery){TextView browse=icon("external-link","Browse public Homebrew Wiki",()->browseWikiMenu());LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(tap,touch());bp.leftMargin=dp(5);toolbar.addView(browse,bp);}TextView importRole=icon("file-up","Import homebrew characters",()->showHomebrewImport(()->{reloadCatalogue();setSource(1);options.editions.clear();options.editions.addAll(Arrays.asList(EDITIONS));options.teams.clear();options.teams.addAll(Arrays.asList(TEAMS));options.query="";search.setText("");refresh(false);}));LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(tap,touch());ip.leftMargin=dp(5);toolbar.addView(importRole,ip);}else if(picking){toolbar.addView(new View(a),new LinearLayout.LayoutParams(0,1,1));}if(!shortTools)add(host,toolbar,-2,4);
             if(!inlineCount)add(host,count,-2,shortTools?0:3);
-            list=picking?new ListView(a):new CatalogueList(CharactersUi.this);list.setDivider(null);list.setDividerHeight(0);list.setSelector(new ColorDrawable(Color.TRANSPARENT));list.setVerticalScrollBarEnabled(false);list.setClipToPadding(false);list.setPadding(0,dp(3),0,dp(4));
+            list=picking?new ListView(a):new CatalogueList(CharactersUi.this);list.setDivider(null);list.setDividerHeight(0);list.setSelector(new ColorDrawable(Color.TRANSPARENT));PanelScrollbars.style(list);list.setVerticalScrollBarEnabled(false);list.setHorizontalScrollBarEnabled(false);list.setClipToPadding(false);list.setPadding(0,dp(3),0,dp(4));
             adapter=new CatalogAdapter(this);list.setAdapter(adapter);LinearLayout.LayoutParams listP=new LinearLayout.LayoutParams(-1,0,1);listP.topMargin=dp(3);host.addView(list,listP);
             list.setOnScrollListener(new AbsListView.OnScrollListener(){public void onScrollStateChanged(AbsListView v,int s){}public void onScroll(AbsListView v,int first,int visible,int total){if(total>0){options.first=first;View top=list.getChildAt(0);options.offset=top==null?0:top.getTop();if(!picking)catalogueScrollOffset(list,first,options.offset);}}});
             if(shortTools){LinearLayout combined=row();combined.setGravity(Gravity.CENTER_VERTICAL);combined.addView(toolbar,new LinearLayout.LayoutParams(-2,-2));LinearLayout.LayoutParams searchParams=new LinearLayout.LayoutParams(0,-2,1);searchParams.leftMargin=dp(6);combined.addView(searchRow,searchParams);add(host,combined,-2,4);}else add(host,searchRow,-2,4);
@@ -212,7 +216,7 @@ final class CharactersUi {
         void setCount(int n){int total=0;for(GrimoireData.Role role:all)if(sourceMatches(role)&&(!picking||playableIds.contains(role.id)))total++;String source=options.source==0?"Official":options.source==1?"Saved homebrew":options.source==3?"Favourites":"All sources";count.setText(source+" · "+n+" / "+total+(picking?" · "+model.selected().size()+" selected":""));count.setContentDescription(source+": "+n+" of "+total+" characters"+(picking?", "+model.selected().size()+" selected":""));}
         void toggle(GrimoireData.Role r){if(model.contains(r.id))model.remove(r.id);else model.add(r.id);a.haptic();int first=list.getFirstVisiblePosition();View v=list.getChildAt(0);int off=v==null?0:v.getTop();adapter.notifyDataSetChanged();list.setSelectionFromTop(first,off);setCount(adapter.roleCount);if(changed!=null)changed.run();}
         void filters(){
-            hideKeyboard(search);a.openBottom("Character filters",560,l->{ScrollView sc=new ScrollView(a);LinearLayout optionsPanel=column();sc.addView(optionsPanel);l.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
+            hideKeyboard(search);a.openBottom("Character filters",560,l->{ScrollView sc=PanelScrollbars.create(a);LinearLayout optionsPanel=column();sc.addView(optionsPanel);l.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
                 Runnable reset=()->{options.teams.clear();options.teams.addAll(Arrays.asList(TEAMS));options.editions.clear();options.editions.addAll(Arrays.asList(EDITIONS));setSource(!picking&&state.tab==1?1:0);refresh(false);a.dismissUserSheet();};
                 if(picking)optionSection(optionsPanel,"Source",new String[]{"Official","Homebrew","All sources","Favourites"},options.source,i->{setSource(i);refresh(false);});
                 multiOptionSection(optionsPanel,"Team","All teams",TEAMS,TEAM_LABELS,options.teams,()->refresh(false));
@@ -247,7 +251,7 @@ final class CharactersUi {
       {"Peanut Gallery","Goodpart","Most used in scripts","https://www.botchomebrew.wiki/c/the-menagerie/peanut-gallery","import"}
     };
     void showFeaturedHomebrew(Runnable changed){a.openBottom("Community favourites",590,l->{
-      ScrollView scroll=new ScrollView(a);LinearLayout content=column();scroll.addView(content);l.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+      ScrollView scroll=PanelScrollbars.create(a);LinearLayout content=column();scroll.addView(content);l.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
       add(content,text("Homebrew Wiki’s December 2026 activity report. Popularity does not guarantee balance or compatibility.",12,MainActivity.MUTED,false),-2,0);
       add(content,action("View popularity source","external-link",false,()->a.openSite(FEATURE_SOURCE)),touch(),6);
       TextView status=text("",12,MainActivity.MUTED,false);ArrayList<TextView> imports=new ArrayList<>();
@@ -288,7 +292,7 @@ final class CharactersUi {
         ArrayList<String> lines=new ArrayList<>();lines.add(result.imported().size()+" imported · "+result.duplicates().size()+" already saved"+(result.conflicts().isEmpty()?"":" · "+result.conflicts().size()+" conflicts"));if(!result.errors().isEmpty())lines.add(result.errors().size()+" definitions could not be imported");if(!result.conflicts().isEmpty())lines.add("Conflicting IDs were left unchanged.");return String.join("\n",lines);
     }
     void showHomebrewImport(Runnable changed){a.openBottom("Import roles",620,l->{
-        LinearLayout page=column();ScrollView sc=new ScrollView(a);sc.setFillViewport(false);sc.addView(page);l.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout page=column();ScrollView sc=PanelScrollbars.create(a);sc.setFillViewport(false);sc.addView(page);l.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         TextView intro=text("Import a selected character, collection or script export. Homebrew remains unofficial.",13,MainActivity.MUTED,false);add(page,intro,-2,0);if(a.data.homebrewDiscovery){add(page,action("Browse Homebrew Wiki","external-link",false,()->a.openSite(HomebrewCatalog.WIKI+"all-characters")),touch(),6);add(page,action("Community favourites","material:favorite",true,()->showFeaturedHomebrew(changed)),touch(),6);}
         add(page,section("Public Wiki export link","external-link"),-2,9);EditText link=field("Character, collection or script URL","",q->{});link.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);link.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1024)});link.setContentDescription("Homebrew Wiki character URL");add(page,link,touch(),4);
         TextView[] status={text("",13,MainActivity.MUTED,false),text("",13,MainActivity.MUTED,false)};for(TextView v:status)v.setVisibility(View.GONE);
@@ -337,7 +341,7 @@ final class CharactersUi {
     }
 
     void creator(){
-        creatorScroll=new ScrollView(a);creatorScroll.setVerticalScrollBarEnabled(false);creatorScroll.setClipToPadding(true);LinearLayout page=column();page.setPadding(0,dp(10),0,dp(16));creatorScroll.addView(page);body.addView(creatorScroll,new LinearLayout.LayoutParams(-1,0,1));
+        creatorScroll=PanelScrollbars.create(a);creatorScroll.setVerticalScrollBarEnabled(false);creatorScroll.setClipToPadding(true);LinearLayout page=column();page.setPadding(0,dp(10),0,dp(16));creatorScroll.addView(page);body.addView(creatorScroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout metadata=surface(14);metadata.setPadding(dp(12),dp(7),dp(12),dp(12));LinearLayout titleBar=row();TextView detailsLabel=label("Script details");IconGlyph.apply(detailsLabel,"file-text",MainActivity.GOLD,18,true);detailsLabel.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);titleBar.addView(detailsLabel,new LinearLayout.LayoutParams(0,-2,1));TextView reset=icon("rotate-cw","Reset draft",()->a.confirm("Clear this script draft? Saved scripts are not affected.",()->{model.reset();renderMode();}));reset.setBackground(new ColorDrawable(Color.TRANSPARENT));titleBar.addView(reset,new LinearLayout.LayoutParams(touch(),touch()));add(metadata,titleBar,-2,0);
         EditText title=field("Script title",model.title(),s->{model.setTitle(s);updateActions();});title.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(160)});title.setContentDescription("Script title");add(metadata,title,touch(),7);
         EditText author=field("Author",model.author(),model::setAuthor);author.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(160)});author.setContentDescription("Script author");add(metadata,author,touch(),10);
@@ -366,7 +370,7 @@ final class CharactersUi {
         if(warningButton!=null){List<String> warnings=model.warnings();warningButton.setVisibility(warnings.isEmpty()||model.selected().isEmpty()?View.GONE:View.VISIBLE);warningButton.setText(warnings.size()+" "+(warnings.size()==1?"warning":"warnings"));IconGlyph.apply(warningButton,"triangle-alert",MainActivity.GOLD,18,true);}
     }
     void pickCharacters(){a.openBottom("Add characters",680,l->new Catalog(l,state.picker,true,this::refreshCreatorRoster));}
-    void showWarnings(){a.openBottom("Script warnings",460,l->{ScrollView sc=new ScrollView(a);LinearLayout list=column();sc.addView(list);l.addView(sc,new LinearLayout.LayoutParams(-1,0,1));LinearLayout warnings=surface(10);warnings.setPadding(dp(10),dp(4),dp(10),dp(4));int n=0;for(String warning:model.warnings()){if(n++>0)separate(warnings,0);LinearLayout line=row();line.setGravity(Gravity.TOP);line.setPadding(0,dp(9),0,dp(9));ImageView hint=art(21);hint.setImageDrawable(IconGlyph.drawable(a,"triangle-alert",MainActivity.GOLD,18));hint.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);line.addView(hint,new LinearLayout.LayoutParams(dp(23),dp(23)));TextView copy=text(warning,13,MainActivity.TEXT,false);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.leftMargin=dp(8);line.addView(copy,p);add(warnings,line,-2,0);}add(list,warnings,-2,4);add(l,action("Done","check",true,()->a.dismissUserSheet()),touch(),6);});}
+    void showWarnings(){a.openBottom("Script warnings",460,l->{ScrollView sc=PanelScrollbars.create(a);LinearLayout list=column();sc.addView(list);l.addView(sc,new LinearLayout.LayoutParams(-1,0,1));LinearLayout warnings=surface(10);warnings.setPadding(dp(10),dp(4),dp(10),dp(4));int n=0;for(String warning:model.warnings()){if(n++>0)separate(warnings,0);LinearLayout line=row();line.setGravity(Gravity.TOP);line.setPadding(0,dp(9),0,dp(9));ImageView hint=art(21);hint.setImageDrawable(IconGlyph.drawable(a,"triangle-alert",MainActivity.GOLD,18));hint.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);line.addView(hint,new LinearLayout.LayoutParams(dp(23),dp(23)));TextView copy=text(warning,13,MainActivity.TEXT,false);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.leftMargin=dp(8);line.addView(copy,p);add(warnings,line,-2,0);}add(list,warnings,-2,4);add(l,action("Done","check",true,()->a.dismissUserSheet()),touch(),6);});}
     void preview(){if(!model.canExport())return;try{JSONArray result=model.script();JSONObject item=ScriptTools.localItem(data,result);ScriptTools.detail(a,data,item,result,"",a::useCatalogueScript,a::savePublicScript,this::updateActions,null);}catch(Exception e){a.toast("Unable to preview script");}}
     void save(){if(!model.canExport())return;try{a.toast(model.save()?"Saved to script library":"Already saved");a.haptic();}catch(Exception e){a.toast("Unable to save script");}}
     void export(){if(!model.canExport())return;a.openBottom("Export script",550,l->{

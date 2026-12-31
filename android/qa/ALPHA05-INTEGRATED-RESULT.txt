@@ -1,0 +1,60 @@
+Note: /tmp/nocturne-v9-alpha05/android/qa/SharePanelVisual.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Invalid ID 0x00000000.
+CharacterPanelRefinementSpec#glossaryScriptEntryAndCollapsibleSections PASS 21392ms
+Invalid ID 0x00000000.
+ConcentricCornerSpec#exactMeasuredNestAndResize PASS 1365ms
+Invalid ID 0x00000000.
+ConcentricCornerSpec#phoneSettings PASS 1938ms
+Invalid ID 0x00000000.
+ConcentricCornerSpec#narrowSettings PASS 839ms
+Invalid ID 0x00000000.
+scripts raw step=12 forward=[0, 0, 0, 12, 24, 36, 48, 60, 72, 84, 96, 108] reverse=[96, 84, 72, 60, 48, 36, 24, 12, 0, 0, 0, 0]
+CatalogueGestureTrace#scriptsWindowCoordinates PASS 3660ms
+Invalid ID 0x00000000.
+glossary raw step=12 forward=[5, 5, 17, 29, 41, 53, 65, 77, 89, 101, 113, 125] reverse=[113, 101, 89, 77, 65, 53, 41, 29, 17, 5, 0, 0]
+CatalogueGestureTrace#glossaryWindowCoordinates PASS 2750ms
+Invalid ID 0x00000000.
+glossary reduced raw step=12 forward=[5, 5, 17, 29, 41, 53, 65, 77, 89, 101, 113, 125] reverse=[113, 101, 89, 77, 65, 53, 41, 29, 17, 5, 0, 0]
+CatalogueGestureTrace#reducedWindowCoordinates PASS 1457ms
+Invalid ID 0x00000000.
+ReminderTray05#phone PASS 11579ms
+Invalid ID 0x00000000.
+ReminderTray05#compact PASS 7234ms
+Invalid ID 0x00000000.
+PickerSessionSpec#sharedPickerRowsRetainCallbacksAndBagCounts PASS 2178ms
+Invalid ID 0x00000000.
+GrimCoverSpec#actualPickerAndBackupMigration PASS 4913ms
+Invalid ID 0x00000000.
+GrimCoverSpec#tabletPrivacy PASS 4837ms
+GameStateParity#exactVersionOneRoundTrip PASS 10026ms
+setup exact digest faaf34e52b64cf9f5c4c732c90afed14235de38a9259b72af7e8231bb1e6d078
+CatalogueSetupParity#setupAndDrawGolden PASS 1117ms
+catalogue exact digest da6204edaac1d8ccc26e893c1bb05e035f8c8e4e97c2fdf76e88ca3fd4307863
+CatalogueSetupParity#catalogueGoldenAndLibraryReplacement PASS 729ms
+PREFERENCES 7 V1 states exact canonical digest 8cb03560689c1687a6649556c5c238262d04d6cccf46e041c065b144ca611fa8
+PreferencesParity#legacyAndCustomPreferenceWireParity PASS 360ms
+ui-layout 6fbc7d99958daef09d55d9079c565b2b23c17044fb919c0688f35f2f27666d2a
+LayoutBackupParity#versionedLayoutAndTransactionalEdits PASS 230ms
+Invalid ID 0x00000000.
+appearance 50617dabd310f855d518cd3ff6e3980afec67b5fd01130bf177f4d20cd39f94b
+LayoutBackupParity#portableAppearanceNoGameAndOldMigration PASS 14300ms
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+SharePanelVisual#scrollbars PASS 6210ms
+Invalid ID 0x00000000.
+Share flow passed phone-dark
+SharePanelVisual#phoneDark PASS 9917ms
+Invalid ID 0x00000000.
+Setup flow phone-dark passed on 411x820
+SetupOpacity#phoneDark PASS 23345ms
+Upgrade#resumeAndRestore PASS 234ms
+Invalid ID 0x00000000.
+TokenRevealParity#exactRevealInteractions PASS 6979ms
+Invalid ID 0x00000000.
+phone board 600x956 face 153px@100% -> 197px@120%
+GrimControls03#normal PASS 3785ms
+Invalid ID 0x00000000.
+TownAppearanceSpec#portraitDark PASS 1070ms
+FINAL: 25 tests, 0 failures

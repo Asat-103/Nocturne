@@ -236,3 +236,7 @@ header .header-end #phase{max-width:76px;font-size:12px;line-height:1.15}
 }
 @media(prefers-reduced-motion:reduce){.connection-card button,.night-connection button{transition:none}}
 @media(min-width:760px) and (min-height:480px){#town-view.no-board{display:block}#town-view.no-board #counts,#town-view.no-board #archive,#town-view.no-board #waiting-game{max-width:530px;margin:8px auto}}
+
+/* Scroll without visible thumbs or a scrollbar gutter; native gestures remain unchanged. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }

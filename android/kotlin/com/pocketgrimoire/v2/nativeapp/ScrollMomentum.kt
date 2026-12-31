@@ -4,6 +4,7 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.view.View
+import android.view.MotionEvent
 import android.view.animation.DecelerateInterpolator
 import java.util.function.BooleanSupplier
 import java.util.function.IntConsumer
@@ -20,13 +21,14 @@ class ScrollMomentum(private val view: View, private val host: MainActivity,
                      private val boundary: IntSupplier, private val offset: IntSupplier,
                      private val move: IntConsumer, private val active: BooleanSupplier, private val userOnly:Boolean) {
     private var touching=false
+    private var nativeFling=false
     private var armed=false
     private var snapping=false
     private var snap: ValueAnimator?=null
     private val settleTask=Runnable { settle() }
 
     fun beginTouch() {
-        touching=true;armed=true
+        touching=true;armed=true;nativeFling=false
         view.removeCallbacks(settleTask)
         cancelSnap()
     }
@@ -34,19 +36,29 @@ class ScrollMomentum(private val view: View, private val host: MainActivity,
         touching=false
         queue()
     }
+    fun cancelTouch() {
+        touching=false;armed=false;nativeFling=false
+        view.removeCallbacks(settleTask);cancelSnap()
+    }
+    // AbsListView exposes its real fling state. Never race it with a snap,
+    // even if a slow or quantized fling produces no position callback.
+    fun nativeFling(active:Boolean) {
+        nativeFling=active
+        if(active) view.removeCallbacks(settleTask) else if(!touching) queue()
+    }
     fun positionChanged() {
         if(!touching&&!snapping) queue()
     }
     private fun eligible(): Boolean {
         val y=offset.asInt
-        return view.isAttachedToWindow&&active.asBoolean&&(!userOnly||armed)&&!touching&&!snapping&&y>0&&y<boundary.asInt.coerceAtLeast(1)
+        return view.isAttachedToWindow&&active.asBoolean&&(!userOnly||armed)&&!touching&&!nativeFling&&!snapping&&y>0&&y<boundary.asInt.coerceAtLeast(1)
     }
     private fun queue() {
         view.removeCallbacks(settleTask)
-        if(eligible()||userOnly&&armed&&!touching&&!snapping&&view.isAttachedToWindow) view.postDelayed(settleTask,95L)
+        if(eligible()||userOnly&&armed&&!touching&&!nativeFling&&!snapping&&view.isAttachedToWindow) view.postDelayed(settleTask,95L)
     }
     fun settle() {
-        if(!eligible()){if(!touching&&!snapping)armed=false;return}
+        if(!eligible()){if(!touching&&!nativeFling&&!snapping)armed=false;return}
         armed=false
         val y=offset.asInt
         val end=boundary.asInt.coerceAtLeast(1)
@@ -79,9 +91,35 @@ class ScrollMomentum(private val view: View, private val host: MainActivity,
         old?.cancel()
     }
     fun detach() {
-        touching=false;armed=false
+        touching=false;armed=false;nativeFling=false
         view.removeCallbacks(settleTask)
         cancelSnap()
     }
 }
 
+
+/** Keep native drag coordinates in the DOWN viewport's window coordinate
+ * space. Header collapse moves a scroll widget's top while it owns a pointer;
+ * passing that shift to ScrollView/ListView makes every next MOVE feed back
+ * into the scroll distance and velocity. DOWN and child hit-testing are left
+ * untouched. The original MotionEvent is never modified. */
+class StableScrollTouch(private val view:View) {
+    private val location=IntArray(2)
+    private var anchorX=0
+    private var anchorY=0
+    private var active=false
+    fun event(original:MotionEvent):MotionEvent {
+        view.getLocationOnScreen(location)
+        val action=original.actionMasked
+        if(action==MotionEvent.ACTION_DOWN) {
+            anchorX=location[0];anchorY=location[1];active=true
+            return original
+        }
+        if(!active)return original
+        val dx=location[0]-anchorX;val dy=location[1]-anchorY
+        if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)active=false
+        if(dx==0&&dy==0)return original
+        return MotionEvent.obtain(original).apply { offsetLocation(dx.toFloat(),dy.toFloat()) }
+    }
+    fun reset(){active=false}
+}

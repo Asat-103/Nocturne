@@ -30,7 +30,7 @@ final class FirstRunHelp {
   void apply(MainActivity h){h.data.theme=mode;h.data.accent=accent;h.data.backgroundPalette=background;h.data.homebrewDiscovery=homebrew;h.data.townsEnabled=towns||(h.townsUi!=null&&h.townsUi.linked());h.data.hiddenHomeTabs=new ArrayList<>(hidden);h.data.save();}
  }
  private static void show(MainActivity h){Draft draft=new Draft(h.data);h.openBottom("Make Nocturne yours",690,root->{
-  LinearLayout body=h.vertical();android.widget.ScrollView s=h.scroll(body);s.setFillViewport(false);s.setVerticalScrollBarEnabled(true);root.addView(s,new LinearLayout.LayoutParams(-1,0,1));
+  LinearLayout body=h.vertical();android.widget.ScrollView s=h.scroll(body);s.setFillViewport(false);s.setVerticalScrollBarEnabled(false);root.addView(s,new LinearLayout.LayoutParams(-1,0,1));
   Preview preview=new Preview(h,draft);h.add(body,preview,-1,68,6);
   final android.widget.SeekBar[] accentControl={null};PaletteStrip strip=new PaletteStrip(h,draft);
   h.sectionSubheading(body,"Mode");String[] modes={"light","dark","midnight"};AnimatedSegments mode=new AnimatedSegments(h,new String[]{"Light","Dark","AMOLED"},null,Math.max(0,Arrays.asList(modes).indexOf(draft.mode)),i->{draft.mode=modes[i];preview.invalidate();strip.invalidate();if(accentControl[0]!=null)accentControl[0].setThumb(SliderStyle.thumb(h,AppearanceDesign.accentFor(h,draft.accent,draft.mode,draft.background)));});h.add(body,mode,-1,SettingsHub.touchDp(h),8);

@@ -1,0 +1,37 @@
+Old codec:
+80 codec checks; digest=897f3718593c02b09998b0cd8faae43394a447075e900788e6b5d973ceabf9fb
+Old direct authority: 69 authority checks passed
+Final Kotlin exact rerun:
+80 codec checks; digest=897f3718593c02b09998b0cd8faae43394a447075e900788e6b5d973ceabf9fb
+69 authority checks passed
+Towns cross-version write: 3956 checks passed
+Towns cross-version resume: 4012 checks passed
+Towns cross-version write: 3956 checks passed
+Towns cross-version resume: 4012 checks passed
+Kotlin authority javap (private state verification):
+Compiled from "TownAuthority.kt"
+public final class com.nocturne.towns.TownAuthority implements com.nocturne.towns.TownProtocol$TownTransport {
+  public static final com.nocturne.towns.TownAuthority$Companion Companion;
+  private final com.nocturne.towns.TownProtocol$AuthVerifier auth;
+  private final java.security.SecureRandom randomness;
+  private final java.util.LinkedHashMap<java.util.UUID, com.nocturne.towns.TownAuthority$Town> towns;
+  private final java.util.HashMap<com.nocturne.towns.TownAuthority$Key, com.nocturne.towns.TownAuthority$Replay> createReplays;
+  private com.nocturne.towns.TownAuthority(com.nocturne.towns.TownProtocol$AuthVerifier, java.io.DataInputStream);
+  public com.nocturne.towns.TownAuthority(com.nocturne.towns.TownProtocol$AuthVerifier);
+  private final com.nocturne.towns.TownAuthority$Town townFor(java.util.UUID, java.util.UUID);
+  public synchronized com.nocturne.towns.TownProtocol$Reply submit(com.nocturne.towns.TownProtocol$Session, com.nocturne.towns.TownProtocol$Request);
+  private final com.nocturne.towns.TownProtocol$Reply apply(com.nocturne.towns.TownAuthority$Town, java.util.UUID, com.nocturne.towns.TownProtocol$Command);
+  private final com.nocturne.towns.TownProtocol$Reply prepareBag(com.nocturne.towns.TownAuthority$Town, java.util.UUID, java.util.UUID, long, java.util.List<com.nocturne.towns.TownProtocol$BagEntry>, java.lang.String);
+  public synchronized com.nocturne.towns.TownProtocol$ClaimOutcome claimAndReveal(com.nocturne.towns.TownProtocol$Session, com.nocturne.towns.TownProtocol$ClaimRequest);
+  public synchronized java.util.List<com.nocturne.towns.TownProtocol$TownSummary> listTowns(com.nocturne.towns.TownProtocol$Session);
+  public synchronized com.nocturne.towns.TownProtocol$TownView snapshot(com.nocturne.towns.TownProtocol$Session, java.util.UUID);
+  public synchronized com.nocturne.towns.TownProtocol$CatchUp catchUp(com.nocturne.towns.TownProtocol$Session, java.util.UUID, long, int);
+  public synchronized com.nocturne.towns.TownProtocol$PrivateGrim storytellerSnapshot(com.nocturne.towns.TownProtocol$Session, java.util.UUID, java.util.UUID);
+  public final synchronized java.util.List<com.nocturne.towns.TownProtocol$TravellerInfo> storytellerTravellers(com.nocturne.towns.TownProtocol$Session, java.util.UUID, java.util.UUID);
+  public final synchronized void writeBody(java.io.DataOutputStream) throws java.io.IOException;
+  private final void restoreBody(java.io.DataInputStream);
+  private static final boolean apply$lambda$6(kotlin.jvm.functions.Function1, java.lang.Object);
+  public static final com.nocturne.towns.TownAuthority readBody(java.io.DataInputStream, com.nocturne.towns.TownProtocol$AuthVerifier) throws java.io.IOException;
+  public com.nocturne.towns.TownAuthority(com.nocturne.towns.TownProtocol$AuthVerifier, java.io.DataInputStream, kotlin.jvm.internal.DefaultConstructorMarker);
+  static {};
+}

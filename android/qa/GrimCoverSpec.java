@@ -72,13 +72,15 @@ public class GrimCoverSpec {
     @Test public void allPhoneLooksAndAnimations()throws Exception{
         for(String theme:new String[]{"dark","light","midnight"}){
             MainActivity a=app(theme,"gold");
-            GrimCoverArtwork.Renderer ink=new GrimCoverArtwork.Renderer();
+            GrimCoverArtwork.Renderer ink=new GrimCoverArtwork.Renderer(a);
             for(String look:LOOKS){
                 Bitmap a1=render(ink,look,0f),a2=render(ink,look,.37f),same=render(ink,look,0f);
                 int[] one=new int[370*620],two=new int[one.length],again=new int[one.length];
                 a1.getPixels(one,0,370,0,0,370,620);a2.getPixels(two,0,370,0,0,370,620);same.getPixels(again,0,370,0,0,370,620);
                 int changed=0,inked=0;for(int i=0;i<one.length;i++){Assert.assertEquals(one[i],again[i]);Assert.assertEquals(255,Color.alpha(one[i]));if(one[i]!=two[i])changed++;if(one[i]!=(MainActivity.PANEL|0xff000000))inked++;}
                 Assert.assertTrue("Animated "+theme+" "+look+" changed pixels "+changed,changed>20);Assert.assertTrue("Visible artwork "+inked,inked>150);
+                System.out.println("Cover "+theme+" "+look+" changing pixels="+changed+" visible pixels="+inked);
+                if(look.equals("smoke")){capture(a1,theme+"-smoke-phase00");capture(a2,theme+"-smoke-phase37");}
                 a1.recycle();a2.recycle();same.recycle();
             }
             verifyCoverage(a,theme,false);

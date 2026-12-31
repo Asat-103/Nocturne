@@ -30,13 +30,15 @@ public class CatalogueMomentumSpec {
     View desc(View v,String key){CharSequence d=v.getContentDescription();if(d!=null&&d.toString().startsWith(key))return v;if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View r=desc(g.getChildAt(i),key);if(r!=null)return r;}return null;}
     View type(View v,Class<?> k){if(k.isInstance(v))return v;if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View r=type(g.getChildAt(i),k);if(r!=null)return r;}return null;}
     void touch(View view,long down,long when,int action,float x,float y){MotionEvent e=MotionEvent.obtain(down,when,action,x,y,0);try{view.dispatchTouchEvent(e);}finally{e.recycle();}}
+    final java.util.IdentityHashMap<View,int[]> downOrigins=new java.util.IdentityHashMap<>();
     long begin(View view){
+        int[] position=new int[2];view.getLocationOnScreen(position);downOrigins.put(view,position);
         long t=SystemClock.uptimeMillis();float y=Math.min(view.getHeight()-10,100);
         touch(view,t,t,MotionEvent.ACTION_DOWN,2,y);
         touch(view,t,t+40,MotionEvent.ACTION_MOVE,2,y-28);
         return t;
     }
-    void release(View view,long t){float y=Math.min(view.getHeight()-10,100)-28;touch(view,t,t+420,MotionEvent.ACTION_MOVE,2,y);touch(view,t,t+460,MotionEvent.ACTION_UP,2,y);}
+    void release(View view,long t){int[] origin=downOrigins.remove(view),now=new int[2];view.getLocationOnScreen(now);float y=Math.min(view.getHeight()-10,100)-28+origin[1]-now[1],x=2+origin[0]-now[0];touch(view,t,t+420,MotionEvent.ACTION_MOVE,x,y);touch(view,t,t+460,MotionEvent.ACTION_UP,x,y);}
     void snap(MainActivity a,String name)throws Exception{View v=layout(a);save(v,name);}
     void save(View v,String name)throws Exception{
         Bitmap b=Bitmap.createBitmap(v.getWidth(),v.getHeight(),Bitmap.Config.ARGB_8888);v.draw(new Canvas(b));
