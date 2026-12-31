@@ -68,7 +68,7 @@ internal class HomebrewDiscovery(
     @JvmField var loading=false
     @JvmField var filtered:List<HomebrewIndex.Card> = emptyList()
     @JvmField var pageRows:List<HomebrewIndex.Card> = emptyList()
-    @JvmField var compact=ScriptTools.shortLandscape(a)&&AdaptiveCataloguePane.width(parent,a,AdaptiveWindow.of(a).contentWidthPx()-dp(28))>=8*ui.touch()+dp(30)
+    @JvmField var compact=(ScriptTools.shortLandscape(a)||AdaptiveCataloguePane.tablet(a))&&AdaptiveCataloguePane.width(parent,a,AdaptiveWindow.of(a).contentWidthPx()-dp(28))>=3*ui.touch()+dp(188)
     @JvmField var restoringPosition=false
 
     lateinit var list:ListView
@@ -187,18 +187,19 @@ internal class HomebrewDiscovery(
         pager.addView(prev,controls())
         pager.addView(pageButton,LinearLayout.LayoutParams(0,ui.touch(),1f).apply{leftMargin=dp(4);rightMargin=dp(4)})
         pager.addView(next,controls())
-        if(!compact)ui.add(host,pager,ui.touch(),3)
+        if(!compact){if(AdaptiveCataloguePane.tablet(a))AdaptiveCataloguePane.controlRow(a,host,pager,288,3)else ui.add(host,pager,ui.touch(),3)}
         search=ui.field("Search homebrew",session.filter.search){q->session.filter.search=q;changed()}.apply{
             contentDescription="Search Homebrew names, abilities, creators or tags"
             setSingleLine(true);background=a.bg(MainActivity.PANEL,MainActivity.GOLD,10f)
+            if(AdaptiveCataloguePane.tablet(a)){setCompoundDrawables(IconGlyph.drawable(a,"search",MainActivity.MUTED,19),null,null,null);compoundDrawablePadding=dp(7)}
         }
         val field=ScriptTools.clearableField(a,search)
         if(compact){
             val combined=ui.row()
             combined.addView(field,LinearLayout.LayoutParams(0,ui.touch(),1f))
             combined.addView(pager,LinearLayout.LayoutParams(3*ui.touch()+dp(38),ui.touch()).apply{leftMargin=dp(5)})
-            ui.add(host,combined,ui.touch(),3)
-        }else ui.add(host,field,ui.touch(),4)
+            if(AdaptiveCataloguePane.tablet(a))AdaptiveCataloguePane.controlRow(a,host,combined,560,3)else ui.add(host,combined,ui.touch(),3)
+        }else if(AdaptiveCataloguePane.tablet(a)){val holder=ui.column();holder.addView(field,LinearLayout.LayoutParams(-1,ui.touch()));AdaptiveCataloguePane.controlRow(a,host,holder,560,4)}else ui.add(host,field,ui.touch(),4)
     }
 
     private fun setPageEnabled(previous:Boolean,following:Boolean,jump:Boolean){

@@ -95,11 +95,16 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
 
     protected fun label(s:String,size:Int,tone:Int):TextView=h.text(s,size.toFloat(),tone,false)
     protected fun heading(s:String,size:Int):TextView=h.title(s,size.toFloat())
-    protected fun add(p:LinearLayout,v:View,height:Int,gap:Int)=h.add(p,v,-1,height,gap)
+    protected fun add(p:LinearLayout,v:View,height:Int,gap:Int){
+        h.add(p,v,-1,height,gap)
+        // UI-scale changes visual sizing, never the minimum physical target.
+        if(v.isClickable && height>0){val lp=v.layoutParams as? LinearLayout.LayoutParams
+            if(lp!=null && lp.height<h.touchSize()){lp.height=h.touchSize();v.layoutParams=lp}}
+    }
     protected fun col():LinearLayout=h.vertical()
     protected fun action(label:String,glyph:String?,primary:Boolean,run:Runnable):TextView {
         val t=h.pill(label,primary){safely(run)}
-        t.setPadding(h.dp(5f),0,h.dp(5f),0);h.fitLine(t,11f,14f)
+        t.setPadding(h.dp(8f),h.dp(2f),h.dp(8f),h.dp(2f));t.minimumHeight=h.touchSize();h.fitLine(t,11f,14f)
         if(glyph!=null)IconGlyph.apply(t,glyph,if(primary)MainActivity.ON_ACCENT else MainActivity.TEXT,18,true)
         t.contentDescription=label;return t
     }
@@ -136,11 +141,11 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
         val short=w.heightDp<480
         val room=if(landscape||short)h.row()else col()
         room.tag="adaptive-towns-landing"
-        room.gravity=Gravity.CENTER
+        room.gravity=if(landscape&&!short)Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.CENTER
         val inset=if(short)8f else 20f
         room.setPadding(h.dp(inset),h.dp(inset),h.dp(inset),h.dp(inset))
         val story=col();story.gravity=Gravity.CENTER
-        val markHeight=if(short){if(w.heightDp<400)44 else 62} else if(landscape)180 else 210
+        val markHeight=if(short){if(w.heightDp<400)48 else 78} else if(landscape)minOf(212,maxOf(154,w.heightDp/3)) else 220
         add(story,TownMeetupMark(h,MainActivity.GOLD),markHeight,if(short)4 else 16)
         add(story,townsFeatures(short),-2,0)
         val controls=nearbyActions();controls.tag="adaptive-towns-controls"
@@ -165,8 +170,8 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
         if(nearby!=null)primary(card,action("Return to town","book-open",true,::resumeNearby))
         else {
             val shared=NearbyRadio(h).hasSharedLan()
-            val start=networkGroup(action("Start town","plus",true){nativeHostFallback=false;preferSameWifi=false;forceTemporaryNetwork=false;beginNearby(true,null)},true,if(shared)"Everyone on same Wi-Fi" else "No shared Wi-Fi · temporary",if(shared)"1 QR" else "2 QRs")
-            val hotspot=networkGroup(action("Start using hotspot","wifi",false){nativeHostFallback=false;preferSameWifi=false;forceTemporaryNetwork=true;beginNearby(true,null)},false,"Everyone joins your hotspot","2 QRs")
+            val start=networkGroup(action("Start town","plus",true){nativeHostFallback=false;preferSameWifi=false;forceTemporaryNetwork=false;beginNearby(true,null)},true,if(shared){if(compact)"Same Wi-Fi" else "Everyone on same Wi-Fi"}else{if(compact)"Temporary Wi-Fi" else "No shared Wi-Fi · temporary"},if(shared)"1 QR" else "2 QRs")
+            val hotspot=networkGroup(action("Start using hotspot","wifi",false){nativeHostFallback=false;preferSameWifi=false;forceTemporaryNetwork=true;beginNearby(true,null)},false,if(compact)"Join your hotspot" else "Everyone joins your hotspot","2 QRs")
             if(beside){val controls=h.row();controls.gravity=Gravity.TOP;controls.addView(start,LinearLayout.LayoutParams(0,-2,1f));controls.addView(hotspot,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=h.dp(6f)});add(card,controls,-2,0)}
             else{add(card,start,-2,if(compact)8 else 14);add(card,hotspot,-2,0)}
         }
@@ -177,7 +182,7 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
         val group=col();val border=maxOf(1,h.dp(1f));group.setPadding(border,border,border,border);val outer=16f
         group.tag="town-network-card";group.background=h.bg(MainActivity.RAISED,MainActivity.LINE,outer)
         val w=AdaptiveWindow.of(h);val compact=w.heightDp<480&&w.contentWidthDp()>=460
-        if(compact){h.fitTwoLines(button,10f,14f);button.setHorizontallyScrolling(false)}
+        if(compact||h.layoutScale()>1.1f){h.fitTwoLines(button,11f,14f);button.setHorizontallyScrolling(false)}
         val top=if(primary)h.gradient(MainActivity.GOLD,MainActivity.GOLD2,outer,0)else h.bg(MainActivity.RAISED,0,outer)
         top.cornerRadii=h.innerCornerRadii(floatArrayOf(outer,outer,0f,0f),1f,1f,1f,0f)
         button.background=top;button.stateListAnimator=null;button.scaleX=1f;button.scaleY=1f;group.setAddStatesFromChildren(true);h.pressFeedback(group);primary(group,button)

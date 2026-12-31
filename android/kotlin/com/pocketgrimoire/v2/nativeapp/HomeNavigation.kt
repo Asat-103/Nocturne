@@ -163,22 +163,40 @@ internal object HomeNavigationUi {
         background=h.bg(PANEL,GOLD,8f);setPadding(h.dp(5f),h.dp(1f),h.dp(5f),h.dp(1f))
         importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
+    /** Physical rail geometry is shared with the grimoire's last Home action so
+     * the same reachable position can be tapped twice to enter and leave. */
+    @JvmStatic fun railCellHeightPx(w:AdaptiveWindow,count:Int):Int =
+        Math.round((if(w.heightDp<480||w.heightDp<count*63+76)52 else 60)*w.density)
+    @JvmStatic fun railGapPx(w:AdaptiveWindow):Int = Math.round(4*w.density)
+    @JvmStatic fun railLastCenterPx(w:AdaptiveWindow,count:Int):Int {
+        val cell=railCellHeightPx(w,count);val gap=railGapPx(w)
+        val inset=Math.round(4*w.density)+Math.round(3*w.density)
+        val last=Math.round(w.heightPx*.5f+maxOf(0,count-1)*(cell+gap)*.5f)
+        return last.coerceIn(cell/2,maxOf(cell/2,w.heightPx-inset-cell/2))
+    }
     @JvmStatic fun mountRail(h:MainActivity,routes:ArrayList<Int>,inGame:Boolean){
         val aw=AdaptiveWindow.of(h);val d=aw.density;val side=Math.round(4*d);val pad=Math.round(3*d)
         val width=maxOf(Math.round(56*d),aw.railWidthPx()-2*side)
-        val short=aw.heightDp<routes.size*62+70
+        val cellHeight=railCellHeightPx(aw,routes.size);val gap=railGapPx(aw)
+        val short=cellHeight==Math.round(52*d)
+        val logoReserve=Math.round(52*d)
+        val stackHeight=routes.size*cellHeight+maxOf(0,routes.size-1)*gap
+        val hasMark=!short&&aw.heightPx>=stackHeight+2*(logoReserve+side+pad)
         val plate=FrameLayout(h).apply{tag="home-nav-tabs";background=h.bg(PANEL,LINE,15f);clipChildren=false;setPadding(pad,pad,pad,pad)}
-        val column=h.vertical().apply{gravity=Gravity.CENTER_HORIZONTAL}
-        val sc=PanelScrollbars.create(h).apply{isFillViewport=true;isVerticalScrollBarEnabled=false;clipToPadding=false}
-        sc.addView(column,FrameLayout.LayoutParams(-1,-2));plate.addView(sc,FrameLayout.LayoutParams(-1,-1))
-        if(!short){
-            val mark=ImageView(h);val icon=h.resources.getIdentifier("icon_foreground","mipmap",h.packageName)
-            if(icon!=0)mark.setImageResource(icon);mark.scaleType=ImageView.ScaleType.FIT_CENTER;mark.contentDescription="Nocturne";mark.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            column.addView(mark,LinearLayout.LayoutParams(-1,Math.round(44*d)).apply{bottomMargin=Math.round(8*d)})
+        val column=h.vertical().apply{tag="home-nav-stack";gravity=Gravity.CENTER_VERTICAL or Gravity.CENTER_HORIZONTAL}
+        val sc=PanelScrollbars.create(h).apply{
+            isFillViewport=true;isVerticalScrollBarEnabled=false
+            if(hasMark)setPadding(0,logoReserve,0,logoReserve)
         }
-        val cellHeight=maxOf(Math.round(48*d),Math.round((if(short)56 else 64)*d))
+        sc.addView(column,FrameLayout.LayoutParams(-1,-2));plate.addView(sc,FrameLayout.LayoutParams(-1,-1))
+        // The wordmark is ornamental, not a navigation cell. Reserve equal space
+        // above/below the route stack to retain its physical vertical center.
+        if(hasMark){
+            val mark=ImageView(h);val icon=h.resources.getIdentifier("icon_foreground","mipmap",h.packageName)
+            if(icon!=0)mark.setImageResource(icon);mark.scaleType=ImageView.ScaleType.FIT_CENTER;mark.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            plate.addView(mark,FrameLayout.LayoutParams(-1,Math.round(44*d),Gravity.TOP))
+        }
         for(n in routes){
-            if(n!=routes.first())column.addView(View(h),LinearLayout.LayoutParams(-1,0,1f))
             val name=h.homeTabLabel(n);val selected=n==h.currentHomeTab;val active=n==8&&inGame
             val cell=h.vertical().apply{gravity=Gravity.CENTER;tag="route-$n";contentDescription=if(active)"Grimoire, in game" else name;isSelected=selected;isFocusable=true}
             val color=if(selected)GOLD else MUTED;cell.background=h.innerBg(if(selected)RAISED else Color.TRANSPARENT,if(active)GOLD else 0,13f,4f)
@@ -197,11 +215,11 @@ internal object HomeNavigationUi {
                 })
             }
             cell.setOnClickListener{h.haptic();h.navigateHomeTab(n)};h.pressFeedback(cell)
-            column.addView(cell,LinearLayout.LayoutParams(-1,cellHeight).apply{topMargin=Math.round(3*d)})
+            column.addView(cell,LinearLayout.LayoutParams(-1,cellHeight).apply{topMargin=if(n==routes.first())0 else gap})
         }
         h.root.addView(plate,FrameLayout.LayoutParams(width,-1,Gravity.LEFT or Gravity.TOP).apply{setMargins(side,side,0,side)})
         HomeNavigationDrag.bind(h,plate,routes)
-        plate.post{val selected=plate.findViewWithTag<View>("route-${h.currentHomeTab}");if(selected!=null&&selected.bottom>sc.scrollY+sc.height)sc.scrollTo(0,selected.bottom-sc.height)}
+        plate.post{val selected=plate.findViewWithTag<View>("route-${h.currentHomeTab}");if(selected!=null&&selected.bottom>sc.scrollY+sc.height-sc.paddingTop-sc.paddingBottom)sc.scrollTo(0,selected.bottom-sc.height+sc.paddingTop+sc.paddingBottom)}
     }
     @JvmStatic fun mountFold(h:MainActivity,routes:ArrayList<Int>,inGame:Boolean,w:AdaptiveWindow){
         val margin=Math.round(8*w.density);val cellMin=Math.round(48*w.density)

@@ -30,7 +30,7 @@ internal object AdaptiveTransient {
             "Character","Script reference","Player layout","Info layout","Reminder tray","Characters","Bag","Select characters" -> 680
             "Share script","End game","Confirm","Delete info token?","Setup options" -> 440
             "Front artwork","Reverse artwork","New info token","Edit info token","Token actions" -> 520
-            "Make Nocturne yours" -> 560
+            "Make Nocturne yours" -> if(window.widthDp>=840&&window.separatingHinge()==null)700 else 560
             else -> 560
         }
         val inset=(32*window.density).toInt()

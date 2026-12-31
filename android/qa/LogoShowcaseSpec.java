@@ -31,7 +31,7 @@ public class LogoShowcaseSpec {
 
   @Test public void renderShowcase() throws Exception {
     MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
-    String[] titles={"Trouble Brewing","Sects & Violets","Razor's Edge","Sea of Blood"};
+    String[] titles={"Trouble Brewing","Sects & Violets","Everyone Can Play","Sea of Blood"};
     int size=320, gap=16, cols=4, rows=1, width=cols*size+(cols+1)*gap, height=rows*size+(rows+1)*gap;
     Bitmap sheet=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
     Canvas c=new Canvas(sheet);

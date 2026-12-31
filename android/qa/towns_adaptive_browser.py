@@ -22,6 +22,7 @@ if(!data.hinge&&innerWidth>=700&&innerWidth>innerHeight&&counts.x<board.right)da
 if((data.hinge||innerHeight>innerWidth)&&counts.y<board.bottom)data.issues.push('portrait board overlap')
 show('town-view',false);show('draw-view');$('slots').innerHTML=Array.from({length:20},(_,i)=>'<button class="slot">'+(i+1)+'</button>').join(''); data.slots=rect('slots');if(data.slots.right>innerWidth+1)data.issues.push('slots overflow')
 show('role-overlay');show('private-token');show('draw-waiting',false);$('role-name').textContent='Example Traveller';$('role-team').textContent='Traveller';$('role-ability').textContent='Long ability '.repeat(26);$('private-token').style.animation='none';data.reveal=rect('private-token');if(data.reveal.w<160||data.reveal.right>(data.hinge?470:innerWidth)+1)data.issues.push('reveal overflow');
+if(!data.hinge&&innerWidth>=700&&innerWidth>innerHeight){data.close=rect('role-close');if(data.close.w<48||data.close.h<48||data.close.y<innerHeight/2||data.close.right>innerWidth+1)data.issues.push('private close not reachable')}
 const output=document.createElement('pre');output.id='result';output.textContent=JSON.stringify(data);document.body.appendChild(output);
 </script></body>''')
 import urllib.request, websocket, time

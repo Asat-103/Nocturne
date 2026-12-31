@@ -133,14 +133,17 @@ internal object SetupCharacterPage {
             }}
             h.bagCount=null;searchRow.addView(options,LinearLayout.LayoutParams(h.setupTouch(48),h.setupTouch(48)).apply{leftMargin=h.dp(4f)})
         }
-        h.setupAction(all,searchRow,48,3)
+        if(!wide)h.setupAction(all,searchRow,48,3)
         val controls=h.row();controls.addView(duplicates(h),LinearLayout.LayoutParams(0,h.setupTouch(48),1f));if(!short)h.setupAction(details,controls,48,4)
         h.roleRows=h.vertical().apply{if(wide)tag="setup-split-picker"};h.add(all,h.roleRows,-1,-2,0);h.roleScroll=h.scroll(all)
         if(wide){
             val workspace=h.row()
             val splitScroll=h.scroll(details);splitScroll.isFillViewport=false
             workspace.addView(splitScroll,LinearLayout.LayoutParams(h.dp(340f),-1).apply{rightMargin=h.dp(12f)})
-            workspace.addView(h.roleScroll,LinearLayout.LayoutParams(0,-1,1f))
+            val picker=h.vertical().apply{tag="setup-adaptive-picker-pane"}
+            h.setupAction(picker,searchRow,48,6)
+            picker.addView(h.roleScroll,LinearLayout.LayoutParams(-1,0,1f))
+            workspace.addView(picker,LinearLayout.LayoutParams(0,-1,1f))
             l.addView(workspace,LinearLayout.LayoutParams(-1,0,1f))
         }else l.addView(h.roleScroll,LinearLayout.LayoutParams(-1,0,1f))
         if(!short)h.add(l,warnings,-1,-2,3)

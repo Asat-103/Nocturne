@@ -287,3 +287,14 @@ header .header-end #phase{max-width:76px;font-size:12px;line-height:1.15}
   nav{bottom:calc(100dvh - env(viewport-segment-bottom 0 0) + 6px)}
   #role-overlay,#ability-overlay{bottom:auto;height:env(viewport-segment-height 0 0)}
 }
+
+/* Alpha15: hand-reachable controls, with a physical target independent of visual glyph size. */
+@media(min-width:640px){
+  nav button,#theme-button,.connection-card button,.night-connection button,#script-mode-toggle button,.close-button{min-height:48px;min-width:48px}
+  .ability-card .close-button{min-height:48px;min-width:48px}
+}
+@media(min-width:700px) and (orientation:landscape){
+  #role-overlay .close-button{position:absolute;top:auto;bottom:max(16px,env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right));width:48px;height:48px}
+  #role-overlay{padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(58px,env(safe-area-inset-bottom))}
+  #private-token .token-face{padding:3%}
+}

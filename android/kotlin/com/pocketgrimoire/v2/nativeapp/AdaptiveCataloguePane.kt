@@ -92,6 +92,23 @@ internal class AdaptiveCataloguePane private constructor(
             return null
         }
         @JvmStatic fun hint(host:View?,width:Int){if(host!=null&&width>0)widthHints[host]=width}
+        @JvmStatic fun tablet(a:MainActivity)=AdaptiveWindow.of(a).widthDp>=600
+        /** A control row is never wider than its available parent and a readable hand-scale cap. */
+        @JvmStatic fun controlRow(a:MainActivity,host:LinearLayout,child:View,maxDp:Int,topGap:Int=0){
+            // Measure against the actual pane after rotation/resizing, not a stale window estimate.
+            // Clipping here keeps the last partially visible row beneath its own scroll bounds.
+            host.clipChildren=true
+            val wrapper=object:FrameLayout(a){
+                override fun onMeasure(widthMeasureSpec:Int,heightMeasureSpec:Int){
+                    val max=a.dp(maxDp.toFloat())
+                    val available=View.MeasureSpec.getSize(widthMeasureSpec)
+                    val desired=if(View.MeasureSpec.getMode(widthMeasureSpec)==View.MeasureSpec.UNSPECIFIED)max else minOf(available,max)
+                    super.onMeasure(View.MeasureSpec.makeMeasureSpec(desired,View.MeasureSpec.EXACTLY),heightMeasureSpec)
+                }
+            }
+            wrapper.addView(child,FrameLayout.LayoutParams(-1,-2))
+            host.addView(wrapper,LinearLayout.LayoutParams(-1,-2).apply{gravity=Gravity.CENTER_HORIZONTAL;topMargin=a.dp(topGap.toFloat())})
+        }
         @JvmStatic fun width(v:View?,a:MainActivity,fallback:Int):Int {
             if(v!=null&&v.width>0)return v.width-v.paddingLeft-v.paddingRight
             var x=v

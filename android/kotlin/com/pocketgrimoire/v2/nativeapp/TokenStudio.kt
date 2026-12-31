@@ -176,7 +176,7 @@ internal object TokenStudio {
      * Explicit face IDs travel in the same saved JSONArray and backup. */
     @JvmStatic fun artworkId(card:JSONArray?,reverse:Boolean):String {
         val id=card?.optString(if(reverse)4 else 3,"auto")?:"auto"
-        return if(InfoEngraving.choices().any{it.id==id})id else "auto"
+        return InfoEngraving.normalizeChoice(id)
     }
     private fun artworkLabel(id:String)=InfoEngraving.choices().firstOrNull{it.id==id}?.label?:"Automatic"
     private fun chooseArtwork(h:MainActivity,phrase:String,face:String,current:String,onChoose:(String)->Unit){
@@ -184,9 +184,9 @@ internal object TokenStudio {
             val body=h.vertical();scrollBody(h,root,body)
             val options=InfoEngraving.choices()
             val width=h.sheetWidthEstimateDp()
-            val columns=if(width<270)3 else if(width>=510)5 else 4
+            val columns=if(width<350)2 else if(width>=510)4 else 3
             var row:LinearLayout?=null
-            val size=if(h.resources.configuration.screenHeightDp<460)76 else 87
+            val size=if(h.resources.configuration.screenHeightDp<460)88 else 112
             for((i,option) in options.withIndex()){
                 if(i%columns==0){row=h.row();h.add(body,row!!,-1,size,6)}
                 val selected=option.id==current
@@ -197,9 +197,9 @@ internal object TokenStudio {
                 tile.tag="info-art-option:"+option.id
                 val art=InfoArtworkView(h);art.bind(phrase,option.id)
                 if(option.id=="none"){
-                    val mark=h.text("—",25f,MainActivity.MUTED,false);mark.gravity=Gravity.CENTER
-                    h.add(tile,mark,-1,39,0)
-                }else h.add(tile,art,-1,39,0)
+                    val mark=ImageView(h);mark.setImageDrawable(IconGlyph.drawable(h,"x",MainActivity.MUTED,26));mark.scaleType=ImageView.ScaleType.CENTER
+                    h.add(tile,mark,-1,if(size==88)48 else 68,0)
+                }else h.add(tile,art,-1,if(size==88)48 else 68,0)
                 val name=h.text(option.label,11f,MainActivity.TEXT,false);name.gravity=Gravity.CENTER
                 name.maxLines=2;name.ellipsize=TextUtils.TruncateAt.END
                 h.add(tile,name,-1,-2,3)

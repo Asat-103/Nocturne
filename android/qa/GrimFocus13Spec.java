@@ -16,7 +16,7 @@ import org.robolectric.*;
 import org.robolectric.annotation.*;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk=34,qualifiers="w960dp-h600dp-land-mdpi")
+@Config(sdk=34,qualifiers="w840dp-h1200dp-port-mdpi")
 @LooperMode(LooperMode.Mode.PAUSED)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class GrimFocus13Spec {
@@ -53,41 +53,42 @@ public class GrimFocus13Spec {
   b.recycle();
  }
  @Test public void focusKeepsBoardAndInspectorMounted()throws Exception{
-  View board=a.board,pane=pane();Assert.assertTrue(board.getWidth()>pane.getWidth()*1.6);
-  snap("alpha13-board-primary");
-  a.root.findViewWithTag("grim-panel-Night").performClick();layout();
-  Assert.assertTrue(focus().isInspectorPrimary());Assert.assertTrue(pane.getWidth()>board.getWidth()*1.35);
+  View board=a.board,pane=pane();int boardWidth=board.getWidth(),paneWidth=pane.getWidth();Assert.assertTrue(boardWidth>=focus().getWidth()*.84f);Assert.assertTrue(paneWidth>=290&&paneWidth<=380);Assert.assertEquals(0,focus().getScrollX());Assert.assertEquals(0f,pane.getAlpha(),.01f);
+  snap("alpha15-board-primary");
+  View nightHandle=a.root.findViewWithTag("grim-panel-Night");Assert.assertSame(a.tabFor("Night"),nightHandle);nightHandle.performClick();layout();
+  Assert.assertTrue(focus().isInspectorPrimary());Assert.assertEquals(1f,pane.getAlpha(),.01f);Assert.assertTrue(focus().getScrollX()>0);Assert.assertEquals(boardWidth,board.getWidth());Assert.assertEquals(paneWidth,pane.getWidth());
   Assert.assertSame(board,a.board);Assert.assertSame(pane,pane());
-  View night=a.nightDrawer;Assert.assertNotNull(night);snap("alpha13-inspector-primary");
+  View night=a.nightDrawer;Assert.assertNotNull(night);snap("alpha15-inspector-primary");
   focus().focusInspector(false,false);layout();
-  Assert.assertSame(night,a.nightDrawer);Assert.assertTrue(board.getWidth()>pane.getWidth()*1.6);
+  Assert.assertSame(night,a.nightDrawer);Assert.assertEquals(boardWidth,board.getWidth());Assert.assertEquals(paneWidth,pane.getWidth());Assert.assertEquals(0,focus().getScrollX());
   focus().focusInspector(true,false);layout();Assert.assertSame(night,a.nightDrawer);
+  nightHandle.performClick();layout();Assert.assertNull(a.nightDrawer);Assert.assertFalse(focus().isInspectorPrimary());
  }
  @Test public void coverMatchesLiveViewportAndRotatesWithState()throws Exception{
   a.openPlayer(2);layout();a.showCoverDrawer(false);layout();checkCover();
-  focus().focusInspector(false,false);layout();checkCover();snap("alpha13-covered-board-primary");
-  focus().focusInspector(true,false);layout();checkCover();snap("alpha13-covered-inspector-primary");
+  focus().focusInspector(false,false);layout();checkCover();snap("alpha15-covered-board-primary");
+  focus().focusInspector(true,false);layout();checkCover();snap("alpha15-covered-inspector-primary");
   Bundle state=new Bundle();a.captureGrimWorkspaceState(state);
-  a.finish();RuntimeEnvironment.setQualifiers("w840dp-h1200dp-port-mdpi");
+  a.finish();RuntimeEnvironment.setQualifiers("w960dp-h600dp-land-mdpi");
   a=Robolectric.buildActivity(MainActivity.class).create(state).start().resume().visible().get();
-  a.data.reduceMotion=true;layout(840,1200);checkCover();
+  a.data.reduceMotion=true;layout(960,600);checkCover();
   Assert.assertFalse(a.root.findViewWithTag("grim-expanded-workspace") instanceof GrimFocusWorkspace);
-  Assert.assertTrue(bounds(a.board).bottom<bounds(pane()).top);
-  Assert.assertNotNull(a.root.findViewWithTag("grim-context-panel"));snap("alpha13-covered-portrait");
+  Assert.assertTrue(bounds(a.board).right<bounds(pane()).left);
+  Assert.assertNotNull(a.root.findViewWithTag("grim-context-panel"));snap("alpha15-covered-landscape");
   a.toggleCoverDrawer(false);layout();Assert.assertEquals(View.VISIBLE,a.board.getVisibility());Assert.assertEquals(7,a.data.players.size());
  }
  @Test public void focusTapAndDragDoNotConflict(){
-  GrimFocusWorkspace row=focus();View inspector=(View)pane().getParent();float x=inspector.getLeft()+8,y=inspector.getTop()+8;
+  GrimFocusWorkspace row=focus();View inspector=(View)pane().getParent();float x=inspector.getLeft()-row.getScrollX()+8,y=inspector.getTop()+8;
   row.dispatchTouchEvent(MotionEvent.obtain(10,10,MotionEvent.ACTION_DOWN,x,y,0));
   row.dispatchTouchEvent(MotionEvent.obtain(10,40,MotionEvent.ACTION_MOVE,x,y+90,0));
   row.dispatchTouchEvent(MotionEvent.obtain(10,90,MotionEvent.ACTION_UP,x,y+90,0));
   layout();Assert.assertFalse(row.isInspectorPrimary());
   row.dispatchTouchEvent(MotionEvent.obtain(110,110,MotionEvent.ACTION_DOWN,x,y,0));
   row.dispatchTouchEvent(MotionEvent.obtain(110,160,MotionEvent.ACTION_UP,x,y,0));
-  layout();Assert.assertTrue(row.isInspectorPrimary());
+  layout();Assert.assertTrue(row.isInspectorPrimary());Assert.assertFalse("Peek tap must not activate the hidden dashboard controls",a.hasActiveSheet());
  }
  @Test public void animatedTransitionRetainsIntermediateGeometry()throws Exception{
-  GrimFocusWorkspace focus=focus();View board=a.board;int start=board.getWidth();
+  GrimFocusWorkspace focus=focus();View board=a.board,panel=pane();int boardWidth=board.getWidth(),panelWidth=panel.getWidth(),start=focus.getScrollX();
   a.data.reduceMotion=false;focus.focusInspector(true,true);
   java.lang.reflect.Field animation=GrimFocusWorkspace.class.getDeclaredField("animation");animation.setAccessible(true);
   android.animation.ValueAnimator animator=(android.animation.ValueAnimator)animation.get(focus);
@@ -96,11 +97,11 @@ public class GrimFocus13Spec {
   animator.setCurrentPlayTime(100);
   View v=a.getWindow().getDecorView();int w=a.getResources().getDisplayMetrics().widthPixels,h=a.getResources().getDisplayMetrics().heightPixels;
   v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));v.layout(0,0,w,h);
-  int intermediate=board.getWidth();layout();int end=board.getWidth();
-  Assert.assertTrue("Expected animated intermediate geometry "+start+"/"+intermediate+"/"+end,intermediate<start&&intermediate>end);
+  int intermediate=focus.getScrollX();Assert.assertEquals(boardWidth,board.getWidth());Assert.assertEquals(panelWidth,panel.getWidth());layout();int end=focus.getScrollX();
+  Assert.assertTrue("Expected animated intermediate geometry "+start+"/"+intermediate+"/"+end,intermediate>start&&intermediate<end);
   Assert.assertSame(board,a.board);Assert.assertTrue(focus.isInspectorPrimary());
   focus.focusInspector(false,true);Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(80));focus.focusInspector(true,true);layout();
-  Assert.assertTrue(focus.isInspectorPrimary());Assert.assertEquals(end,board.getWidth(),2f);
+  Assert.assertTrue(focus.isInspectorPrimary());Assert.assertEquals(end,focus.getScrollX(),2f);Assert.assertEquals(boardWidth,board.getWidth());Assert.assertEquals(panelWidth,panel.getWidth());
  }
  @Test public void hingeAndPortraitRemainSeparate(){
   RuntimeEnvironment.setQualifiers("w1000dp-h800dp-land-mdpi");

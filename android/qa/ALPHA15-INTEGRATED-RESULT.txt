@@ -1,0 +1,10 @@
+Nocturne 9.0.0 Alpha 15: tablet consistency, pull-tabs and artwork
+2027-01-01
+
+Signed release candidate: 28,094,331 bytes. SHA-256 40d2fa20857ec4aa9c919c2c3581ecb5e8c6b931542a1f6a04344a0f7fb98f41.
+Original release certificate, APK v2/v3 verified, ZIP integrity and DEX passed.
+649 bundled assets (17 retired artwork files removed), 181 official compressed almanacs, selected Hirschvogel artwork byte-identical to the approved transparent mask.
+
+Initial combined native renderer matrices: 45/45 and 41/41 passed (86 distinct integrated tests) including 1,344 geometry combinations, 54 reminder size/width/scaling configurations, layout recreation, phone and tablet navigation, fixed portrait view dimensions through movement, static landscape layout, all-edge cover, More reorder/save/reset/discard with animation, safe tab and pull customization, Home and script management, catalogue and glossary/Wiki/Homebrew, Settings and onboarding, modal fit, setup/draw, Towns host and role privacy. The reported original More crash was not reproduced; editor validates drafts, handles save error, and safely reparents retained content.
+Final candidate with approved 1545 engraving and hidden parked-inspector contents: 29/29 targeted native regression tests passed. These repeat affected geometry, toolbar, focus, cover/recreation, curated asset picker, legacy artwork backup persistence, token reveal, Towns landing and draw/reference. Actual native portraits show no cut-off inspector labels while parked; board and panel stay mounted and fixed-size. Verified themed Hirschvogel rendering on native Towns landing. Renderer generates four script identities for the README, 4/4 native showcase tests passed.
+Browser viewport fixtures: phone 411x820, tablet 960x600, portrait 800x1200, large 1280x800 and short 820x390. Five passed (landscape reachable Close button). Synthetic fold geometry supported; no physical foldable, actual radio/browser devices, keyboard or real-tablet frame pacing certification. This release's evidence is native-renderer and geometry tests; real user emulator left untouched.

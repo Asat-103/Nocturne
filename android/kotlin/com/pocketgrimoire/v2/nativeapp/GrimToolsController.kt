@@ -44,10 +44,14 @@ class GrimToolsController(private val h:MainActivity){
             val layout=section("layout")
             sectionLine(layout,"Layout","sliders-horizontal",5)
             add(layout,playerAction("sliders-horizontal","Edit tabs",false,Runnable{quickViews()}),-1,48,0)
-            val customize=playerAction("sliders-horizontal","Edit More panel",false,Runnable{})
+            val customize=playerAction("sliders-horizontal","Customize More panel",false,Runnable{})
             fun redraw(){
                 body.removeAllViews()
-                uiPersonalization.moreOrder().forEach{id->sections[id]?.let{add(body,it,-1,-2,6)}}
+                uiPersonalization.moreOrder().forEach{id->sections[id]?.let{section->
+                    // A retained parent may be reattached by navigation while its editor closes.
+                    (section.parent as? android.view.ViewGroup)?.removeView(section)
+                    add(body,section,-1,-2,6)
+                }}
                 add(body,customize,-1,48,8)
             }
             customize.setOnClickListener{editMore(Runnable{redraw()})}
@@ -57,7 +61,7 @@ class GrimToolsController(private val h:MainActivity){
     }
     private fun editMore(onDone:Runnable)=with(h){
         openBottom("Edit More panel",540,Consumer{outer->
-            var draft=ArrayList(uiPersonalization.moreOrder())
+            var draft=ArrayList(uiPersonalization.moreOrder().filter { it in UiPersonalization.defaultMoreOrder() })
             val names=mapOf("history" to "Undo and redo","arrangement" to "Arrange and display","reference" to "Table reference","game" to "Game actions","script" to "Script","layout" to "Layout")
             val glyphs=mapOf("history" to "undo-2","arrangement" to "layout-grid","reference" to "users","game" to "file-text","script" to "book-open-text","layout" to "sliders-horizontal")
             add(outer,text("Hold and drag the sections to put your most-used tools first.",13f,MUTED,false),-1,-2,6)
@@ -70,13 +74,17 @@ class GrimToolsController(private val h:MainActivity){
                     tile.contentDescription="Reorder "+names.getValue(id)
                     reorder.addTile(id,tile,tile,true)
                 }
+                reorder.contentDescription="Reorder More panel sections"
                 add(holder,reorder,-1,-2,0)
             }
             draw();outer.addView(scroll(holder),LinearLayout.LayoutParams(-1,0,1f))
             val footer=row()
             weighted(footer,vectorButton("rotate-cw","Reset order",Runnable{draft=ArrayList(UiPersonalization.defaultMoreOrder());draw()}),2)
             weighted(footer,pill("Discard",false,Runnable{dismissUserSheet()}),2)
-            weighted(footer,pill("Done",true,Runnable{uiPersonalization.applyMoreOrder(draft);dismissUserSheet();onDone.run();toast("More layout saved")}),2)
+            weighted(footer,pill("Done",true,Runnable{
+                try { uiPersonalization.applyMoreOrder(draft) } catch (_:IllegalArgumentException) { toast("Cannot save this layout");return@Runnable } catch (_:IllegalStateException) { toast("Could not save layout");return@Runnable }
+                dismissUserSheet();onDone.run();toast("More layout saved")
+            }),2)
             add(outer,footer,-1,48,4)
         })
     }

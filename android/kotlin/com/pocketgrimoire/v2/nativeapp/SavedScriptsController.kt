@@ -28,14 +28,17 @@ internal object SavedScriptsController{
     @JvmStatic fun render(a:Activity,data:GrimoireData,host:LinearLayout,use:Consumer<JSONArray>,save:Consumer<JSONArray>,manage:Runnable){
         val pane=if(a is MainActivity)AdaptiveCataloguePane.mount(a,host,"scripts:saved","Saved script reference")else null
         val target=pane?.list?:host
-        val search=field(a,"Search your saved scripts");search.setSingleLine(true)
+        val tablet=a is MainActivity&&AdaptiveCataloguePane.tablet(a)
+        val search=field(a,if(tablet)"Search saved scripts" else "Search your saved scripts");search.setSingleLine(true)
+        if(tablet){search.setCompoundDrawables(IconGlyph.drawable(a,"search",MainActivity.MUTED,19),null,null,null);search.compoundDrawablePadding=dp(a,7f)}
         if(a is MainActivity)search.setText(query[a]?:"")
         val controls=row(a);controls.addView(clearableField(a,search),LinearLayout.LayoutParams(0,touch(a),1f))
         controls.addView(iconAction(a,"material:drag_handle","Manage saved scripts",manage),LinearLayout.LayoutParams(touch(a),touch(a)).apply{leftMargin=space(a,6f)})
-        add(target,controls,2)
+        if(!tablet)add(target,controls,2)
         val summary=t(a,"",12,MainActivity.MUTED,false);add(target,summary,4)
         val sc=HeroScrollView.catalogue(a,true,false);PanelScrollbars.style(sc)
-        val list=column(a);sc.addView(list,FrameLayout.LayoutParams(-1,-2));target.addView(sc,LinearLayout.LayoutParams(-1,0,1f).apply{topMargin=dp(a,9f)})
+        val list=column(a);sc.addView(list,FrameLayout.LayoutParams(-1,-2));target.addView(sc,LinearLayout.LayoutParams(-1,0,1f).apply{topMargin=dp(a,if(tablet)5f else 9f)})
+        if(tablet&&a is MainActivity)AdaptiveCataloguePane.controlRow(a,target,controls,560,4)
         if(a is MainActivity)sc.setOnScrollChangeListener{_,_,y,_,_->a.scriptsScrollOffset(y);scroll[a]=y}
         lateinit var refresh:Runnable
         refresh=Runnable{

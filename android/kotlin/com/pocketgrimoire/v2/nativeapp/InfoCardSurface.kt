@@ -199,7 +199,7 @@ internal class InfoArtworkView(private val host:MainActivity):View(host){
     private var symbol="auto"
     init{importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO}
     fun bind(message:String,id:String){
-        phrase=message;symbol=id;contentDescription="Artwork: "+id;invalidate()
+        phrase=message;symbol=InfoEngraving.normalizeChoice(id);contentDescription="Artwork: "+symbol;invalidate()
     }
     override fun onDraw(c:Canvas){
         if(symbol=="none")return

@@ -1,22 +1,22 @@
 package com.pocketgrimoire.v2.nativeapp
 
 import android.animation.ValueAnimator
+import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.ViewGroup
 import android.view.animation.PathInterpolator
 import android.widget.LinearLayout
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Two live workspaces, not two recreated screens. A short tap makes the
- * touched area primary; a drag, multi-touch or scroll retains the split.
- * Separating hinges and the existing portrait divider use their own geometry. */
+/** A viewport onto two adjacent, independently laid-out live workspaces.
+ * Focus is camera movement, not changing either workspace's width. */
 class GrimFocusWorkspace(private val host: MainActivity) : LinearLayout(host) {
     private lateinit var board: View
     private lateinit var inspector: View
     private var animation: ValueAnimator? = null
-    private var boardFraction = .67f
     private var inspectorPrimary = false
     private var downX = 0f
     private var downY = 0f
@@ -24,69 +24,87 @@ class GrimFocusWorkspace(private val host: MainActivity) : LinearLayout(host) {
     private var downTime = 0L
     private val slop = ViewConfiguration.get(host).scaledTouchSlop
     private var focusChanged: Runnable? = null
+    private var travel = 0
+    private var previousViewport = 0
+    private var peekPress = false
 
-    init { orientation = HORIZONTAL; clipChildren = true; isClickable = true }
+    init { orientation = HORIZONTAL; clipChildren = true; clipToPadding=true; isClickable = true }
 
     fun bind(board: View, inspector: View, initialInspector: Boolean, changed: Runnable) {
         this.board = board
         this.inspector = inspector
         focusChanged = changed
         inspectorPrimary = initialInspector
-        boardFraction = target(initialInspector)
-        applyFraction(boardFraction)
-        addOnLayoutChangeListener { _, l, _, r, _, oldL, _, oldR, _ ->
-            if(r-l != oldR-oldL && animation == null) applyFraction(target(inspectorPrimary))
-        }
+        requestLayout()
     }
 
-    private fun available(): Int {
-        val width = width.takeIf { it > 0 } ?: AdaptiveWindow.of(host).let {
-            AdaptiveGrimLayout.plan(it).boardWidth + AdaptiveGrimLayout.plan(it).inspectorWidth
-        }
-        val margins = (inspector.layoutParams as LayoutParams).let { it.leftMargin + it.rightMargin }
-        return (width - margins).coerceAtLeast(1)
-    }
-
-    private fun target(inspect: Boolean): Float {
-        val available = available().toFloat()
-        // Retain a useful peek at the other workspace; never squeeze controls
-        // into a decorative sliver, including medium-width landscape windows.
-        val d = resources.displayMetrics.density
-        val low = minOf(320f*d/available, .48f)
-        val secondary = if (available/d >= 1050f) 385f else 275f
-        val high = 1f-minOf(secondary*d/available, .48f)
-        return (if(inspect) .36f else .67f).coerceIn(low,high)
+    private fun boardWidth(viewport: Int):Int {
+        val p=inspector.layoutParams as LayoutParams
+        return AdaptiveGrimLayout.focusBoardWidth(viewport,resources.displayMetrics.density,p.leftMargin,p.rightMargin)
     }
 
     fun isInspectorPrimary() = inspectorPrimary
-    fun targetInspectorWidth() = (available()*(1f-target(inspectorPrimary))).roundToInt()
+    fun targetInspectorWidth() = if(::inspector.isInitialized&&measuredWidth>0) AdaptiveGrimLayout.focusInspectorWidth(measuredWidth,resources.displayMetrics.density) else AdaptiveGrimLayout.plan(AdaptiveWindow.of(host)).inspectorWidth
 
-    private fun applyFraction(value: Float) {
-        if (!::board.isInitialized) return
-        boardFraction = value
-        val a = board.layoutParams as LayoutParams
-        val b = inspector.layoutParams as LayoutParams
-        if(a.width==0 && abs(a.weight-value)<.0005f && abs(b.weight-(1-value))<.0005f)return
-        a.width=0; a.weight=value; b.width=0; b.weight=1-value
-        board.layoutParams=a; inspector.layoutParams=b
+    override fun onMeasure(widthMeasureSpec:Int,heightMeasureSpec:Int){
+        if(!::board.isInitialized){super.onMeasure(widthMeasureSpec,heightMeasureSpec);return}
+        val viewport=MeasureSpec.getSize(widthMeasureSpec)
+        val height=MeasureSpec.getSize(heightMeasureSpec)
+        val bw=boardWidth(viewport)
+        val iw=AdaptiveGrimLayout.focusInspectorWidth(viewport,resources.displayMetrics.density)
+        val b=board.layoutParams as LayoutParams
+        val i=inspector.layoutParams as LayoutParams
+        fun exact(n:Int)=MeasureSpec.makeMeasureSpec(n.coerceAtLeast(1),MeasureSpec.EXACTLY)
+        board.measure(exact(bw),exact(height-b.topMargin-b.bottomMargin))
+        inspector.measure(exact(iw),exact(height-i.topMargin-i.bottomMargin))
+        setMeasuredDimension(viewport,height)
+    }
+
+    override fun onLayout(changed:Boolean,l:Int,t:Int,r:Int,b:Int){
+        if(!::board.isInitialized){super.onLayout(changed,l,t,r,b);return}
+        val boardParams=board.layoutParams as LayoutParams
+        val paneParams=inspector.layoutParams as LayoutParams
+        val boardLeft=boardParams.leftMargin
+        val boardTop=boardParams.topMargin
+        board.layout(boardLeft,boardTop,boardLeft+board.measuredWidth,boardTop+board.measuredHeight)
+        val panelLeft=board.right+boardParams.rightMargin+paneParams.leftMargin
+        val panelTop=paneParams.topMargin
+        inspector.layout(panelLeft,panelTop,panelLeft+inspector.measuredWidth,panelTop+inspector.measuredHeight)
+        travel=(inspector.right+paneParams.rightMargin-width).coerceAtLeast(0)
+        if(previousViewport!=width){
+            val old=animation;animation=null;old?.cancel()
+            previousViewport=width
+            scrollTo(if(inspectorPrimary)travel else 0,0)
+        }else if(animation==null)scrollTo(if(inspectorPrimary)travel else 0,0)
+        if(animation==null)showInspectorContent(inspectorPrimary)
+    }
+
+    // The parked peek is an affordance, not a clipped thumbnail of controls.
+    // Keep the actual panel mounted and measured, but hide its content and
+    // accessibility descendants until the workspace enters focus.
+    private fun showInspectorContent(visible:Boolean){
+        val group=inspector as? ViewGroup ?: return
+        group.importantForAccessibility=if(visible) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        for(i in 0 until group.childCount)group.getChildAt(i).alpha=if(visible)1f else 0f
     }
 
     fun focusInspector(value: Boolean, animate: Boolean = true) {
         if(!::board.isInitialized)return
-        val next = target(value)
-        if(value==inspectorPrimary && (animation!=null || abs(next-boardFraction)<.001f))return
+        val next=if(value)travel else 0
+        if(value==inspectorPrimary && (animation!=null || next==scrollX))return
         inspectorPrimary=value
         val old=animation;animation=null;old?.cancel()
         if(!animate || host.data.reduceMotion || !ValueAnimator.areAnimatorsEnabled() || !isLaidOut) {
-            applyFraction(next); focusChanged?.run(); return
+            scrollTo(next,0);showInspectorContent(value);focusChanged?.run(); return
         }
-        animation=ValueAnimator.ofFloat(boardFraction,next).apply {
+        showInspectorContent(true)
+        animation=ValueAnimator.ofInt(scrollX,next).apply {
             duration=280
             interpolator=PathInterpolator(.2f,.75f,.25f,1f)
-            addUpdateListener { applyFraction(it.animatedValue as Float) }
+            addUpdateListener { scrollTo(it.animatedValue as Int,0) }
             addListener(object:android.animation.AnimatorListenerAdapter() {
                 override fun onAnimationEnd(a:android.animation.Animator) {
-                    if(animation===a){animation=null;applyFraction(target(inspectorPrimary));focusChanged?.run()}
+                    if(animation===a){animation=null;scrollTo(if(inspectorPrimary)travel else 0,0);showInspectorContent(inspectorPrimary);focusChanged?.run()}
                 }
             })
             start()
@@ -96,14 +114,24 @@ class GrimFocusWorkspace(private val host: MainActivity) : LinearLayout(host) {
     fun toggleFocus() = focusInspector(!inspectorPrimary)
 
     private fun paneAt(x:Float):Int=when{
-        x>=board.left && x<board.right -> 0
-        x>=inspector.left && x<inspector.right -> 1
+        x+scrollX>=board.left && x+scrollX<board.right -> 0
+        x+scrollX>=inspector.left && x+scrollX<inspector.right -> 1
+        x+scrollX>=board.right && x+scrollX<inspector.left -> if(inspectorPrimary)0 else 1
         else -> -1
+    }
+
+    private fun onPull(e:MotionEvent):Boolean {
+        val rect=Rect()
+        for(id in host.visiblePullOrder()){
+            val tab=host.tabFor(id)?:continue
+            if(tab.isShown&&tab.getGlobalVisibleRect(rect)&&rect.contains(e.rawX.toInt(),e.rawY.toInt()))return true
+        }
+        return false
     }
 
     override fun dispatchTouchEvent(e: MotionEvent):Boolean {
         when(e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { downX=e.x;downY=e.y;downTime=e.eventTime;tapPane=paneAt(e.x) }
+            MotionEvent.ACTION_DOWN -> { downX=e.x;downY=e.y;downTime=e.eventTime;tapPane=if(onPull(e))-1 else paneAt(e.x);peekPress=!inspectorPrimary&&animation==null&&tapPane==1 }
             MotionEvent.ACTION_MOVE -> if(abs(e.x-downX)>slop || abs(e.y-downY)>slop)tapPane=-1
             MotionEvent.ACTION_POINTER_DOWN,MotionEvent.ACTION_CANCEL -> tapPane=-1
         }
@@ -111,13 +139,12 @@ class GrimFocusWorkspace(private val host: MainActivity) : LinearLayout(host) {
             e.eventTime-downTime<ViewConfiguration.getLongPressTimeout() &&
             abs(e.x-downX)<=slop && abs(e.y-downY)<=slop)tapPane else -1
         val wasSecondary = tap>=0 && (tap==1)!=inspectorPrimary
-        val handled=super.dispatchTouchEvent(e)
+        val handled=if(peekPress)true else super.dispatchTouchEvent(e)
         if(e.actionMasked==MotionEvent.ACTION_UP){
-            tapPane=-1
-            // Dispatch the real click first. A token may open its inspector;
-            // tapping the smaller board itself still brings it back to focus.
+            tapPane=-1;peekPress=false
             if(wasSecondary)post{if(isAttachedToWindow)focusInspector(tap==1)}
         }
+        if(e.actionMasked==MotionEvent.ACTION_CANCEL)peekPress=false
         return handled || tap>=0
     }
 

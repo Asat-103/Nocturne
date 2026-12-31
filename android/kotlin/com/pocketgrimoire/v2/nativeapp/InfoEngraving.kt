@@ -13,20 +13,17 @@ import kotlin.math.min
 object InfoEngraving {
     private const val INK=0xffeed9ae.toInt()
     data class Choice(val id:String,val label:String)
+    // Curated transparent historical plates only. Retired designs remain valid
+    // backup IDs; a retired explicit choice becomes an unillustrated card,
+    // rather than silently changing the Storyteller's intended message.
     private val catalogue=listOf(
         Choice("auto","Automatic"),Choice("none","No artwork"),
         Choice("eye","Eye"),Choice("eyes","Eyes"),Choice("hands","Open hands"),
-        Choice("demon","Horned demon"),Choice("compass","Compass"),
-        Choice("question","Question"),Choice("exclamation","Exclamation"),
-        Choice("danger","Danger"),Choice("horns","Horns"),
-        Choice("thumb-up","Thumbs up"),Choice("thumb-down","Thumbs down"),
-        Choice("point","Pointing hand"),Choice("fist","Fist"),Choice("stop","Stop"),Choice("pray","Praying hands"),
-        Choice("sun","Sun"),Choice("moon","Moon"),Choice("hourglass","Hourglass"),
-        Choice("plus","Plus"),Choice("minus","Minus"),
-        Choice("star","Asterisk"),Choice("cross","Cross"),Choice("skull","Skull")
+        Choice("demon","Horned mask"),Choice("compass","Compass"),Choice("pray","Praying hands")
     )
     @JvmStatic fun choices():List<Choice> = catalogue
     @JvmStatic fun symbols():List<Pair<String,String>> = catalogue.map{it.id to it.label}
+    @JvmStatic fun normalizeChoice(id:String?):String = if(id.isNullOrEmpty())"auto" else if(catalogue.any{it.id==id})id else "none"
     @JvmStatic fun assetPath(id:String):String? = if(id!="none"&&id!="auto"&&catalogue.any{it.id==id})"historical-ink/$id.webp" else null
     private fun automatic(phrase:String):String {
         val s=phrase.lowercase(Locale.ROOT)
@@ -40,7 +37,7 @@ object InfoEngraving {
     }
     @JvmStatic fun draw(c:Canvas,p:Paint,phrase:String,host:MainActivity) = drawSelected(c,p,automatic(phrase),host)
     @JvmStatic fun drawSelected(c:Canvas,p:Paint,id:String,host:MainActivity) {
-        val extent=when(id){"eyes","demon","horns"->2.00f;"hands"->1.72f;else->1.56f}
+        val extent=when(id){"eyes","demon"->2.00f;"hands"->1.72f;else->1.56f}
         drawSymbol(c,p,host,id,RectF(-extent*.5f,-.74f,extent*.5f,.74f))
     }
     @JvmStatic fun drawSymbol(c:Canvas,p:Paint,host:MainActivity,id:String,rect:RectF) {

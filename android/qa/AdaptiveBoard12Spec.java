@@ -55,7 +55,7 @@ public class AdaptiveBoard12Spec {
     @Test @Config(qualifiers="w960dp-h600dp-mdpi") public void landscapeSmallTablet()throws Exception{
         MainActivity a=start();enter(a);snap(a,"adaptive-board12-960x600");
         View pane=a.root.findViewWithTag("grim-inspector-body");Assert.assertNotNull(pane);
-        Assert.assertTrue("board primary "+a.board.getWidth()+" vs "+pane.getWidth(),a.board.getWidth()>pane.getWidth()*1.55);
+        Assert.assertTrue("board primary",a.board.getWidth()>pane.getWidth()*1.55);
         Assert.assertTrue(bounds(a.board).right<=bounds(pane).left);
         View publicSeat=a.root.findViewWithTag("grim-roster-1");Assert.assertNotNull(publicSeat);
         Assert.assertFalse(publicSeat.getContentDescription().toString().toLowerCase().contains("imp"));
@@ -70,9 +70,9 @@ public class AdaptiveBoard12Spec {
     @Test @Config(qualifiers="w840dp-h1200dp-mdpi") public void portraitTablet()throws Exception{
         MainActivity a=start();enter(a);snap(a,"adaptive-board12-840x1200");
         View pane=a.root.findViewWithTag("grim-inspector-body");Assert.assertNotNull(pane);
-        Assert.assertTrue(bounds(a.board).bottom<bounds(pane).top);
-        Assert.assertTrue("portrait upper board",a.board.getHeight()>=pane.getHeight());
-        Assert.assertTrue("portrait inspector needs useful reading height",pane.getHeight()>=340);
+        Assert.assertTrue(bounds(a.board).right<bounds(pane).left);
+        Assert.assertTrue("portrait fixed-width adjacent board",a.board.getWidth()>=a.root.getWidth()*.84f);
+        Assert.assertTrue("portrait inspector needs useful reading width",pane.getWidth()>=290&&pane.getWidth()<=380);
         a.root.findViewWithTag("grim-panel-Night").performClick();layout(a);snap(a,"adaptive-board12-840x1200-night");a.finish();
     }
     @Test @Config(qualifiers="w1280dp-h800dp-mdpi") public void landscapeLargeTablet()throws Exception{

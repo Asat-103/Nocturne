@@ -70,6 +70,21 @@ public class SettingsAdaptive12Spec {
             Assert.assertTrue("separate panes",nav.right<=detail.left);
             Assert.assertTrue("navigation has usable width",nav.width()>=a.dp(175));
         }
+        if(split&&AdaptiveWindow.of(a).heightDp>=800){
+            Assert.assertTrue("sidebar does not stretch into a tall empty slab",hub.categoryScroll.getHeight()<hub.splitHost.getHeight()*.8f);
+            AdaptiveWindow w=AdaptiveWindow.of(a);
+            if(w.heightDp>=850&&w.heightDp>w.widthDp)
+                Assert.assertTrue("tall-tablet navigation within hand reach",hub.categoryScroll.getTop()>a.dp(100));
+        }
+        if(hub.usableWidthDp()/Math.max(1f,a.uiScale())>=560){
+            ViewGroup pair=r.findViewWithTag("appearance-overview-pair");
+            Assert.assertNotNull(pair);Assert.assertEquals(2,pair.getChildCount());
+            View presets=pair.getChildAt(0),texture=pair.getChildAt(1);
+            Assert.assertEquals(presets.getTop(),texture.getTop());
+            Assert.assertTrue("both cards readable",presets.getWidth()>=a.dp(240)&&texture.getWidth()>=a.dp(240));
+            Assert.assertTrue("paired cards not overlapping",presets.getRight()<texture.getLeft());
+            Assert.assertEquals(presets.getHeight(),texture.getHeight());
+        }
         for(String name:List.of("Nocturne","Midnight","Rosewood","Druid","Moonlight","Parchment")){
             View swatch=r.findViewWithTag("theme-preset:"+name);Assert.assertNotNull(name,swatch);
             Assert.assertTrue(name+" touch size",swatch.getWidth()>=a.dp(48)&&swatch.getHeight()>=a.dp(48));
@@ -77,11 +92,24 @@ public class SettingsAdaptive12Spec {
         snap(r,stem+"-appearance");
         for(String page:List.of("personalization","grimoire","scripts","data","about")){
             route(a,page);snap(root(a),stem+"-"+page);
+            if(split&&page.equals("grimoire")&&AdaptiveWindow.of(a).heightDp>=850&&AdaptiveWindow.of(a).heightDp>AdaptiveWindow.of(a).widthDp){
+                Assert.assertTrue("short content and heading within hand reach",hub.detailTitle.getTop()>a.dp(100));
+                Assert.assertEquals(0,hub.scroller().getScrollY());
+            }
         }
         route(a,"appearance");tap(root(a),"Custom theme");root(a);
         Assert.assertEquals(View.VISIBLE,root(a).findViewWithTag("theme-custom-controls").getVisibility());
+        if(hub.usableWidthDp()/Math.max(1f,a.uiScale())>=560&&AdaptiveWindow.of(a).heightDp<700){
+            Assert.assertTrue("revealed custom controls are brought into view",hub.scroller().getScrollY()>0);
+        }
         snap(root(a),stem+"-colour");
-        FirstRunHelp.replay(a);View wizard=sheet(a);Assert.assertNotNull(wizard.findViewWithTag("onboarding-step-0"));snap(wizard,stem+"-wizard-1");
+        FirstRunHelp.replay(a);View wizard=sheet(a);Assert.assertNotNull(wizard.findViewWithTag("onboarding-step-0"));
+        if(AdaptiveWindow.of(a).widthDp>=840&&AdaptiveWindow.of(a).separatingHinge()==null){
+            Assert.assertTrue("wide wizard reachable",wizard.getWidth()>=a.dp(640));
+            View next=findText(wizard,"Next");Assert.assertNotNull(next);
+            Assert.assertTrue("wide wizard action bounded",next.getWidth()<=a.dp(190));
+        }
+        snap(wizard,stem+"-wizard-1");
         tap(wizard,"Next");wizard=sheet(a);Assert.assertNotNull(wizard.findViewWithTag("onboarding-step-1"));snap(wizard,stem+"-wizard-2");
         tap(wizard,"Next");wizard=sheet(a);Assert.assertNotNull(wizard.findViewWithTag("onboarding-step-2"));snap(wizard,stem+"-wizard-3");
         tap(wizard,"Back");Assert.assertNotNull(sheet(a).findViewWithTag("onboarding-step-1"));
@@ -116,5 +144,8 @@ public class SettingsAdaptive12Spec {
         snap(r,"settings-hinge1000");
         route(a,"appearance");a.data.uiScale=130;a.refreshSettingsPage();r=root(a);
         Assert.assertNotNull(r.findViewWithTag("theme-preset:Nocturne"));snap(r,"settings-hinge1000-scaled");
+        FirstRunHelp.replay(a);View wizard=sheet(a);
+        Assert.assertTrue("wizard safely contained by separating hinge",wizard.getWidth()<=490);
+        snap(wizard,"settings-hinge1000-wizard");a.dismissUserSheet();
     }
 }

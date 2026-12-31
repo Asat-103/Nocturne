@@ -95,7 +95,7 @@ internal open class GlossaryCatalogue(
             create.setPadding(dp(2),0,dp(2),0);create.setSingleLine(true)
             create.setAutoSizeTextTypeUniformWithConfiguration(9,14,1,TypedValue.COMPLEX_UNIT_SP)
             if(wideSingle){
-                toolbar.addView(create,LinearLayout.LayoutParams(dp(200),touch()).apply{rightMargin=dp(6)})
+                toolbar.addView(create,LinearLayout.LayoutParams(dp(160),touch()).apply{rightMargin=dp(6)})
                 toolbar.addView(View(a),LinearLayout.LayoutParams(0,1,1f))
             }else toolbar.addView(create,LinearLayout.LayoutParams(0,touch(),1f).apply{rightMargin=dp(6)})
         }
@@ -137,7 +137,7 @@ internal open class GlossaryCatalogue(
                 if(total>0){options.first=first;options.offset=list.getChildAt(0)?.top?:0;if(!picking)ui.catalogueScrollOffset(list,first,options.offset)}
             }
         })
-        if(ui.pane!=null)host.addView(searchRow,0,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(4)})else add(host,searchRow,-2,4)
+        if(!picking&&AdaptiveCataloguePane.tablet(a))AdaptiveCataloguePane.controlRow(a,host,searchRow,560,4)else add(host,searchRow,-2,4)
         if(picking)add(host,action("Done","check",true,Runnable{ui.hideKeyboard(search);a.dismissUserSheet();changed?.run()}),touch(),6)
         refresh(true)
         if(picking){host.isFocusableInTouchMode=true;host.requestFocus()}

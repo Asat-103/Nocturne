@@ -34,7 +34,7 @@ public class GrimToolbar14Spec {
  View unique(View root,String text){List<View> found=controls(root,text);Assert.assertEquals(text,1,found.size());return found.get(0);}
  void snap(String name)throws Exception{View v=a.getWindow().getDecorView();Bitmap b=Bitmap.createBitmap(v.getWidth(),v.getHeight(),Bitmap.Config.ARGB_8888);v.draw(new Canvas(b));try(FileOutputStream f=new FileOutputStream(new File(System.getProperty("probe.output"),name+".png"))){b.compress(Bitmap.CompressFormat.PNG,100,f);}b.recycle();}
  @Test public void defaultRailIsUnifiedAndHighlightTruthful()throws Exception{
-  View info=unique(a.dockTabs,"Info"),night=unique(a.dockTabs,"Night"),notes=unique(a.dockTabs,"Notes");
+  View info=unique(a.dockTabs,"Info"),night=unique(a.dockTabs,"Night Order"),notes=unique(a.dockTabs,"Notes");
   View panel=a.root.findViewWithTag("grim-inspector");
   Assert.assertTrue(controls(panel,"Open Info").isEmpty());Assert.assertTrue(controls(panel,"Open Night order").isEmpty());Assert.assertTrue(controls(panel,"Open Storyteller notes").isEmpty());
   Assert.assertFalse(info.isSelected());Assert.assertFalse(night.isSelected());snap("alpha14-unified-rail");
@@ -47,12 +47,13 @@ public class GrimToolbar14Spec {
  @Test @Config(qualifiers="w840dp-h1200dp-port-mdpi") public void portraitNoDuplicateInfo()throws Exception{
   unique(a.dockTabs,"Info");View panel=a.root.findViewWithTag("grim-inspector");
   Assert.assertTrue(controls(panel,"Open Info").isEmpty());
-  unique(panel,"Open Night order");unique(panel,"Open Storyteller notes");snap("alpha14-portrait");
+  Assert.assertTrue(controls(panel,"Open Night order").isEmpty());Assert.assertTrue(controls(panel,"Open Storyteller notes").isEmpty());
+  Assert.assertTrue(a.visiblePullOrder().containsAll(List.of("Night","Notes")));Assert.assertNotNull(a.tabFor("Night"));Assert.assertNotNull(a.tabFor("Notes"));snap("alpha15-portrait-pull-tabs");
  }
  @Test public void customExplicitPullsAndPinnedOrderPreserved(){
   a.data.quickTools=GrimoireData.normalizeQuickTools(new ArrayList<>(List.of("More","Night","Show","Add")));
   a.uiPersonalization.applyPullLayout(List.of("Cover","Notes"),Map.of("Notes",FourEdgePacking.pack(FourEdgePacking.LEFT,500)),true);a.data.save();a.showBoard();layout();
-  unique(a.dockTabs,"Night");unique(a.dockTabs,"Info");Assert.assertTrue(controls(a.dockTabs,"Notes").isEmpty());
+  unique(a.dockTabs,"Night Order");unique(a.dockTabs,"Info");Assert.assertTrue(controls(a.dockTabs,"Notes").isEmpty());
   Assert.assertTrue(a.visiblePullOrder().contains("Notes"));Assert.assertEquals(List.of("Night","Show","Add","More"),a.data.quickTools);
  }
  @Test public void layoutPolicyNeverInventsRemovedControls(){

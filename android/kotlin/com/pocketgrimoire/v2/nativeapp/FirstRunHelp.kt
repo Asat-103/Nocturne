@@ -83,7 +83,7 @@ internal object FirstRunHelp {
         var step:Int
             get()=draft.step
             set(value){draft.step=value}
-        private fun usable():Int=min(h.sheetWidthEstimateDp(),AdaptiveWindow.of(h).contentWidthDp())
+        private fun usable():Int=min(Math.round(h.sheetWidthEstimateDp()*h.layoutScale()),AdaptiveWindow.of(h).contentWidthDp())
         private fun wide()=usable()/max(1f,h.uiScale())>=590
         fun mount(){
             scroll.removeAllViews()
@@ -132,8 +132,14 @@ internal object FirstRunHelp {
                 }
             })
             h.fitLine(nextButton,10f,13f)
-            footer.addView(back,LinearLayout.LayoutParams(0,target,1f))
-            footer.addView(nextButton,LinearLayout.LayoutParams(0,target,2f).apply{leftMargin=h.dp(8f)})
+            if(wide()){
+                footer.addView(View(h),LinearLayout.LayoutParams(0,1,1f))
+                footer.addView(back,LinearLayout.LayoutParams(h.dp(112f),target))
+                footer.addView(nextButton,LinearLayout.LayoutParams(h.dp(168f),target).apply{leftMargin=h.dp(10f)})
+            }else{
+                footer.addView(back,LinearLayout.LayoutParams(0,target,1f))
+                footer.addView(nextButton,LinearLayout.LayoutParams(0,target,2f).apply{leftMargin=h.dp(8f)})
+            }
             if(animate&&!h.data.reduceMotion){
                 body.translationX=direction*h.dp(26f).toFloat();body.alpha=.65f
                 body.animate().translationX(0f).alpha(1f).setDuration(180).start()

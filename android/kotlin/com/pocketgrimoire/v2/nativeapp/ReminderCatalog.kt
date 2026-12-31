@@ -8,6 +8,18 @@ object ReminderCatalog {
     private data class Key(val roleId:String,val text:String)
     private val used=java.util.WeakHashMap<GrimoireData,LinkedHashMap<Key,Int>>()
 
+    @JvmStatic fun inPlayIds(data:GrimoireData):Set<String>{
+        val ids=LinkedHashSet<String>()
+        for(p in data.players){data.role(p.roleId)?.let{ids.add(it.id)};data.displayRole(p)?.let{ids.add(it.id)}}
+        for(id in data.fabled)data.role(id)?.let{ids.add(it.id)}
+        return ids
+    }
+    data class Groups(@JvmField val inPlay:List<GrimoireData.Reminder>,@JvmField val notInPlay:List<GrimoireData.Reminder>,@JvmField val custom:List<GrimoireData.Reminder>)
+    @JvmStatic fun groups(data:GrimoireData,allRoles:Boolean,query:String):Groups{
+        val ids=inPlayIds(data)
+        val tokens=tokens(data,allRoles,query)
+        return Groups(tokens.filter{it.roleId in ids},tokens.filter{it.roleId.isNotEmpty()&&it.roleId !in ids},tokens.filter{it.roleId.isEmpty()})
+    }
     @JvmStatic fun tokens(data:GrimoireData,allRoles:Boolean,query:String):List<GrimoireData.Reminder>{
         val q=query.trim().lowercase(java.util.Locale.ROOT)
         val roles=LinkedHashMap<String,GrimoireData.Role>()

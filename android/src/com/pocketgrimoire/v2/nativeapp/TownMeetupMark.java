@@ -4,7 +4,7 @@ import android.content.Context;
 import android.graphics.*;
 import android.view.View;
 
-/** Historical Doetecum village etching (16th century), bundled ink-only plate. See
+/** Historical village church etching (Augustin Hirschvogel, 1545), bundled ink-only plate. See
  * assets/historical-ink/SOURCES.txt for source, rights and image preparation. */
 final class TownMeetupMark extends View {
  private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);

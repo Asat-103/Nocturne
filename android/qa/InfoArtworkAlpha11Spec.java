@@ -61,7 +61,7 @@ public class InfoArtworkAlpha11Spec {
     private void choose(MainActivity a,boolean back,String id){
         View editor=current(a);
         tap(editor.findViewWithTag(back?"info-reverse-artwork":"info-front-artwork"));
-        View picker=current(a);if(!back&&"question".equals(id))snap(layout(a,a.sheet),"info-artwork-picker");tap(picker.findViewWithTag("info-art-option:"+id));
+        View picker=current(a);if(!back&&"eye".equals(id))snap(layout(a,a.sheet),"info-artwork-picker");tap(picker.findViewWithTag("info-art-option:"+id));
     }
     private int inkPixels(View view){
         Assert.assertTrue(view.getWidth()>0&&view.getHeight()>0);
@@ -72,43 +72,43 @@ public class InfoArtworkAlpha11Spec {
     }
     @Test public void createEditAndOfflinePersistence() throws Exception{
         MainActivity a=app();
-        Assert.assertTrue("Artwork choices are not a token two-option menu",InfoEngraving.choices().size()>=14);
+        Assert.assertEquals("Six curated plates plus automatic/none",8,InfoEngraving.choices().size());
         TokenStudio.showHub(a,a.data);
         View hub=current(a);tap(desc(hub,"Add custom info token"));View editor=current(a);
         field(editor,"Front").setText("Choose now");field(editor,"Reverse (optional)").setText("Well done");
-        choose(a,false,"question");editor=current(a);
+        choose(a,false,"eye");editor=current(a);
         Assert.assertEquals("Choose now",field(editor,"Front").getText().toString());
-        Assert.assertEquals("Artwork: question",editor.findViewWithTag("info-custom-preview-art").getContentDescription());
-        choose(a,true,"thumb-up");editor=current(a);
+        Assert.assertEquals("Artwork: eye",editor.findViewWithTag("info-custom-preview-art").getContentDescription());
+        choose(a,true,"pray");editor=current(a);
         Assert.assertEquals("Well done",field(editor,"Reverse (optional)").getText().toString());
-        Assert.assertEquals("Artwork: thumb-up",editor.findViewWithTag("info-custom-preview-art").getContentDescription());
+        Assert.assertEquals("Artwork: pray",editor.findViewWithTag("info-custom-preview-art").getContentDescription());
         tap(text(editor,"Save"));hub=current(a);
         JSONArray card=a.data.customInfo.getJSONArray(0);
-        Assert.assertEquals(5,card.length());Assert.assertEquals("question",TokenStudio.artworkId(card,false));Assert.assertEquals("thumb-up",TokenStudio.artworkId(card,true));
+        Assert.assertEquals(5,card.length());Assert.assertEquals("eye",TokenStudio.artworkId(card,false));Assert.assertEquals("pray",TokenStudio.artworkId(card,true));
         Assert.assertEquals("auto",TokenStudio.artworkId(new JSONArray().put("Legacy").put(""),false));
         Assert.assertEquals("auto",TokenStudio.artworkId(new JSONArray().put("Legacy").put("").put(4),true));
         Assert.assertEquals(4,TokenStudio.swatchIndex(new JSONArray().put("Legacy").put("").put(4)));
-        tap(desc(hub,"Manage Choose now"));tap(text(current(a),"Edit"));editor=current(a);choose(a,false,"danger");editor=current(a);
+        tap(desc(hub,"Manage Choose now"));tap(text(current(a),"Edit"));editor=current(a);choose(a,false,"compass");editor=current(a);
         tap(text(editor,"Save"));hub=current(a);
-        Assert.assertEquals("danger",a.data.customInfo.getJSONArray(0).getString(3));
-        Assert.assertEquals("thumb-up",a.data.customInfo.getJSONArray(0).getString(4));
+        Assert.assertEquals("compass",a.data.customInfo.getJSONArray(0).getString(3));
+        Assert.assertEquals("pray",a.data.customInfo.getJSONArray(0).getString(4));
         a.data.validateBackup(a.data.fullJson());a.data.save();
-        GrimoireData recovered=new GrimoireData(a);Assert.assertEquals("danger",recovered.customInfo.getJSONArray(0).getString(3));
-        Assert.assertEquals("thumb-up",recovered.customInfo.getJSONArray(0).getString(4));
+        GrimoireData recovered=new GrimoireData(a);Assert.assertEquals("compass",recovered.customInfo.getJSONArray(0).getString(3));
+        Assert.assertEquals("pray",recovered.customInfo.getJSONArray(0).getString(4));
         JSONObject invalid=a.data.fullJson();invalid.getJSONArray("customInfo").getJSONArray(0).put(3,"../private");
         try{a.data.validateBackup(invalid);Assert.fail("Invalid traversal artwork ID accepted");}catch(IllegalArgumentException expected){Assert.assertEquals("Invalid information token",expected.getMessage());}
         a.finish();
     }
     @Test public void attachedArtworkHasDedicatedSizeAndFlips()throws Exception{
         MainActivity a=app();
-        TokenReveal.present(a,a.data,"Choose now","Well done",Arrays.asList("chef","monk","washerwoman"),TokenStudio.INFO_SWATCHES[1],"question","thumb-up");
+        TokenReveal.present(a,a.data,"Choose now","Well done",Arrays.asList("chef","monk","washerwoman"),TokenStudio.INFO_SWATCHES[1],"eye","pray");
         idle();Dialog dialog=ShadowDialog.getLatestDialog();View root=layout(a,dialog);root=layout(a,dialog);
         View artwork=root.findViewWithTag("info-reveal-artwork");
         Assert.assertNotNull(artwork);Assert.assertTrue("Attachment art region not a sliver",artwork.getHeight()>=a.dp(80));
-        Assert.assertEquals("Artwork: question",artwork.getContentDescription());int front=inkPixels(artwork);
-        Assert.assertTrue("Selected question ink rendered offline",front>50);snap(root,"info-attached-artwork");
+        Assert.assertEquals("Artwork: eye",artwork.getContentDescription());int front=inkPixels(artwork);
+        Assert.assertTrue("Selected eye ink rendered offline",front>50);snap(root,"info-attached-artwork");
         tap(desc(root,"Flip info token"));root=layout(a,dialog);root=layout(a,dialog);
-        artwork=root.findViewWithTag("info-reveal-artwork");Assert.assertEquals("Artwork: thumb-up",artwork.getContentDescription());
+        artwork=root.findViewWithTag("info-reveal-artwork");Assert.assertEquals("Artwork: pray",artwork.getContentDescription());
         Assert.assertTrue("Reverse remains large and visible",artwork.getHeight()>=a.dp(80)&&inkPixels(artwork)>50);snap(root,"info-reverse-artwork");
         a.closePrivateOverlay();a.finish();
     }
@@ -127,10 +127,27 @@ public class InfoArtworkAlpha11Spec {
             }
             Assert.assertTrue("Visible ink "+id,pixels>5);
             Assert.assertTrue("Clear paper background "+id,transparent>5);
+            for(int x=0;x<art.getWidth();x++){Assert.assertEquals(0,Color.alpha(art.getPixel(x,0)));Assert.assertEquals(0,Color.alpha(art.getPixel(x,art.getHeight()-1)));}
+            for(int y=0;y<art.getHeight();y++){Assert.assertEquals(0,Color.alpha(art.getPixel(0,y)));Assert.assertEquals(0,Color.alpha(art.getPixel(art.getWidth()-1,y)));}
+            Assert.assertTrue("Readable native plate dimensions",Math.min(art.getWidth(),art.getHeight())>=140);
             images++;
         }
-        Assert.assertTrue("Variety of actual options",images>=18);
+        Assert.assertEquals("Six curated plates",6,images);
         System.out.println("Offline info artwork choices: "+images);
+        a.finish();
+    }
+    @Test public void retiredChoicesDoNotReappearOrCorruptSaves()throws Exception{
+        MainActivity a=app();
+        Set<String> retired=Set.of("question","exclamation","plus","minus","star","cross","danger","horns","thumb-up","thumb-down","point","fist","stop","sun","moon","hourglass","skull");
+        for(String id:retired){
+            Assert.assertNull(InfoEngraving.assetPath(id));
+            Assert.assertEquals("none",InfoEngraving.normalizeChoice(id));
+            JSONArray card=new JSONArray().put("Legacy message").put("").put(1).put(id).put("auto");
+            Assert.assertEquals("none",TokenStudio.artworkId(card,false));Assert.assertEquals(id,card.getString(3));
+            a.data.customInfo.put(card);
+        }
+        a.data.validateBackup(a.data.fullJson());a.data.save();
+        Assert.assertEquals(retired.size(),new GrimoireData(a).customInfo.length());
         a.finish();
     }
     private View townInk(View v){

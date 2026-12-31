@@ -76,7 +76,7 @@ internal object CharacterPanel {
         if(actionLabel?.lowercase(Locale.ROOT)?.contains("wiki")==true)return null
         val button=h.pill("Open in Wiki",false){WikiUi.open(h,official.name)}
         IconGlyph.apply(button,"book-open",TEXT,19,true)
-        h.add(page,button,if(inline)minOf(h.dp(220),AdaptiveCataloguePane.width(page,h,h.dp(260))) else -1,48,10)
+        h.add(page,button,if(inline||AdaptiveCataloguePane.tablet(h))minOf(h.dp(220),AdaptiveCataloguePane.width(page,h,h.dp(260))) else -1,48,10)
         return button
     }
     private fun attachAction(h: MainActivity,container: LinearLayout,label: String?,action: Runnable?,close: Runnable) {
@@ -84,7 +84,7 @@ internal object CharacterPanel {
         val button=h.pill(label,true){close.run();action.run()}
         val glyph=when{label.startsWith("Remove")->"minus";label.startsWith("Read")->"book-open";else->"plus"}
         IconGlyph.apply(button,glyph,ON_ACCENT,19,true)
-        h.add(container,button,-1,52,8)
+        if(AdaptiveCataloguePane.tablet(h)){val wrap=h.row().apply{gravity=Gravity.END};wrap.addView(button,LinearLayout.LayoutParams(minOf(h.dp(220),AdaptiveCataloguePane.width(container,h,h.dp(260))),ScriptTools.touch(h)));h.add(container,wrap,-1,-2,6)}else h.add(container,button,-1,52,8)
     }
     private fun render(h: MainActivity,role: GrimoireData.Role,page: LinearLayout,tabsHost:LinearLayout,changed: Runnable?,
                        extras: BiConsumer<LinearLayout,ImageView>?,inline: Boolean=false,wiki:Boolean=true,actionLabel:String?=null) {
@@ -117,7 +117,7 @@ internal object CharacterPanel {
             }
             if(!inline)h.refitCharacterSheet(tabsHost)
         }
-        h.add(tabsHost,tabs,-1,52,2)
+        if(AdaptiveCataloguePane.tablet(h)){val width=AdaptiveCataloguePane.width(tabsHost,h,h.dp(360));tabsHost.addView(tabs,LinearLayout.LayoutParams(minOf(width,h.dp(360)),ScriptTools.touch(h)).apply{gravity=Gravity.CENTER_HORIZONTAL;topMargin=h.dp(2)})}else h.add(tabsHost,tabs,-1,52,2)
         for(i in labels.indices){pages[i].visibility=if(i==0)View.VISIBLE else View.GONE;h.add(page,pages[i],-1,-2,4)}
         renderReference(h,role,facts,overview,overview,changed,extras,inline,overviewFlavour,false,favouritePainters)
         // The Wiki link remains available on reference tabs, but does not consume
@@ -344,7 +344,7 @@ internal object CharacterPanel {
         val estimated=h.sheetWidthEstimateDp()
         val compact=estimated<340
         val config=h.resources.configuration
-        val inlineHorizontal=(inline&&AdaptiveCataloguePane.width(page,h,h.dp(440))>=h.dp(390))||(!inline&&estimated>=520)
+        val inlineHorizontal=(inline&&AdaptiveCataloguePane.width(page,h,h.dp(440))>=h.dp(320))||(!inline&&estimated>=520)
         val shortLandscape=inlineHorizontal||(config.orientation==Configuration.ORIENTATION_LANDSCAPE&&config.screenHeightDp<500)
         val editorialShort=editorial&&config.screenHeightDp<500
         val referenceWidth=AdaptiveCataloguePane.width(page,h,h.dp(estimated))
@@ -352,7 +352,7 @@ internal object CharacterPanel {
         val editorialHorizontal=editorial&&(editorialShort||referenceWidth>=h.dp(220))
         val size=when {
             editorial -> when{editorialShort||compact->44;editorialWide->56;else->52}
-            inlineHorizontal -> if(AdaptiveCataloguePane.width(page,h,h.dp(440))>=h.dp(490))132 else 112
+            inlineHorizontal -> if(AdaptiveCataloguePane.width(page,h,h.dp(440))>=h.dp(490))104 else 76
             shortLandscape -> Math.round(82/h.uiScale()).coerceIn(52,96)
             else -> (estimated-(if(compact)136 else 104)).coerceIn(104,156)
         }
@@ -381,7 +381,7 @@ internal object CharacterPanel {
             if(FavoriteRoles.set(h,role.id,!selected)){favouritePainters.forEach{it.run()};h.haptic();changed?.run()}else h.toast("Could not update favourites")
         }
         val team=facts.team;val edition=facts.edition
-        val title=h.title(role.name,if(editorial){if(editorialShort||compact)19 else 21}else if(inlineHorizontal)25 else if(shortLandscape)21 else 24)
+        val title=h.title(role.name,if(editorial){if(editorialShort||compact)19 else 21}else if(inlineHorizontal)22 else if(shortLandscape)21 else 24)
         title.setTextColor(teamColor(role))
         if(!editorial&&shortLandscape&&!role.name.contains(" ")){
             title.isSingleLine=true;title.ellipsize=TextUtils.TruncateAt.END

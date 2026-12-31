@@ -96,7 +96,7 @@ internal class HomebrewBrowseUi(
         count=a.text("Loading…",12f,MainActivity.MUTED,false).apply{setSingleLine(true);ellipsize=TextUtils.TruncateAt.END}
         a.add(root,count,-1,-2,3)
         mountContent()
-        compact=ScriptTools.shortLandscape(a)&&AdaptiveCataloguePane.width(parent,a,AdaptiveWindow.of(a).contentWidthPx()-dp(28))>=Math.round(400*a.resources.displayMetrics.density)
+        compact=(ScriptTools.shortLandscape(a)||AdaptiveCataloguePane.tablet(a))&&AdaptiveCataloguePane.width(parent,a,AdaptiveWindow.of(a).contentWidthPx()-dp(28))>=3*touch()+dp(188)
         mountPaginationAndSearch()
         root.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{
             override fun onViewAttachedToWindow(v:View){art.activate();if(session.rows==null)load(false)else render(false)}
@@ -154,9 +154,10 @@ internal class HomebrewBrowseUi(
         pager.addView(previous,LinearLayout.LayoutParams(touch(),touch()))
         pager.addView(pages,LinearLayout.LayoutParams(0,touch(),1f).apply{setMargins(dp(4),0,dp(4),0)})
         pager.addView(next,LinearLayout.LayoutParams(touch(),touch()))
-        if(!compact)a.add(root,pager,-1,-2,4)
+        if(!compact){if(AdaptiveCataloguePane.tablet(a))AdaptiveCataloguePane.controlRow(a,root,pager,288,4)else a.add(root,pager,-1,-2,4)}
         query=ScriptTools.field(a,if(kind==HomebrewBrowseIndex.Kind.COLLECTIONS)"Search collections" else "Search homebrew scripts").apply{
             setSingleLine(true);setText(session.filter.query)
+            if(AdaptiveCataloguePane.tablet(a)){setCompoundDrawables(IconGlyph.drawable(a,"search",MainActivity.MUTED,19),null,null,null);compoundDrawablePadding=dp(7)}
         }
         a.watch(query){q->session.filter.query=q;changed()}
         val field=ScriptTools.clearableField(a,query)
@@ -164,8 +165,8 @@ internal class HomebrewBrowseUi(
             val combined=a.row()
             combined.addView(field,LinearLayout.LayoutParams(0,touch(),1f))
             combined.addView(pager,LinearLayout.LayoutParams(3*touch()+dp(38),touch()).apply{leftMargin=dp(5)})
-            a.add(root,combined,-1,-2,4)
-        }else root.addView(field,LinearLayout.LayoutParams(-1,touch()))
+            if(AdaptiveCataloguePane.tablet(a))AdaptiveCataloguePane.controlRow(a,root,combined,560,4)else a.add(root,combined,-1,-2,4)
+        }else if(AdaptiveCataloguePane.tablet(a)){val holder=a.vertical();holder.addView(field,LinearLayout.LayoutParams(-1,touch()));AdaptiveCataloguePane.controlRow(a,root,holder,560,4)}else root.addView(field,LinearLayout.LayoutParams(-1,touch()))
     }
     private fun setPageEnabled(prev:Boolean,following:Boolean,jump:Boolean){
         previous.isEnabled=prev;next.isEnabled=following;pages.isEnabled=jump

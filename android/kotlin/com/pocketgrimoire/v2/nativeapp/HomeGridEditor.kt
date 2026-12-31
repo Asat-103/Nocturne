@@ -18,7 +18,7 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
         private val choices=intArrayOf(0,2,3,4,5)
         @JvmStatic fun columnsLabel(n:Int)=if(n==0)"Auto" else "$n columns"
         @JvmStatic fun columns(preference:Int,availableDp:Int,windowDp:Int,wide:Boolean,scriptCount:Int):Int=
-            if(preference in 2..5) preference else if(!wide && windowDp>=600 && scriptCount<=3) 2 else if((wide || windowDp>=600) && availableDp>=820) 5 else if((wide || windowDp>=600) && availableDp>=500) 4 else if(wide && (availableDp<350 || scriptCount<=3 && availableDp<470)) 2 else 3
+            if(preference in 2..5) preference else if(!wide && windowDp>=600 && scriptCount<=3) 2 else if((wide || windowDp>=600) && availableDp>=820 && scriptCount>3) 5 else if((wide || windowDp>=600) && availableDp>=500) 4 else if(wide && (availableDp<350 || scriptCount<=3 && availableDp<470)) 2 else 3
         @JvmStatic fun chooseColumns(h:MainActivity,current:Int,changed:IntConsumer){
             h.openBottom("Home script columns",390){ panel ->
                 val list=h.vertical().apply{background=h.bg(SURFACE,LINE,13f);clipToOutline=true}
@@ -141,7 +141,7 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
         val wide=h.adaptiveHomeDesk(w)
         val effectiveWidth=Math.round((if(wide)h.adaptiveHomeScriptPaneWidth(w)else if(w.workspace())minOf(w.contentWidthPx(),Math.round(680*w.density)) else w.widthPx)/(w.density*h.layoutScale()))
         val columns=columns(if(editing)draftColumns else h.uiPersonalization.homeColumns(),effectiveWidth,w.widthDp,wide,h.homeScriptKeys().size)
-        val cell=maxOf(if(w.heightDp<480&&wide)50 else 76,minOf(if(w.workspace()&&!wide)300 else if(w.separatingHinge()!=null)220 else if(w.workspace())138 else 156,(effectiveWidth-40)/columns))
+        val cell=maxOf(if(w.heightDp<480&&wide)50 else 76,minOf(if(w.workspace()&&!wide)300 else if(w.separatingHinge()!=null)220 else if(w.workspace())200 else 156,(effectiveWidth-40)/columns))
         val grid=HomeScriptGrid(h,columns,cell){order->if(editing){draftOrder.clear();draftOrder.addAll(order)}}.apply{
             tag="home-script-grid"
             contentDescription="Home scripts, $columns columns"

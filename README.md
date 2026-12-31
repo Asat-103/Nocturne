@@ -18,9 +18,9 @@ Android 8+ · [9.0.0 Alpha 14](https://github.com/Asat-103/Nocturne/releases/tag
 
 ## A logo for every script
 
-<img src="android/screens/script-logo-showcase.png" alt="Four native-generated script logos: Trouble Brewing, Sects &amp; Violets, Razor's Edge and Sea of Blood" width="100%">
+<img src="android/screens/script-logo-showcase.png" alt="Four native-generated script logos: Trouble Brewing, Sects &amp; Violets, Everyone Can Play and Sea of Blood" width="100%">
 
-Automatically illustrated script identities with adaptive lettering, artwork, colour and animated shimmer. Every lockup is composed for its own proportions.
+Automatically illustrated script identities with adaptive lettering, artwork, colour and animated shimmer. Every lockup is composed for its own proportions. Everyone Can Play by [Ben Burns](https://www.botcscripts.com/script/1945/1.0.2).
 
 <details>
 <summary>Responsive logo engine</summary>
@@ -30,7 +30,7 @@ Automatically illustrated script identities with adaptive lettering, artwork, co
 ## Built for the table
 
 <p align="center">
-<img src="android/screens/alpha14-tablet-board.jpg" alt="Tablet grimoire and Storyteller tools" width="68%">
+<img src="android/screens/alpha15-tablet-board.jpg" alt="Tablet grimoire and Storyteller tools" width="68%">
 <img src="android/screens/phone-grimoire-parchment.png" alt="Parchment theme on a phone" width="20%">
 </p>
 
@@ -48,7 +48,7 @@ Automatically illustrated script identities with adaptive lettering, artwork, co
 <p align="center">
 <img src="android/screens/phone-appearance.png" alt="Appearance controls" width="30%">
 <img src="android/screens/alpha12-token-reference.jpg" alt="Interactive token reference" width="30%">
-<img src="android/screens/alpha12-tablet-portrait.jpg" alt="Portrait tablet grimoire" width="30%">
+<img src="android/screens/alpha15-tablet-portrait.jpg" alt="Portrait tablet grimoire" width="30%">
 </p>
 </details>
 

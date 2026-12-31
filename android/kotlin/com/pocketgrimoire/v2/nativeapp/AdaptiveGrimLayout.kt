@@ -4,8 +4,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** The Storyteller workspace is an adaptive supporting-pane layout, rather
- * than forcing a phone UI into a larger region. Portrait uses one real detail
- * pane beneath the playing surface; landscape supplies full-height panes;
+ * than forcing a phone UI into a larger region. Flat portrait reveals an adjacent detail pane by moving a fixed viewport;
+ * landscape supplies two permanently visible full-height panes;
  * separating hinges never carry a tap target. Navigation shares Home's actual
  * rail sizes and bottom slot geometry. */
 object AdaptiveGrimLayout {
@@ -22,7 +22,8 @@ object AdaptiveGrimLayout {
         @JvmField val boardWidth:Int,
         @JvmField val inspectorWidth:Int,
         @JvmField val gap:Int,
-        @JvmField val boardWeight:Float
+        @JvmField val boardWeight:Float,
+        @JvmField val sliding:Boolean
     )
     @JvmStatic fun plan(w:AdaptiveWindow):Plan{
         val d=w.density
@@ -41,7 +42,8 @@ object AdaptiveGrimLayout {
         val foldNav=external&&hinge!=null&&!horizontalFold&&rail==0
         val dockWidth=if(rail>0)rail else if(foldNav)w.rightPanePx()else w.widthPx
         val available=max(1,w.widthPx-rail)
-        val stacked=horizontalFold||hinge==null&&w.heightDp>=w.widthDp*1.05f
+        val stacked=horizontalFold
+        val sliding=hinge==null&&w.workspace()&&w.heightDp>=w.widthDp*1.05f
         val gap=if(hinge!=null&&!horizontalFold)w.hingeGapPx() else w.gutterPx()
         val boardWidth:Int
         val paneWidth:Int
@@ -51,16 +53,24 @@ object AdaptiveGrimLayout {
         }else if(hinge!=null){
             boardWidth=max(1,w.leftPanePx()-rail)
             paneWidth=max(1,w.rightPanePx()-px(5))
+        }else if(sliding){
+            paneWidth=focusInspectorWidth(available,d)
+            boardWidth=focusBoardWidth(available,d,gap,px(5))
         }else{
-            // Keep the board primary while bounding inspector reading width.
+            // Landscape has a permanent slim reading pane alongside the board.
             paneWidth=min(px(410),max(px(302),Math.round(available*.34f))).coerceAtMost(max(px(220),available-gap-px(304)-px(8)))
             boardWidth=max(1,available-gap-paneWidth-px(8))
         }
-        // Portrait favors the board while preserving useful reading space.
-        // The mounted divider can expand the inspector when required.
+        // The tabletop hinge has its own fixed vertical geometry.
         val boardWeight=if(w.heightDp>=1000)1.30f else 1.12f
-        return Plan(external,rail,bottomReserve,dockWidth,dockBottom,if(topDock)footer else 0,foldNav,stacked,horizontalFold,boardWidth,paneWidth,gap,boardWeight)
+        return Plan(external,rail,bottomReserve,dockWidth,dockBottom,if(topDock)footer else 0,foldNav,stacked,horizontalFold,boardWidth,paneWidth,gap,boardWeight,sliding)
     }
+    @JvmStatic fun focusBoardWidth(viewport:Int,density:Float,gap:Int,inset:Int):Int {
+        val peek=Math.round(56*density)
+        return max(1,viewport-peek-gap-inset)
+    }
+    @JvmStatic fun focusInspectorWidth(viewport:Int,density:Float):Int =
+        Math.round((viewport/density*.43f).coerceIn(300f,380f)*density)
     @JvmStatic fun railCellHeight(w:AdaptiveWindow,count:Int):Int{
         val short=w.heightDp<480||w.heightDp<count*63+76
         return Math.round((if(short)52 else 60)*w.density)

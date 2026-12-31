@@ -40,7 +40,7 @@ abstract class TownGameController(h:MainActivity):TownDrawController(h) {
         val width=minOf(window.contentWidthPx()-h.dp(32f),h.dp(if(wide)1160f else 620f))
         val surface=col();body.addView(surface,LinearLayout.LayoutParams(width,-2).apply{gravity=Gravity.CENTER_HORIZONTAL})
         val lane=h.row();lane.gravity=Gravity.TOP
-        val main=col();val side=col()
+        val main=col();val side=col();val hasBoard=cards.any{it is TownSquare}
         fun append(parent:LinearLayout,view:View){
             val previous=view.layoutParams as? LinearLayout.LayoutParams
             val params=if(view is TownSquare){
@@ -51,9 +51,15 @@ abstract class TownGameController(h:MainActivity):TownDrawController(h) {
         }
         for(card in cards){
             if(!wide||card.tag=="town-stage-hero")append(surface,card)
-            else append(if(card.tag=="town-participants")side else main,card)
+            else if(!hasBoard||card.tag!="town-stage-actions")append(if(card.tag=="town-participants")side else main,card)
         }
         if(wide){
+            // The active game's primary controls stay beside the board, ahead of
+            // member rows, instead of becoming buried below the full board.
+            if(hasBoard){for(card in cards.filter{it.tag=="town-stage-actions"}){
+                val params=LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=h.dp(9f)}
+                side.addView(card,0,params)
+            }}
             if(side.childCount==0){while(main.childCount>0){val child=main.getChildAt(0);main.removeViewAt(0);append(surface,child)}}
             else{
                 lane.addView(main,LinearLayout.LayoutParams(0,-2,56f))
@@ -257,7 +263,7 @@ abstract class TownGameController(h:MainActivity):TownDrawController(h) {
         }else primary(c,action(if(ownSeat(g)==null)"Join game" else "Leave game",if(ownSeat(g)==null)"plus" else "x",ownSeat(g)==null){send(if(ownSeat(g)==null)JoinGame(g.gameId())else LeaveGame(g.gameId()))})
         val body=squareBody!!;add(body,c,-2,10)
         val browser=nearby as? BrowserGameHost;if(st&&browser!=null){val membership=sectionCard();membership.tag="town-participants";pendingGuests(membership,browser,g);meetupMembers(membership,browser,g);add(body,membership,-2,10)}
-        val players=sectionCard();players.tag="town-participants";for(s in g.seats())add(players,seatLine(s,false),48,4);if(g.seats().isEmpty())note(players,"Waiting for players to scan the nearby game QR.");add(body,players,-2,10)
+        val players=sectionCard();players.tag="town-participants";for(s in g.seats())add(players,seatLine(s,false),-2,4);if(g.seats().isEmpty())note(players,"Waiting for players to scan the nearby game QR.");add(body,players,-2,10)
     }
     private fun preparing(g:GameView,st:Boolean){
         val split=standardSplit(g.lockedCount(),g.script().kind());val c=sectionCard();add(c,heading("Locked · ${g.lockedCount()} players",17),-2,5);add(c,distribution(split),58,7)
@@ -383,19 +389,19 @@ abstract class TownGameController(h:MainActivity):TownDrawController(h) {
     private fun playing(g:GameView,st:Boolean){
         val board=TownSquare(h,g);val diameter=minOf(h.dp(420f),h.resources.displayMetrics.widthPixels-h.dp(36f));val bp=LinearLayout.LayoutParams(diameter,diameter).apply{gravity=Gravity.CENTER_HORIZONTAL;bottomMargin=h.dp(10f)}
         squareBody!!.addView(board,bp);board.post{val parent=board.parent as? LinearLayout;if(parent!=null&&board.layoutParams===bp){val available=parent.width-parent.paddingLeft-parent.paddingRight;if(available>0&&available<bp.width){bp.width=available;bp.height=available;board.layoutParams=bp}}}
-        if(st){val controls=sectionCard();primary(controls,action("Open grimoire","book-open",true){openNormalGrim(g)});val browser=client as? BrowserGameHost;if(browser!=null){add(controls,action("Invite players","scan-qr",false,::showNearbyQr),48,7);if(townWorkspaceWide()){val members=sectionCard();members.tag="town-participants";pendingGuests(members,browser,g);meetupMembers(members,browser,g);add(squareBody!!,members,-2,9)}
+        if(st){val controls=sectionCard();controls.tag="town-stage-actions";primary(controls,action("Open grimoire","book-open",true){openNormalGrim(g)});val browser=client as? BrowserGameHost;if(browser!=null){add(controls,action("Invite players","scan-qr",false,::showNearbyQr),48,7);if(townWorkspaceWide()){val members=sectionCard();members.tag="town-participants";pendingGuests(members,browser,g);meetupMembers(members,browser,g);add(squareBody!!,members,-2,9)}
             else{pendingGuests(controls,browser,g);meetupMembers(controls,browser,g)}};add(squareBody!!,controls,-2,9)}
         showSeats(g,true)
     }
     private fun seatLine(s:SeatView,showState:Boolean):LinearLayout{
-        val row=h.row();row.setPadding(h.dp(5f),0,h.dp(8f),0);row.background=h.bg(MainActivity.SURFACE,0,9f)
+        val row=h.row();row.gravity=Gravity.CENTER_VERTICAL;row.setPadding(h.dp(5f),h.dp(4f),h.dp(8f),h.dp(4f));row.minimumHeight=h.touchSize();row.background=h.bg(MainActivity.SURFACE,0,9f)
         val chip=heading(if(s.displayName().isEmpty())"?" else s.displayName().substring(0,1).uppercase(Locale.ROOT),17);chip.gravity=Gravity.CENTER;chip.background=h.bg(MainActivity.RAISED,if(showState){if(s.alive())MainActivity.TEAL else MainActivity.RED}else MainActivity.LINE,99f);row.addView(chip,h.lp(38,38))
-        val name=label(s.displayName(),14,MainActivity.TEXT);h.fitLine(name,11f,14f);row.addView(name,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=h.dp(8f)})
+        val name=label(s.displayName(),14,MainActivity.TEXT);name.setMaxLines(2);name.ellipsize=android.text.TextUtils.TruncateAt.END;name.gravity=Gravity.CENTER_VERTICAL;row.addView(name,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=h.dp(8f)})
         if(showState){val alive=label(if(s.alive())"Alive" else if(s.deadVoteAvailable())"Dead · vote" else "Dead",11,if(s.alive())MainActivity.TEAL else MainActivity.MUTED);h.fitLine(alive,9f,11f);row.addView(alive,h.lp(89,38))};return row
     }
     final override fun showSeats(g:GameView,state:Boolean){
         if(g.seats().isEmpty())return
-        val c=sectionCard();c.tag="town-participants";section(c,"Clockwise seats");for(s in g.seats())add(c,seatLine(s,state),48,4);add(squareBody!!,c,-2,10)
+        val c=sectionCard();c.tag="town-participants";section(c,"Clockwise seats");for(s in g.seats())add(c,seatLine(s,state),-2,4);add(squareBody!!,c,-2,10)
     }
     final override fun endGame(g:GameView){
         val target=townId;val gameId=g.gameId();val sender=client?:return

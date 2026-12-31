@@ -1,16 +1,17 @@
 Historical ink artwork in Nocturne
-Lossless WebP plates retain original artwork pixels, not recreated paths or AI
-art. Scans are cropped, resized, extracted to transparent ink, and occasionally
-edge-faded. Selected fine-line plates (thumbs, hands, gestures and horned
-heads) have a small alpha-mask line-weight increase for readability at
-mobile picker size. Nocturne tints the masks; no endorsement is implied.
+Lossless WebP plates use original historical scans, not recreated paths or AI
+art. Scans are cropped, resized and extracted to transparent ink. Selected
+fine-line plates have slight alpha-mask line-weight treatment; curated plates
+have fully transparent padding to prevent clipping. Nocturne tints the masks;
+no endorsement is implied. Earlier low-resolution crops and typeset symbols
+are retired in Alpha15; their provenance is retained in prior release tags.
 
-town.webp - Johannes van Doetecum I, Country Village with Church Tower,
-from Multifariarum casularum ruriumque lineamenta curiose ad vivum expressa,
-after Master of the Small Landscapes, 16th century. Metropolitan Museum of
-Art object 415275; Open Access CC0. Crop of the village.
-https://www.metmuseum.org/art/collection/search/415275
-https://images.metmuseum.org/CRDImages/dp/web-large/DP825663.jpg
+town.webp - Augustin Hirschvogel, Landscape with a Village Church, 1545,
+etching on blue laid paper. National Gallery of Art, Andrew W. Mellon Fund,
+accession 1980.60.1. The object media are public domain per the NGA object
+record. Church and hillside village excerpt cropped and converted to a
+transparent ink mask, with feathered edges.
+https://www.nga.gov/artworks/59880-landscape-village-church
 
 eye.webp / eyes.webp - T. Milton, The human eye: ten figures, showing the eye
 open and closed (1809), engraving. Wellcome Collection. Public Domain Mark.
@@ -29,56 +30,17 @@ crop isolating the head.
 https://www.metmuseum.org/art/collection/search/425532
 https://images.metmuseum.org/CRDImages/dp/web-large/DP837352.jpg
 
-horns.webp - Francois Chauveau, Satyr Mask with Horns and a Twisted Beard
-Wearing an Ivy Wreath, Divers Masques, ca.1635-45. Met 425519, Open Access
-CC0; crop of horns.
-https://www.metmuseum.org/art/collection/search/425519
-https://images.metmuseum.org/CRDImages/dp/web-large/DP837339.jpg
-
 compass.webp - Piri Reis, compass rose from 1513 chart. Public domain.
 https://commons.wikimedia.org/wiki/File:Piri_Reis_map_compass_rose.png
 https://upload.wikimedia.org/wikipedia/commons/6/6a/Piri_Reis_map_compass_rose.png
 
-fist.webp / stop.webp / pray.webp - John Bulwer, p.151, 24 hand gestures
+pray.webp - John Bulwer, p.151, 24 hand gestures
 from Chirologia (1644). Credit: Wellcome Collection, L0071892. CC BY 4.0
-(Wikimedia file). Individual gestures cropped and converted into ink masks.
+(Wikimedia file). Prayer gesture cropped and converted into an ink mask.
 https://wellcomecollection.org/works/vupz3cvb
 https://commons.wikimedia.org/wiki/File:P._151,_24_hand_gestures,_from_Chirologia..._Wellcome_L0071892.jpg
 https://iiif.wellcomecollection.org/image/L0071892/full/full/0/default.jpg
 https://creativecommons.org/licenses/by/4.0/
-
-thumb-up.webp / thumb-down.webp - Balex, Thumbs Up (2011), Openclipart,
-CC0 public-domain dedication. Original dark linework; rotated 180 degrees
-for down. Modern illustration.
-https://openclipart.org/detail/148843/thumbs-up
-https://openclipart.org/image/800px/148843?disposition=attachment
-https://openclipart.org/faq/public-domain-release
-
-point.webp - Historic printed manicule from Extracts From Adam's Diary
-(Mark Twain); Wikimedia Commons, public domain. Resampled ink mask.
-https://commons.wikimedia.org/wiki/File:HandPointingRight.PNG
-
-danger.webp / hourglass.webp - Christoffel van Sichem (I), coat of arms
-depicting altar, coffin and skull and crossbones, woodcut. Wellcome Collection
-33856i, Public Domain Mark. Cropped skull-and-crossbones and upper hourglass.
-https://wellcomecollection.org/works/c952k8gg
-https://iiif.wellcomecollection.org/image/V0042073/full/full/0/default.jpg
-
-skull.webp - Albrecht Durer, Coat of Arms with a Skull. Met 391114;
-Open Access CC0. Cropped skull.
-https://www.metmuseum.org/art/collection/search/391114
-https://images.metmuseum.org/CRDImages/dp/web-large/DP815408.jpg
-
-sun.webp / moon.webp - Juan Llorens, Broadside with 48 allegorical figures
-pertaining to the sun and the moon. Met 359076; Open Access CC0.
-Individual sun/moon illustrations, cropped.
-https://www.metmuseum.org/art/collection/search/359076
-https://images.metmuseum.org/CRDImages/dp/web-large/DP875723.jpg
-
-question.webp / exclamation.webp / plus.webp / minus.webp / cross.webp /
-star.webp - Typographic glyphs rasterized from bundled Eczar Bold
-(fonts/Eczar-Bold.ttf). SIL Open Font License 1.1; full attribution
-and terms included in fonts/Eczar-OFL.txt. These are typeset glyphs.
 
 Met Open Access: https://www.metmuseum.org/policies/image-resources
 CC0: https://creativecommons.org/publicdomain/zero/1.0/

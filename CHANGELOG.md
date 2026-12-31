@@ -4,6 +4,18 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 15: A more considered tablet experience
+
+- Landscape keeps a large grimoire and a slim, permanent Storyteller inspector. Flat portrait tablets use the existing pull tabs to reveal an adjacent narrow inspector while the board and its tokens retain their size. Cover and active panel state are retained during rotation.
+- Tablet navigation controls form centered groups with consistent touch targets. Night Order is clearly labeled. The parked portrait inspector no longer exposes clipped controls.
+- The More panel editor validates its draft, restores its parent safely, and supports reorder, save, reset and discard.
+- Reminder tokens are grouped into in-play, not-in-play and custom sections. Small, medium and large are genuinely distinct sizes; search, recents and setup controls remain reachable.
+- Scripts, Glossary, Wiki, Homebrew, Settings, onboarding, setup, draw and Towns receive tablet-specific refinements to spacing, control sizes, search placement and content presentation.
+- Six curated historical plates replace low-resolution or clipped information-token artwork and typographic symbols. Saved messages remain intact; retired explicit artwork choices render without artwork.
+- Towns features Augustin Hirschvogel's 1545 village church etching, sourced from the National Gallery of Art Open Access collection and rendered as transparent themed ink.
+
+**Verification:** 86 integrated native checks passed on the initial combined candidate, including a 1,344-case adaptive layout matrix. Final artwork and portrait peek refinements passed 29 targeted native checks. The original reported More crash could not be reproduced; reorder and animated parent restoration now have explicit regressions. Physical foldable and tablet frame-pacing tests remain separate. [Detailed results](android/qa/ALPHA15-INTEGRATED-RESULT.txt).
+
 ## 9.0.0 Alpha 14: Clearer Storyteller controls
 
 - One landscape grimoire rail brings Night, Notes, Info, Add, More and Home together. The duplicated inspector toolbar is removed, leaving more room for the active panel.

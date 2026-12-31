@@ -63,10 +63,10 @@ public class TabletWorkspace08 {
         MainActivity a=start();roundTrip(a);
         View panel=a.root.findViewWithTag("grim-inspector-body");
         Assert.assertNotNull(panel);Assert.assertTrue(a.adaptiveGrim());Assert.assertNull(a.root.findViewWithTag("grim-inspector-aux"));
-        Assert.assertTrue("wide reading surface",panel.getWidth()>a.root.getWidth()*.90f);
+        Assert.assertTrue("narrow stable reading pane",panel.getWidth()>=290&&panel.getWidth()<=380);
         Assert.assertTrue("usable panel height "+panel.getHeight(),panel.getHeight()>=340);
-        Assert.assertTrue("board precedes inspector",onScreen(a.board).bottom<onScreen(panel).top);
-        View divider=a.root.findViewWithTag("grim-pane-divider");Assert.assertNotNull(divider);int initial=panel.getHeight();divider.performClick();layout(a);Assert.assertTrue("expanded inspector",panel.getHeight()>initial+50);divider.performClick();layout(a);
+        Assert.assertTrue("board precedes inspector",onScreen(a.board).right<onScreen(panel).left);
+        GrimFocusWorkspace focus=(GrimFocusWorkspace)a.root.findViewWithTag("grim-expanded-workspace");int initial=panel.getWidth();focus.focusInspector(true,false);layout(a);Assert.assertTrue("sliding inspector",focus.getScrollX()>0);Assert.assertEquals(initial,panel.getWidth());focus.focusInspector(false,false);layout(a);
         a.openPlayer(0);layout(a);snap(a,"alpha08-tablet-portrait-player");a.closeSheet();a.root.findViewWithTag("grim-panel-Night").performClick();layout(a);snap(a,"alpha08-tablet-portrait-night");a.root.findViewWithTag("grim-panel-Night").performClick();
         coverAndPanels(a);a.finish();
     }
@@ -80,7 +80,7 @@ public class TabletWorkspace08 {
     }
     @Test @Config(qualifiers="w600dp-h960dp-mdpi") public void smallPortraitTabletAlsoHasRealInspector(){
         MainActivity a=start();roundTrip(a);View panel=a.root.findViewWithTag("grim-inspector-body");
-        Assert.assertNotNull(panel);Assert.assertTrue(panel.getWidth()>=540);Assert.assertTrue(panel.getHeight()>=300);a.finish();
+        Assert.assertNotNull(panel);Assert.assertTrue(panel.getWidth()>=280);Assert.assertTrue(panel.getHeight()>=300);a.finish();
     }
     @Test @Config(qualifiers="w720dp-h390dp-mdpi") public void compactLandscapeRailRoundTrip(){
         MainActivity a=start();roundTrip(a);Assert.assertFalse(a.adaptiveGrim());a.finish();

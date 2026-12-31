@@ -84,6 +84,29 @@ public class ReminderTray05 {
     idle(180);ScrollView nested=(ScrollView)tagged(a,"qa-nested-scroll");noBars(layout(a));nested.scrollTo(0,a.dp(300));idle(100);Assert.assertTrue(nested.getScrollY()>0);a.dismissUserSheet();idle(180);Assert.assertSame(scope,tagged(a,"reminder-scope"));noBars(layout(a));
     a.closeSheet();a.finish();
   }
+  @Test @Config(sdk=34,qualifiers="w960dp-h600dp-land-xhdpi") public void tabletGroupsAndSizes(){
+    MainActivity a=app();
+    a.data.players.add(new GrimoireData.Player("Demon","imp","imp",true));
+    a.data.players.add(new GrimoireData.Player("Fortune","fortuneteller","fortuneteller",false));
+    a.data.reminderGridSize=0;a.showBoard();layout(a);a.reminderPicker(-1);idle(180);layout(a);
+    int[] widths=new int[3];
+    for(int mode=0;mode<3;mode++){
+      LinearLayout whole=(LinearLayout)tagged(a,"reminder-tile-grid");
+      LinearLayout playing=(LinearLayout)tagged(a,"reminder-in-play");
+      LinearLayout absent=(LinearLayout)tagged(a,"reminder-not-in-play");
+      Assert.assertTrue(whole.indexOfChild(playing)<whole.indexOfChild(absent));
+      Assert.assertTrue("Real gap and divider",whole.indexOfChild(absent)>whole.indexOfChild(playing)+1);
+      LinearLayout row=(LinearLayout)playing.getChildAt(1);
+      LinearLayout tile=(LinearLayout)row.getChildAt(0);
+      widths[mode]=tile.getChildAt(0).getMeasuredWidth();
+      Assert.assertTrue(widths[mode]>0);
+      Assert.assertTrue(tagged(a,"reminder-view").getWidth()>=a.touchSize());
+      Assert.assertTrue(tagged(a,"reminder-done").getHeight()>=a.touchSize());
+      if(mode<2){tagged(a,"reminder-view").performClick();idle(150);layout(a);}
+    }
+    Assert.assertTrue("Small, medium, large are visually different",widths[0]<widths[1]&&widths[1]<widths[2]);
+    a.closeSheet();a.finish();
+  }
   @Test public void phone()throws Exception{flow("phone");}
   @Test @Config(sdk=34,qualifiers="w640dp-h360dp-land-mdpi") public void landscape()throws Exception{flow("landscape");}
   @Test @Config(sdk=34,qualifiers="w320dp-h640dp-mdpi") public void compact()throws Exception{flow("compact");}

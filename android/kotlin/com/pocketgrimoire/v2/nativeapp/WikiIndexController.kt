@@ -33,6 +33,7 @@ internal class WikiIndexController(private val ui:WikiUi){
         ui.root=ui.pane?.list?:outer
         root.isFocusableInTouchMode=true;root.setPadding(0,dp(2),0,0)
         val config=a.resources.configuration
+        val tablet=AdaptiveCataloguePane.tablet(a)
         ui.compactIndex=config.screenHeightDp<500&&config.screenWidthDp>config.screenHeightDp
         val sourceRow=row();val credit=column()
         add(credit,text(if(ui.compactIndex)"BOTC Wiki" else "Blood on the Clocktower Wiki",14,GOLD,true),-2,0)
@@ -47,13 +48,13 @@ internal class WikiIndexController(private val ui:WikiUi){
             background=a.bg(PANEL,GOLD,10f);filters=arrayOf(InputFilter.LengthFilter(160));imeOptions=EditorInfo.IME_ACTION_SEARCH
             contentDescription="Search the Wiki"
         }
-        find.addView(search,LinearLayout.LayoutParams(0,touch(),1f))
+        find.addView(if(tablet)ScriptTools.clearableField(a,search)else search,LinearLayout.LayoutParams(0,touch(),1f))
         find.addView(ui.icon("search","Search official Wiki online",true,Runnable(::searchOnline)),LinearLayout.LayoutParams(touch(),touch()).apply{leftMargin=dp(6)})
         if(ui.compactIndex){
             val toolbar=row();toolbar.addView(sourceRow,LinearLayout.LayoutParams(0,-2,1.1f))
             toolbar.addView(find,LinearLayout.LayoutParams(0,-2,2f).apply{leftMargin=dp(7)})
             add(root,toolbar,-2,0)
-        }else add(root,find,-2,7)
+        }else if(!tablet)add(root,find,-2,7)
         ui.status=text("",12,MUTED,false).apply{setPadding(dp(2),dp(1),dp(2),0)}
         add(root,status,-2,6)
         ui.list=ListView(a).apply{
@@ -61,6 +62,7 @@ internal class WikiIndexController(private val ui:WikiUi){
         }
         ui.adapter=ui.TopicAdapter();list.adapter=adapter
         root.addView(list,LinearLayout.LayoutParams(-1,0,1f).apply{topMargin=dp(2)})
+        if(tablet&&!ui.compactIndex)AdaptiveCataloguePane.controlRow(a,root,find,560,4)
         search.addTextChangedListener(object:TextWatcher{
             override fun beforeTextChanged(s:CharSequence,start:Int,count:Int,after:Int)=Unit
             override fun onTextChanged(s:CharSequence,start:Int,before:Int,count:Int){

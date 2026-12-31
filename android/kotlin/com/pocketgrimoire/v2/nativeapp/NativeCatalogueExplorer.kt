@@ -99,6 +99,7 @@ internal open class NativeCatalogueExplorer(
         val pane=AdaptiveCataloguePane.of(host)
         val adaptive=pane!=null||(host==null&&a is MainActivity&&AdaptiveWindow.of(a).widthDp>=600)
         val oneLine=available>=6*touch+dp(a,32f)
+        val tablet=a is MainActivity&&AdaptiveCataloguePane.tablet(a)
         val toolbar=row(a);toolbar.gravity=Gravity.END or Gravity.CENTER_VERTICAL;toolbar.setPadding(0,dp(a,3f),0,dp(a,3f))
         val grouped=row(a);grouped.setPadding(dp(a,2f),dp(a,2f),dp(a,2f),dp(a,2f));grouped.background=shape(a,MainActivity.SURFACE,MainActivity.LINE,12)
         layoutButton=iconAction(a,"layout-grid","Script view"){chooseLayout(ExpressiveChoices.next(data.exploreView,3))} as TextView
@@ -107,8 +108,16 @@ internal open class NativeCatalogueExplorer(
             ExpressiveChoices.chooseFloating(a,sortButton,"Sort scripts",sortLabels,sortIcons,sortIndex){j->sortIndex=j;data.exploreSort=sortIndex;data.save();paintSort();scheduleSearch()}
         } as TextView
         grouped.addView(sortButton,LinearLayout.LayoutParams(touch,touch).apply{leftMargin=space(a,3f)});paintSort()
-        if(oneLine)toolbar.addView(typeSelector,LinearLayout.LayoutParams(0,touch,1f).apply{rightMargin=dp(a,6f)})
-        else body.addView(typeSelector,LinearLayout.LayoutParams(-1,touch))
+        if(oneLine){
+            if(tablet){toolbar.gravity=Gravity.START or Gravity.CENTER_VERTICAL;toolbar.addView(typeSelector,LinearLayout.LayoutParams(minOf(dp(a,216f),available-3*touch-dp(a,22f)),touch).apply{rightMargin=dp(a,6f)});toolbar.addView(View(a),LinearLayout.LayoutParams(0,1,1f))}
+            else toolbar.addView(typeSelector,LinearLayout.LayoutParams(0,touch,1f).apply{rightMargin=dp(a,6f)})
+        }else if(adaptive){
+            val types=arrayOf("All","Full","Teensy")
+            val picker=button(a,types[typeIndex],false){}
+            picker.contentDescription="Script size: "+types[typeIndex]
+            picker.setOnClickListener{ExpressiveChoices.chooseFloating(a,picker,"Script size",types,null,typeIndex){index->typeIndex=index;picker.text=types[index];picker.contentDescription="Script size: "+types[index];scheduleSearch()}}
+            toolbar.addView(picker,LinearLayout.LayoutParams(0,touch,1f).apply{rightMargin=dp(a,6f)})
+        }else body.addView(typeSelector,LinearLayout.LayoutParams(-1,touch))
         toolbar.addView(grouped,LinearLayout.LayoutParams(-2,-2))
         filterButton=button(a,"Filters",false,::openFilters).apply{setPadding(dp(a,5f),0,dp(a,5f),0);contentDescription="Filters";IconGlyph.apply(this,"filter-funnel",MainActivity.TEXT,20,false)}
         toolbar.addView(filterButton,LinearLayout.LayoutParams(touch,touch).apply{leftMargin=space(a,5f)});add(body,toolbar,4)
@@ -134,7 +143,7 @@ internal open class NativeCatalogueExplorer(
         }
         val importWidth=maxOf(touch,minOf(dp(a,if(adaptive)86f else 104f),available/3))
         searchRow.addView(importButton,LinearLayout.LayoutParams(importWidth,touch).apply{leftMargin=space(a,6f)});
-        if(adaptive)body.addView(searchRow,0,LinearLayout.LayoutParams(-1,-2))else add(body,searchRow,5)
+        if(tablet&&a is MainActivity)AdaptiveCataloguePane.controlRow(a,body,searchRow,560,4)else add(body,searchRow,5)
         search.setOnEditorActionListener{_,_,_->(a.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(search.windowToken,0);runSearch();true}
         catalogueScroll.setOnTouchListener{_,event->if(event.actionMasked==MotionEvent.ACTION_DOWN||event.actionMasked==MotionEvent.ACTION_MOVE)touchedDuringLoad=true;false}
         catalogueScroll.setOnScrollChangeListener{_,_,y,_,_->scheduleVisibleBinding();releaseReadyRows();if(a is MainActivity&&host!=null)a.scriptsScrollOffset(y)}

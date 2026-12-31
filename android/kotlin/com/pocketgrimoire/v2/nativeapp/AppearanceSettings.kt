@@ -146,7 +146,8 @@ internal object AppearanceSettings {
         }
     }
     @JvmStatic fun surface(h:MainActivity,appearance:LinearLayout)=surface(h,appearance,h.resources.configuration.screenWidthDp)
-    @JvmStatic fun surface(h:MainActivity,appearance:LinearLayout,usable:Int){
+    @JvmStatic fun surface(h:MainActivity,appearance:LinearLayout,usable:Int)=surface(h,appearance,usable,false)
+    @JvmStatic fun surface(h:MainActivity,appearance:LinearLayout,usable:Int,paired:Boolean){
         val tiles=arrayOfNulls<MaterialTile>(AppearanceDesign.TEXTURES.size)
         val refresh=Runnable{tiles.forEach{it?.update()}}
         val cols=if(usable/maxOf(1f,h.uiScale())>=520)4 else 2
@@ -154,7 +155,7 @@ internal object AppearanceSettings {
             val row=h.row()
             for(j in i until minOf(i+cols,tiles.size)){
                 val tile=MaterialTile(h,AppearanceDesign.TEXTURES[j],AppearanceDesign.TEXTURE_LABELS[j],refresh);tiles[j]=tile
-                row.addView(tile,LinearLayout.LayoutParams(0,dp(h,if(cols==4)100 else 120),1f).apply{if(j>i)leftMargin=dp(h,8)})
+                row.addView(tile,LinearLayout.LayoutParams(0,dp(h,if(cols==4||paired)100 else 120),1f).apply{if(j>i)leftMargin=dp(h,8)})
             }
             h.add(appearance,row,-1,-2,8)
         }

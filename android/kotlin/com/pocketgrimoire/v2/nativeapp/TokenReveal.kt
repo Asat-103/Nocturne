@@ -189,7 +189,8 @@ internal object TokenReveal {
                     var tint=if(customColor!=0)customColor else TokenStudio.infoColor(phrase)
                     if(tint==0)tint=0xff403346.toInt()
                     card.background=TokenStudio.physicalCard(h,tint,false,phrase,true,"none")
-                    art.bind(phrase,symbol);art.visibility=if(symbol=="none")View.GONE else View.VISIBLE
+                    val curated=InfoEngraving.normalizeChoice(symbol)
+                    art.bind(phrase,curated);art.visibility=if(curated=="none")View.GONE else View.VISIBLE
                     card.contentDescription=phrase
                     val sp=when{
                         phrase.length<=26->if(only)35 else 30
@@ -204,7 +205,7 @@ internal object TokenReveal {
                 for((faceText,symbol) in arrayOf(front to frontArtwork,back to backArtwork))if(faceText.isNotEmpty()){
                     bind(faceText,symbol)
                     text.measure(View.MeasureSpec.makeMeasureSpec(max(1,cardW-horizontal*2),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
-                    required=max(required,text.measuredHeight+top+bottom+if(symbol=="none")0 else artHeight+px(h,8))
+                    required=max(required,text.measuredHeight+top+bottom+if(InfoEngraving.normalizeChoice(symbol)=="none")0 else artHeight+px(h,8))
                 }
                 card.minimumHeight=required
                 bind(front,frontArtwork)
