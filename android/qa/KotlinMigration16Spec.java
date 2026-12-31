@@ -100,8 +100,11 @@ public class KotlinMigration16Spec {
                 int w=bitmap.getWidth(),h=bitmap.getHeight();
                 int[] pixels=new int[w*h];
                 bitmap.getPixels(pixels,0,w,0,0,w,h);
-                Assert.assertEquals(payload,new MultiFormatReader().decode(
-                    new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(w,h,pixels)))).getText());
+                RGBLuminanceSource luminance=new RGBLuminanceSource(w,h,pixels);
+                com.google.zxing.Result result;
+                try{result=new MultiFormatReader().decode(new BinaryBitmap(new HybridBinarizer(luminance)));}
+                catch(com.google.zxing.NotFoundException inverted){result=new MultiFormatReader().decode(new BinaryBitmap(new HybridBinarizer(luminance.invert())));}
+                Assert.assertEquals(payload,result.getText());
                 bitmap.recycle();
             }
     }

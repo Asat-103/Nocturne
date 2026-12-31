@@ -52,7 +52,7 @@ class NearbyRadio internal constructor(ctx:Context,private val interfaceProbe:In
     }
 
     class Link internal constructor(c:NearbyRadioPolicy.Candidate,@JvmField val peerAddress:InetAddress?,@JvmField val hint:Hint){
-        @JvmField val localAddress:InetAddress=c.address
+        @JvmField val localAddress:InetAddress=requireNotNull(c.address)
         @JvmField val prefixLength=c.prefix
         @JvmField val network:Network?=c.network as Network?
         private val valid=AtomicBoolean(true)
@@ -140,7 +140,7 @@ class NearbyRadio internal constructor(ctx:Context,private val interfaceProbe:In
             directHost=NearbyDirectHost(app,handler,interfaceProbe::snapshot,object:NearbyDirectHost.Callback{
                 override fun ready(c:NearbyRadioPolicy.Candidate,ssid:String,pass:String){
                     if(!current(next))return
-                    try{this@NearbyRadio.ready(next,c,null,Hint(Mode.HOTSPOT,c.address.hostAddress,ssid,pass,false))}
+                    try{this@NearbyRadio.ready(next,c,null,Hint(Mode.HOTSPOT,requireNotNull(c.address).hostAddress,ssid,pass,false))}
                     catch(e:RuntimeException){failure(next,"DIRECT_CONFIGURATION","The alternative network did not provide a usable Wi-Fi credential.")}
                 }
                 override fun failed(c:String,m:String){if(current(next))failure(next,c,m)}
@@ -226,7 +226,7 @@ class NearbyRadio internal constructor(ctx:Context,private val interfaceProbe:In
         val c=try{if(managed!=null)NearbyRadioPolicy.chooseNewHotspot(interfaceProbe.snapshot(),baseline,managed)else null}
         catch(e:RuntimeException){failure(token,"HOTSPOT_ADDRESS_UNAVAILABLE","Android did not expose a usable nearby network interface.");return}
         if(c!=null){
-            try{ready(token,c,null,Hint(Mode.HOTSPOT,c.address.hostAddress,cfg.ssid,cfg.pass,cfg.wpa3))}
+            try{ready(token,c,null,Hint(Mode.HOTSPOT,requireNotNull(c.address).hostAddress,cfg.ssid,cfg.pass,cfg.wpa3))}
             catch(e:RuntimeException){failure(token,"HOTSPOT_CONFIGURATION","This device did not provide a supported private nearby network.")}
             return
         }
@@ -276,7 +276,7 @@ class NearbyRadio internal constructor(ctx:Context,private val interfaceProbe:In
     private fun startLan(token:Long,peer:InetAddress?):Boolean{
         val c=findLan(peer)?:return false
         status(token,if(peer==null)"Using shared Wi-Fi. Preparing the table…" else "Connecting to the Storyteller over shared Wi-Fi…")
-        ready(token,c,peer,Hint.lan(peer?:c.address));return true
+        ready(token,c,peer,Hint.lan(peer?:requireNotNull(c.address)));return true
     }
     private fun networkCandidates(n:Network?,active:Boolean):List<NearbyRadioPolicy.Candidate>{
         val a=ArrayList<NearbyRadioPolicy.Candidate>();if(connectivity==null||n==null)return a
