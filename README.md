@@ -10,6 +10,8 @@ Android 8+ · [9.0.0 Alpha 15](https://github.com/Asat-103/Nocturne/releases/tag
 
 </div>
 
+## Flexible and Intuitive Interface
+
 <p align="center">
 <img src="android/screens/phone-home.png" alt="Home with resizable script tiles" width="30%">
 <img src="android/screens/phone-grimoire-dark.png" alt="Physical-style digital grimoire" width="30%">
@@ -20,7 +22,7 @@ Android 8+ · [9.0.0 Alpha 15](https://github.com/Asat-103/Nocturne/releases/tag
 
 <img src="android/screens/script-logo-showcase.png" alt="Four native-generated script logos: Trouble Brewing, Sects &amp; Violets, Everyone Can Play and Sea of Blood" width="100%">
 
-Automatically illustrated script identities with adaptive lettering, artwork, colour and animated shimmer. Every lockup is composed for its own proportions. Everyone Can Play by [Ben Burns](https://www.botcscripts.com/script/1945/1.0.2).
+Automatically illustrated script identities with adaptive lettering, artwork and colour.
 
 <details>
 <summary>Responsive logo engine</summary>
