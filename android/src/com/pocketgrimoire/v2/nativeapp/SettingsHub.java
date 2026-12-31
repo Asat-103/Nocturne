@@ -119,7 +119,7 @@ final class SettingsHub {
  }
  void material(){
   LinearLayout texture=h.card();h.sectionSubheading(texture,"Surface texture");AppearanceSettings.surface(h,texture,usableWidthDp());h.add(page,texture,-1,-2,10);
-  LinearLayout shape=h.card();h.sectionSubheading(shape,"Corner shape");String[] keys={"square","soft","rounded"};AnimatedSegments corners=new AnimatedSegments(h,new String[]{"Square","Soft","Rounded"},null,Math.max(0,Arrays.asList(keys).indexOf(h.data.cornerStyle)),i->{h.data.cornerStyle=keys[i];h.refreshCornerAppearance();}).setSelectionActionAfterAnimation(true).setContentDescriptions(new String[]{"Corner style Square","Corner style Soft","Corner style Rounded"});h.add(shape,corners,-1,touchDp(h),0);h.add(page,shape,-1,-2,8);
+  LinearLayout shape=h.card();h.sectionSubheading(shape,"Corner shape");AppearanceSettings.corners(h,shape);h.add(page,shape,-1,-2,8);
  }
  void headingCycle(LinearLayout target){
   String[] fonts={"Metamorphous","Vinque","Literata"};h.sectionSubheading(target,"Heading font");int initial=Math.max(0,Arrays.asList(fonts).indexOf(h.data.secondaryFont));
@@ -158,6 +158,7 @@ final class SettingsHub {
   h.renderPdfSettings(page);
  }
  void grimoire(){
+  GrimCoverArtwork.addPicker(h,page);
   LinearLayout group=h.card();h.sectionSubheading(group,"Interaction");tactileToggle(h,group,"Haptic feedback",h.data.haptics,b->h.data.haptics=b);h.add(page,group,-1,-2,10);
   LinearLayout info=h.card();h.sectionSubheading(info,"Information tokens");AnimatedSegments layout=new AnimatedSegments(h,new String[]{"Horizontal","Vertical"},null,h.data.verticalInfoTokens?1:0,i->{h.data.verticalInfoTokens=i==1;h.data.infoLayoutChosen=true;h.data.save();}).setContentDescriptions(new String[]{"Information tokens Horizontal","Information tokens Vertical"});h.add(info,layout,-1,touchDp(h),0);h.add(page,info,-1,-2,10);
   LinearLayout display=h.card();h.sectionSubheading(display,"Grimoire display");tactileToggle(h,display,"Grayscale character icons",h.data.grayscaleIcons,b->h.data.grayscaleIcons=b);h.actionDivider(display);tactileToggle(h,display,"Show seat numbers",h.data.showSeats,b->h.data.showSeats=b);h.actionDivider(display);tactileToggle(h,display,"Show player names",h.data.showNames,b->h.data.showNames=b);h.actionDivider(display);tactileToggle(h,display,"First-night markers",h.data.showFirst,b->h.data.showFirst=b);h.actionDivider(display);tactileToggle(h,display,"Other-night markers",h.data.showOther,b->h.data.showOther=b);h.add(page,display,-1,-2,10);LinearLayout privacy=h.card();h.sectionSubheading(privacy,"Privacy");tactileToggle(h,privacy,"Protect screenshots & Recents",h.data.privacyProtection,b->{h.data.privacyProtection=b;h.applyPrivacyProtection();});h.add(privacy,h.text("When enabled, Android hides Nocturne from screenshots and recent-app previews.",12,MainActivity.MUTED,false),-1,-2,0);h.add(page,privacy,-1,-2,10);

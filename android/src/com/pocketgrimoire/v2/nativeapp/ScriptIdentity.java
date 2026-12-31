@@ -267,9 +267,17 @@ public final class ScriptIdentity {
   private void drawArt(Canvas c,SkullLayout.Layout layout,float scale,int base,int officialArt){if(layout.art!=null){SkullLayout.Rect r=layout.art;int pigment=officialArt>=0?0:color(name),toneValue=maximumChannel(base),dw=Math.max(1,Math.round(r.w*scale)),dh=Math.max(1,Math.round(r.h*scale));Bitmap b=reducedSkull(context,layout.skull,pigment,toneValue,dw,dh);Rect source=null;if(b==null){b=accentedSkull(context,layout.skull,pigment,toneValue);int[] t=SkullLayoutData.TRIM[layout.skull];source=new Rect(t[0],t[1],t[2],t[3]);}if(b!=null){c.save();if(layout.mirrored)c.scale(-1,1,r.x+r.w/2,r.y+r.h/2);c.drawBitmap(b,source,new RectF(r.x,r.y,r.right(),r.bottom()),artPaint);c.restore();}}}
  }
  public static final class Logo extends View {
-  private final Renderer renderer;private final Boolean forcedLight;
+  private final Renderer renderer;private final Boolean forcedLight;private final ScriptLogoShimmer shimmer;private final RectF logoBounds=new RectF();private Bitmap logoRaster;private boolean rasterLight;
   Logo(Context c,String text,boolean compact,boolean left,int override){this(c,text,compact,left,override,null);}
-  Logo(Context c,String text,boolean compact,boolean left,int override,Boolean forcedLight){super(c);this.forcedLight=forcedLight;LogoSpec spec=new LogoSpec(c,text,compact,left,override);renderer=new Renderer(c,spec);setContentDescription(spec.name);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);setWillNotDraw(false);}
-  @Override protected void onDraw(Canvas c){boolean light=forcedLight!=null?forcedLight:(Color.red(MainActivity.BG)>170&&Color.green(MainActivity.BG)>170&&Color.blue(MainActivity.BG)>170);renderer.draw(c,getWidth(),getHeight(),light);}
+  Logo(Context c,String text,boolean compact,boolean left,int override,Boolean forcedLight){super(c);this.forcedLight=forcedLight;LogoSpec spec=new LogoSpec(c,text,compact,left,override);renderer=new Renderer(c,spec);shimmer=new ScriptLogoShimmer(this,spec.name);setContentDescription(spec.name);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);setWillNotDraw(false);}
+  @Override protected void onAttachedToWindow(){super.onAttachedToWindow();if(forcedLight==null)shimmer.attach();}
+  @Override protected void onDetachedFromWindow(){shimmer.detach();logoRaster=null;super.onDetachedFromWindow();}
+  @Override public void onVisibilityAggregated(boolean visible){super.onVisibilityAggregated(visible);if(!visible)shimmer.stop();else if(forcedLight==null)invalidate();}
+  @Override protected void onDraw(Canvas c){boolean light=forcedLight!=null?forcedLight:(Color.red(MainActivity.BG)>170&&Color.green(MainActivity.BG)>170&&Color.blue(MainActivity.BG)>170);int w=getWidth(),h=getHeight();
+   // Forced-theme raster callers (PDF and public Town export) always keep static, exact artwork.
+   if(forcedLight!=null||w<=1||h<=1||(long)w*h>4L*1024*1024||!shimmer.enabled()){shimmer.stop();renderer.draw(c,w,h,light);return;}
+   if(logoRaster==null||logoRaster.getWidth()!=w||logoRaster.getHeight()!=h||rasterLight!=light){try{logoRaster=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);logoRaster.setDensity(Bitmap.DENSITY_NONE);renderer.draw(new Canvas(logoRaster),w,h,light);rasterLight=light;}catch(OutOfMemoryError e){logoRaster=null;renderer.draw(c,w,h,light);return;}}
+   logoBounds.set(0,0,w,h);shimmer.drawBitmap(c,logoRaster,logoBounds,255);
+  }
  }
 }

@@ -134,13 +134,44 @@ final class OfficialAlmanacs {
   });
  }
  static void header(MainActivity h,LinearLayout host,String title){LinearLayout row=h.row();row.setGravity(android.view.Gravity.CENTER_VERTICAL);TextView heading=h.title(title,21);row.addView(heading,new LinearLayout.LayoutParams(0,-2,1));TextView icon=h.vectorButton("rotate-cw","Check for updated official almanacs",()->showDownload(h));row.addView(icon,h.lp(48,48));h.add(host,row,-1,-2,5);}
- static void bind(MainActivity h,GrimoireData.Role role,LinearLayout host,LinearLayout flavour){
-  if(!h.data.official.containsKey(role.id))return;
-  String title=h.data.official.get(role.id).name;Store store=new Store(h);LinearLayout block=h.vertical();block.setTag("official-almanac");h.add(host,block,-1,-2,12);
-  TextView status=h.text("Opening official almanac…",13,MainActivity.MUTED,false);h.add(block,status,-1,-2,0);
-  final Future<?>[] job={null};final int[] gen={0};
-  final boolean[] fetch={false};Runnable[] request={null};request[0]=()->{int token=++gen[0];block.removeAllViews();h.add(block,status,-1,-2,0);status.setText(fetch[0]?"Downloading official almanac…":"Reading offline almanac…");boolean online=fetch[0];fetch[0]=false;if(job[0]!=null)job[0].cancel(true);job[0]=IO.submit(()->{WikiClient.Article page=null;try{page=online?store.load(title,LIVE):store.read(title);}catch(Exception ignored){}WikiClient.Article result=page;h.runOnUiThread(()->{if(token!=gen[0]||!block.isAttachedToWindow())return;job[0]=null;block.removeAllViews();if(result!=null){flavour.removeAllViews();WikiUi.renderFlavour(h,result,flavour);header(h,block,"Official almanac");h.add(block,h.text(WikiClient.ATTRIBUTION+" · Revision "+result.revision+" · Available offline",12,MainActivity.MUTED,false),-1,-2,4);WikiUi.renderAlmanac(h,role,result,block);}else{header(h,block,"Official almanac");h.add(block,h.text("Official almanac unavailable offline",15,MainActivity.GOLD,true),-1,-2,0);h.add(block,h.text("Built-in ability, reminders and night order remain available offline.",13,MainActivity.MUTED,false),-1,-2,5);TextView retry=h.pill(online?"Retry download":"Download this page",true,()->{fetch[0]=true;request[0].run();});IconGlyph.apply(retry,"download",MainActivity.ON_ACCENT,18,true);h.add(block,retry,-1,48,8);}});});};
-  block.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){public void onViewAttachedToWindow(View v){block.post(request[0]);}public void onViewDetachedFromWindow(View v){gen[0]++;if(job[0]!=null)job[0].cancel(true);job[0]=null;}});if(block.isAttachedToWindow())block.post(request[0]);
+ /** Preload the small semantic article once for Overview flavour; attach the richer
+  * scroll tree only when the user actually selects the Almanac tab. */
+ static Runnable bind(MainActivity h,GrimoireData.Role role,LinearLayout host,LinearLayout overviewFlavour,LinearLayout almanacFlavour,LinearLayout contents,View referenceAnchor){
+  if(!h.data.official.containsKey(role.id))return ()->{};
+  String title=h.data.official.get(role.id).name;Store store=new Store(h);LinearLayout block=h.vertical();block.setTag("official-almanac");h.add(host,block,-1,-2,5);
+  TextView status=h.text("Reading offline almanac…",13,MainActivity.MUTED,false);h.add(block,status,-1,-2,0);
+  final Future<?>[] job={null};final int[] gen={0};final boolean[] selected={false},drawn={false},failed={false};
+  final WikiClient.Article[] article={null};final Runnable[] request={null};
+  Runnable publish=()->{
+   if(!selected[0]||drawn[0])return;
+   WikiClient.Article result=article[0];if(result==null&&!failed[0])return;
+   block.removeAllViews();header(h,block,"Official almanac");
+   if(result!=null){
+    TextView source=h.text(WikiClient.ATTRIBUTION+" · Revision "+result.revision+" · Available offline",12,MainActivity.MUTED,false);h.add(block,source,-1,-2,9);
+    WikiUi.renderAlmanac(h,role,result,block,contents,referenceAnchor);drawn[0]=true;
+   }else{
+    h.add(block,h.text("Official almanac unavailable offline",15,MainActivity.GOLD,true),-1,-2,5);
+    h.add(block,h.text("Built-in ability, reminders and night order remain available offline.",13,MainActivity.MUTED,false),-1,-2,8);
+    TextView retry=h.pill("Download this page",true,()->{failed[0]=false;drawn[0]=false;block.removeAllViews();h.add(block,status,-1,-2,0);status.setText("Downloading official almanac…");status.setTag("online");request[0].run();});IconGlyph.apply(retry,"download",MainActivity.ON_ACCENT,18,true);h.add(block,retry,-1,48,8);
+    drawn[0]=true;
+   }
+  };
+  request[0]=()->{
+   if(job[0]!=null||article[0]!=null)return;
+   int token=++gen[0];boolean online="online".equals(status.getTag());status.setTag(null);
+   job[0]=IO.submit(()->{WikiClient.Article result=null;try{result=online?store.load(title,LIVE):store.read(title);}catch(Exception ignored){}WikiClient.Article ready=result;
+    h.runOnUiThread(()->{if(token!=gen[0]||!overviewFlavour.isAttachedToWindow())return;job[0]=null;article[0]=ready;failed[0]=ready==null;drawn[0]=false;
+     if(ready!=null){overviewFlavour.removeAllViews();almanacFlavour.removeAllViews();WikiUi.renderFlavour(h,ready,overviewFlavour);WikiUi.renderFlavour(h,ready,almanacFlavour);}
+     publish.run();
+    });
+   });
+  };
+  overviewFlavour.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+   public void onViewAttachedToWindow(View v){if(article[0]==null&&!failed[0])overviewFlavour.post(request[0]);}
+   public void onViewDetachedFromWindow(View v){gen[0]++;if(job[0]!=null)job[0].cancel(true);job[0]=null;}
+  });
+  if(overviewFlavour.isAttachedToWindow())overviewFlavour.post(request[0]);
+  return ()->{selected[0]=true;if(article[0]==null&&!failed[0]&&job[0]==null&&overviewFlavour.isAttachedToWindow())request[0].run();publish.run();};
  }
 }
 

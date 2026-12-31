@@ -14,8 +14,9 @@ import kotlin.math.sin
  */
 class TableLayout {
     private data class Bounds(val width: Int, val height: Int, val inset: Int,
-                              val density: Float, val count: Int, val arrangement: String?)
-    private var bounds = Bounds(0, 0, 0, 1f, 0, null)
+                              val density: Float, val count: Int, val arrangement: String?,
+                              val physical: Boolean, val names: Boolean)
+    private var bounds = Bounds(0, 0, 0, 1f, 0, null, false, true)
     private var initialized = false
     private var zoom = Int.MIN_VALUE
     private var baseline = 0
@@ -42,10 +43,19 @@ class TableLayout {
     fun x(i: Int): Float = points[2 * i]
     fun y(i: Int): Float = points[2 * i + 1]
 
-    fun measure(w: Int, h: Int, edge: Int, scale: Float, n: Int, arrangement: String?, percent: Int) {
+    /** Legacy deterministic fixture entry point remains unchanged. */
+    fun measure(w: Int, h: Int, edge: Int, scale: Float, n: Int, arrangement: String?, percent: Int) =
+        measureInternal(w,h,edge,scale,n,arrangement,percent,false,true)
+
+    /** The physical canvas fits circular token faces and their label strips,
+     * not unused rectangular touch corners, at its true 100% scale. */
+    fun measureBoard(w: Int, h: Int, edge: Int, scale: Float, n: Int, arrangement: String?, percent: Int, names: Boolean) =
+        measureInternal(w,h,edge,scale,n,arrangement,percent,true,names)
+
+    private fun measureInternal(w: Int, h: Int, edge: Int, scale: Float, n: Int, arrangement: String?, percent: Int, physical: Boolean, names: Boolean) {
         val p = percent.coerceIn(60, 140)
         val changed = !initialized || width != w || height != h || inset != edge ||
-            density != scale || count != n || bounds.arrangement != arrangement
+            density != scale || count != n || bounds.arrangement != arrangement || bounds.physical != physical || bounds.names != names
         if (changed) {
             if (points.size != n * 2) {
                 points = FloatArray(n * 2)
@@ -53,7 +63,7 @@ class TableLayout {
                 cosine = FloatArray(n)
                 sine = FloatArray(n)
             }
-            bounds = Bounds(w, h, edge, scale, n, arrangement)
+            bounds = Bounds(w, h, edge, scale, n, arrangement, physical, names)
             initialized = true
             // Trig depends on seat order, not the candidate token size.
             if (n > 1) for (i in 0 until n) {
@@ -66,10 +76,10 @@ class TableLayout {
             chooseBaseline()
         }
         if (changed || p != zoom) {
-            val fit = min(width-dp(10), height-dp(20)) - 2*inset
+            val fit = min(width-dp(10), height-dp(labelHeight())) - 2*inset
             face = max(1,min(fit,Math.round(baseline*p/100f)))
             nodeW = max(1,min(width-2*inset,max(unit,face+dp(10))))
-            nodeH = max(1,min(height-2*inset,max(unit,face+dp(20))))
+            nodeH = max(1,min(height-2*inset,max(unit,face+dp(labelHeight()))))
             position(nodeW,nodeH)
             if (face > baseline) spread()
             points.copyInto(automatic)
@@ -98,13 +108,13 @@ class TableLayout {
     private fun chooseBaseline() {
         grid=false; unit=dp(48)
         var low=0
-        var high=dp(112)
+        var high=dp(if (bounds.physical) 132 else 112)
         while (low<high) {
             val candidate=(low+high+1)/2
             val w=max(unit,candidate+dp(10))
-            val h=max(unit,candidate+dp(20))
+            val h=max(unit,candidate+dp(labelHeight()))
             position(w,h)
-            if (fits(w,h)) low=candidate else high=candidate-1
+            if (if (bounds.physical) visualFits(w,h,candidate) else fits(w,h)) low=candidate else high=candidate-1
         }
         baseline=low
         if (count<2 || baseline>=dp(48)) return
@@ -115,14 +125,46 @@ class TableLayout {
             val rows=(count+c-1)/c
             val cw=(width-2*inset)/c
             val ch=(height-2*inset)/rows
-            val possible=min(cw-dp(12),ch-dp(22))
+            val possible=min(cw-dp(12),ch-dp(labelHeight()+2))
             if (possible>best) {
                 best=possible; bestCols=c; bestUnit=min(unit,min(cw,ch))
             }
         }
         if (best>baseline) {
-            columns=bestCols; grid=true; unit=bestUnit; baseline=min(dp(84),best)
+            columns=bestCols; grid=true; unit=bestUnit; baseline=min(dp(if (bounds.physical) 104 else 84),best)
         }
+    }
+
+    private fun labelHeight() = if (bounds.physical && !bounds.names) 2 else 20
+
+    /** Conservative union of the circular face (including numbered badges)
+     * and rectangular maximum-width nameplate strip. Empty corner overlap is
+     * allowed and the Android node delegates such empty touches to the next
+     * token; visible faces/labels remain distinct at default scale. */
+    private fun visualFits(w: Int, h: Int, size: Int): Boolean {
+        if (w>width-2*inset || h>height-2*inset) return false
+        val radius=size*.51f+dp(1)
+        val labelHalf=w*.5f+dp(1)
+        val labelH=dp(19)
+        for (i in 0 until count) for (j in 0 until i) {
+            val dx=abs(x(i)-x(j))
+            val dy=y(i)-y(j)
+            if (hypot(dx.toDouble(),dy.toDouble())<2*radius) return false
+            if (bounds.names) {
+                if (dx<2*labelHalf && abs(dy)<labelH+dp(2)) return false
+                fun labelTouchesFace(relativeY: Float): Boolean {
+                    val nearestX=max(0f,dx-labelHalf)
+                    val nearestY=when {
+                        relativeY<size*.5f -> size*.5f-relativeY
+                        relativeY>size*.5f+labelH -> relativeY-size*.5f-labelH
+                        else -> 0f
+                    }
+                    return hypot(nearestX.toDouble(),nearestY.toDouble())<radius
+                }
+                if (labelTouchesFace(dy) || labelTouchesFace(-dy)) return false
+            }
+        }
+        return true
     }
 
     private fun fits(w: Int, h: Int): Boolean {

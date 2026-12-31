@@ -1,0 +1,69 @@
+package com.pocketgrimoire.v2.nativeapp;
+
+import android.content.Context;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.os.*;
+import android.view.*;
+import android.widget.*;
+import java.io.*;
+import java.lang.reflect.Field;
+import java.time.Duration;
+import org.json.JSONObject;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.*;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=34,qualifiers="w411dp-h820dp-hdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@LooperMode(LooperMode.Mode.PAUSED)
+public class TownAppearanceSpec {
+ private void idle(){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350));}
+ private MainActivity launch(String theme,int scale,String shape){
+  Context c=RuntimeEnvironment.getApplication();
+  for(String k:new String[]{"pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","towns-grim-link","towns-friend-connection"})c.getSharedPreferences(k,0).edit().clear().commit();
+  new GrimoireData(c);
+  c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+  MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
+  a.data.theme=theme;a.data.uiScale=scale;a.data.reduceMotion=true;a.data.cornerStyle=shape;a.applyTheme();a.currentHomeTab=TownsUi.TAB;a.showHome();idle();return a;
+ }
+ private View layout(MainActivity a){
+  View v=a.getWindow().getDecorView();int w=a.getResources().getDisplayMetrics().widthPixels,ht=a.getResources().getDisplayMetrics().heightPixels;
+  v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(ht,View.MeasureSpec.EXACTLY));v.layout(0,0,w,ht);idle();v.getViewTreeObserver().dispatchOnPreDraw();return v;
+ }
+ private View text(View root,String want){
+  if(root instanceof TextView t&&(want.equals(t.getContentDescription())||want.equals(t.getText().toString().replaceFirst("^[\\uFFFC\\s\\u2009]+",""))))return root;
+  if(root instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View found=text(g.getChildAt(i),want);if(found!=null)return found;}return null;
+ }
+ private void snap(View v,String name)throws Exception{
+  Bitmap b=Bitmap.createBitmap(v.getWidth(),v.getHeight(),Bitmap.Config.ARGB_8888);v.draw(new Canvas(b));File out=new File(System.getProperty("probe.output","out/ui-shots"));out.mkdirs();try(FileOutputStream f=new FileOutputStream(new File(out,name+".png"))){b.compress(Bitmap.CompressFormat.PNG,100,f);}b.recycle();
+ }
+ private void town(String theme,int scale,String shape,String shot)throws Exception{
+  MainActivity a=launch(theme,scale,shape);View v=layout(a);
+  View features=v.findViewWithTag("towns-features");Assert.assertNotNull(features);
+  int previous=-1;
+  for(int i=0;i<4;i++){View row=features.findViewWithTag("town-feature-"+i);Assert.assertNotNull(row);Assert.assertTrue(row.getHeight()>0);Assert.assertTrue(row.getTop()>previous);previous=row.getTop();Assert.assertTrue(((ImageView)((ViewGroup)row).getChildAt(0)).getDrawable()!=null);}
+  for(String label:new String[]{"Draw roles simultaneously","Share game script","Live town square info","No app needed"})Assert.assertNotNull(text(features,label));
+  View start=text(v,"Start town"),hotspot=text(v,"Start using hotspot");Assert.assertNotNull(start);Assert.assertNotNull(hotspot);
+  Assert.assertTrue(start.getHeight()>=a.touchSize());Assert.assertTrue(hotspot.getHeight()>=a.touchSize());
+  snap(v,shot+"-towns");
+  if(!"square".equals(shape)){GradientDrawable rounded=(GradientDrawable)((View)start.getParent()).getBackground();Assert.assertTrue("Joined card visibly rounded",rounded.getCornerRadius()>=a.dp("soft".equals(shape)?6:15));}
+  View info=v.findViewWithTag("towns-info");Assert.assertNotNull(info);Assert.assertTrue(info.getWidth()>=a.touchSize());info.performClick();idle();
+  Field fld=TownsUi.class.getDeclaredField("townInfoPopup");fld.setAccessible(true);PopupWindow popup=(PopupWindow)fld.get(a.townsUi);Assert.assertNotNull(popup);Assert.assertTrue(popup.isShowing());Assert.assertNotNull(text(popup.getContentView(),"Your Storyteller grimoire stays private."));popup.dismiss();
+  Assert.assertNull(fld.get(a.townsUi));
+ }
+ @Test public void portraitDark()throws Exception{town("dark",100,"rounded","phone");}
+ @Test @Config(qualifiers="w320dp-h640dp-mdpi") public void narrowLight()throws Exception{town("light",130,"pill","narrow");}
+ @Test @Config(qualifiers="w640dp-h360dp-land-mdpi") public void shortLandscape()throws Exception{town("midnight",120,"rounded","landscape");}
+ @Test @Config(qualifiers="w1000dp-h800dp-land-mdpi") public void tablet()throws Exception{town("dark",100,"pill","tablet");}
+ @Test public void cornersPreserveAndCap()throws Exception{
+  MainActivity a=launch("dark",100,"rounded");Assert.assertEquals(1f,CornerStyles.factor("rounded"),0);Assert.assertEquals(.4f,CornerStyles.factor("soft"),0);Assert.assertEquals(0f,CornerStyles.factor("square"),0);
+  for(String style:CornerStyles.KEYS){a.data.cornerStyle=style;JSONObject state=a.data.fullJson();a.data.load(state);Assert.assertEquals(style,a.data.cornerStyle);AppearanceBackup.validatePrefs(AppearanceBackup.preferences(a.data));}
+  a.data.cornerStyle="pill";TextView b=a.pill("Start game",true,()->{});b.layout(0,0,180,54);Drawable d=b.getBackground();d.setBounds(0,0,180,54);GradientDrawable back=(GradientDrawable)((RippleDrawable)d).getDrawable(0);back.setBounds(0,0,180,54);Assert.assertEquals(27f,back.getCornerRadius(),.01f);back.setBounds(0,0,240,80);Assert.assertEquals(40f,back.getCornerRadius(),.01f);
+  CornerSurface cs=new CornerSurface();cs.setCornerRadius(300);cs.setBounds(0,0,60,40);Assert.assertEquals(20f,cs.getCornerRadius(),0);cs.setBounds(0,0,120,70);Assert.assertEquals(35f,cs.getCornerRadius(),0);cs.setCornerRadii(new float[]{100,100,100,100,0,0,0,0});cs.setBounds(0,0,40,60);float[] rr=cs.getCornerRadii();Assert.assertTrue(rr[0]+rr[2]<=40f+.001f);Assert.assertEquals(0,rr[4],0);
+  a.data.cornerStyle="rounded";a.currentHomeTab=4;a.settingsRoute="appearance/surface";a.showHome();View root=layout(a);SeekBar slider=root.findViewWithTag("corner-style-slider");Assert.assertNotNull(slider);Assert.assertEquals(3,slider.getMax());Assert.assertEquals(2,slider.getProgress());
+  int[] where=new int[2];slider.getLocationInWindow(where);float x=slider.getWidth()-slider.getPaddingRight()-1,y=slider.getHeight()/2f;long t=SystemClock.uptimeMillis();slider.dispatchTouchEvent(MotionEvent.obtain(t,t,MotionEvent.ACTION_DOWN,x,y,0));slider.dispatchTouchEvent(MotionEvent.obtain(t,t+30,MotionEvent.ACTION_UP,x,y,0));idle();Assert.assertEquals("pill",a.data.cornerStyle);Assert.assertEquals("pill",a.data.fullJson().optString("cornerStyle"));View after=layout(a);snap(after,"corner-settings-pill");
+ }
+}

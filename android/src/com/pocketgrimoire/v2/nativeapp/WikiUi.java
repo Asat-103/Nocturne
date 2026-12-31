@@ -114,31 +114,60 @@ final class WikiUi {
         void bind(Topic t){bound=t;title.setText(t.title);subtitle.setText(t.subtitle);subtitle.setVisibility(t.subtitle.isEmpty()?View.GONE:View.VISIBLE);if(t.role!=null){art.setImageBitmap(data.roleArtAt(t.role,t.role.evil()?"evil":"good",dp(38)));if(art.getDrawable() instanceof BitmapDrawable)((BitmapDrawable)art.getDrawable()).setFilterBitmap(true);glyph.setVisibility(View.GONE);art.setVisibility(View.VISIBLE);}else{art.setImageDrawable(null);art.setVisibility(View.GONE);glyph.setVisibility(View.VISIBLE);String g=t.group;String icon="Getting started".equals(g)?"book-open":"Rulebook".equals(g)?"shield":"At the table".equals(g)?"users":"Editions & characters".equals(g)?"book-marked":"Updates".equals(g)?"refresh-cw":"book-open-text";IconGlyph.apply(glyph,icon,MainActivity.GOLD,22,false);}card.setContentDescription("Open Wiki article: "+t.title);if(pane!=null)pane.register("wiki:"+t.title,card);}
     }
 
-    /** Shared native almanac content, using the same semantic renderer as Wiki pages. */
-    static void renderAlmanac(MainActivity a,GrimoireData.Role role,WikiClient.Article article,LinearLayout host){
+    /** Shared native almanac content. Semantic blocks use the same hardened parser,
+     * link spans, native tables and local role icons as the standalone Wiki reader. */
+    static void renderAlmanac(MainActivity a,GrimoireData.Role role,WikiClient.Article article,LinearLayout host,LinearLayout contents,View referenceAnchor){
         WikiUi ui=new WikiUi(a);Reader r=ui.new Reader(article.title);r.almanacHost=host;r.linkedArtBudget=24;
         LinearLayout section=null;LinkedHashMap<String,GrimoireData.Role> links=new LinkedHashMap<>();
+        LinkedHashMap<String,View> anchors=new LinkedHashMap<>();if(referenceAnchor.getVisibility()==View.VISIBLE)anchors.put("Quick reference",referenceAnchor);
         for(int i=0;i<article.blocks.size();){
             WikiClient.Block b=article.blocks.get(i);
-            if(b.kind==WikiClient.Kind.HEADING){if(section!=null)r.addRelated(section,links,role);links.clear();section=ui.column();section.setPadding(ui.dp(12),ui.dp(10),ui.dp(12),ui.dp(14));section.setBackground(a.bg(MainActivity.SURFACE,MainActivity.LINE,16));ui.add(host,section,-2,12);TextView heading=ui.text(b.text,b.level>2?17:20,MainActivity.GOLD,true);heading.setTypeface(AppTypography.secondary(a,a.data.secondaryFont));IconGlyph.apply(heading,r.semanticGlyph(b.semantic.name()),MainActivity.GOLD,19,true);heading.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);ui.add(section,heading,-2,0);i++;continue;}
+            if(b.kind==WikiClient.Kind.HEADING){
+                String semantic=b.semantic==WikiClient.Semantic.BODY?b.section.name():b.semantic.name();
+                if(section!=null&&b.level>2){TextView sub=AlmanacPresentation.subheading(a,section,b.text,semantic);sub.setText(r.spans(b));r.enableLinks(sub,b.runs);i++;continue;}
+                if(section!=null)r.addRelated(section,links,role);links.clear();
+                section=AlmanacPresentation.section(a,host,b.text,semantic,r.semanticGlyph(semantic));
+                anchors.putIfAbsent(b.text,section);i++;continue;
+            }
             if((b.semantic==WikiClient.Semantic.ABILITY&&b.text.replaceAll("[^\\p{L}\\p{N}]","").equalsIgnoreCase(role.ability.replaceAll("[^\\p{L}\\p{N}]","")))||b.semantic==WikiClient.Semantic.QUOTE&&b.section==WikiClient.Semantic.BODY){i++;continue;}
             if(b.semantic==WikiClient.Semantic.MEDIA&&b.media!=null){
                 String edition=r.officialEdition(b.media.characterTitle);
-                if(edition!=null){if(section==null){section=ui.column();ui.add(host,section,-2,10);}LinearLayout tile=ui.row();tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(ui.dp(8),ui.dp(6),ui.dp(8),ui.dp(6));tile.setBackground(a.bg(MainActivity.PANEL,MainActivity.LINE,12));View logo=ScriptIdentity.logo(a,b.media.characterTitle);tile.addView(logo,new LinearLayout.LayoutParams(ui.dp(80),ui.dp(64)));TextView caption=ui.text(b.media.characterTitle,15,MainActivity.TEXT,true);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.leftMargin=ui.dp(10);tile.addView(caption,cp);tile.setOnClickListener(v->open(a,b.media.characterTitle));tile.setContentDescription("Read "+b.media.characterTitle);ui.add(section,tile,-2,7);i++;continue;}
+                if(edition!=null){if(section==null){section=AlmanacPresentation.section(a,host,"Information","INFOBOX","info");anchors.putIfAbsent("Information",section);}
+                    LinearLayout tile=ui.row();tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(ui.dp(8),ui.dp(6),ui.dp(8),ui.dp(6));tile.setBackground(a.bg(MainActivity.PANEL,MainActivity.LINE,12));View logo=ScriptIdentity.logo(a,b.media.characterTitle);tile.addView(logo,new LinearLayout.LayoutParams(ui.dp(80),ui.dp(64)));TextView caption=ui.text(b.media.characterTitle,15,MainActivity.TEXT,true);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.leftMargin=ui.dp(10);tile.addView(caption,cp);tile.setOnClickListener(v->open(a,b.media.characterTitle));tile.setContentDescription("Read "+b.media.characterTitle);a.pressFeedback(tile);ui.add(section,tile,-2,7);i++;continue;}
                 if(r.officialRole(b.media.characterTitle)==null&&b.text.isEmpty()){i++;continue;}
             }
             if(b.section==WikiClient.Semantic.BODY&&b.text.equals("Information")){i++;continue;}
-            if(section==null){section=ui.column();section.setPadding(ui.dp(10),ui.dp(8),ui.dp(10),ui.dp(10));section.setBackground(a.bg(MainActivity.SURFACE,MainActivity.LINE,14));ui.add(host,section,-2,6);}
+            if(section==null){section=AlmanacPresentation.section(a,host,"Information","INFOBOX","info");anchors.putIfAbsent("Information",section);}
+            Reader.RoleSequence sequence=r.roleSequence(article.blocks,i);
+            if(sequence!=null){
+                List<Reader.RoleItem> items=new ArrayList<>();for(Reader.RoleItem item:sequence.items){if(role.id.equals(item.role.id))continue;items.add(item);r.shownRelated.add(item.role.id);links.remove(item.role.id);}
+                if(!items.isEmpty())ui.add(section,r.roleGrid(items,0),-2,9);i=sequence.end;continue;
+            }
             r.collectLinks(b.runs,links,role);
-            if(b.kind==WikiClient.Kind.TABLE&&!b.cells.isEmpty()){List<WikiClient.Block> rows=new ArrayList<>();int j=i;while(j<article.blocks.size()){WikiClient.Block item=article.blocks.get(j);if(item.kind!=WikiClient.Kind.TABLE||item.group!=b.group||item.cells.isEmpty())break;rows.add(item);r.collectLinks(item.runs,links,role);j++;}ui.add(section,r.table(rows),-2,8);i=j;continue;}
-            if(b.kind==WikiClient.Kind.LIST){ui.add(section,r.listItem(b),-2,4);}
-            else if(b.semantic==WikiClient.Semantic.MEDIA){View media=r.media(b,role);if(media!=null)ui.add(section,media,-2,6);}
-            else if(b.semantic==WikiClient.Semantic.EXAMPLE||b.section==WikiClient.Semantic.EXAMPLE)ui.add(section,r.example(b),-2,8);
+            String local=b.semantic.name(),effective="BODY".equals(local)?b.section.name():local;
+            if(b.kind==WikiClient.Kind.TABLE&&!b.cells.isEmpty()){List<WikiClient.Block> rows=new ArrayList<>();int j=i;while(j<article.blocks.size()){WikiClient.Block item=article.blocks.get(j);if(item.kind!=WikiClient.Kind.TABLE||item.group!=b.group||item.cells.isEmpty())break;rows.add(item);r.collectLinks(item.runs,links,role);j++;}ui.add(section,r.table(rows),-2,10);i=j;continue;}
+            if("EXAMPLE".equals(effective)){
+                ui.add(section,r.example(b),-2,9);
+            }else if(b.kind==WikiClient.Kind.LIST){
+                LinearLayout list=ui.column();list.setPadding(ui.dp(10),ui.dp(7),ui.dp(10),ui.dp(7));list.setBackground(a.bg(MainActivity.PANEL,MainActivity.LINE,11));
+                int j=i;while(j<article.blocks.size()){WikiClient.Block item=article.blocks.get(j);if(item.kind!=WikiClient.Kind.LIST||(j>i&&item.group!=b.group))break;r.collectLinks(item.runs,links,role);ui.add(list,r.listItem(item),-2,j==i?0:4);j++;}
+                ui.add(section,list,-2,8);i=j;continue;
+            }else if("DEFINITION".equals(local)){
+                LinearLayout defs=ui.column();defs.setPadding(ui.dp(11),ui.dp(7),ui.dp(11),ui.dp(9));defs.setBackground(a.bg(MainActivity.PANEL,MainActivity.LINE,11));
+                int j=i;while(j<article.blocks.size()){WikiClient.Block item=article.blocks.get(j);if(item.semantic!=WikiClient.Semantic.DEFINITION||item.group!=b.group||item.kind==WikiClient.Kind.HEADING)break;r.collectLinks(item.runs,links,role);boolean term=item.level>=4;TextView line=r.paragraph(item,term?16:15);if(term){line.setTypeface(AppTypography.bold(a,a.data.bodyFont));line.setTextColor(MainActivity.GOLD);}ui.add(defs,line,-2,j==i?0:(term?10:4));j++;}
+                ui.add(section,defs,-2,9);i=j;continue;
+            }else if(b.semantic==WikiClient.Semantic.MEDIA){View media=r.media(b,role);if(media!=null)ui.add(section,media,-2,8);}
             else if(b.semantic==WikiClient.Semantic.DIVIDER){View divider=new View(a);divider.setBackgroundColor(MainActivity.LINE);ui.add(section,divider,ui.dp(1),8);}
-            else if(!b.text.isEmpty())ui.add(section,r.paragraph(b,15),-2,8);
+            else if("ABILITY".equals(effective)||"QUOTE".equals(local)||"ASIDE".equals(local)||"INFOBOX".equals(local)||"RULE".equals(local)&&!"RULE".equals(b.section.name())){ui.add(section,r.callout(b,effective),-2,9);}
+            else if("CAPTION".equals(local)){TextView caption=r.paragraph(b,12);caption.setTextColor(MainActivity.MUTED);caption.setGravity(Gravity.CENTER);ui.add(section,caption,-2,7);}
+            else if(!b.text.isEmpty()){
+                TextView copy=r.paragraph(b,"SUMMARY".equals(effective)?17:15);
+                ui.add(section,copy,-2,10);
+            }
             i++;
         }
         if(section!=null)r.addRelated(section,links,role);
+        AlmanacPresentation.contents(a,contents,anchors);
     }
     static void renderFlavour(MainActivity a,WikiClient.Article article,LinearLayout host){WikiUi ui=new WikiUi(a);Reader r=ui.new Reader(article.title);for(WikiClient.Block b:article.blocks)if(b.semantic==WikiClient.Semantic.QUOTE&&b.section==WikiClient.Semantic.BODY&&!b.text.isEmpty()){View quote=r.callout(b,"QUOTE");ui.add(host,quote,-2,5);}}
 
@@ -266,8 +295,8 @@ final class WikiUi {
             View line=new View(a);line.setBackgroundColor(MainActivity.GOLD);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(3),-1);lp.rightMargin=dp(9);card.addView(line,lp);
             LinearLayout body=column();body.setPadding(0,dp(10),0,dp(11));TextView copy=paragraph(b,"ABILITY".equals(semantic)?16:14);if("QUOTE".equals(semantic))copy.setTypeface(AppTypography.secondary(a,data.secondaryFont));add(body,copy,-2,0);card.addView(body,new LinearLayout.LayoutParams(0,-2,1));return card;
         }
-        View example(WikiClient.Block b){LinearLayout card=column();card.setPadding(dp(12),dp(10),dp(12),dp(10));card.setBackground(a.bg(MainActivity.SURFACE,0,10));add(card,paragraph(b,14),-2,0);return card;}
-        View listItem(WikiClient.Block b){LinearLayout line=row();line.setGravity(Gravity.TOP);line.setPadding(dp(Math.min(4,Math.max(0,b.level))*9),dp(5),0,dp(5));TextView txt=paragraph(b,14);
+        View example(WikiClient.Block b){if(almanacHost!=null){LinearLayout card=column();card.setBackground(a.bg(MainActivity.PANEL,MainActivity.LINE,11));card.setPadding(dp(10),dp(10),dp(11),dp(11));TextView copy=paragraph(b,15);copy.setSingleLine(false);copy.setMaxLines(Integer.MAX_VALUE);copy.setCompoundDrawablesRelativeWithIntrinsicBounds(IconGlyph.drawable(a,"book-open",MainActivity.BLUE,19),null,null,null);copy.setCompoundDrawablePadding(dp(9));copy.setGravity(Gravity.TOP|Gravity.START);add(card,copy,-2,0);return card;}LinearLayout card=column();card.setPadding(dp(12),dp(10),dp(12),dp(10));card.setBackground(a.bg(MainActivity.SURFACE,0,10));add(card,paragraph(b,14),-2,0);return card;}
+        View listItem(WikiClient.Block b){LinearLayout line=row();line.setGravity(Gravity.TOP);line.setPadding(dp(Math.min(4,Math.max(0,b.level))*9),dp(5),0,dp(5));TextView txt=paragraph(b,almanacHost!=null?15:14);
             // Highlight the exact source ordinal or bullet without adding a duplicate.
             if(!b.continuation){String prefix=b.ordered?b.ordinal+". ":"• ";if(b.text.startsWith(prefix)){SpannableString value=spans(b);value.setSpan(new android.text.style.ForegroundColorSpan(MainActivity.GOLD),0,prefix.length()-1,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);value.setSpan(new StyleSpan(android.graphics.Typeface.BOLD),0,prefix.length()-1,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);txt.setText(value);}}
             line.addView(txt,new LinearLayout.LayoutParams(0,-2,1));return line;}
@@ -333,7 +362,7 @@ final class WikiUi {
             List<RoleItem> pure=cell.header?Collections.emptyList():pureRoles(cell.text,cell.runs);LinkedHashMap<String,GrimoireData.Role> art=new LinkedHashMap<>();List<String> alternatives=new ArrayList<>();for(WikiClient.MediaRef ref:cell.media){GrimoireData.Role r=officialRole(ref.characterTitle);if(r!=null){art.putIfAbsent(r.id,r);shownRelated.add(r.id);}else if(!ref.alt.isEmpty()&&!cell.text.contains(ref.alt))alternatives.add(ref.alt);}
             for(RoleItem item:pure){art.putIfAbsent(item.role.id,item.role);shownRelated.add(item.role.id);}boolean pureCell=!pure.isEmpty();if(pureCell){box.setOrientation(LinearLayout.VERTICAL);box.setGravity(Gravity.CENTER_HORIZONTAL);}LinearLayout icons=column();icons.setGravity(Gravity.CENTER_HORIZONTAL);for(GrimoireData.Role r:art.values()){ImageView icon=roleImage(r,48);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);icon.setContentDescription("Open character reference: "+r.name);icon.setFocusable(true);icon.setOnClickListener(v->CharacterPanel.showInWindow(a,r,"Read wiki article",()->openArticle(r.name)));a.pressFeedback(icon);icons.addView(icon,new LinearLayout.LayoutParams(touch(),touch()));}
             boolean hasText=!cell.text.isEmpty()||!alternatives.isEmpty();if(icons.getChildCount()>0){LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(hasText?touch():0,-2,hasText?0:1);if(pureCell){ip=new LinearLayout.LayoutParams(-1,-2);ip.bottomMargin=dp(3);}else if(hasText)ip.rightMargin=dp(5);box.addView(icons,ip);}
-            if(hasText){LinearLayout copy=column();if(!cell.text.isEmpty()){TextView v=text(cell.text,12,cell.header?MainActivity.GOLD:MainActivity.TEXT,cell.header);v.setText(spans(cell.text,cell.runs));enableLinks(v,cell.runs);if(pureCell){v.setGravity(Gravity.CENTER);if(pure.size()==1)fitSingleWord(v,pure.get(0).label,dp(84));}v.setLineSpacing(dp(1),1.03f);add(copy,v,-2,0);}for(String alt:alternatives)add(copy,text(alt,11,MainActivity.MUTED,false),-2,3);box.addView(copy,pureCell?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-2,1));}
+            if(hasText){LinearLayout copy=column();if(!cell.text.isEmpty()){TextView v=text(cell.text,almanacHost!=null?13:12,cell.header?MainActivity.GOLD:MainActivity.TEXT,cell.header);v.setText(spans(cell.text,cell.runs));enableLinks(v,cell.runs);if(pureCell){v.setGravity(Gravity.CENTER);if(pure.size()==1)fitSingleWord(v,pure.get(0).label,dp(84));}v.setLineSpacing(dp(1),1.03f);add(copy,v,-2,0);}for(String alt:alternatives)add(copy,text(alt,11,MainActivity.MUTED,false),-2,3);box.addView(copy,pureCell?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-2,1));}
             else if(icons.getChildCount()==0&&!cell.media.isEmpty()){TextView unavailable=text("Illustration",11,MainActivity.MUTED,false);unavailable.setGravity(Gravity.CENTER);box.addView(unavailable,new LinearLayout.LayoutParams(0,-2,1));}
             return box;
         }
@@ -355,3 +384,4 @@ final class WikiUi {
             if(r.style==WikiClient.Style.BOLD)span=new StyleSpan(android.graphics.Typeface.BOLD);else if(r.style==WikiClient.Style.ITALIC)span=new StyleSpan(android.graphics.Typeface.ITALIC);else{String target=WikiClient.title(r.target);if(target==null)continue;span=new ClickableSpan(){@Override public void onClick(View v){openArticle(target);}@Override public void updateDrawState(TextPaint p){p.setColor(MainActivity.GOLD);p.setUnderlineText(true);}};}s.setSpan(span,r.start,r.end,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);}return s;}
     }
 }
+

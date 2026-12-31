@@ -44,6 +44,36 @@ final class AppearanceSettings {
    public void onStopTrackingTouch(SeekBar b){dragging[0]=false;b.removeCallbacks(commit);commit.run();}
   });
  }
+ /** Four magnetized shape stops, with a live sample before committing. Changing
+  * the knob does not remount the surrounding settings tree while dragging. */
+ static void corners(MainActivity h,LinearLayout target){
+  int initial=Arrays.asList(CornerStyles.KEYS).indexOf(CornerStyles.normalized(h.data.cornerStyle));CornerPreview preview=new CornerPreview(h,initial);
+  h.add(target,preview,-1,92,6);
+  SeekBar slider=h.expressiveSlider();slider.setTag("corner-style-slider");slider.setMax(CornerStyles.KEYS.length-1);slider.setProgress(initial);
+  slider.setContentDescription("Corner shape · "+CornerStyles.LABELS[initial]);h.add(target,slider,-1,SettingsHub.touchDp(h),1);
+  LinearLayout stops=h.row();stops.setGravity(Gravity.CENTER_VERTICAL);
+  for(String label:CornerStyles.LABELS){TextView tick=h.text(label,11,MainActivity.MUTED,false);tick.setGravity(Gravity.CENTER);h.fitLine(tick,9,11);stops.addView(tick,new LinearLayout.LayoutParams(0,h.dp(22),1));}
+  h.add(target,stops,-1,23,1);
+  final boolean[] dragging={false};final int[] committed={initial};
+  Runnable commit=()->{int value=slider.getProgress();if(value==committed[0])return;committed[0]=value;h.data.cornerStyle=CornerStyles.KEYS[value];h.refreshCornerAppearance();};
+  slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+   public void onStartTrackingTouch(SeekBar b){dragging[0]=true;b.removeCallbacks(commit);}
+   public void onProgressChanged(SeekBar b,int n,boolean user){preview.select(n);b.setContentDescription("Corner shape · "+CornerStyles.LABELS[n]);for(int i=0;i<stops.getChildCount();i++)((TextView)stops.getChildAt(i)).setTextColor(i==n?MainActivity.GOLD:MainActivity.MUTED);if(user){b.removeCallbacks(commit);if(!dragging[0])b.postDelayed(commit,160);}}
+   public void onStopTrackingTouch(SeekBar b){dragging[0]=false;b.removeCallbacks(commit);commit.run();}
+  });
+  ((TextView)stops.getChildAt(initial)).setTextColor(MainActivity.GOLD);
+ }
+ static final class CornerPreview extends View{
+  final MainActivity h;int index;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+  CornerPreview(MainActivity h,int initial){super(h);this.h=h;index=initial;setContentDescription("Corner shape preview · "+CornerStyles.LABELS[index]);}
+  void select(int n){index=Math.max(0,Math.min(CornerStyles.KEYS.length-1,n));setContentDescription("Corner shape preview · "+CornerStyles.LABELS[index]);invalidate();}
+  void shape(Canvas c,RectF box,float radius,int tone,int line){radius=CornerStyles.cap(radius,box.width(),box.height());p.setStyle(Paint.Style.FILL);p.setColor(tone);c.drawRoundRect(box,radius,radius,p);h.textureRound(c,box,radius,tone);if(line!=0){p.setColor(line);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(h.dp(1));c.drawRoundRect(box,radius,radius,p);p.setStyle(Paint.Style.FILL);}}
+  @Override protected void onDraw(Canvas c){String style=CornerStyles.KEYS[index];float gap=h.dp(9),w=getWidth(),ht=getHeight();RectF outer=new RectF(1,1,w-1,ht-1);shape(c,outer,CornerStyles.cardRadius(style,h.dp(16)),MainActivity.PANEL,MainActivity.LINE);
+   RectF chip=new RectF(gap,ht*.27f,w*.29f,ht*.73f),button=new RectF(w*.34f,ht*.22f,w-gap,ht*.78f);
+   shape(c,chip,CornerStyles.cardRadius(style,h.dp(11)),MainActivity.RAISED,MainActivity.LINE);shape(c,button,CornerStyles.previewButtonRadius(style,h.dp(11),button.width(),button.height()),MainActivity.GOLD,0);
+   p.setTypeface(AppTypography.bold(h,h.data.bodyFont));p.setTextSize(h.dp(12));p.setTextAlign(Paint.Align.CENTER);p.setColor(MainActivity.TEXT);c.drawText("Card",chip.centerX(),chip.centerY()-(p.ascent()+p.descent())/2,p);p.setColor(MainActivity.ON_ACCENT);c.drawText("Button",button.centerX(),button.centerY()-(p.ascent()+p.descent())/2,p);
+  }
+ }
  /** Aligned color samples use the same end-padding as the track; they are visual previews, not undersized touch targets. */
  static final class PaletteCards extends View {
   final MainActivity h;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);final boolean bg;int selected;

@@ -28,7 +28,7 @@ final class AsyncCatalogueLogo extends View {
     private static final Object DISK_LOCK=new Object();private static final java.util.Set<String> DISK_PENDING=new java.util.HashSet<>();private static long diskPendingBytes;
     static {WORK.allowCoreThreadTimeOut(true);DISK.allowCoreThreadTimeOut(true);}
     private final Context app;
-    private final ScriptIdentity.LogoSpec spec;
+    private final ScriptIdentity.LogoSpec spec;private final ScriptLogoShimmer shimmer;
     private final boolean light,still;
     private final long rowDelay;
     private final int skeletonColor;
@@ -58,7 +58,7 @@ final class AsyncCatalogueLogo extends View {
 
     AsyncCatalogueLogo(Context c,String title,boolean horizontal,boolean light,boolean reduceMotion,int rowIndex){
         super(c);Context application=c.getApplicationContext();app=application==null?c:application;
-        spec=new ScriptIdentity.LogoSpec(c,title,horizontal,horizontal,0);this.light=light;still=reduceMotion;
+        spec=new ScriptIdentity.LogoSpec(c,title,horizontal,horizontal,0);shimmer=new ScriptLogoShimmer(this,spec.name);this.light=light;still=reduceMotion;
         rowDelay=Math.min(5,Math.max(0,rowIndex))*18L;
         skeletonColor=MainActivity.LINE;radius=radiusFor(c,16,ScriptTools.CARD_PAD);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);setWillNotDraw(false);
@@ -78,9 +78,9 @@ final class AsyncCatalogueLogo extends View {
     private boolean measured(){return isAttachedToWindow()&&isShown()&&getWindowVisibility()==VISIBLE&&getWidth()>1&&getHeight()>1;}
     private boolean requestNow(){return measured()&&(visibleNow()||pageWarm&&!diskReady);}
     private boolean visibleNow(){View anchor=visibilityAnchor==null?this:visibilityAnchor.get();if(anchor==null)anchor=this;return isAttachedToWindow()&&isShown()&&getWindowVisibility()==VISIBLE&&getWidth()>1&&getHeight()>1&&anchor.isShown()&&anchor.getLocalVisibleRect(visible);}
-    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();getViewTreeObserver().addOnScrollChangedListener(scrollListener);post(this::checkVisibility);}
-    @Override protected void onDetachedFromWindow(){ViewTreeObserver v=getViewTreeObserver();if(v.isAlive())v.removeOnScrollChangedListener(scrollListener);cancel();resetClock();resetRetry();image=null;diskReady=false;failed=false;deliveredCallback=false;super.onDetachedFromWindow();}
-    @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(visibility==VISIBLE)post(this::checkVisibility);else {cancel();resetClock();if(failed)resetRetry();}}
+    @Override protected void onAttachedToWindow(){super.onAttachedToWindow();shimmer.attach();getViewTreeObserver().addOnScrollChangedListener(scrollListener);post(this::checkVisibility);}
+    @Override protected void onDetachedFromWindow(){shimmer.detach();ViewTreeObserver v=getViewTreeObserver();if(v.isAlive())v.removeOnScrollChangedListener(scrollListener);cancel();resetClock();resetRetry();image=null;diskReady=false;failed=false;deliveredCallback=false;super.onDetachedFromWindow();}
+    @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(visibility==VISIBLE)post(this::checkVisibility);else {shimmer.stop();cancel();resetClock();if(failed)resetRetry();}}
     @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){super.onSizeChanged(w,h,oldw,oldh);cancel();resetClock();resetRetry();image=null;diskReady=false;failed=false;deliveredCallback=false;post(this::checkVisibility);}
     private void checkVisibility(){
         if(!measured()){if(pending!=null)cancel();resetClock();return;}
@@ -139,7 +139,7 @@ final class AsyncCatalogueLogo extends View {
         if(image==null){checkVisibility();if(failed||diskReady){fallback(c);return;}placeholder(c,1);return;}
         float alpha=fadeStart==0||still||atomic&&!fallbackReturn?1:Math.max(0,Math.min(1,(SystemClock.uptimeMillis()-fadeStart)/170f));
         if(alpha<1){if(fallbackReturn)fallback(c,1-alpha);else placeholder(c,1-alpha);postInvalidateOnAnimation();}
-        paint.setShader(null);paint.setAlpha(Math.round(alpha*255));c.drawBitmap(image,null,destination,paint);paint.setAlpha(255);
+        shimmer.drawBitmap(c,image,destination,Math.round(alpha*255));
     }
     private void placeholder(Canvas c,float alpha){
         paint.setShader(null);paint.setColor(skeletonColor);paint.setAlpha(Math.round(Color.alpha(skeletonColor)*alpha));c.drawRoundRect(destination,radius,radius,paint);

@@ -1,6 +1,6 @@
 # Nocturne for Android
 
-**9.0.0 Alpha 02** · version code 80119 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
+**9.0.0 Alpha 03** · version code 80120 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
 
 ## Build locally
 
@@ -55,3 +55,7 @@ Live catalogue requests, physical-device installation, real hotspot behaviour an
 ### Private local checkpoint
 
 The private Android source checkpoint includes unpacked runtime assets, verified Alpha 01 resources, and SDK-independent dependency jars. The repository uses checksum-verified packs. The local checkpoint can build without re-fetching those packs using build-local.sh, with the same SDK/Kotlin/JDK prerequisites above and signing key outside the checkout. It contains no signing material. Keep the official almanac snapshot private.
+
+## Alpha 03
+
+New native Kotlin components cover visual momentum, anchored catalogue sorting, grimoire cover artwork and choices, themed reserved panel scrollbars, the compact PDF share summary, corner style and script-logo shimmer. Official almanacs remain fully offline and present shared character reference sections. See V9-MIGRATION.md and KOTLIN-MIGRATION-PLAN.md for measured next slices.

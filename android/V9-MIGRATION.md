@@ -27,3 +27,19 @@ The huge Java `MainActivity` remains the host for navigation transactions, setup
 
 Run `qa/check-core.sh` after merging this overlay. `CoreMigrationSpec` compares deterministic seed, composition and geometry results; during development it is executed against both the original V8/Alpha Java code and migrated Kotlin implementation and hashes exact outputs for comparison. `TableSpec` retains the prior seat layout and zoom bounds assertions. The production app build compiles Kotlin first with Java source symbols and compiles Java callers second. Native renderer and physical handset/Towns validation remain separate gates.
 
+
+## Alpha 03 and the path to a complete Kotlin-native app
+
+Alpha 03 adds Kotlin components for momentum and anchored catalogue controls, cover rendering, optical logo motion, share summaries and themed scrollbars, editorial almanac presentation and corner/geometry policy. It preserves Java-facing contracts while these vertical slices are validated against existing gameplay. Existing Java UI is not considered migrated simply because it calls a new Kotlin function.
+
+The goal is full Kotlin for application code where it makes sense, with the native Android View/Canvas UI, browser guest client, and packaging/signing identity unchanged. The largest Java units remain the host activity, public Towns UI and authority, script tools, data model/persistence, character catalogue, token studio and wiki UI. Because much of the Java is densely formatted, source-line counts overstate the migrated share; compare both source bytes and replaced responsibilities.
+
+| Sequence | Slice | Parity gate |
+| --- | --- | --- |
+| 1 | Game state, role and script models; versioned persistence codecs, archive/undo reducers and backup | Byte-wise legacy fixture round trips; state invariants and recovery, in-place update |
+| 2 | Script, character and wiki catalogue controllers; share/PDF and artwork lifecycle | Offline almanacs and homebrew cache retention, complete navigation/reference flows, native visual parity |
+| 3 | Grimoire board, token and reminder renderer; player/night/info panel controllers | Token hit tests, all four pull edges and keyboards, privacy and modal stack, native geometry and renders |
+| 4 | Settings, native navigation, setup/draw and application shell | Preserve all user preferences and gestures; make Activity a small state/lifecycle coordinator |
+| 5 | Towns authority/public/reveal state and browser server first; then transport and Towns UI | Concurrent claims, one-shot reveal, reconnect/late join, multiple games per town, three-game benchmark; physical LAN/hotspot later |
+
+Keep the player browser JavaScript/CSS as an independent client, and do not mechanically convert generated assets or external JNI glue without binary compatibility tests. Retain the private signed checkpoint at each green slice. A new alpha is not promoted until regression checks are green; a physical-device check remains separate from native-renderer evidence.
