@@ -188,7 +188,7 @@ internal open class NativeScriptCard(
         val title=if(script==null)item.optString("name","Untitled") else meta(script).optString("name","Untitled")
         val edition=officialEdition(title);val official=if(sameOfficial(data,script,edition))edition else ""
         logoBox.removeAllViews()
-        val logoTitle=if(mode==1||official.isEmpty())title else ScriptIdentity.officialTitle(official)
+        val logoTitle=if(mode==1||official.isEmpty())title else ScriptIdentity.officialTitle(official)?:title
         val own=AsyncCatalogueLogo(a,logoTitle,mode==1,Color.red(MainActivity.BG)>160,data.reduceMotion,rowIndex);raster=own
         own.setVisibilityAnchor(this);logoBox.addView(own,LayoutParams(-1,-1))
         fullTitle=title.replace(Regex("\\s+")," ").trim();heading.text=fullTitle;heading.post(::fitHeading)

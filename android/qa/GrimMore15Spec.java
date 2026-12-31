@@ -56,7 +56,7 @@ public class GrimMore15Spec {
   a.data.reduceMotion=false;
   for(int pass=0;pass<3;pass++){
    View more=exact(a.root,"More");Assert.assertNotNull("More tab",more);Assert.assertTrue(more.performClick());layout();
-   Assert.assertTrue(a.hasActiveSheet());Assert.assertNotNull(label(a.sheetBody,"Customize More panel"));
+   Assert.assertTrue(a.hasActiveSheet());Assert.assertNotNull(label(a.sheetBody,"Customize More panel"));android.os.Bundle saved=new android.os.Bundle();a.captureGrimWorkspaceState(saved);Assert.assertEquals("More",saved.getString("nocturne-grim-pane"));
    if(pass==1){SeekBar scale=(SeekBar)a.sheetBody.findViewWithTag("grim-token-scale");Assert.assertNotNull(scale);Shadows.shadowOf(scale).getOnSeekBarChangeListener().onStartTrackingTouch(scale);}
    View close=exact(a.root,"Hide Grimoire tools");Assert.assertNotNull("Close More X",close);Assert.assertTrue(close.performClick());layout();
    Assert.assertFalse("X closes the sheet",a.hasActiveSheet());
