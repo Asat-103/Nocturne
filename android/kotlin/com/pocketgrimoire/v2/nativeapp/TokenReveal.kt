@@ -69,7 +69,7 @@ internal object TokenReveal {
         }
     }
     private fun playerToken(h:MainActivity,d:GrimoireData,role:GrimoireData.Role):GrimoireBoard.TokenView =
-        GrimoireBoard.TokenView(h,d,role,if(role.evil())"evil" else "good",false,false,0).apply {
+        GrimoireBoard.TokenView(h,d,role,if(role.team=="traveller")"neutral" else if(role.evil())"evil" else "good",false,false,0).apply {
             importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
     @JvmStatic fun role(h:MainActivity,d:GrimoireData,role:GrimoireData.Role,closeLabel:String) {

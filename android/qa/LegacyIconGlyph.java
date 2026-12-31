@@ -11,8 +11,8 @@ import java.util.*;
 
 /** One coherent outline system: existing Lucide resources and matched local Canvas icons.
  * Legacy Material names remain aliases so existing controls do not change meaning. */
-public final class IconGlyph {
- private IconGlyph(){}
+public final class LegacyIconGlyph {
+ private LegacyIconGlyph(){}
  private static final Map<String,String> ALIASES=new HashMap<>();
  static{
   String[][] pairs={{"bookmark-border","bookmark"},{"shroud","bookmark"},{"favorite-border","heart"},{"favorite","heart"},{"heart-filled","heart-check"},{"share","share-2"},{"delete","trash-2"},{"add","plus"},{"close","x"},{"arrow-back","arrow-left"},{"arrow-upward","arrow-up"},{"arrow-downward","arrow-down"},{"open-in-new","external-link"},{"visibility","eye"},{"heart-broken","heart-crack"},{"swap-horiz","arrow-left-right"},{"gpp-maybe","shield-alert"},{"filter-list","filter-funnel"},{"library-books","book-stack"},{"drag-handle","grip-horizontal"},{"grip","grip-vertical"},{"material-bookmark","bookmark-check"}};
@@ -65,7 +65,7 @@ public final class IconGlyph {
   if(legacy&&src.equals("bookmark"))src="material-bookmark";
   String outline=ALIASES.getOrDefault(src,src);
   int px=Math.max(1,Math.round(sizeDp*c.getResources().getDisplayMetrics().density));
-  Drawable d=OutlineUiGlyph.create(outline,tint,px);
+  Drawable d=LegacyOutlineUiGlyph.create(outline,tint,px);
   if(d==null){int res=c.getResources().getIdentifier("lucide_"+outline.replace('-','_'),"drawable",c.getPackageName());if(res==0)return null;d=c.getDrawable(res);if(d==null)return null;d=d.mutate();d.setTint(tint);}
   d.setBounds(0,0,px,px);return d;
  }

@@ -313,7 +313,11 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
             path=="assets/community/ccc-parchment.png"||CHARACTER_ART.matcher(path).matches()||TOKEN_ART.matcher(path).matches()||EDITION_ART.matcher(path).matches()||path=="assets/fonts/Metamorphous.woff2"->path.substring(7)
             else->return null
         }
-        h.assets.open(asset).use{input->ByteArrayOutputStream().use{out->
+        val opened=try{h.assets.open(asset)}catch(e:IOException){
+            if(CHARACTER_ART.matcher(path).matches())return OfficialContentUpdates.readArt(h,asset)
+            throw e
+        }
+        opened.use{input->ByteArrayOutputStream().use{out->
             val buffer=ByteArray(4096)
             while(true){val n=input.read(buffer);if(n<0)break;out.write(buffer,0,n);if(out.size()>2_000_000)throw IOException("Player asset too large")}
             return out.toByteArray()

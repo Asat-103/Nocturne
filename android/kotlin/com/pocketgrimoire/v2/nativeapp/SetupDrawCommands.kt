@@ -57,34 +57,54 @@ object SetupDrawCommands {
         for(id in data.bag){val index=teamIndex(data.role(id));if(index in 0..4)a[index]++}
         return a
     }
-    @JvmStatic fun target(data:GrimoireData):IntArray {
-        val a=split(data.count)
-        for(id in data.bag){
-            val m=SetupBagPlanner.fixedModifier(data.role(id)?.ability) ?: 0
-            a[1]+=m;a[0]-=m
-            if(id=="summoner"&&a[3]>0){a[0]+=a[3];a[3]=0}
-            if(id=="lilmonsta"&&a[3]>0){a[2]+=a[3];a[3]=0}
-            if(id=="lordoftyphon"&&a[0]>0){a[2]++;a[0]--}
+    private fun policyRole(role:GrimoireData.Role)=SetupPolicy.Role(role.id,role.name,role.team,role.ability,role.setup)
+    private fun selectedRules(data:GrimoireData)=
+        (data.bag + data.fabled.distinct()).mapNotNull{data.role(it)?.let(::policyRole)}
+    @JvmStatic fun target(data:GrimoireData):IntArray =
+        SetupPolicy.target(split(data.count),data.outsiderAdjust,selectedRules(data),actual(data))
+    @JvmStatic fun setupReview(data:GrimoireData):List<String>{
+        val selected=selectedRules(data)
+        return selected.distinctBy{it.id}.flatMap{role->SetupPolicy.review(role,selected).map{"${role.name} · $it"}}
+    }
+    private fun jinxPairs(data:GrimoireData,roles:List<GrimoireData.Role>):Set<String> {
+        val pairs=linkedSetOf<String>();val ids=roles.mapTo(hashSetOf()){it.id}
+        for(i in 0 until data.jinxes.length()){
+            val source=data.jinxes.optJSONObject(i)?:continue
+            val a=source.optString("id");if(a !in ids)continue
+            val rows=source.optJSONArray("jinx")?:continue
+            for(j in 0 until rows.length()){val b=rows.optJSONObject(j)?.optString("id")?:continue;if(b in ids)pairs+=SetupPolicy.pairKey(a,b)}
         }
-        if("atheist" in data.bag){a[0]+=a[2]+a[3];a[2]=0;a[3]=0}
-        a[1]+=data.outsiderAdjust;a[0]-=data.outsiderAdjust
-        if(a[1]<0){a[0]+=a[1];a[1]=0}
-        if(a[0]<0){a[1]+=a[0];a[0]=0}
-        return a
+        for(role in roles){
+            val rows=role.raw.optJSONArray("jinxes")?:continue
+            for(j in 0 until rows.length()){val b=rows.optJSONObject(j)?.optString("id")?:continue;if(b in ids)pairs+=SetupPolicy.pairKey(role.id,b)}
+        }
+        return pairs
     }
     @JvmStatic fun addBag(data:GrimoireData,id:String):Boolean {
         if(data.bag.size>=data.count||!data.allowDuplicates&&id in data.bag||!playerRole(data.role(id)))return false
         data.bag.add(id);return true
     }
-    @JvmStatic fun autoBag(data:GrimoireData):Boolean=autoBag(data,SecureRandom())
-    @JvmStatic fun autoBag(data:GrimoireData,rng:Random):Boolean {
-        val options=playable(data).map { SetupBagPlanner.Option(it.id,it.team,it.ability,it.setup) }
-        val planned=SetupBagPlanner.plan(options,split(data.count),data.outsiderAdjust,data.bag,rng) ?: return false
-        if(planned.size!=data.count)return false
+    internal data class BagRequest(
+        val options:List<SetupPolicy.Role>,val count:Int,val adjustment:Int,
+        val previous:List<String>,val support:List<String>,val jinxes:Set<String>
+    )
+    @JvmStatic internal fun bagRequest(data:GrimoireData):BagRequest{
+        val roles=playable(data)
+        return BagRequest(roles.map(::policyRole),data.count,data.outsiderAdjust,data.bag.toList(),data.fabled.toList(),jinxPairs(data,roles))
+    }
+    @JvmStatic internal fun plan(request:BagRequest,rng:Random):List<String>? =
+        SetupPolicy.plan(request.options,split(request.count),request.adjustment,request.previous,request.jinxes,rng)
+    @JvmStatic internal fun applyBag(data:GrimoireData,request:BagRequest,planned:List<String>?):Boolean{
+        if(planned==null||planned.size!=data.count||data.drawActive||bagRequest(data)!=request)return false
         val previous=data.bag;data.bag=planned.toMutableList()
         if(!actual(data).contentEquals(target(data))){data.bag=previous;return false}
         data.disguises.keys.retainAll(data.bag.toSet())
         return true
+    }
+    @JvmStatic fun autoBag(data:GrimoireData):Boolean=autoBag(data,SecureRandom())
+    @JvmStatic fun autoBag(data:GrimoireData,rng:Random):Boolean {
+        val request=bagRequest(data)
+        return applyBag(data,request,plan(request,rng))
     }
     @JvmStatic fun beginDraw(data:GrimoireData,random:Boolean)=beginDraw(data,random,if(random)SecureRandom()else null)
     @JvmStatic fun beginDraw(data:GrimoireData,random:Boolean,rng:Random?) {

@@ -69,7 +69,7 @@ internal object ScriptCatalogueData {
     @JvmStatic fun officialScript(data:GrimoireData,edition:String):JSONArray{
         val a=JSONArray();val m=JSONObject()
         GrimoireData.put(m,"id","_meta");GrimoireData.put(m,"name",GrimoireData.EDITIONS[edition]);GrimoireData.put(m,"author","The Pandemonium Institute");GrimoireData.put(m,"script_type","Full");a.put(m)
-        for(role in data.official.values)if(edition==role.edition&&role.team!="traveller")a.put(role.id)
+        for(role in data.official.values)if(edition==role.edition&&role.team!="traveller")a.put(if(role.id in data.downloadedOfficial)GrimoireData.cloneObj(role.raw) else role.id)
         return a
     }
     @JvmStatic fun sameOfficial(data:GrimoireData,script:JSONArray?,edition:String?):Boolean{
@@ -79,7 +79,9 @@ internal object ScriptCatalogueData {
         for(i in 0 until script.length()){
             val e=script.opt(i);val id=GrimoireData.idOf(e);if(id=="_meta")continue
             val role=data.official[id];if(role!=null&&role.team=="traveller")continue
-            if(e is JSONObject&&e.length()>1)return false
+            if(e is JSONObject&&e.length()>1){
+                if(id !in data.downloadedOfficial||role==null||ScriptCatalogue.canonicalJson(e)!=ScriptCatalogue.canonicalJson(role.raw))return false
+            }
             ids.add(id)
         }
         val official=officialScript(data,edition);for(i in 1 until official.length())expected.add(GrimoireData.idOf(official.opt(i)))

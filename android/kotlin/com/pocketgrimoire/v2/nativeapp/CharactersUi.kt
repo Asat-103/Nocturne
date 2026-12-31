@@ -132,7 +132,7 @@ internal class CharactersUi(@JvmField val a:MainActivity){
     init {GlossaryIndex.reload(this,false)}
     fun reloadCatalogue(){GlossaryIndex.reload(this)}
     fun isHomebrew(r:GrimoireData.Role)=!data.official.containsKey(r.id)
-    fun roleEdition(r:GrimoireData.Role)=if(isHomebrew(r))"homebrew" else r.edition
+    fun roleEdition(r:GrimoireData.Role)=if(isHomebrew(r))"homebrew" else if(r.edition in EDITIONS)r.edition else "carousel"
 
     fun content():View=content(null)
     fun content(pageHeader:LinearLayout?):View {

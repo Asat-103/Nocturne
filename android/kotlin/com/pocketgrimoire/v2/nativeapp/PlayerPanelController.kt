@@ -49,10 +49,11 @@ class PlayerPanelController(private val h:MainActivity){
             data.resetPositions();data.arrangeMode=modes[i];data.save();board?.reload();board?.post{syncScale.run()}
         }).setContentDescriptions(arrayOf("Arrange circle","Arrange horseshoe","Arrange columns"))
         placement.setTrackRadius(innerRadius(20f,12f));add(arrange,placement,-1,48,6)
+        val scaleGroup=vertical();scaleGroup.tag="grim-token-scale-group"
         val scaleHeader=row();scaleHeader.gravity=Gravity.CENTER_VERTICAL
-        val scaleLabel=text("",12f,MUTED,false);scaleHeader.addView(scaleLabel,LinearLayout.LayoutParams(0,-2,1f))
+        val scaleLabel=text("",13f,TEXT,false);scaleLabel.tag="grim-token-scale-label";scaleHeader.addView(scaleLabel,LinearLayout.LayoutParams(0,-2,1f))
         val auto=pill("",false,Runnable{});auto.tag="grim-token-auto";auto.contentDescription="Automatically fit tokens"
-        appendControl(scaleHeader,auto,116,42,4);add(arrange,scaleHeader,-1,44,0)
+        appendControl(scaleHeader,auto,116,42,4);add(scaleGroup,scaleHeader,-1,44,0)
         val scale=expressiveSlider();scale.tag="grim-token-scale";scale.max=14;scale.keyProgressIncrement=1
         scale.contentDescription="Token size, 20 to 160 percent of an 88 dp diameter"
         val ticks=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(MUTED);setSize(dp(3f),dp(3f))}
@@ -89,7 +90,15 @@ class PlayerPanelController(private val h:MainActivity){
         board?.let{observed->
             observed.watchTokenScale(Runnable{if(arrange.isAttachedToWindow)syncScale.run()else observed.watchTokenScale(null)})
         }
-        add(arrange,scale,-1,48,4)
+        val scaleRow=row();scaleRow.gravity=Gravity.CENTER_VERTICAL
+        fun sizeMarker(diameter:Int,tagName:String):View=View(this).apply{
+            tag=tagName;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(MUTED);setSize(dp(diameter.toFloat()),dp(diameter.toFloat()))}
+        }
+        scaleRow.addView(sizeMarker(10,"grim-token-size-smaller"),lp(10,10))
+        val sliderParams=LinearLayout.LayoutParams(0,dp(48f),1f);sliderParams.leftMargin=dp(3f);sliderParams.rightMargin=dp(3f);scaleRow.addView(scale,sliderParams)
+        scaleRow.addView(sizeMarker(21,"grim-token-size-larger"),lp(21,21))
+        add(scaleGroup,scaleRow,-1,48,0);add(arrange,scaleGroup,-1,-2,6)
         add(arrange,displayToggles(arrayOf("Player names","Seat numbers"),intArrayOf(0,1)),-1,48,5)
         add(arrange,displayToggles(arrayOf("First night numbers","Other night numbers"),intArrayOf(2,3)),-1,48,0)
         arrange
@@ -203,15 +212,17 @@ class PlayerPanelController(private val h:MainActivity){
                 if(UiPersonalization.divider(id)){
                     val span=uiPersonalization.controlSize(id)
                     val isVertical=UiPersonalization.verticalDivider(id)
-                    if(!isVertical&&span==4){
+                    // Legacy vertical spacers demanded a whole grid cell for a one-pixel rule.
+                    // Retire the oversized feature without moving/resizing other controls.
+                    if(isVertical)continue
+                    if(span==4){
                         if(grid.order.isNotEmpty())add(list,grid,-1,-2,0)
                         val divider=View(this);divider.tag="player-spacing-line:$id";divider.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
                         divider.setBackgroundColor(LINE);val params=LinearLayout.LayoutParams(-1,dp(1f));params.topMargin=dp(9f);params.bottomMargin=dp(9f)
                         list.addView(divider,params);grid=HomeScriptGrid(this,3,64,Consumer{})
                     }else{
                         val line=FrameLayout(this);line.tag="player-spacing-line:$id";line.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                        val rule=View(this);rule.setBackgroundColor(LINE);val p=if(isVertical)FrameLayout.LayoutParams(dp(1f),-1,Gravity.CENTER) else FrameLayout.LayoutParams(-1,dp(1f),Gravity.CENTER)
-                        if(isVertical){p.topMargin=dp(5f);p.bottomMargin=dp(5f)}else{p.leftMargin=dp(5f);p.rightMargin=dp(5f)}
+                        val rule=View(this);rule.setBackgroundColor(LINE);val p=FrameLayout.LayoutParams(-1,dp(1f),Gravity.CENTER);p.leftMargin=dp(5f);p.rightMargin=dp(5f)
                         line.addView(rule,p);grid.addTile(id,line,null,false,span)
                     }
                     continue
@@ -276,7 +287,8 @@ class PlayerPanelController(private val h:MainActivity){
             refreshHero.run()
             val name=edit("Player name",p.name);name.contentDescription="Player name"
             watch(name,Consumer{value->p.name=value;data.save();board?.reload()})
-            add(list,name,-1,48,5);groups["name"]=listOf(name)
+            val nameField=KeyboardDoneField.wrap(this,name,"Finish editing player name",false)
+            add(list,nameField,-1,48,5);groups["name"]=listOf(nameField)
             val status=row()
             val dead=CenteredGlyphControl("shroud","Shroud",null);val ghost=CenteredGlyphControl("ghost","Ghost Vote",null)
             val alignment=CenteredGlyphControl("shield","Is good",null)
@@ -372,7 +384,8 @@ class PlayerPanelController(private val h:MainActivity){
             add(list,placement,-1,60,5);groups["placement"]=listOf(placeLine,placement)
             sectionLine(list,"Player notes","notebook-pen",5);val notesLine=list.getChildAt(list.childCount-1)
             val notes=edit("Private player notes",p.notes);notes.setSingleLine(false);notes.minHeight=dp(58f);notes.gravity=Gravity.TOP or Gravity.START
-            watch(notes,Consumer{value->p.notes=value;data.save()});add(list,notes,-1,72,4);groups["notes"]=listOf(notesLine,notes)
+            watch(notes,Consumer{value->p.notes=value;data.save()});val notesField=KeyboardDoneField.wrap(this,notes,"Finish editing player notes",true)
+            add(list,notesField,-1,72,4);groups["notes"]=listOf(notesLine,notesField)
             val divider=View(this);divider.setBackgroundColor(LINE);add(list,divider,-1,1,12)
             val removePlayer=pill("Remove player",false,Runnable{
                 val town=townsUi

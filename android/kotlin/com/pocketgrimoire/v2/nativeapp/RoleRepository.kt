@@ -14,6 +14,16 @@ class RoleRepository(private val context:Context) {
     data class Bundled(val roles:Map<String,GrimoireData.Role>,val first:MutableList<String>,
         val other:MutableList<String>,val jinxes:JSONArray)
     private val assets=AssetBitmapCache(context.assets)
+    val downloadedIds=LinkedHashSet<String>()
+    private val downloaded=object:LruCache<String,Bitmap>(12*1024*1024){
+        override fun sizeOf(key:String,image:Bitmap)=image.byteCount
+    }
+    private fun roleImage(path:String,id:String):Bitmap? {
+        image(path)?.let{return it}
+        if(id !in downloadedIds)return null
+        downloaded.get(path)?.let{return it}
+        return OfficialContentUpdates.bitmap(context,path)?.also{downloaded.put(path,it)}
+    }
     private val samples=object:LruCache<String,Bitmap>(12*1024*1024) {
         override fun sizeOf(key:String,image:Bitmap)=image.byteCount
     }
@@ -24,8 +34,11 @@ class RoleRepository(private val context:Context) {
             val data=JSONArray(read("data/roles.json"));val roles=LinkedHashMap<String,GrimoireData.Role>()
             for(i in 0 until data.length()) GrimoireData.Role(data.getJSONObject(i)).also{roles[it.id]=it}
             val nights=JSONObject(read("data/nightsheet.json"))
-            return Bundled(roles,GrimoireData.strings(nights.getJSONArray("firstNight")),
+            val bundled=Bundled(roles,GrimoireData.strings(nights.getJSONArray("firstNight")),
                 GrimoireData.strings(nights.getJSONArray("otherNight")),JSONArray(read("data/jinxes.json")))
+            val merged=OfficialContentUpdates.additions(context,bundled)
+            downloadedIds.clear();downloadedIds.addAll(merged.roles.keys-roles.keys)
+            return merged
         } catch(e:Exception){throw IllegalStateException("Bundled role data unavailable",e)}
     }
     fun image(path:String):Bitmap?=assets.original(path)
@@ -33,10 +46,13 @@ class RoleRepository(private val context:Context) {
     fun roleArt(official:Map<String,GrimoireData.Role>,role:GrimoireData.Role?,alignment:String):Bitmap? {
         if(role==null)return null
         if(role.id !in official)HomebrewCatalog.cachedArt(context,role.raw)?.let{return it}
+        // Traveller reveals use the supplied neutral dual-colour icon, not the
+        // Storyteller's actual alignment. Other contexts still request one colour.
+        if(alignment=="neutral"&&role.team=="traveller")roleImage("characters/"+role.id+".webp",role.id)?.let{return it}
         val suffix=if(alignment=="evil")"_e" else "_g"
-        return image("characters/"+role.id+suffix+".webp")
-            ?: image("characters/"+role.id+".webp")
-            ?: image("characters/"+role.id+(if(suffix=="_e")"_g" else "_e")+".webp")
+        return roleImage("characters/"+role.id+suffix+".webp",role.id)
+            ?: roleImage("characters/"+role.id+".webp",role.id)
+            ?: roleImage("characters/"+role.id+(if(suffix=="_e")"_g" else "_e")+".webp",role.id)
     }
     fun roleArtAt(official:Map<String,GrimoireData.Role>,role:GrimoireData.Role?,alignment:String,targetPx:Int):Bitmap? {
         if(role==null)return null
@@ -54,7 +70,7 @@ class RoleRepository(private val context:Context) {
         var original=if(id in official)null else HomebrewCatalog.cachedArt(context,definition)
         if(original==null) {
             val suffixes=listOf(if(evil)"_e.webp" else "_g.webp",if(evil)"_g.webp" else "_e.webp",".webp",".png")
-            for(suffix in suffixes){original=image("characters/"+id+suffix);if(original!=null)break}
+            for(suffix in suffixes){original=roleImage("characters/"+id+suffix,id);if(original!=null)break}
         }
         return original?.let{RoleArtSampler.fit(it,width,height,true)}?.also{samples.put(key,it)}
     }

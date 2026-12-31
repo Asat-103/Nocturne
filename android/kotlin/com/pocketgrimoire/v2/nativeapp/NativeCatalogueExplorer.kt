@@ -97,7 +97,7 @@ internal open class NativeCatalogueExplorer(
         var available=physical-dp(a,if(host==null)36f else 28f)
         if(a is MainActivity&&host!=null&&AdaptiveWindow.of(a).widthDp>=600)available=AdaptiveCataloguePane.width(host,a,AdaptiveWindow.of(a).contentWidthPx()-dp(a,28f))
         val oneLine=available>=6*touch+dp(a,32f)
-        val toolbar=row(a);toolbar.gravity=Gravity.END or Gravity.CENTER_VERTICAL
+        val toolbar=row(a);toolbar.gravity=Gravity.END or Gravity.CENTER_VERTICAL;toolbar.setPadding(0,dp(a,3f),0,dp(a,3f))
         val grouped=row(a);grouped.setPadding(dp(a,2f),dp(a,2f),dp(a,2f),dp(a,2f));grouped.background=shape(a,MainActivity.SURFACE,MainActivity.LINE,12)
         layoutButton=iconAction(a,"layout-grid","Script view"){chooseLayout(ExpressiveChoices.next(data.exploreView,3))} as TextView
         grouped.addView(layoutButton,LinearLayout.LayoutParams(touch,touch));styleLayouts(false)
@@ -206,11 +206,21 @@ internal open class NativeCatalogueExplorer(
         for(id in get(exclude).lowercase(Locale.ROOT).split(",")){if(id.trim().isNotEmpty()&&id.trim() in ids)return false}
         return true
     }
-    private fun renderDefaults(){defaults.removeAllViews();defaults.visibility=View.GONE}
+    private fun renderDefaults(){
+        defaults.removeAllViews()
+        val main=a as? MainActivity
+        val editions=if(main!=null)OfficialContentUpdates.newEditionScripts(data) else emptyList()
+        defaults.visibility=if(editions.isEmpty())View.GONE else View.VISIBLE
+        if(main!=null&&editions.isNotEmpty()){
+            val entry=main.pill("New official editions",false){OfficialContentUpdates.showEditions(main)}
+            add(defaults,entry,4)
+        }
+    }
     fun offlineItems():ArrayList<JSONObject>{
         val list=ArrayList<JSONObject>()
         for(ed in arrayOf("tb","bmr","snv")){val script=officialScript(data,ed);if(localPass(script))list.add(localItem(data,script))}
-        for(i in 0 until data.library.length()){val script=data.library.optJSONArray(i);if(script!=null&&localPass(script)&&!sameOfficial(data,script,officialEdition(meta(script).optString("name"))))list.add(localItem(data,script))}
+        for(script in OfficialContentUpdates.newEditionScripts(data))if(localPass(script))list.add(localItem(data,script))
+        for(i in 0 until data.library.length()){val script=data.library.optJSONArray(i);if(script!=null&&localPass(script)&&!sameOfficial(data,script,officialEdition(meta(script).optString("name")))&&list.none{GrimoireData.sameScript(it.optJSONArray("content"),script)})list.add(localItem(data,script))}
         when(sortIndex){0->list.sortBy{it.optString("name").lowercase(Locale.ROOT)};1->list.sortByDescending{it.optInt("score")};2->list.sortByDescending{it.optInt("script_id")};else->list.sortBy{it.optInt("script_id")}}
         return list
     }

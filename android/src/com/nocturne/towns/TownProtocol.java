@@ -63,7 +63,7 @@ public final class TownProtocol {
     }
 
     public sealed interface Command permits CreateTown, InviteMember, AcceptInvite, RemoveMember,
-            SendChat, CreateGame, JoinGame, LeaveGame, LockGame, SetBag, SetPrivateBag, UpdatePrivateRole, PublishBag, ClaimToken,
+            SendChat, CreateGame, JoinGame, LeaveGame, LockGame, SetBag, SetPrivateBag, UpdatePrivateRole, PublishBag, PublishGardenedBag, ClaimToken,
             StartGame, ReorderSeats, AdvancePhase, SetPublicPhase, SetPublicSeatName, SetSeatStatus, FinishGame, CancelGame, AddTraveller, RemoveTraveller, UpdateTraveller {}
     public record CreateTown(String name) implements Command {}
     public record InviteMember(UUID peerId) implements Command {}
@@ -88,6 +88,11 @@ public final class TownProtocol {
         @Override public String toString(){return "UpdatePrivateRole[private]";}
     }
     public record PublishBag(UUID gameId, long expectedRevision) implements Command {}
+    /** Host-only ordered seat assignments. Guests still choose a concealed slot; its role is delivered privately. */
+    public record PublishGardenedBag(UUID gameId,long expectedRevision,List<UUID> seats,List<BagEntry> entries,String adjustmentReason) implements Command {
+        public PublishGardenedBag { seats=seats==null?null:immutableList(seats);entries=entries==null?null:immutableList(entries); }
+        @Override public String toString(){return "PublishGardenedBag[private]";}
+    }
     /** No game revision precondition: independent clients may race at the same revision. Authority is atomic per token/member. */
     public record ClaimToken(UUID gameId, UUID tokenId) implements Command {}
     public record StartGame(UUID gameId, long expectedRevision) implements Command {}

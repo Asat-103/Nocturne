@@ -50,12 +50,12 @@ class AdaptiveWindow private constructor(w:Int,h:Int,d:Float,separating:Rect?,sp
     }
 
     private fun px(n:Int)=Math.round(n*density)
-    fun workspace()=heightDp>=480&&(widthDp>=720||hinge!=null)
-    fun rail()=home&&((heightDp>=480&&widthDp>=840)||(heightDp<480&&widthDp>=600))&&(hinge==null||leftPanePx()>=px(400))
+    fun workspace()=heightDp>=480&&(widthDp>=720||hinge!=null||widthDp>=600&&heightDp>=760)
+    fun rail()=home&&area.height()==full.height()&&((heightDp>=480&&widthDp>=840&&widthDp>heightDp)||(heightDp<480&&widthDp>=600))&&(hinge==null||leftPanePx()>=px(400))
     fun railWidthPx()=if(rail())px(94)else 0
     fun contentWidthPx()=max(1,widthPx-railWidthPx())
     fun contentWidthDp()=Math.round(contentWidthPx()/density)
-    fun cataloguePane()=workspace()&&((hinge==null&&contentWidthDp()>=720)||(hinge!=null&&leftPanePx()-railWidthPx()>=px(300)&&rightPanePx()>=px(280)))
+    fun cataloguePane()=workspace()&&((hinge==null&&contentWidthDp()>=(if(heightDp>widthDp)900 else 720))||(hinge!=null&&leftPanePx()-railWidthPx()>=px(300)&&rightPanePx()>=px(280)))
     fun separatingHinge():Rect?=hinge?.let{Rect(it)}
     fun safeBounds()=Rect(area)
     fun fullBounds()=Rect(full)

@@ -22,10 +22,12 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
 
     fun infoOrder():List<String> = immutable(config.infoOrder)
     fun infoSize(id:String?):Int=config.infoSizes[id]?:defaultInfoSize(id)
-    fun applyInfoLayout(order:List<String>?,sizes:Map<String,Int?>?){
+    fun infoAttachRight()=config.infoAttachRight
+    fun applyInfoLayout(order:List<String>?,sizes:Map<String,Int?>?)=applyInfoLayout(order,sizes,config.infoAttachRight)
+    fun applyInfoLayout(order:List<String>?,sizes:Map<String,Int?>?,attachRight:Boolean){
         val c=current();c.infoOrder=validatedInfoOrder(order);c.infoSizes=validatedInfoSizes(sizes)
         if(!infoLayoutFits(c.infoOrder,c.infoSizes))throw IllegalArgumentException("Information actions need at most three rows")
-        commit(c,true)
+        c.infoAttachRight=attachRight;commit(c,true)
     }
     fun controlOrder():List<String> = immutable(config.controls)
     fun controlSize(id:String?):Int=config.controlSizes[id]?:defaultControlSize(id)
@@ -111,9 +113,10 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
         var pullExplicit:Boolean=false,
         var reminderAddRight:Boolean=false,
         var automaticTokenScale:Boolean=true,
-        var homeColumns:Int=0
+        var homeColumns:Int=0,
+        var infoAttachRight:Boolean=false
     ){
-        fun detached()=Config(ArrayList(controls),LinkedHashMap(controlSizes),ArrayList(infoOrder),LinkedHashMap(infoSizes),ArrayList(player),ArrayList(pull),LinkedHashMap(scale),LinkedHashMap(scriptSizes),LinkedHashMap(pullPositions),pullExplicit,reminderAddRight,automaticTokenScale,homeColumns)
+        fun detached()=Config(ArrayList(controls),LinkedHashMap(controlSizes),ArrayList(infoOrder),LinkedHashMap(infoSizes),ArrayList(player),ArrayList(pull),LinkedHashMap(scale),LinkedHashMap(scriptSizes),LinkedHashMap(pullPositions),pullExplicit,reminderAddRight,automaticTokenScale,homeColumns,infoAttachRight)
     }
 
     companion object {
@@ -234,7 +237,7 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
                 val t=JSONTokener(src);val raw=t.nextValue()
                 if(raw !is JSONObject||t.nextClean().code!=0)throw JSONException("Invalid layout file")
                 val o=raw;if(o.get("format")!=FORMAT||o.get("version") !is Int)throw JSONException("Unsupported layout format")
-                val version=o.getInt("version");if(version !in 1..8||o.length()!=when(version){1->5;2->6;3->8;in 4..6->10;7->12;else->15})throw JSONException("Unsupported layout format")
+                val version=o.getInt("version");if(version !in 1..9||o.length()!=when(version){1->5;2->6;3->8;in 4..6->10;7->12;8->15;else->16})throw JSONException("Unsupported layout format")
                 val c=Config()
                 c.player=validated(strings(o.getJSONArray("playerOrder")),PLAYER,true)
                 c.pull=if(version<3)validated(strings(o.getJSONArray("pullOrder")),PULL,false)else validatedPull(strings(o.getJSONArray("pullOrder")))
@@ -275,18 +278,23 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
                     c.reminderAddRight=o.getBoolean("reminderAddRight");c.automaticTokenScale=o.getBoolean("automaticTokenScale")
                     val columns=o.get("homeColumns");if(columns !is Int||columns!=0&&columns !in 2..5)throw JSONException("Invalid Home columns");c.homeColumns=columns
                 }
+                if(version>=9){
+                    if(o.opt("infoAttachRight") !is Boolean)throw JSONException("Invalid attachment placement")
+                    c.infoAttachRight=o.getBoolean("infoAttachRight")
+                }
                 return c
             }catch(e:Exception){throw IllegalArgumentException("Invalid Nocturne UI layout",e)}
         }
         private fun encode(c:Config):String=try{
-            val extended=c.homeColumns!=0||c.reminderAddRight||!c.automaticTokenScale||c.controls.any(::verticalDivider)||c.controlSizes.keys.any(::divider)
-            val o=JSONObject().put("format",FORMAT).put("version",if(extended)8 else 7).put("playerOrder",JSONArray(c.player)).put("pullOrder",JSONArray(c.pull))
+            val extended=c.infoAttachRight||c.homeColumns!=0||c.reminderAddRight||!c.automaticTokenScale||c.controls.any(::verticalDivider)||c.controlSizes.keys.any(::divider)
+            val o=JSONObject().put("format",FORMAT).put("version",if(c.infoAttachRight)9 else if(extended)8 else 7).put("playerOrder",JSONArray(c.player)).put("pullOrder",JSONArray(c.pull))
             val s=JSONObject();for(id in SCALABLE)s.put(id,c.scale[id]);o.put("playerScale",s)
             val scripts=JSONObject();for(key in c.scriptSizes.keys.sorted())scripts.put(key,c.scriptSizes[key]);o.put("scriptSizes",scripts)
             val positions=JSONObject();for(id in PULL_ALLOWED)if(c.pullPositions.containsKey(id))positions.put(id,c.pullPositions[id]);o.put("pullPositions",positions);o.put("pullExplicit",c.pullExplicit)
             o.put("controlOrder",JSONArray(c.controls));val cs=JSONObject();for(id in CONTROLS+c.controlSizes.keys.filter(::divider).sorted())if(c.controlSizes.containsKey(id))cs.put(id,c.controlSizes[id]);o.put("controlSizes",cs)
             o.put("infoOrder",JSONArray(c.infoOrder));val info=JSONObject();for(id in defaultInfoOrder())if(c.infoSizes.containsKey(id))info.put(id,c.infoSizes[id]);o.put("infoSizes",info)
             if(extended){o.put("reminderAddRight",c.reminderAddRight);o.put("automaticTokenScale",c.automaticTokenScale);o.put("homeColumns",c.homeColumns)}
+            if(c.infoAttachRight)o.put("infoAttachRight",true)
             o.toString()
         }catch(e:JSONException){throw AssertionError(e)}
     }

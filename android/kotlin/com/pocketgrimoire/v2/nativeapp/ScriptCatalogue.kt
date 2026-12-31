@@ -50,6 +50,9 @@ object ScriptCatalogue {
             val id=idOf(entry)
             if(id=="_meta" || !idPattern.matches(id) || !seen.add(id))continue
             val official=data.official.containsKey(id)
+            if(id in data.downloadedOfficial&&(entry is String||entry is JSONObject&&entry.length()==1)){
+                entry=GrimoireData.cloneObj(data.official.getValue(id).raw)
+            }
             if(!official && (entry is String || entry is JSONObject && entry.length()==1)) {
                 var local=data.roles[id]?.raw?.let(GrimoireData::cloneObj)
                 if(local==null) {
@@ -75,18 +78,18 @@ object ScriptCatalogue {
         return out
     }
     @JvmStatic fun installEdition(data:GrimoireData,id:String) {
-        data.roles.clear();data.roles.putAll(data.official)
+        data.roles.clear();data.roles.putAll(data.official);data.supplementalRoleIds.clear()
         data.edition=id;data.scriptName=GrimoireData.EDITIONS.getOrDefault(id,"Custom Script")
         data.scriptIds.clear()
         data.publicScript=JSONArray().put(JSONObject().also {
             GrimoireData.put(it,"id","_meta");GrimoireData.put(it,"name",data.scriptName)
         })
         data.official.values.filter{it.edition==id && it.team!="traveller"}.forEach {
-            data.scriptIds.add(it.id);data.publicScript.put(it.id)
+            data.scriptIds.add(it.id);data.publicScript.put(if(it.id in data.downloadedOfficial)GrimoireData.cloneObj(it.raw) else it.id)
         }
     }
     @JvmStatic fun installCustom(data:GrimoireData,clean:JSONArray) {
-        data.roles.clear();data.roles.putAll(data.official)
+        data.roles.clear();data.roles.putAll(data.official);data.supplementalRoleIds.clear()
         data.publicScript=clean;data.edition="custom";data.scriptName=meta(clean).optString("name","Custom Script")
         data.scriptIds=ArrayList()
         for(i in 1 until clean.length()) {

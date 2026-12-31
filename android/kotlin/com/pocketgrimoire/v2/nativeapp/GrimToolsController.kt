@@ -4,8 +4,6 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.function.Consumer
-import com.pocketgrimoire.v2.nativeapp.MainActivity.GOLD
-import com.pocketgrimoire.v2.nativeapp.MainActivity.ON_ACCENT
 import com.pocketgrimoire.v2.nativeapp.MainActivity.SURFACE
 import com.pocketgrimoire.v2.nativeapp.MainActivity.RED
 import com.pocketgrimoire.v2.nativeapp.MainActivity.LINE
@@ -29,8 +27,9 @@ class GrimToolsController(private val h:MainActivity){
             val game=row()
             val export=playerManagerAction("share-2","Export game","Export game (The Grim)",Runnable{exportCurrentGrim()})
             val archive=playerManagerAction("file-text","Archive & new","Archive & start new",Runnable{startSetup()})
-            archive.background=bg(GOLD,0,9f);IconGlyph.apply(archive.getChildAt(0) as TextView,"file-text",ON_ACCENT,19,false)
-            (archive.getChildAt(1) as TextView).setTextColor(ON_ACCENT)
+            val caution=archiveWarningColor(data.theme == "light")
+            archive.background=bg(SURFACE,caution,9f);IconGlyph.apply(archive.getChildAt(0) as TextView,"file-text",caution,19,false)
+            (archive.getChildAt(1) as TextView).setTextColor(caution)
             val end=playerManagerAction("x","End game","End game",Runnable{endGameMenu()})
             end.background=bg(SURFACE,RED,9f);IconGlyph.apply(end.getChildAt(0) as TextView,"x",RED,19,false)
             (end.getChildAt(1) as TextView).setTextColor(RED)
@@ -73,6 +72,7 @@ class GrimToolsController(private val h:MainActivity){
         host
     }
     companion object{
+        @JvmStatic fun archiveWarningColor(light:Boolean)=if(light)0xff8a5a08.toInt() else 0xffefc66f.toInt()
         @JvmStatic fun voteThreshold(alive:Int)=((alive.coerceAtLeast(0))+1)/2
     }
 }

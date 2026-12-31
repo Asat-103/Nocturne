@@ -273,6 +273,11 @@ internal class ScriptSheetPdf private constructor(
             art[role.id] = result
             return result
         } catch (_: Exception) { }
+        val current=a as? MainActivity
+        if(current!=null&&role.id in current.data.downloadedOfficial)for(suffix in suffixes){
+            val downloaded=OfficialContentUpdates.bitmap(a,"characters/"+role.id+suffix)?:continue
+            val result=croppedIcon(downloaded);art[role.id]=result;return result
+        }
         val imported = HomebrewCatalog.cachedArt(a, role.raw)
         val result = if (imported == null) null else croppedIcon(imported)
         art[role.id] = result

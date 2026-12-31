@@ -27,6 +27,7 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
         var bag:List<RoleSpec> = emptyList();var shownBag:List<RoleSpec> = emptyList();var adjustmentReason=""
         val slotOrder=ArrayList<UUID>();val available=LinkedHashMap<UUID,RoleSpec>();val shownAvailable=LinkedHashMap<UUID,RoleSpec>()
         val travellers=LinkedHashMap<UUID,TravellerInfo>();val assigned=HashMap<UUID,Assignment>()
+        val reserved=LinkedHashMap<UUID,UUID>() // private gardener peer -> currently reserved concealed slot
     }
     private class Town(val id:UUID,val owner:UUID,val name:String) {
         var epoch=1L;var seq=0L
@@ -100,9 +101,13 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
         is PublishBag->{
             val g=storyteller(t,actor,cmd.gameId(),cmd.expectedRevision());stage(g,Stage.LOCKED)
             check(g.bag.size==g.lockedCount,Code.BAG_INVALID)
-            val shuffled=g.bag.indices.mapTo(ArrayList()){BagEntry(g.bag[it],g.shownBag[it])};Collections.shuffle(shuffled,randomness)
-            shuffled.forEach{entry->val token=UUID.randomUUID();g.slotOrder.add(token);g.available[token]=entry.actual();g.shownAvailable[token]=entry.shown()}
-            g.stage=Stage.DRAWING;changed(t,g,Change.BAG_PUBLISHED)
+            publish(t,g,null)
+        }
+        is PublishGardenedBag->{
+            val g=storyteller(t,actor,cmd.gameId(),cmd.expectedRevision());stage(g,Stage.LOCKED)
+            val seats=cmd.seats();check(seats!=null&&seats.size==g.lockedCount&&seats.toSet()==g.seats.map{it.peer}.toSet(),Code.BAG_INVALID)
+            prepareBag(t,actor,g.id,g.revision,cmd.entries(),cmd.adjustmentReason())
+            publish(t,g,seats)
         }
         is StartGame->{
             val g=storyteller(t,actor,cmd.gameId(),cmd.expectedRevision());stage(g,Stage.DRAWING)
@@ -167,12 +172,32 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
         val distribution=Distribution(totals[0],totals[1],totals[2],totals[3],totals[4]);val reason=javaTrim(adjustmentReason);check(reason.length<=400,Code.BAG_INVALID);check(distribution==g.standard || reason.isNotEmpty(),Code.BAG_INVALID)
         g.bag=immutableList(actual);g.shownBag=immutableList(shown);g.adjustmentReason=reason;return changed(t,g,Change.PREPARING)
     }
+    /** Public slots remain identical for gardened or shuffled draws. The reserved mapping is never a public view field. */
+    private fun publish(t:Town,g:Game,seats:List<UUID>?):Receipt {
+        val indices=g.bag.indices.toMutableList();Collections.shuffle(indices,randomness)
+        indices.forEach{index->val token=UUID.randomUUID();g.slotOrder.add(token);g.available[token]=g.bag[index];g.shownAvailable[token]=g.shownBag[index];if(seats!=null)g.reserved[seats[index]]=token}
+        g.stage=Stage.DRAWING;return changed(t,g,Change.BAG_PUBLISHED)
+    }
     @Synchronized override fun claimAndReveal(session:Session?,request:ClaimRequest?):ClaimOutcome {
         val peer=auth.require(session);check(request!=null,Code.INVALID_INPUT);val r=request!!;requireRequestId(r.requestId())
         val t=townFor(r.townId(),peer.id());active(t,r.gameId());val key=Key(peer.id(),r.requestId());val digest=fingerprint(r)
         existing(t.replay,key,digest)?.let {check(it.reply is Claimed,Code.REQUEST_CONFLICT);return ClaimOutcome(it.reply as Claimed,Optional.empty())}
         try {
             epoch(t,r.membershipEpoch());val g=active(t,r.gameId());stage(g,Stage.DRAWING);seat(g,peer.id());check(!g.assigned.containsKey(peer.id()),Code.ALREADY_CLAIMED)
+            check(g.available.containsKey(r.tokenId()),Code.TOKEN_UNAVAILABLE)
+            // A gardened guest may tap any still-free slot. Swap its private payload
+            // with their reserved payload and update the other reservation atomically.
+            if(g.reserved.isNotEmpty()){
+                val own=g.reserved[peer.id()];check(own!=null,Code.BAG_INVALID)
+                val clicked=r.tokenId()
+                if(own!=clicked){
+                    val owner=g.reserved.entries.firstOrNull{it.value==clicked};check(owner!=null,Code.BAG_INVALID)
+                    val source=own!!;val actual=g.available.getValue(source);val shown=g.shownAvailable.getValue(source)
+                    g.available[source]=g.available.getValue(clicked);g.shownAvailable[source]=g.shownAvailable.getValue(clicked)
+                    g.available[clicked]=actual;g.shownAvailable[clicked]=shown;owner!!.setValue(source)
+                }
+                g.reserved.remove(peer.id())
+            }
             val role=g.available[r.tokenId()];check(role!=null,Code.TOKEN_UNAVAILABLE)
             // Claim and issuance are one serialized operation; cache only role-free receipt.
             val shown=g.shownAvailable.remove(r.tokenId());check(shown!=null,Code.BAG_INVALID);g.available.remove(r.tokenId());g.assigned[peer.id()]=Assignment(r.tokenId(),role!!,role,shown!!)
@@ -204,17 +229,18 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
     /** Authority-only storage. Never public sync or chat. */
     @Synchronized @Throws(IOException::class)
     fun writeBody(o:DataOutputStream){
-        o.writeInt(-202612);o.writeInt(3);writeReplays(o,createReplays);TownCodec.rows(o,towns.size)
+        val schema=if(towns.values.any{it.game?.reserved?.isNotEmpty()==true})4 else 3
+        o.writeInt(-202612);o.writeInt(schema);writeReplays(o,createReplays);TownCodec.rows(o,towns.size)
         towns.values.forEach{t->
             TownCodec.uuid(o,t.id);TownCodec.uuid(o,t.owner);TownCodec.str(o,t.name);o.writeLong(t.epoch);o.writeLong(t.seq)
             TownCodec.rows(o,t.members.size);t.members.values.forEach{m->TownCodec.peer(o,m.peer);o.writeLong(m.joinedAt)}
             TownCodec.rows(o,t.invites.size);t.invites.forEach{(key,invite)->TownCodec.uuid(o,key);TownCodec.uuid(o,invite.intendedPeer)}
             writeReplays(o,t.replay);TownCodec.rows(o,t.events.size);t.events.forEach{TownCodec.event(o,it)}
-            o.writeBoolean(t.game!=null);t.game?.let{writePrivateGame(o,it)}
+            o.writeBoolean(t.game!=null);t.game?.let{writePrivateGame(o,it,schema)}
         }
     }
     private fun restoreBody(i:DataInputStream){
-        i.mark(8);val marker=i.readInt();val schema=if(marker== -202612)i.readInt().also{TownCodec.check(it==2||it==3,"Invalid private schema")}else{i.reset();1}
+        i.mark(8);val marker=i.readInt();val schema=if(marker== -202612)i.readInt().also{TownCodec.check(it in 2..4,"Invalid private schema")}else{i.reset();1}
         readReplays(i,createReplays)
         repeat(TownCodec.count(i)){
             val id=TownCodec.id(i);val owner=TownCodec.id(i);val t=Town(id,owner,TownCodec.required(i));t.epoch=i.readLong();t.seq=i.readLong()
@@ -263,7 +289,7 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
             check(c!=null && "traveller".equals(c.team(),ignoreCase=true),Code.INVALID_INPUT);c!!
             val ability=javaTrim(c.ability());check(ability.length<=2000,Code.INVALID_INPUT);return PublicCharacter(text(c.id(),120),text(c.name(),160),"traveller",ability)
         }
-        private fun clearGame(t:Town,g:Game){g.travellers.clear();g.assigned.clear();g.available.clear();g.shownAvailable.clear();g.slotOrder.clear();g.bag=emptyList();g.shownBag=emptyList();g.adjustmentReason="";t.game=null}
+        private fun clearGame(t:Town,g:Game){g.travellers.clear();g.assigned.clear();g.reserved.clear();g.available.clear();g.shownAvailable.clear();g.slotOrder.clear();g.bag=emptyList();g.shownBag=emptyList();g.adjustmentReason="";t.game=null}
         @JvmStatic @Throws(IOException::class)
         fun readBody(i:DataInputStream,auth:AuthVerifier):TownAuthority=TownAuthority(auth,i)
         private fun writeReplays(o:DataOutputStream,m:Map<Key,Replay>){
@@ -273,7 +299,7 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
             repeat(TownCodec.count(i)){val key=Key(TownCodec.id(i),TownCodec.id(i));val digest=TownCodec.required(i);val reply=TownCodec.reply(i);val error=TownCodec.en(i,Code::class.java)
                 TownCodec.check(digest.matches(Regex("[0-9a-f]{64}")) && ((reply==null)!=(error==null)) && m.put(key,Replay(digest,reply,error))==null,"Invalid replay cache")}
         }
-        private fun writePrivateGame(o:DataOutputStream,g:Game){
+        private fun writePrivateGame(o:DataOutputStream,g:Game,schema:Int){
             TownCodec.uuid(o,g.id);TownCodec.uuid(o,g.storyteller);TownCodec.str(o,g.title);TownCodec.script(o,g.script)
             TownCodec.en(o,g.stage);o.writeLong(g.revision);o.writeInt(g.lockedCount);o.writeInt(g.cycle);TownCodec.en(o,g.phase);TownCodec.split(o,g.standard)
             TownCodec.rows(o,g.seats.size);g.seats.forEach{s->TownCodec.uuid(o,s.peer);o.writeBoolean(s.alive);o.writeBoolean(s.deadVoteAvailable);TownCodec.str(o,s.nameOverride)}
@@ -282,6 +308,7 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
             TownCodec.rows(o,g.assigned.size);g.assigned.forEach{(key,a)->TownCodec.uuid(o,key);TownCodec.uuid(o,a.token);TownCodec.role(o,a.initial);TownCodec.role(o,a.role);TownCodec.role(o,a.shown)}
             TownCodec.rows(o,g.travellers.size);g.travellers.values.forEach{tr->TownCodec.uuid(o,tr.peerId());TownCodec.str(o,tr.character().id());TownCodec.str(o,tr.character().name());TownCodec.str(o,tr.character().ability());o.writeBoolean(tr.evil())}
             TownCodec.rows(o,g.shownBag.size);g.shownBag.forEach{TownCodec.role(o,it)};TownCodec.rows(o,g.shownAvailable.size);g.shownAvailable.forEach{(key,value)->TownCodec.uuid(o,key);TownCodec.role(o,value)}
+            if(schema>=4){TownCodec.rows(o,g.reserved.size);g.reserved.forEach{(peer,slot)->TownCodec.uuid(o,peer);TownCodec.uuid(o,slot)}}
         }
         private fun readPrivateGame(i:DataInputStream,schema:Int):Game{
             val g=Game(TownCodec.id(i),TownCodec.id(i),TownCodec.required(i),TownCodec.script(i));g.stage=TownCodec.er(i,Stage::class.java);g.revision=i.readLong();g.lockedCount=i.readInt();g.cycle=i.readInt();g.phase=TownCodec.en(i,Phase::class.java);g.standard=TownCodec.split(i)
@@ -292,6 +319,7 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
             if(schema>=3){n=TownCodec.count(i);TownCodec.check(n<=5,"Invalid Traveller count");repeat(n){val peer=TownCodec.id(i);val role=PublicCharacter(TownCodec.required(i),TownCodec.required(i),"traveller",TownCodec.required(i));TownCodec.check(g.travellers.put(peer,TravellerInfo(peer,role,i.readBoolean()))==null,"Duplicate Traveller")}}
             if(schema>=2){n=TownCodec.count(i);TownCodec.check(n<=20,"Invalid shown bag");g.shownBag=immutableList(List(n){TownCodec.role(i)});n=TownCodec.count(i);TownCodec.check(n<=20,"Invalid shown slots");repeat(n){TownCodec.check(g.shownAvailable.put(TownCodec.id(i),TownCodec.role(i))==null,"Duplicate shown slot")}}
             else{g.shownBag=g.bag;g.shownAvailable.putAll(g.available)}
+            if(schema>=4){n=TownCodec.count(i);TownCodec.check(n<=20,"Invalid gardened reservation count");repeat(n){TownCodec.check(g.reserved.put(TownCodec.id(i),TownCodec.id(i))==null,"Duplicate gardened seat")}}
             return g
         }
         private fun validatePrivateGame(t:Town,g:Game){
@@ -308,6 +336,7 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
                 TownCodec.check(remaining.isEmpty()&&g.slotOrder.size==g.lockedCount&&HashSet(g.slotOrder)==tokens,"Private role/slot multiset mismatch")
             }
             TownCodec.check(g.shownBag.size==g.bag.size&&g.shownAvailable.keys==g.available.keys,"Invalid shown state")
+            if(g.reserved.isNotEmpty())TownCodec.check(g.stage==Stage.DRAWING&&g.reserved.keys==participants-g.assigned.keys&&g.reserved.values.toSet()==g.available.keys&&g.reserved.size==g.available.size,"Invalid gardened reservations")
             if(g.stage==Stage.JOINING||g.stage==Stage.LOCKED)TownCodec.check(g.slotOrder.isEmpty(),"Premature slots")
             if(g.stage==Stage.PLAYING)TownCodec.check(g.available.isEmpty()&&g.phase!=null&&g.cycle>=1,"Invalid playing stage")else TownCodec.check(g.phase==null&&g.cycle==0,"Unexpected phase")
         }

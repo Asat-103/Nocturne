@@ -22,7 +22,7 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
     }
 
     fun mount(bounds:FrameLayout.LayoutParams) {
-        if(h.adaptiveHomeDesk(geometry)) wide(bounds) else compact(bounds)
+        if(h.adaptiveHomeDesk(geometry)) wide(bounds) else if(geometry.workspace()&&geometry.separatingHinge()==null) portraitTablet(bounds) else compact(bounds)
     }
     private fun addAction(parent:LinearLayout,v:View,width:Int,heightDp:Int,margin:Int,physical:Boolean) = with(h) {
         parent.addView(v,lp(width,heightDp).apply {
@@ -98,6 +98,39 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         homeScroll.setOnScrollChangeListener{_,_,_,_,_->update.run()}
         homeScroll.viewTreeObserver.addOnPreDrawListener{update.run();true}
         header.post(update)
+        Unit
+    }
+
+    /** Portrait tablets get a compact game station across the top, followed
+     * by a real full-width script library. No thin phone-like split columns
+     * and no wasted full-height stationary card. */
+    private fun portraitTablet(bounds:FrameLayout.LayoutParams)=with(h) {
+        val shell=vertical().apply{tag="portrait-home-workspace"}
+        root.addView(shell,bounds)
+        val header=row().apply{
+            setPadding(dp(18f),dp(6f),dp(18f),dp(6f));gravity=Gravity.CENTER_VERTICAL
+        }
+        val word=NocturneWordmark(h).apply{tag="home-wordmark"}
+        header.addView(word,LinearLayout.LayoutParams(0,dp(68f),1f))
+        val settings=vectorButton("material:settings","Settings"){navigateHomeTab(4)}
+        val size=maxOf(dp(48f),touchSize())
+        header.addView(settings,LinearLayout.LayoutParams(size,size).apply{leftMargin=dp(12f)})
+        shell.addView(header,LinearLayout.LayoutParams(-1,maxOf(dp(82f),touchSize()+dp(12f))))
+        val base=vertical().apply{setPadding(dp(14f),dp(4f),dp(14f),dp(16f))}
+        val library=scroll(base).apply{tag="portrait-home-script-library";isFillViewport=false;isVerticalScrollBarEnabled=false}
+        shell.addView(library,LinearLayout.LayoutParams(-1,0,1f))
+        val station=vertical().apply{tag="portrait-home-game-actions";setPadding(dp(10f),dp(10f),dp(10f),dp(10f));background=bg(PANEL,LINE,18f)}
+        if(session.active)addAction(station,homeResumeCard(),-1,84,7,false)
+        val operations=row()
+        val saved=pill("Saved games"+if(data.archives.length()>0)" · ${data.archives.length()}" else "",false){navigateHomeTab(3)}
+        IconGlyph.apply(saved,"folder-open",TEXT,18,true)
+        val primary=pill(if(session.active)"Archive & start new" else "New game",true){startSetup()}
+        IconGlyph.apply(primary,if(session.active)"folder-open" else "plus",ON_ACCENT,18,true)
+        operations.addView(saved,LinearLayout.LayoutParams(0,maxOf(dp(54f),touchSize()),1f))
+        operations.addView(primary,LinearLayout.LayoutParams(0,maxOf(dp(54f),touchSize()),1.25f).apply{leftMargin=dp(8f)})
+        station.addView(operations,LinearLayout.LayoutParams(-1,-2))
+        add(base,station,-1,-2,14)
+        sectionLine(base,"Scripts","book-open",7);renderHomeScripts(base)
         Unit
     }
 

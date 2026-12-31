@@ -1,0 +1,37 @@
+Nocturne 9.0.0-alpha08, Android code 80125, private Android candidate
+Validated 2026-12-31 (native Android 14/Skia, local JVM/HTTP, no physical hardware claim).
+
+APK 27,671,893 bytes (Alpha07 27,499,861; +172,032 bytes / +0.626%).
+SHA-256 8eb997d859d512c072ec2473ff15d37166fd277aad6438cc366e5689dd8fdb57
+Original certificate SHA-256 ec53113257be0cdfaea89f3ef10d172776bf6021274d4e0c103b9bf63930dd94
+Zip alignment, 1 DEX, all 641 assets byte-for-byte identical to production source.
+Production Kotlin excludes generated LogoProfilePayload.kt: 138 files, 1,684,746 bytes.
+Production Java: 40 files, 816,884 bytes. Kotlin 67.35% by actual source bytes (Alpha07 63.78%). 90% goal not attained.
+No additional runtime dependency or original artwork quality reduction.
+
+Native integrated regression suites on matching compiled production classes and linked resource APK:
+SetupDetail08: 3/3
+CatalogueExplorerParity06: 3/3
+PlayerControls08Spec, IconGlyphMigration08Spec, LayoutBackupParity: 7/7
+TabletWorkspace08, GrimGameplay08, ReminderTray05: 10/10
+SettingsOnboardingAlpha08Spec, OfficialContentUpdateSpec, LogoShimmerSpec: 8/8
+HomeNavigationAlpha07Spec, CharacterPanelUnifiedSpec, CatalogueMomentumSpec, TownAppearanceSpec: 17/17
+Total: 48/48 native tests.
+Actual portrait/landscape tablet, phone player controls and compact reminder tray screenshot review.
+Geometry fixture 64 configurations, Home packing 1,000 mixed grids with 57,585 occupied cells.
+Actual shaped icon parity 1,584 raster comparisons.
+Setup rule interpreter/scored picker: 1,370 pure checks, data from all 181 official roles.
+Publisher additive content validation: 21 pure checks, live official documented feed reachable.
+Reminder/night ranks 2,000 randomized roster/night fixtures and all 18 neutral Traveller artworks.
+Portable player/Info model 903 checks, old v7/v8 defaults, optional v9 extra.
+Town authority 69, Gardener authority 111, codec 80, localhost browser 1,002 checks.
+Three completed rounds across two separate towns, one gardener round, actual independent cookies,
+concurrent token claims, shown role-only reveal, 7-second gate/replay denial, partial durable
+Gardener reservation restore, explicit archive publication, late Traveller, day/night controls.
+Total local authority/codec/HTTP checks 1,262.
+
+Known limitations: physical Lenovo/Moto tablet/phone testing, connected foldable hinge hardware,
+browser Safari, RF/Wi-Fi/hotspot field tests, actual animation frame pacing and real IME hardware
+behavior are not certified by native host tests. Content updates are additive; novel ambiguous
+setup mechanics need Storyteller review/new code. Internet-based remote play is not claimed.
+Android is the only native target. Public distribution rights require separate review.

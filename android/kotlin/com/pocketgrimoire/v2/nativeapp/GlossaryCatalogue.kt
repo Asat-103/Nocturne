@@ -86,7 +86,7 @@ internal open class GlossaryCatalogue(
         filter=button("material:filter_list","Character filters",Runnable(::filters))
         searchRow.addView(filter,LinearLayout.LayoutParams(tap,touch()).apply{leftMargin=maxOf(2,dp(3))})
 
-        val toolbar=row().apply{gravity=Gravity.CENTER_VERTICAL}
+        val toolbar=row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(0,dp(3),0,dp(3))}
         val savedHomebrew=!picking&&state.tab==1
         if(!picking&&!savedHomebrew){
             val create=a.pill("Make Script",true){ui.hideKeyboard(search);ui.beginCreator()}

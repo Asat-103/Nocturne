@@ -88,7 +88,7 @@ internal class Workspace(private val host: MainActivity, private val geometry: A
             }
         })
         if (hinged) header.addView(View(host), LayoutParams(0, 1, 1f))
-        val action = if (page == Page.SETTINGS) vectorButton("material:home", "Home") { navigateHomeTab(0) }
+        val action = if (page == Page.SETTINGS) vectorButton("x", "Close Settings") { closeSettings() }
             else vectorButton("material:settings", "Settings") { navigateHomeTab(4) }
         val side = catalogueControlHeightPx()
         header.addView(action, LayoutParams(side, side))

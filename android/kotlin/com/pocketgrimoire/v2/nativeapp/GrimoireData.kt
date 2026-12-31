@@ -64,6 +64,9 @@ class GrimoireData(@JvmField val context:Context) {
     }
     @JvmField val roles:MutableMap<String,Role> = LinkedHashMap()
     @JvmField val official:MutableMap<String,Role> = LinkedHashMap()
+    /** IDs outside the shipped baseline are kept as full public definitions in save payloads. */
+    @JvmField val downloadedOfficial=LinkedHashSet<String>()
+    @JvmField val supplementalRoleIds=LinkedHashSet<String>()
     @JvmField val firstNight:MutableList<String>
     @JvmField val otherNight:MutableList<String>
     @JvmField val jinxes:JSONArray
@@ -158,7 +161,7 @@ class GrimoireData(@JvmField val context:Context) {
 
     init {
         val bundled=roleRepository.load()
-        official.putAll(bundled.roles);roles.putAll(official)
+        official.putAll(bundled.roles);roles.putAll(official);downloadedOfficial.addAll(roleRepository.downloadedIds)
         firstNight=bundled.first;otherNight=bundled.other;jinxes=bundled.jinxes
         val saved=stateStore.state()
         initializing=true;selectEdition("tb",false)

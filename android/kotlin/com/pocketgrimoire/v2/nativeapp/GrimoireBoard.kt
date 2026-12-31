@@ -145,6 +145,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         clearAttachmentHover();attachmentPulse?.cancel();particleMotion?.cancel()
         particleSeat=-1;settledParent=-1;settlementPulse=0f
         removeAllViews();nodes.clear();reminderNodes.clear();supports.clear()
+        val firstRanks=NightChecklist.badgeRanks(data,true);val otherRanks=NightChecklist.badgeRanks(data,false)
         for((seat,p) in data.players.withIndex()) {
             val node=object:LinearLayout(context){
                 override fun dispatchTouchEvent(e:MotionEvent):Boolean {
@@ -154,7 +155,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             }
             node.gravity=Gravity.CENTER_HORIZONTAL;node.orientation=LinearLayout.VERTICAL;node.clipChildren=false
             val token=TokenView(context,data,data.displayRole(p),p.alignment,p.dead,p.ghost,if(data.showSeats)seat+1 else -(seat+1))
-            token.setBoardActualRole(data.role(p.roleId));token.rotation=p.rotation.toFloat()
+            token.setBoardActualRole(data.role(p.roleId));token.setNightRanks(firstRanks,otherRanks);token.rotation=p.rotation.toFloat()
             node.addView(token,LinearLayout.LayoutParams(dp(70f),dp(70f)))
             node.addView(makeSeatLabel(p,seat),LinearLayout.LayoutParams(-2,dp(19f)))
             val title=data.role(p.roleId)?.name?:"Unassigned"
@@ -541,6 +542,9 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         private val alignment:String,private val dead:Boolean,private val ghost:Boolean,private val seat:Int
     ):View(c){
         private var boardActualRole:GrimoireData.Role?=null
+        private var firstRanks:Map<String,Int>?=null
+        private var otherRanks:Map<String,Int>?=null
+        internal fun setNightRanks(first:Map<String,Int>,other:Map<String,Int>){firstRanks=first;otherRanks=other}
         private val p=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val gothic=AppTypography.token(c)
         private var ownShadow=true
@@ -688,18 +692,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         private fun leaf(c:Canvas,path:String,x:Float,y:Float,r:Float){
             data.image(path)?.let{c.drawBitmap(it,null,RectF(x-r,y-r,x+r,y+r),p)}
         }
-        private fun rank(id:String,first:Boolean):Int{
-            var sequence=GrimoireData.strings(GrimoireData.meta(data.publicScript).optJSONArray(if(first)"firstNight" else "otherNight"))
-            if(sequence.isEmpty())sequence=if(first)data.firstNight else data.otherNight
-            val active=HashSet(data.scriptIds);for(v in data.players){active.add(v.roleId);active.add(v.perceived)}
-            var rank=0
-            for(k in sequence){
-                val role=data.role(k)?:continue
-                if(k !in active||(if(first)role.first else role.other).isEmpty())continue
-                rank++;if(k==id)return rank
-            }
-            return 0
-        }
+        private fun rank(id:String,first:Boolean):Int=((if(first)firstRanks else otherRanks)?:NightChecklist.badgeRanks(data,first))[id]?:0
         /** Ivory ghost marker overlays the shroud and never adopts monochrome. */
         private fun drawGhostVoteBadge(c:Canvas,x:Float,y:Float,r:Float,size:Float){
             val bx=x+r*.73f;val by=y+r*.64f;val rad=max(4.2f,size*.105f)

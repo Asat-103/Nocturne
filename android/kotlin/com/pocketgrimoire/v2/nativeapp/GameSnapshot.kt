@@ -22,7 +22,8 @@ class GameSnapshot private constructor(
     private val board: BoardState,
     private val bluffs: BluffState,
     private val players: List<PlayerState>,
-    private val orphan: List<ReminderState>
+    private val orphan: List<ReminderState>,
+    private val supplemental: JsonArrayValue? = null
 ) {
     private class JsonObjectValue private constructor(private val json: String) {
         fun value() = JSONObject(json)
@@ -163,6 +164,7 @@ class GameSnapshot private constructor(
         put("allowDuplicates",draw.allowDuplicates); put("outsiderAdjust",draw.outsiderAdjust)
         put("players",array(players.map { it.json() })); put("roster",array(players.map { it.uid }))
         put("orphan",array(orphan.map { it.json() }))
+        supplemental?.let{put("supplementalRoles",it.value())}
     }
 
     /** Mutable compatibility adapter; the typed snapshot itself remains detached. */
@@ -209,6 +211,19 @@ class GameSnapshot private constructor(
             }
             val supportPositions=LinkedHashMap<String,Position>()
             for((id,coords) in data.supportPositions) supportPositions[id]=Position(coords[0],coords[1])
+            // Future official Travellers/Fabled can be introduced outside the script roster.
+            // Preserve their public definitions too so a backup opened offline is still usable.
+            val portable=LinkedHashSet<String>().apply{
+                addAll(data.bag);addAll(data.drawOrder);addAll(data.bluffs);addAll(data.fabled)
+                addAll(data.disguises.keys);addAll(data.disguises.values)
+                for(p in data.players){add(p.roleId);add(p.perceived);addAll(p.history);for(r in p.reminders)add(r.roleId)}
+                for(r in data.orphan)add(r.roleId)
+                for(roles in data.bluffGroups.values)addAll(roles)
+            }
+            val supplemental=JSONArray()
+            for(id in portable)if(id !in data.scriptIds&&(id in data.downloadedOfficial||id in data.supplementalRoleIds)){
+                data.role(id)?.let{supplemental.put(OfficialReleaseCatalog.role(it.raw))}
+            }
             return GameSnapshot(JsonObjectValue.copyOf(timing),
                 ScriptState(data.edition,data.scriptName,JsonArrayValue.copyOf(data.publicScript),data.scriptIds.toList()),
                 DrawState(data.count,data.bag.toList(),data.drawOrder.toList(),data.seats.toList(),
@@ -217,7 +232,8 @@ class GameSnapshot private constructor(
                 SessionState(data.covered,data.phase,data.day,data.notes,JsonObjectValue.copyOf(data.nightDone)!!),
                 BoardState(data.arrangeMode,data.tokenSize,data.reminderSize,data.fabled.toList(),supportPositions),
                 BluffState(data.bluffs.toList(),groups),data.players.map { PlayerState.capture(it) },
-                data.orphan.map { ReminderState.capture(it) })
+                data.orphan.map { ReminderState.capture(it) },
+                if(supplemental.length()>0)JsonArrayValue.copyOf(supplemental) else null)
         }
         private fun read(o: JSONObject, roleTeam: (String)->String?): GameSnapshot {
             val payload=o.optJSONArray("publicScript")
@@ -256,7 +272,8 @@ class GameSnapshot private constructor(
                     o.optString("notes"),JsonObjectValue.copyOf(o.optJSONObject("nightDone")?:JSONObject())!!),
                 board,BluffState(legacy,groups.values.toList()),
                 objects(o.optJSONArray("players")).map { PlayerState.read(it) },
-                objects(o.optJSONArray("orphan")).map { ReminderState.read(it) })
+                objects(o.optJSONArray("orphan")).map { ReminderState.read(it) },
+                JsonArrayValue.copyOf(o.optJSONArray("supplementalRoles")))
         }
 
         /**
@@ -268,7 +285,7 @@ class GameSnapshot private constructor(
                                    groupIds: MutableMap<String,String>): JSONObject? {
             val payload=source.optJSONArray("publicScript")
             if(payload!=null&&payload.length()>1) {
-                data.roles.clear(); data.roles.putAll(data.official)
+                data.roles.clear(); data.roles.putAll(data.official);data.supplementalRoleIds.clear()
                 data.publicScript=JSONArray(payload.toString())
                 data.scriptIds=strings(source.optJSONArray("scriptIds")).toMutableList()
                 for(entry in objects(payload)) {
@@ -277,6 +294,13 @@ class GameSnapshot private constructor(
                     val base=data.official[id]?.raw?.let { JSONObject(it.toString()) }?:JSONObject()
                     for(k in entry.keys())base.put(k,entry.opt(k))
                     data.roles[id]=GrimoireData.Role(base)
+                }
+            }
+            source.optJSONArray("supplementalRoles")?.let{extras->
+                if(extras.length()<=OfficialReleaseCatalog.MAX_ROLES)for(i in 0 until extras.length()){
+                    val raw=extras.optJSONObject(i)?:continue
+                    val checked=OfficialReleaseCatalog.role(raw);val id=checked.getString("id")
+                    if(id !in data.roles){data.roles[id]=GrimoireData.Role(checked);data.supplementalRoleIds.add(id)}
                 }
             }
             val snapshot=read(source) { id -> data.role(id)?.team }

@@ -48,9 +48,9 @@ internal object ScriptDetailController {
     }
     @JvmStatic fun overviewRole(a:Activity,role:RoleLine,abilities:Boolean):View{
         val row=row(a);row.gravity=Gravity.TOP
-        val icon=ImageView(a);icon.scaleType=ImageView.ScaleType.FIT_CENTER;icon.setImageBitmap(sampledRoleArt(a,role,dp(a,30f),dp(a,30f)))
+        val icon=ImageView(a);icon.scaleType=ImageView.ScaleType.FIT_CENTER;icon.setImageBitmap(sampledRoleArt(a,role,dp(a,36f),dp(a,36f)))
         if(icon.drawable==null&&a is MainActivity)RoleArtwork.bind(icon,a.data,role.raw)
-        icon.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;row.addView(icon,LinearLayout.LayoutParams(dp(a,30f),dp(a,32f)))
+        icon.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;row.addView(icon,LinearLayout.LayoutParams(dp(a,36f),dp(a,38f)))
         val text=column(a);text.setPadding(dp(a,4f),0,0,0);val light=Color.red(MainActivity.BG)>160
         val color=when(role.team){
             "minion","demon"->if(light)0xff972b35.toInt() else 0xffffa1aa.toInt()
@@ -59,8 +59,8 @@ internal object ScriptDetailController {
             "traveller"->if(light)0xff76528b.toInt() else 0xffc9a5eb.toInt()
             else->if(light)0xff245b85.toInt() else 0xffa7caff.toInt()
         }
-        val name=t(a,role.name,11,color,true).apply{includeFontPadding=false;setLineSpacing(0f,1f)};add(text,name,0)
-        val ability=t(a,role.ability,10,MainActivity.TEXT,false).apply{includeFontPadding=false;setLineSpacing(0f,1f)}
+        val name=t(a,role.name,12,color,true).apply{includeFontPadding=false;setLineSpacing(0f,1f)};add(text,name,0)
+        val ability=t(a,role.ability,11,MainActivity.TEXT,false).apply{includeFontPadding=false;setLineSpacing(0f,1f)}
         if(abilities)add(text,ability,0);row.addView(text,LinearLayout.LayoutParams(0,-2,1f))
         if(a is MainActivity){row.isFocusable=true;row.isClickable=true;row.contentDescription="Read ${role.name} character";row.setOnClickListener{CharacterPanel.show(a,publicRole(a.data,role))}}
         return row
@@ -119,32 +119,26 @@ internal object ScriptDetailController {
         val initialCap=Math.max(dp(a,170f),a.resources.displayMetrics.heightPixels-dp(a,180f)-heroH)
         val viewerHeader=row(a);val viewerBody=column(a);viewerHeader.gravity=Gravity.CENTER_VERTICAL
         viewerHeader.addView(details,LinearLayout.LayoutParams(0,-2,1f))
-        var fitted:RosterOverview?=null;var redrawRoster:Runnable?=null
+        var redrawRoster:Runnable?=null
         if(a is MainActivity){
             val viewer=CharacterViewer(a,if(shortLandscape(a))"script-short-landscape" else if(pane!=null)"script-tablet" else "script",if(pane!=null||shortLandscape(a))CharacterViewer.DOUBLE else CharacterViewer.FITTED,true)
-            val redraw=Runnable{viewerBody.removeAllViews();fitted=null
-                if(viewer.mode==CharacterViewer.FITTED){val overview=RosterOverview(a,lines,initialCap,viewer.abilities);fitted=overview;add(viewerBody,overview,0)}
+            val redraw=Runnable{viewerBody.removeAllViews()
+                if(viewer.mode==CharacterViewer.FITTED){val overview=RosterOverview(a,lines,initialCap,viewer.abilities);add(viewerBody,overview,0)}
                 else renderViewerRoles(a,viewerBody,lines,viewer)
                 viewer.animate(viewerBody)}
             redrawRoster=redraw
             val controls=viewer.controls(redraw)
             viewerHeader.addView(controls,LinearLayout.LayoutParams(CharacterViewer.compactWidth(a),touch(a)).apply{leftMargin=dp(a,6f)})
             redraw.run()
-        }else{val overview=RosterOverview(a,lines,initialCap);fitted=overview;add(viewerBody,overview,0)}
+        }else{val overview=RosterOverview(a,lines,initialCap);add(viewerBody,overview,0)}
         if(shortLandscape(a)){
             val heroStrip=row(a);heroStrip.gravity=Gravity.CENTER_VERTICAL
             heroStrip.addView(primaryLogo,LinearLayout.LayoutParams(0,heroH,1.05f))
             heroStrip.addView(viewerHeader,LinearLayout.LayoutParams(0,-2,1.6f).apply{leftMargin=dp(a,6f)});add(p.body,heroStrip,0)
         }else add(p.body,viewerHeader,2)
         add(p.body,viewerBody,if(shortLandscape(a))3 else 7)
-        val fitRoster=Runnable{
-            val viewport=p.scroll.height;val overview=fitted
-            if(viewport>0&&overview!=null){
-                val chrome=if(shortLandscape(a))Math.max(primaryLogo.measuredHeight,viewerHeader.measuredHeight)else primaryLogo.measuredHeight+viewerHeader.measuredHeight
-                overview.setCapHeight(viewport-p.body.paddingTop-chrome-dp(a,13f))
-            }
-        }
-        p.scroll.addOnLayoutChangeListener{_,_,_,_,_,_,_,_,_->fitRoster.run()};viewerBody.addOnLayoutChangeListener{_,_,_,_,_,_,_,_,_->fitRoster.run()};p.scroll.post(fitRoster)
+        // The cap is based on the opened window, not the live height of the
+        // draggable panel. Moving the sheet no longer resizes its characters.
         if(a is MainActivity&&saved(data,result)){
             val localArt=HomebrewCatalog(data);val missing=localArt.missingScriptArt(result)
             if(missing>0){

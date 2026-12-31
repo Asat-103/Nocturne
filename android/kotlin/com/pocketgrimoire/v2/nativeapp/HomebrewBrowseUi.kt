@@ -54,16 +54,16 @@ internal class HomebrewBrowseUi(
         }
         @JvmStatic fun restoreAdaptiveState(a:MainActivity,input:Bundle){
             val b=input.getBundle("nocturne.catalogue.homebrewscripts")?:return
-            val s=SCRIPTS.getOrPut(a){Session()}
+            val s=SCRIPTS.getOrPut(a){Session().apply{filter.curated=false}}
             s.filter.query=b.getString("query","")
-            s.filter.curated=b.getBoolean("curated",true)
+            s.filter.curated=b.getBoolean("curated",false)
             s.scrollY=maxOf(0,b.getInt("scroll",0));s.filter.sort=b.getInt("sort")
             s.filter.size=b.getInt("size").coerceIn(0,3)
             s.page=maxOf(1,b.getInt("page",1))
         }
         @JvmStatic fun scripts(a:MainActivity,host:LinearLayout){
             val pane=AdaptiveCataloguePane.mount(a,host,"scripts:homebrew","Homebrew script reference")
-            val session=SCRIPTS.getOrPut(a){Session()}
+            val session=SCRIPTS.getOrPut(a){Session().apply{filter.curated=false}}
             HomebrewBrowseUi(a,null,pane?.list?:host,HomebrewBrowseIndex.Kind.SCRIPTS,session,a::scriptsScrollOffset)
         }
     }
@@ -118,7 +118,7 @@ internal class HomebrewBrowseUi(
         val width=AdaptiveCataloguePane.width(parent,a,maxOf(0,AdaptiveWindow.of(a).contentWidthPx()-dp(28)))
         val spacious=width>=Math.round(440*a.resources.displayMetrics.density)
         val controlWidth=maxOf(touch(),Math.round(120*a.resources.displayMetrics.density))
-        val toolbar=a.row().apply{gravity=Gravity.CENTER_VERTICAL}
+        val toolbar=a.row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(0,dp(3),0,dp(3))}
         if(kind==HomebrewBrowseIndex.Kind.SCRIPTS){
             val size=a.pill("All sizes",false){}
             val sizes=arrayOf("All sizes","Teensy","Standard","Large")

@@ -202,6 +202,7 @@ internal object TownCodec {
             is AddTraveller->{o.writeByte(23);uuid(o,c.gameId());o.writeLong(c.expectedRevision());uuid(o,c.peerId());o.writeBoolean(c.character()!=null);c.character()?.let {character(o,it)};o.writeBoolean(c.evil())}
             is RemoveTraveller->{o.writeByte(24);uuid(o,c.gameId());o.writeLong(c.expectedRevision());uuid(o,c.peerId())}
             is UpdateTraveller->{o.writeByte(25);uuid(o,c.gameId());o.writeLong(c.expectedRevision());uuid(o,c.peerId());o.writeBoolean(c.character()!=null);c.character()?.let {character(o,it)};o.writeBoolean(c.evil())}
+            is PublishGardenedBag->{o.writeByte(26);uuid(o,c.gameId());o.writeLong(c.expectedRevision());val seats=c.seats();if(seats==null)o.writeInt(-1)else uuids(o,seats);val entries=c.entries();if(entries==null)o.writeInt(-1)else{rows(o,entries.size);entries.forEach{role(o,it.actual());role(o,it.shown())}};str(o,c.adjustmentReason())}
             else->throw IOException("Unknown command")
         }
     }

@@ -5,7 +5,7 @@
 **An Android grimoire for running Blood on the Clocktower in person**
 
 [![Android 8+](https://img.shields.io/badge/Android-8%2B-453253)](android/AndroidManifest.xml)
-[![V9 Alpha 07](https://img.shields.io/badge/V9-Alpha_07-AC7734)](android/README.md)
+[![V9 Alpha 08](https://img.shields.io/badge/V9-Alpha_08-AC7734)](android/README.md)
 [![Kotlin and Java](https://img.shields.io/badge/Kotlin_%2B_Java-17-453253)](android/kotlin/)
 
 [Build the app](android/README.md) · [Explore the source](android/src/com/pocketgrimoire/v2/nativeapp/) · [Run the Towns benchmark](TOWNS-BENCHMARK.md)
@@ -25,9 +25,9 @@ Nocturne keeps the Storyteller’s private board, player reveals and public scri
 - **Reference** — Read an ability, open the physical-style token or consult one of the 181 bundled official almanacs. Search Discover with `@author` or tap a byline to filter by author.
 - **Towns** — Share a local player view over a common Wi-Fi network or hotspot. Internet sync remains unverified.
 
-## V9 · Alpha 07
+## V9 · Alpha 08
 
-Alpha 07 continues the Kotlin migration and refines the native interaction system. [Main](https://github.com/Asat-103/Nocturne/tree/main) holds the 8.5.17 beta. The two versions share an Android application ID. **Export a backup before installing the alpha.** A build signed with the original key replaces the beta, and Android usually blocks a downgrade.
+Alpha 08 improves the tablet Storyteller workspace and gameplay, with ongoing Kotlin migration. [Main](https://github.com/Asat-103/Nocturne/tree/main) holds the 8.5.17 beta. The two versions share an Android application ID. **Export a backup before installing the alpha.** A build signed with the original key replaces the beta, and Android usually blocks a downgrade.
 
 | Area | What to try |
 | --- | --- |
@@ -37,6 +37,18 @@ Alpha 07 continues the Kotlin migration and refines the native interaction syste
 | Homebrew | Open an unsaved character on a script and in its panel. Both views can share one pending image request. |
 
 The new Kotlin UI uses Android Views. The native grimoire uses Canvas and Kotlin geometry. The shared bag solver, adaptive window policy, corner geometry, duration lifecycle and Home desk are now Kotlin. Remaining legacy Java view and transport code still runs beside the new Kotlin game models, persistence, Town authority, character panels and PDF rendering. This is not yet an all-Kotlin rewrite. See the [architecture and verification guide](android/README.md) for the migration boundary and tests.
+
+## Alpha 08 changes
+
+- Portrait tablets use a full-width adjustable inspector; landscape uses a supporting pane. The two-tap Grimoire/Home round trip remains consistent. The Grimoire cover covers the board only.
+- Gardener-style Towns role assignments preserve the concealed shared draw and the one-time private role reveal. Traveller tokens reveal neither alignment.
+- Visible night ranks are contiguous and limited to in-play roles. Support and Traveller reminders are included, with a recent-use carousel, compact custom creation, and double-tap Add.
+- Setup uses a data-driven rule interpreter and a constrained, variety-aware bag picker. Ambiguous setup rules are flagged for manual review. Supplemental characters no longer shrink the script's fit-to-screen roster.
+- Additive official publisher catalogue updates make supported new roles and edition data available without a new APK, while keeping historical definitions and offline saves intact. Community scripts default to All; the Glossary defaults to Curata.
+- Three-step onboarding, settings close/back semantics, three-column phone Home, context-specific panel editing, keyboard Done actions, and warning-coloured archive.
+- Shared native icon, reorder, resize, selection, density and Info layout controls migrated to Kotlin. The app remains mixed Kotlin/Java; Android is the only native target.
+
+[Development and release guide](DEVELOPMENT.md) · [Alpha 08 test report](android/qa/ALPHA08-INTEGRATED-RESULT.txt)
 
 ## Alpha 07 changes
 

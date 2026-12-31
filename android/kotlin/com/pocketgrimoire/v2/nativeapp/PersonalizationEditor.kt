@@ -16,7 +16,7 @@ import com.pocketgrimoire.v2.nativeapp.MainActivity.RAISED
 /** Portable player layout editor. All draft mutations remain isolated until Done. */
 class PersonalizationEditor private constructor(private val h:MainActivity,private val changed:Runnable?){
     private val model=h.uiPersonalization
-    private val order=ArrayList(model.controlOrder())
+    private val order=ArrayList(model.controlOrder().filterNot(UiPersonalization::verticalDivider))
     private val sizes=LinkedHashMap<String,Int>().apply{for(id in order)put(id,model.controlSize(id))}
     private val cards=LinkedHashMap<String,FrameLayout>()
     private lateinit var grid:HomeScriptGrid
@@ -43,10 +43,9 @@ class PersonalizationEditor private constructor(private val h:MainActivity,priva
             appendControl(controls,vectorButton("rotate-cw","Reset layout draft",Runnable{reset()}),48,48,4)
             add(root,controls,-1,48,5)
             val dividers=row()
-            val horizontal=pill("Horizontal",false,Runnable{addDivider(false)});IconGlyph.apply(horizontal,"minus",TEXT,17,true)
-            val verticalLine=pill("Vertical",false,Runnable{addDivider(true)});IconGlyph.apply(verticalLine,"grip-vertical",TEXT,17,true)
+            val horizontal=pill("Add spacing line",false,Runnable{addDivider()});IconGlyph.apply(horizontal,"minus",TEXT,17,true)
             removeDivider=vectorButton("trash-2","Remove selected line",Runnable{deleteDivider()})
-            weighted(dividers,horizontal,2);weighted(dividers,verticalLine,2);appendControl(dividers,removeDivider,48,48,4)
+            weighted(dividers,horizontal,2);appendControl(dividers,removeDivider,48,48,4)
             add(root,dividers,-1,48,5)
             sideToggle=pill("",false,Runnable{reminderRight=!reminderRight;refresh();haptic()})
             sideToggle.contentDescription="Move add reminder button to opposite side"
@@ -110,7 +109,8 @@ class PersonalizationEditor private constructor(private val h:MainActivity,priva
         removeDivider.isEnabled=UiPersonalization.divider(selected);removeDivider.alpha=if(removeDivider.isEnabled)1f else .4f
         if(::sideToggle.isInitialized){
             cards["reminders"]?.let{v->v.removeAllViews();v.addView(reminderPreview(),FrameLayout.LayoutParams(-1,-1))}
-            sideToggle.text=if(reminderRight)"Add reminder · right" else "Add reminder · left"
+            sideToggle.visibility=if(selected=="reminders")View.VISIBLE else View.GONE
+            sideToggle.text=if(reminderRight)"Reminder button: right" else "Reminder button: left"
             IconGlyph.apply(sideToggle,if(reminderRight)"material:arrow_forward" else "material:arrow_back",TEXT,18,true)
         }
     }
@@ -118,9 +118,9 @@ class PersonalizationEditor private constructor(private val h:MainActivity,priva
         val i=order.indexOf(selected);val j=i+delta;if(i<0||j !in order.indices)return@with
         grid.reflow(i,j);grid.commit();haptic()
     }
-    private fun addDivider(vertical:Boolean)=with(h){
+    private fun addDivider()=with(h){
         if(order.count{UiPersonalization.divider(it)}>=6){toast("Up to six spacing lines");return@with}
-        val prefix=if(vertical)"divider-v:" else "divider:"
+        val prefix="divider:"
         val id=(1..6).map{prefix+it}.first{it !in order};val after=(order.indexOf(selected)+1).coerceAtLeast(0)
         val span=UiPersonalization.defaultControlSize(id);sizes[id]=span
         val v=tile(id);grid.addTile(id,v,v,true,span);bindCorner(id,v);order.add(id)

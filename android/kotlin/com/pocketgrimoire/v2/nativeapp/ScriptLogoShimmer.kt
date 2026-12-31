@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.content.ContextWrapper
 import android.graphics.ComposeShader
 import android.graphics.LinearGradient
 import android.graphics.Matrix
@@ -23,7 +24,7 @@ import kotlin.math.max
  * Each title has an independently seeded, slow continuous loop.
  */
 internal class ScriptLogoShimmer(private val view: View, title: String) {
-    private val owner = view.context as? MainActivity
+    private val owner = generateSequence(view.context){(it as? ContextWrapper)?.baseContext?.takeUnless{base->base===it}}.take(12).filterIsInstance<MainActivity>().firstOrNull()
     private val seed = title.hashCode().toLong() and 0xffffffffL
     private val visible = Rect()
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -71,6 +72,12 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
         view.removeCallbacks(wake)
         queued = false
     }
+    /** Hardware-accelerated parents can reveal a cached child without invoking its onDraw.
+     * Remain armed until the next visible pre-draw after both attach and an ancestor transition. */
+    fun deferUntilVisible(){
+        stop()
+        waiting=owner?.data?.let{it.scriptLogoShimmer&&!it.reduceMotion}==true
+    }
 
     fun enabled(): Boolean {
         val activity = owner ?: return false
@@ -97,7 +104,7 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
         bitmapPaint.alpha = alpha.coerceIn(0,255)
         val animate = alpha == 255 && enabled()
         val frame = if (animate) frameAt(seed, SystemClock.uptimeMillis()) else Frame(-1f,0)
-        if (!animate) { stop(); waiting = owner?.data?.let { it.scriptLogoShimmer && !it.reduceMotion } == true } else { waiting = false; queue(frame.delay) }
+        if (!animate) { deferUntilVisible() } else { waiting = false; queue(frame.delay) }
         if (!animate || frame.phase < 0f || bounds.isEmpty) {
             canvas.drawBitmap(bitmap, null, bounds, bitmapPaint)
             return
@@ -115,7 +122,7 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
             // The periodic diagonal wave remains present on every frame.
             // SRC_ATOP preserves transparent artwork and its original coverage.
             gradient = LinearGradient(0f,0f,band,band*.35f,
-                intArrayOf(0x03ffffff,0x09fff7de,0x20fff7de,0x09fff7de,0x03ffffff),
+                intArrayOf(0x100b1432,0x06ffffff,0x34fff7de,0x06ffffff,0x100b1432),
                 floatArrayOf(0f,.25f,.5f,.75f,1f), Shader.TileMode.REPEAT)
         }
         val band = max(1f,bounds.width()*.78f)

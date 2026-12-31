@@ -16,9 +16,9 @@ import java.util.function.Consumer
 /** The native settings scene: one page model, independently mounted in phone or adaptive split views. */
 internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: LinearLayout) {
     companion object {
-        @JvmField val NAMES = arrayOf("Appearance", "Personalization", "Grimoire", "Scripts & PDF", "Data & backups", "About")
+        @JvmField val NAMES = arrayOf("Appearance", "Personalization", "Grimoire", "Content & PDF", "Data & backups", "About")
         @JvmField val ICONS = arrayOf("palette", "layout-grid", "book-open", "file-text", "folder-open", "info")
-        @JvmField val DETAILS = arrayOf("Theme, colour and materials", "Tabs, panels and layout", "Display and interaction", "Logos, discovery and PDF", "Game archives and restore", "Version, credits and help")
+        @JvmField val DETAILS = arrayOf("Theme, colour and materials", "Tabs, panels and interaction", "In-game display and tokens", "Characters, scripts and PDF", "Privacy, archives and restore", "Version, credits and help")
         @JvmField val ROUTES = arrayOf("appearance", "personalization", "grimoire", "scripts", "data", "about")
         @JvmStatic fun touchDp(h: MainActivity): Int = maxOf(48, Math.ceil((h.touchSize() / (h.resources.displayMetrics.density * h.layoutScale())).toDouble()).toInt())
         @JvmStatic fun tactileToggle(h: MainActivity, host: LinearLayout, label: String, value: Boolean, on: Consumer<Boolean>) {
@@ -56,7 +56,6 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     @JvmField var fittedListener: View.OnLayoutChangeListener? = null
     @JvmField var detailTitleListener: View.OnLayoutChangeListener? = null
     @JvmField var detailWidth = 0
-    @JvmField val history: MutableMap<String, LinearLayout> = HashMap()
     private val body get() = requireNotNull(page)
     private fun dp(n: Int) = h.dp(n.toFloat())
     private val density get() = h.resources.displayMetrics.density
@@ -79,14 +78,34 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     fun usableWidthDp(): Int = if (splitMode && detailWidth > 0) Math.round(detailWidth / density) else h.resources.configuration.screenWidthDp
     fun remember() { scroller()?.let { h.settingsOffsets[visibleRoute()] = it.scrollY } }
     fun parent(route: String): String = if (route.startsWith("appearance/")) "appearance" else ""
-    fun previousPage(): LinearLayout? = history[parent(h.settingsRoute)]
-    fun back(): Boolean { if (!child()) return false; gotoPage(parent(h.settingsRoute), -1); return true }
-    fun gotoPage(route: String, dir: Int) {
-        if (splitMode && route == visibleRoute()) return
+    /** Recreate a real predecessor viewport even after a theme refresh or
+     * a resize cleared transient views. Never leave predictive Back sliding
+     * the current viewport over an empty background. */
+    fun previousPage(): View? {
+        if(!child())return null
+        val route=parent(h.settingsRoute)
+        val old=page
+        val previewPage=h.vertical()
+        try { page=previewPage;populate(route) } finally { page=old }
+        val previousHost=h.vertical().apply {
+            if(!splitMode){
+                setPadding(host.paddingLeft,host.paddingTop,host.paddingRight,host.paddingBottom)
+                gravity=Gravity.CENTER_VERTICAL
+            }
+        }
+        previousHost.addView(previewPage,size(if(splitMode&&detailWidth>0)detailWidth else -1,-2).apply{gravity=Gravity.CENTER_HORIZONTAL})
+        return h.scroll(previousHost).apply{
+            isFillViewport=!splitMode
+            tag=h.settingsOffsets.getOrDefault(route,0)
+        }
+    }
+    fun back(): Boolean = back(true)
+    fun back(animate:Boolean):Boolean { if (!child()) return false; go(parent(h.settingsRoute),-1,animate);return true }
+    fun gotoPage(route:String,dir:Int)=go(route,dir,true)
+    private fun go(route:String,dir:Int,animate:Boolean) {
+        if(splitMode&&route==visibleRoute())return
         remember()
-        val current = page
-        if (dir > 0 && current != null) history[visibleRoute()] = current else history.remove(visibleRoute())
-        h.settingsRoute = route; draw(true, dir)
+        h.settingsRoute=route;draw(animate,dir)
     }
     fun findDescription(v: View, desc: String): View? {
         if (desc.contentEquals(v.contentDescription ?: "")) return v
@@ -107,7 +126,16 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         }
         body.tag = "settings-page:$route"
         if (!syncHeader() && child() && !splitMode) heading(caption(route))
-        when (route) {
+        populate(route)
+        val shown = body
+        val y = h.settingsOffsets.getOrDefault(route, 0)
+        scroller()?.let { sc -> if (animate) sc.scrollTo(0, 0); sc.post { if (page === shown && route == visibleRoute()) sc.scrollTo(0, y) } }
+        if (animate && !h.data.reduceMotion) { shown.translationX = (dir * dp(28)).toFloat(); shown.alpha = 1f; shown.animate().translationX(0f).setDuration(220).start() }
+        h.updateBackRegistration()
+    }
+
+    private fun populate(route:String){
+        when(route){
             "appearance" -> appearance()
             "appearance/colours" -> colours()
             "appearance/surface" -> material()
@@ -119,11 +147,6 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
             "about" -> about()
             else -> root()
         }
-        val shown = body
-        val y = h.settingsOffsets.getOrDefault(route, 0)
-        scroller()?.let { sc -> if (animate) sc.scrollTo(0, 0); sc.post { if (page === shown && route == visibleRoute()) sc.scrollTo(0, y) } }
-        if (animate && !h.data.reduceMotion) { shown.translationX = (dir * dp(28)).toFloat(); shown.alpha = 1f; shown.animate().translationX(0f).setDuration(220).start() }
-        h.updateBackRegistration()
     }
 
     fun mountSplit(route: String) {
@@ -173,7 +196,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
 
     fun caption(route: String): String = when(route) {
         "appearance" -> "Appearance";"appearance/colours"->"Theme & colour";"appearance/surface"->"Material";"appearance/typography"->"Typography & scale"
-        "personalization"->"Personalization";"grimoire"->"Grimoire";"scripts"->"Scripts & PDF";"data"->"Data & backups";"about"->"About";else->"Settings"
+        "personalization"->"Personalization";"grimoire"->"Grimoire";"scripts"->"Content & PDF";"data"->"Data & backups";"about"->"About";else->"Settings"
     }
     fun syncHeader(): Boolean {
         val anchor=if(splitMode)host else scroller()?:return false
@@ -292,7 +315,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         SettingSliderCommit.bind(ui,h.data.uiScale,{b,n,user->
             if(user){h.data.uiScale=80+10*n;label.text="${h.data.uiScale}%";b.contentDescription="Interface scale · ${h.data.uiScale}%"}
         },{_->h.data.save();h.refreshSettingsContent()},{80+10*it})
-        add(scale,ui,touchDp(h));h.actionDivider(scale);toggle(scale,"Reduce motion",h.data.reduceMotion){h.data.reduceMotion=it};add(body,scale,gap=10)
+        add(scale,ui,touchDp(h));add(body,scale,gap=10)
     }
     fun personalization(){
         val home=card();headingText(home,"Home");rowTile(home,"layout-grid","Home navigation","Choose visible tabs and their order",Runnable(h::customizeHomeTabs),true)
@@ -312,16 +335,22 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         rowTile(grim,"sliders-horizontal","Information controls","Arrange sections and actions",Runnable{InfoLayoutEditor.show(h,null)},true);h.actionDivider(grim)
         rowTile(grim,"grip-vertical","Grimoire tabs","Choose pull and bottom shortcuts",Runnable(h::editPullTabs),true)
         pairCards(home,grim)
+        val interaction=card();headingText(interaction,"Interaction")
+        toggle(interaction,"Haptic feedback",h.data.haptics){h.data.haptics=it};h.actionDivider(interaction)
+        toggle(interaction,"Reduce motion",h.data.reduceMotion){h.data.reduceMotion=it};add(body,interaction,gap=10)
         if(h.uiPersonalization.needsBackup()){val backup=card();headingText(backup,"Backup");rowTile(backup,"file-down","Back up your layout","Layout changes haven't been exported",Runnable(h::backupRestorePage),true);add(body,backup,gap=10)}
     }
     fun scriptPreferences(){
         val homebrew=card();headingText(homebrew,"Community content")
         toggle(homebrew,"Homebrew discovery",h.data.homebrewDiscovery){h.data.homebrewDiscovery=it}
         add(homebrew,h.text("Show homebrew catalogues and suggestions. Imported scripts remain available when off.",12f,MainActivity.MUTED,false));add(body,homebrew,gap=10)
+        val references=card();headingText(references,"Official content")
+        rowTile(references,"rotate-cw","Update official content","Check new characters and editions",Runnable{OfficialContentUpdates.show(h)},true)
+        h.actionDivider(references)
+        rowTile(references,"book-open-text","Update almanacs","Check official references for newer revisions",Runnable{OfficialAlmanacs.showDownload(h)},true);add(body,references,gap=10)
         h.renderPdfSettings(body)
     }
     fun grimoire(){
-        val group=card();headingText(group,"Interaction");toggle(group,"Haptic feedback",h.data.haptics){h.data.haptics=it};add(body,group,gap=10)
         val info=card();headingText(info,"Information tokens")
         val layout=AnimatedSegments(h,arrayOf("Horizontal","Vertical"),null,if(h.data.verticalInfoTokens)1 else 0){i->h.data.verticalInfoTokens=i==1;h.data.infoLayoutChosen=true;h.data.save()}.setContentDescriptions(arrayOf("Information tokens Horizontal","Information tokens Vertical"));add(info,layout,touchDp(h));add(body,info,gap=10)
         val display=card();headingText(display,"Grimoire display");toggle(display,"Grayscale character icons",h.data.grayscaleIcons){h.data.grayscaleIcons=it};h.actionDivider(display)
@@ -329,8 +358,6 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         toggle(display,"Show player names",h.data.showNames){h.data.showNames=it};h.actionDivider(display)
         toggle(display,"First-night markers",h.data.showFirst){h.data.showFirst=it};h.actionDivider(display)
         toggle(display,"Other-night markers",h.data.showOther){h.data.showOther=it};add(body,display,gap=10)
-        val privacy=card();headingText(privacy,"Privacy");toggle(privacy,"Protect screenshots & Recents",h.data.privacyProtection){h.data.privacyProtection=it;h.applyPrivacyProtection()}
-        add(privacy,h.text("When enabled, Android hides Nocturne from screenshots and recent-app previews.",12f,MainActivity.MUTED,false));add(body,privacy,gap=10)
     }
     fun data(){
         if(h.data.recoveryPending()||h.data.damagedSave()!=null){
@@ -342,8 +369,9 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         }
         rowTile("folder-open","Saved games","View and restore snapshots",Runnable{h.navigateHomeTab(3)})
         rowTile("file-down","Backup & restore","Export appearance, layout or full private data",Runnable(h::backupRestorePage));h.insetDivider(body,8)
-        rowTile("rotate-cw","Update almanacs","Check official references for newer revisions",Runnable{OfficialAlmanacs.showDownload(h)})
         rowTile("rotate-cw","Reset options","Choose which settings or saved data to clear",Runnable(h::resetOptions))
+        val privacy=card();headingText(privacy,"Privacy");toggle(privacy,"Protect screenshots & Recents",h.data.privacyProtection){h.data.privacyProtection=it;h.applyPrivacyProtection()}
+        add(privacy,h.text("When enabled, Android hides Nocturne from screenshots and recent-app previews.",12f,MainActivity.MUTED,false));add(body,privacy,gap=10)
     }
     fun about(){
         val help=card();headingText(help,"Help");rowTile(help,"book-open","Personalize Nocturne","Mode, colour, community and tabs",Runnable{FirstRunHelp.replay(h)},true);h.actionDivider(help)

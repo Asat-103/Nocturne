@@ -352,27 +352,39 @@ internal open class NativeRosterOverview(
     initialCap:Int,abilities:Boolean
 ):ViewGroup(a){
     @JvmField val roster=column(a)
+    @JvmField val supplemental=column(a)
     @JvmField val roleCount=lines.size
+    @JvmField val coreCount=lines.count{it.team in listOf("townsfolk","outsider","minion","demon")}
     @JvmField var capHeight=initialCap
     @JvmField var fittedScale=1f
     @JvmField var childW=0
     @JvmField var childH=0
     private var lastWidth=-1;private var lastCap=-1
+    private var supplementH=0
+    private var primaryMeasuredH=0
+    private val supplementGap get()=if(coreCount>0&&supplemental.childCount>0)dp(a,10f) else 0
     init{
-        clipChildren=false;clipToPadding=false;roster.clipChildren=false;addView(roster,LayoutParams(-1,-2))
+        clipChildren=false;clipToPadding=false
+        roster.tag="script-fitted-main";roster.clipChildren=false
+        supplemental.tag="script-fitted-support";supplemental.clipChildren=false
+        addView(roster,LayoutParams(-1,-2));addView(supplemental,LayoutParams(-1,-2))
         for(k in TEAMS.indices){
             val group=lines.filter{it.team==TEAMS[k]};if(group.isEmpty())continue
-            val headingRow=row(a)
-            headingRow.addView(compactText(a,LABELS[k].uppercase(Locale.ROOT),11,MainActivity.GOLD,true),LinearLayout.LayoutParams(-2,dp(a,16f)))
+            // The four starting character types are the actual fit criterion.
+            // Travellers and support characters use readable, normal-sized
+            // rows below this block and remain available via ordinary scroll.
+            val target=if(k<4)roster else supplemental
+            val headingRow=row(a).apply{gravity=Gravity.CENTER_VERTICAL}
+            headingRow.addView(compactText(a,LABELS[k].uppercase(Locale.ROOT),12,MainActivity.GOLD,true),LinearLayout.LayoutParams(-2,dp(a,19f)))
             val rule=View(a);rule.setBackgroundColor(MainActivity.LINE)
             headingRow.addView(rule,LinearLayout.LayoutParams(0,Math.max(1,dp(a,1f)),1f).apply{leftMargin=dp(a,7f)})
-            headingRow.addView(compactText(a,group.size.toString(),10,MainActivity.MUTED,false),LinearLayout.LayoutParams(-2,dp(a,16f)).apply{leftMargin=dp(a,6f)})
-            add(roster,headingRow,if(k==0)0 else 4)
+            headingRow.addView(compactText(a,group.size.toString(),11,MainActivity.MUTED,false),LinearLayout.LayoutParams(-2,dp(a,19f)).apply{leftMargin=dp(a,6f)})
+            add(target,headingRow,if(target.childCount==0)0 else 6)
             val left=column(a);val right=column(a);val pair=row(a);pair.gravity=Gravity.TOP
             val split=(group.size+1)/2
-            for(j in group.indices)add(if(j<split)left else right,overviewRole(a,group[j],abilities),1)
+            for(j in group.indices)add(if(j<split)left else right,overviewRole(a,group[j],abilities),2)
             pair.addView(left,LinearLayout.LayoutParams(0,-2,1f).apply{rightMargin=dp(a,7f)})
-            pair.addView(right,LinearLayout.LayoutParams(0,-2,1f));add(roster,pair,1)
+            pair.addView(right,LinearLayout.LayoutParams(0,-2,1f));add(target,pair,1)
         }
         isFocusable=true;isClickable=true;contentDescription="$roleCount character script overview. Open readable character reference."
         setOnClickListener{showCharacterReference(a,lines)}
@@ -381,31 +393,42 @@ internal open class NativeRosterOverview(
         val next=Math.max(dp(a,140f),cap);if(next!=capHeight){capHeight=next;requestLayout()}
     }
     override fun onMeasure(ws:Int,hs:Int){
-        val w=MeasureSpec.getSize(ws)
+        val w=MeasureSpec.getSize(ws).coerceAtLeast(1)
         if(w!=lastWidth||capHeight!=lastCap||roster.isLayoutRequested||childW<=0){
-            val base=Math.max(w,dp(a,430f))
-            roster.measure(MeasureSpec.makeMeasureSpec(base,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED))
-            val baseH=Math.max(1,roster.measuredHeight);val unusual=roleCount>32||baseH>dp(a,1050f)
-            var bestW=base;var bestFit=Math.min(1f,Math.min(w.toFloat()/base,capHeight.toFloat()/baseH));var bestScore=-1f
-            if(!unusual){
-                var candidate=base
-                while(candidate<=Math.max(base,dp(a,900f))){
+            // Start at the actual available width, rather than measuring a
+            // phone against an unnecessarily wide virtual sheet. Test only
+            // readable sizes; dense scripts scroll instead of becoming tiny.
+            val floor=.90f
+            var bestW=w;var best=1f;var bestScore=Float.NEGATIVE_INFINITY
+            if(coreCount>0){
+                var candidate=w
+                while(candidate<=(w/floor).toInt()){
                     roster.measure(MeasureSpec.makeMeasureSpec(candidate,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED))
-                    val h=Math.max(1,roster.measuredHeight);val fit=Math.min(1f,Math.min(w.toFloat()/candidate,capHeight.toFloat()/h))
-                    val occupancy=candidate*fit/Math.max(1,w);val score=fit*(.85f+.15f*occupancy)
-                    if(score>bestScore){bestScore=score;bestFit=fit;bestW=candidate}
-                    candidate+=Math.max(1,dp(a,40f))
+                    val naturalH=roster.measuredHeight.coerceAtLeast(1)
+                    val fit=minOf(1f,w.toFloat()/candidate,capHeight.toFloat()/naturalH).coerceAtLeast(floor)
+                    val actualFit=minOf(fit,w.toFloat()/candidate).coerceAtLeast(floor)
+                    val scroll=maxOf(0f,naturalH*actualFit-capHeight)
+                    val score=actualFit-scroll/(maxOf(1,capHeight)*4f)
+                    if(score>bestScore){bestScore=score;bestW=candidate;best=actualFit}
+                    candidate+=maxOf(1,dp(a,12f))
                 }
-            } else bestFit=Math.min(1f,w.toFloat()/base)
-            childW=bestW;roster.measure(MeasureSpec.makeMeasureSpec(childW,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED))
-            childH=Math.max(1,roster.measuredHeight)
-            fittedScale=Math.max(.05f,Math.min(bestFit,if(unusual)w.toFloat()/childW else capHeight.toFloat()/childH))
+            }
+            childW=bestW
+            roster.measure(MeasureSpec.makeMeasureSpec(childW,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED))
+            childH=roster.measuredHeight
+            fittedScale=best
+            primaryMeasuredH=Math.ceil((childH*fittedScale).toDouble()).toInt()
             lastWidth=w;lastCap=capHeight
         }
-        setMeasuredDimension(resolveSize(w,ws),resolveSize(Math.max(1,Math.ceil((childH*fittedScale).toDouble()).toInt()),hs))
+        supplemental.measure(MeasureSpec.makeMeasureSpec(w,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED))
+        supplementH=supplemental.measuredHeight
+        setMeasuredDimension(resolveSize(w,ws),resolveSize(maxOf(1,primaryMeasuredH+supplementGap+supplementH),hs))
     }
     override fun onLayout(changed:Boolean,l:Int,t:Int,r:Int,b:Int){
-        val left=Math.max(0,Math.round((width-childW*fittedScale)/2));roster.pivotX=0f;roster.pivotY=0f;roster.scaleX=fittedScale;roster.scaleY=fittedScale
+        val left=maxOf(0,Math.round((width-childW*fittedScale)/2))
+        roster.pivotX=0f;roster.pivotY=0f;roster.scaleX=fittedScale;roster.scaleY=fittedScale
         roster.layout(left,0,left+childW,childH)
+        val top=primaryMeasuredH+supplementGap
+        supplemental.layout(0,top,width,top+supplementH)
     }
 }

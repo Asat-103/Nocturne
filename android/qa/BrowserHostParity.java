@@ -86,7 +86,9 @@ public final class BrowserHostParity {
             ok(state(guests.get(0)).getJSONObject("game").getJSONObject("script").getJSONArray("roster").getJSONObject(0).getBoolean("localArt"),"public roster local art flag");
             command(new LockGame(game,g.revision(),count));g=view();Distribution split=standardSplit(count,ScriptKind.FULL);List<BagEntry> roles=new ArrayList<>();
             for(Team team:Team.values())for(int j=0;j<split.count(team);j++){String k=round+"-"+team+"-"+j;roles.add(new BagEntry(new RoleSpec("SECRET_ACTUAL-"+k,"SECRET_ACTUAL "+k,team),new RoleSpec("SECRET_SHOWN-"+k,"SECRET_SHOWN "+k,team)));}
-            command(new SetPrivateBag(game,g.revision(),roles,null));g=view();command(new PublishBag(game,g.revision()));
+            Map<String,String> gardened=new HashMap<>();
+            if(round==2){List<UUID> seats=g.seats().stream().map(SeatView::peerId).toList();for(int i=0;i<seats.size();i++)gardened.put(g.seats().get(i).displayName(),roles.get(i).shown().id());command(new PublishGardenedBag(game,g.revision(),seats,roles,null));}
+            else {command(new SetPrivateBag(game,g.revision(),roles,null));g=view();command(new PublishBag(game,g.revision()));}
             List<UUID> slots=view().availableTokens();ok(slots.size()==count,"published slots");
             for(Guest guest:guests)checkPublic(guest);
             // Real concurrent HTTP requests from two independent cookies compete for slot zero.
@@ -100,7 +102,7 @@ public final class BrowserHostParity {
                 Response a=r0.get(10,TimeUnit.SECONDS),b=r1.get(10,TimeUnit.SECONDS);winner=a.code==200?0:1;
                 Response won=winner==0?a:b,lost=winner==0?b:a;
                 ok(won.code==200&&lost.code==409&&lost.json().getString("code").equals("TOKEN_UNAVAILABLE"),"exactly one concurrent slot winner");
-                assertRole(won);
+                assertRole(won);if(round==2)ok(gardened.get(guests.get(winner).name).equals(won.json().getJSONObject("role").getString("id")),"gardened race winner gets assigned role");
                 JSONObject wonBody=winner==0?first:second;
                 Response replay=request("POST","/api/claim",wonBody,guests.get(winner).cookie,true);ok(replay.code==200&&!replay.json().has("role"),"race replay has no role");
                 if(round==1){Thread.sleep(7100);Response expired=request("POST","/api/claim",wonBody,guests.get(winner).cookie,true);ok(expired.code==200&&!expired.json().has("role"),"cannot retrieve after seven seconds");}
@@ -108,7 +110,7 @@ public final class BrowserHostParity {
             int nextSlot=1;for(int i=0;i<count;i++){
                 Guest peer=guests.get(i);if(i==winner)continue;
                 String req=UUID.randomUUID().toString();UUID chosen=slots.get(nextSlot++);JSONObject body=new JSONObject().put("game",game.toString()).put("slot",chosen.toString()).put("requestId",req);
-                Response claim=request("POST","/api/claim",body,peer.cookie,true);assertRole(claim);
+                Response claim=request("POST","/api/claim",body,peer.cookie,true);assertRole(claim);if(round==2)ok(gardened.get(peer.name).equals(claim.json().getJSONObject("role").getString("id")),"gardened guest gets assigned role regardless of slot");
                 Response replay=request("POST","/api/claim",body,peer.cookie,true);ok(replay.code==200&&!replay.json().has("role"),"replay role absent");
                 JSONObject repeat=new JSONObject().put("game",game.toString()).put("slot",chosen.toString()).put("requestId",UUID.randomUUID().toString());
                 Response already=request("POST","/api/claim",repeat,peer.cookie,true);ok(already.code==409&&already.json().getString("code").equals("ALREADY_CLAIMED"),"second claim denied");

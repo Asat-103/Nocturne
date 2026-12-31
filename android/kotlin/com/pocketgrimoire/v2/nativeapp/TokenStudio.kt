@@ -342,9 +342,11 @@ internal object TokenStudio {
             val label=h.title(if(available<305)"Info tokens" else "Information tokens",17f)
             h.fitMeasuredHeading(label,17f)
             tokenHeader.addView(label,LinearLayout.LayoutParams(0,px(h,headerSize),1f))
-            editLayout=h.vectorButton("sliders-horizontal","Customize info layout",Runnable{
+            editLayout=h.pill("Edit panel",false,Runnable{
                 remember.run();InfoLayoutEditor.show(h,Runnable{h.restoreInfoParent();quickHub(h,d,draft)})
             })
+            editLayout.contentDescription="Customize info layout";editLayout.setSingleLine(true);editLayout.setPadding(px(h,3),0,px(h,3),0)
+            h.fitLine(editLayout,10f,13f);IconGlyph.apply(editLayout,"sliders-horizontal",MainActivity.TEXT,16,true)
             if(!shortWindow)h.add(tokenSection,tokenHeader,-1,headerSize,8)
             for(section in h.uiPersonalization.infoOrder().subList(0,2))
                 h.add(body,if(section=="bluffs")bluffSection else tokenSection,-1,-2,if(shortWindow)4 else 10)
@@ -500,8 +502,13 @@ internal object TokenStudio {
                 val attachedTitle=h.text("Attachments",12f,MainActivity.MUTED,false)
                 h.add(attached,attachedTitle,-1,-2,3);h.add(attached,chipScroll,-1,actionCell,3);h.add(body,attached,-1,-2,4)
             }else{
-                attachBar.addView(attach,h.lp(if(shortWindow||narrow)actionCell else 70,actionCell))
-                val fieldP=LinearLayout.LayoutParams(0,px(h,actionCell),1f);fieldP.leftMargin=px(h,6);attachBar.addView(chipScroll,fieldP)
+                val attachP=h.lp(if(shortWindow||narrow)actionCell else 70,actionCell)
+                val fieldP=LinearLayout.LayoutParams(0,px(h,actionCell),1f)
+                if(h.uiPersonalization.infoAttachRight()){
+                    fieldP.rightMargin=px(h,6);attachBar.addView(chipScroll,fieldP);attachBar.addView(attach,attachP)
+                }else{
+                    fieldP.leftMargin=px(h,6);attachBar.addView(attach,attachP);attachBar.addView(chipScroll,fieldP)
+                }
             }
             attachBar.tag="info-attachment-action"
             val character=h.playerManagerAction("eye","Character","Show character",Runnable{
@@ -522,12 +529,15 @@ internal object TokenStudio {
             val actionGrid=HomeScriptGrid(h,if(micro)4 else if(narrow)2 else 3,actionCell,Consumer{})
             actionGrid.tag="info-action-grid"
             val actionOrder=ArrayList(h.uiPersonalization.infoOrder().subList(2,6))
-            if(shortWindow||narrow){actionOrder.remove("attach");actionOrder.add(0,"attach")}
+            if(shortWindow||narrow){
+                actionOrder.remove("attach")
+                if(micro&&h.uiPersonalization.infoAttachRight())actionOrder.add("attach") else actionOrder.add(0,"attach")
+            }
             for(id in actionOrder)actionGrid.addTile(id,liveActions[id]?:continue,null,false,
                 if(micro)1 else if(narrow)if(id=="attach")2 else 1 else if(shortWindow)if(id=="attach")4 else 1 else h.uiPersonalization.infoSize(id))
             h.add(footer,actionGrid,-1,-2,0)
-            val editFooter=h.row();editFooter.gravity=Gravity.END;editLayout.tooltipText="Customize info layout"
-            editFooter.addView(editLayout,LinearLayout.LayoutParams(h.touchSize(),h.touchSize()));h.add(body,editFooter,-1,-2,10)
+            val editFooter=h.row();editFooter.gravity=Gravity.CENTER;editLayout.tooltipText="Customize info layout"
+            editFooter.addView(editLayout,h.lp(132,48));h.add(body,editFooter,-1,60,4)
         }
     }
 

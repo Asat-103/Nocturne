@@ -1,5 +1,7 @@
 package com.pocketgrimoire.v2.nativeapp
 
+import android.graphics.*
+import android.graphics.drawable.Drawable
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -16,11 +18,52 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
         private val choices=intArrayOf(0,2,3,4,5)
         @JvmStatic fun columnsLabel(n:Int)=if(n==0)"Auto" else "$n columns"
         @JvmStatic fun columns(preference:Int,availableDp:Int,windowDp:Int,wide:Boolean,scriptCount:Int):Int=
-            if(preference in 2..5)preference else if(availableDp>=660&&wide||scriptCount+1==4&&windowDp>=300)4 else 3
+            if(preference in 2..5) preference else if(wide && availableDp>=660) 4 else 3
         @JvmStatic fun chooseColumns(h:MainActivity,current:Int,changed:IntConsumer){
-            h.chooseSheet("Home script columns",choices.map{columnsLabel(it)+(if(it==current)" ✓" else "")}.toTypedArray(),
-                {i->changed.accept(choices[i]);h.dismissUserSheet()},h::dismissUserSheet)
+            h.openBottom("Home script columns",390){ panel ->
+                val list=h.vertical().apply{background=h.bg(SURFACE,LINE,13f);clipToOutline=true}
+                val target=maxOf(h.touchSize(),h.dp(52f))
+                for(n in choices){
+                    if(n!=choices.first())h.actionDivider(list)
+                    val selected=n==current
+                    val row=h.actionRow("columns-2",columnsLabel(n),Runnable{
+                        h.closeSheet();changed.accept(n)
+                    }).apply {
+                        gravity=Gravity.CENTER_VERTICAL;isSelected=selected
+                        background=h.actionSurface(android.graphics.Color.TRANSPARENT,0,0f,TEXT)
+                        contentDescription=columnsLabel(n)+(if(selected)", selected" else "")
+                    }
+                    val icon=row.getChildAt(0) as ImageView
+                    icon.setImageDrawable(ColumnsGlyph(n,if(selected)GOLD else MUTED))
+                    val check=row.getChildAt(2) as ImageView
+                    check.setImageDrawable(if(selected)IconGlyph.drawable(h,"check",GOLD,18)else null)
+                    list.addView(row,LinearLayout.LayoutParams(-1,target))
+                }
+                panel.addView(h.scroll(list),LinearLayout.LayoutParams(-1,0,1f))
+            }
         }
+    }
+    /** Native line diagram showing the actual number of grid columns, not a
+     * generic navigation chevron. Auto deliberately shows a two-row adaptive grid. */
+    private class ColumnsGlyph(private val n:Int,private val tint:Int):Drawable(){
+        private val p=Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun draw(c:Canvas){
+            val r=bounds;val w=r.width().toFloat();val height=r.height().toFloat()
+            if(w<=0||height<=0)return
+            p.color=tint;p.strokeWidth=minOf(w,height)*.047f;p.style=Paint.Style.STROKE
+            fun line(cols:Int,top:Float,bottom:Float){
+                val inset=.12f*w;val gap=.05f*w;val cell=(w-2*inset-(cols-1)*gap)/cols
+                repeat(cols){i->val x=r.left+inset+i*(cell+gap)
+                    c.drawRoundRect(x,top,x+cell,bottom,w*.045f,w*.045f,p)}
+            }
+            if(n==0){line(2,r.top+.17f*height,r.top+.43f*height);line(3,r.top+.57f*height,r.top+.83f*height)}
+            else line(n,r.top+.18f*height,r.top+.82f*height)
+        }
+        override fun setAlpha(alpha:Int){p.alpha=alpha;invalidateSelf()}
+        override fun setColorFilter(filter:ColorFilter?){p.colorFilter=filter;invalidateSelf()}
+        @Suppress("DEPRECATION") override fun getOpacity()=PixelFormat.TRANSLUCENT
+        override fun getIntrinsicWidth()=30
+        override fun getIntrinsicHeight()=30
     }
     private var editing=false
     private var draftColumns=0

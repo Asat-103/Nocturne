@@ -105,7 +105,7 @@ final class TownsUi extends TownGameController {
         LinearLayout block=col();
         for(int i=0;i<labels.length;i++){LinearLayout line=h.row();line.setGravity(Gravity.CENTER_VERTICAL);line.setTag("town-feature-"+i);line.setMinimumHeight(h.dp(compact?30:36));
             View icon=image(glyphs[i],MainActivity.GOLD,compact?18:22);line.addView(icon,h.lp(compact?26:32,compact?26:32));
-            TextView word=label(labels[i],compact?12:14,MainActivity.TEXT);word.setMaxLines(2);word.setGravity(Gravity.CENTER_VERTICAL);word.setTypeface(AppTypography.bold(h,h.data.bodyFont));LinearLayout.LayoutParams words=new LinearLayout.LayoutParams(-2,-2);words.leftMargin=h.dp(7);line.addView(word,words);block.addView(line,new LinearLayout.LayoutParams(-1,-2));}
+            TextView word=label(labels[i],compact?12:14,MainActivity.TEXT);word.setMaxLines(2);word.setGravity(Gravity.CENTER_VERTICAL);word.setTypeface(AppTypography.body(h,h.data.bodyFont));LinearLayout.LayoutParams words=new LinearLayout.LayoutParams(-2,-2);words.leftMargin=h.dp(7);line.addView(word,words);block.addView(line,new LinearLayout.LayoutParams(-1,-2));}
         features.addView(block,new LinearLayout.LayoutParams(-2,-2));return features;
     }
     private void showTownsInfo(View anchor){

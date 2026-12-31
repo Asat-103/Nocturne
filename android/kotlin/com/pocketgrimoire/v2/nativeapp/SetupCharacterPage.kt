@@ -32,17 +32,31 @@ internal object SetupCharacterPage {
             val strip=h.card();val distribution=h.row();splitCells(h,distribution);h.add(strip,distribution,-1,42,0);return strip
         }
         val compact=h.resources.configuration.screenHeightDp/h.layoutScale()<720
-        val expanded=h.data.splitExpanded&&(!compact||touched.asBoolean)
+        // A newly installed app starts expanded even on short phones. A
+        // Storyteller's own saved collapse preference is still respected.
+        val expanded=h.data.splitExpanded
         val controls=h.card();if(compact)controls.setPadding(h.dp(8f),h.dp(5f),h.dp(8f),h.dp(5f))
-        val head=h.row()
+        val head=h.row().apply{gravity=Gravity.CENTER_VERTICAL}
         val bagCount=h.title("Players: "+h.data.count,16f);h.bagCount=bagCount
-        head.addView(bagCount,LinearLayout.LayoutParams(0,-2,1f))
+        bagCount.apply{gravity=Gravity.CENTER_VERTICAL;setSingleLine(true);h.fitLine(this,12f,16f)}
         val strip=DistributionStrip(h,h.data.count){n->count(h,n);changed.run()};strip.setExpanded(expanded)
+        strip.tag="setup-count-slider"
         val expand=h.vectorButton(if(expanded)"chevron-up" else "chevron-down",if(expanded)"Collapse team table" else "Expand team table",Runnable{})
-        head.addView(expand,h.lp(48,48));h.add(controls,head,-1,48,0);h.add(controls,strip,-1,if(expanded)164 else 48,3)
+        expand.tag="setup-split-toggle"
+        val arrange={
+            // Keep the number on the immediate left of the compact track.
+            // The expanded track aligns precisely above its distribution table.
+            (strip.parent as? LinearLayout)?.removeView(strip)
+            head.removeAllViews()
+            head.addView(bagCount,if(strip.expanded)LinearLayout.LayoutParams(0,-2,1f) else LinearLayout.LayoutParams(-2,-2).apply{rightMargin=h.dp(7f)})
+            if(!strip.expanded)head.addView(strip,LinearLayout.LayoutParams(0,h.dp(48f),1f))
+            head.addView(expand,h.lp(48,48).apply{leftMargin=h.dp(4f)})
+            if(strip.expanded)controls.addView(strip,1,LinearLayout.LayoutParams(-1,h.dp(164f)).apply{bottomMargin=h.dp(3f)})
+        }
+        h.add(controls,head,-1,48,0);arrange()
         expand.setOnClickListener{
             onTouch.run();h.data.splitExpanded=!strip.expanded;h.data.save();strip.setExpanded(h.data.splitExpanded)
-            val p=strip.layoutParams as LinearLayout.LayoutParams;p.height=h.dp(if(h.data.splitExpanded)164f else 48f);strip.layoutParams=p
+            arrange()
             IconGlyph.apply(expand,if(h.data.splitExpanded)"chevron-up" else "chevron-down",MainActivity.TEXT,22,false)
             expand.contentDescription=if(h.data.splitExpanded)"Collapse team table" else "Expand team table";h.haptic()
         }
@@ -64,6 +78,11 @@ internal object SetupCharacterPage {
         h.data.allowDuplicates=on
         if(!on)h.data.bag=ArrayList(LinkedHashSet(h.data.bag))
         h.data.save();h.refreshBag();rows(h)
+    }.apply{
+        tag="setup-duplicates";gravity=Gravity.START or Gravity.CENTER_VERTICAL
+        // The toggle remains one accessible control; its visual label and
+        // track no longer separate across the entire panel.
+        getChildAt(0).layoutParams=LinearLayout.LayoutParams(-2,-2).apply{rightMargin=h.dp(9f)}
     }
     @JvmStatic fun mount(h:MainActivity,l:LinearLayout){
         val data=h.data
@@ -93,8 +112,31 @@ internal object SetupCharacterPage {
         h.roleRows=h.vertical();h.add(all,h.roleRows,-1,-2,0);h.roleScroll=h.scroll(all);l.addView(h.roleScroll,LinearLayout.LayoutParams(-1,0,1f))
         if(!short)h.add(l,warnings,-1,-2,3)
         val counts=h.row()
-        val random=h.pill("Randomize",false){
-            val randomize=Runnable{if(!data.autoBag())h.toast("No complete supported split found. Choose complex setup roles manually.")else if(data.bag.isNotEmpty())h.toast("Bag randomized. Review any setup warnings.");h.refreshBag();rows(h)}
+        lateinit var random:TextView
+        random=h.pill("Randomize",false){
+            val randomize=Runnable{
+                val request=SetupDrawCommands.bagRequest(data)
+                val complete:(List<String>?)->Unit = { planned->
+                    if(random.isAttachedToWindow&&!h.isFinishing&&!h.isDestroyed){
+                        random.isEnabled=true;random.alpha=1f
+                        if(SetupDrawCommands.applyBag(data,request,planned)){
+                            data.save();h.toast("Bag selected for variety. Review setup warnings.")
+                        }else if(SetupDrawCommands.bagRequest(data)!=request)h.toast("Selection changed. Randomize again.")
+                        else h.toast("No complete supported split found. Choose complex setup roles manually.")
+                        h.refreshBag();rows(h)
+                    }
+                }
+                if(request.options.size>40){
+                    // Large imported catalogues can require a bounded search.
+                    // Resolve immutable inputs off the UI thread, and apply
+                    // only if the live bag still matches the original request.
+                    random.isEnabled=false;random.alpha=.6f
+                    Thread({
+                        val result=try{SetupDrawCommands.plan(request,java.security.SecureRandom())}catch(_:RuntimeException){null}
+                        h.runOnUiThread{complete(result)}
+                    },"setup-bag-planner").start()
+                }else complete(SetupDrawCommands.plan(request,java.security.SecureRandom()))
+            }
             if(data.bag.isEmpty())randomize.run()else h.confirm("Replace the "+data.bag.size+" selected characters with a new random bag?",randomize)
         }.apply{setPadding(h.dp(4f),0,h.dp(4f),0);minWidth=h.touchSize();tag="setup-randomize";h.fitLine(this,10f,13f)
             if(short){contentDescription="Randomize";text="";IconGlyph.apply(this,"dice-5",MainActivity.TEXT,22,false)}}

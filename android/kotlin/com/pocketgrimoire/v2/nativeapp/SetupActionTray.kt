@@ -16,7 +16,7 @@ internal object SetupActionTray {
             tag = "setup-public-actions"
             gravity = Gravity.CENTER
             setBackground(bg(MainActivity.PANEL, MainActivity.LINE, 16f))
-            setPadding(dp(4f), dp(3f), dp(4f), dp(3f))
+            setPadding(dp(5f), dp(5f), dp(5f), dp(5f))
             elevation = dp(4f).toFloat()
         }
         val compact = compactSetup()
@@ -39,26 +39,27 @@ internal object SetupActionTray {
                 tag = "setup-public-" + label.lowercase(java.util.Locale.ROOT)
                 contentDescription = description
                 text = label
-                setPadding(dp(3f), 0, dp(3f), 0)
+                setPadding(dp(7f), dp(4f), dp(7f), dp(4f))
+                includeFontPadding = false
                 gravity = Gravity.CENTER
-                setBackground(actionSurface(MainActivity.RAISED, 0, innerRadius(16f, 4f), MainActivity.TEXT))
-                if (compact) {
+                setBackground(actionSurface(MainActivity.RAISED, 0, innerRadius(16f, 5f), MainActivity.TEXT))
+                if (compact || sheetWidthEstimateDp() < 280) {
                     IconGlyph.apply(this, glyph, MainActivity.TEXT, 18, true)
                 } else {
                     setCompoundDrawablesWithIntrinsicBounds(null, IconGlyph.drawable(host, glyph, MainActivity.TEXT, 17), null, null)
-                    compoundDrawablePadding = dp(1f)
+                    compoundDrawablePadding = dp(3f)
                 }
                 fitLine(this, 9f, 12f)
             }
-            plate.addView(button, LayoutParams(0, if (compact) touchSize() else setupTouch(48), 1f).apply {
-                if (i > 0) leftMargin = dp(4f)
+            plate.addView(button, LayoutParams(0, if (compact) touchSize() else setupTouch(50), 1f).apply {
+                if (i > 0) leftMargin = dp(5f)
             })
         }
         val width = minOf(dp(300f), dp(maxOf(180, sheetWidthEstimateDp() - 16).toFloat()))
         parent.addView(plate, LayoutParams(width, -2).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            topMargin = dp(3f)
-            bottomMargin = dp(7f)
+            topMargin = dp(1f)
+            bottomMargin = dp(4f)
         })
     }
 }

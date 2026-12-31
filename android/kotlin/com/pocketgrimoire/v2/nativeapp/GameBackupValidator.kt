@@ -68,10 +68,12 @@ object GameBackupValidator {
     }
     private fun storedGameShape(o:JSONObject){
         for(k in listOf("players","publicScript","scriptIds","bag","drawOrder","drawSlots",
-            "seats","orphan","bluffs","bluffSets","fabled","roster"))storedArray(o,k)
+            "seats","orphan","bluffs","bluffSets","fabled","roster","supplementalRoles"))storedArray(o,k)
         for(k in listOf("nightDone","bluffGroups","supportPositions","disguises",GameDuration.KEY))storedObject(o,k)
         storedElements(o,"players",JSONObject::class.java)
         storedElements(o,"orphan",JSONObject::class.java)
+        storedElements(o,"supplementalRoles",JSONObject::class.java)
+        if(o.has("supplementalRoles"))supplemental(o)
         storedElements(o,"bluffSets",JSONObject::class.java)
         o.optJSONArray("players")?.let{ p-> for(i in 0 until p.length()){
             val player=p.optJSONObject(i)!!
@@ -164,6 +166,18 @@ object GameBackupValidator {
         return teams
     }
 
+    private fun supplemental(o:JSONObject):Map<String,String>{
+        val roles=o.optJSONArray("supplementalRoles")?:return emptyMap()
+        check(roles.length()<=OfficialReleaseCatalog.MAX_ROLES,"Too many supplemental characters")
+        val result=LinkedHashMap<String,String>()
+        for(i in 0 until roles.length()){
+            val raw=roles.optJSONObject(i)?:throw IllegalArgumentException("Invalid supplemental character")
+            val role=try{OfficialReleaseCatalog.role(raw)}catch(e:Exception){throw IllegalArgumentException("Invalid supplemental character",e)}
+            val id=role.getString("id");val team=role.getString("team")
+            check(result.put(id,team)==null,"Duplicate supplemental role")
+        }
+        return result
+    }
     private fun validateGame(data:GrimoireData,o:JSONObject){
         if(o.has(GameDuration.KEY))check(GameDuration.valid(o.optJSONObject(GameDuration.KEY)),"Invalid game duration")
         val source=o.optJSONArray("publicScript");val ids=o.optJSONArray("scriptIds")
@@ -174,7 +188,8 @@ object GameBackupValidator {
             bluffs!=null&&supports!=null&&players.length()<=20&&bag.length()<=20&&order.length()<=20&&
             names.length()<=20&&bluffs.length()<=3&&supports.length()<=250&&orphan.length()<=1000,"Invalid game collections")
         check(string(o.opt("edition"),120)&&string(o.opt("scriptName"),1000)&&string(o.opt("notes"),500000),"Invalid game text")
-        val catalogue=catalogue(data,source!!,ids!!)
+        val catalogue=LinkedHashMap(catalogue(data,source!!,ids!!))
+        for((id,team) in supplemental(o))if(id !in catalogue)catalogue[id]=team
         check(integer(o.opt("count"),5,20)&&integer(o.opt("day"),1,10000)&&o.optString("phase") in setOf("day","night"),"Invalid game phase or count")
         val count=o.optInt("count")
         val p=players!!;val b=bag!!;val d=order!!;val n=names!!

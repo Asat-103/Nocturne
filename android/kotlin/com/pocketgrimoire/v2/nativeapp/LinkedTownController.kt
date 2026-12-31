@@ -3,6 +3,7 @@ package com.pocketgrimoire.v2.nativeapp
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.widget.LinearLayout
 import com.nocturne.towns.*
 import com.nocturne.towns.TownProtocol.*
 import org.json.JSONArray
@@ -187,11 +188,48 @@ abstract class LinkedTownController(h:MainActivity):NearbyTownController(h) {
                 };return@action
             }
             val selected=h.data.bag.map{id->BagEntry(roleSpec(id),roleSpec(h.data.disguises.getOrDefault(id,id)))}
-            val reason=if(Arrays.equals(h.data.actual(),h.data.target()))"" else "Storyteller approved setup adjustment";commandPending=true
-            complete(c.submitAsync(linkedTown,SetPrivateBag(g.gameId(),g.revision(),selected,reason)).thenCompose{
-                val next=c.game(linkedTown,linkedGame).orElseThrow();c.submitAsync(linkedTown,PublishBag(next.gameId(),next.revision()))
-            },Consumer{commandPending=false;linkedStage=Stage.DRAWING;persistLink();openLinkedTown()},Runnable{commandPending=false})
+            val reason=if(Arrays.equals(h.data.actual(),h.data.target()))"" else "Storyteller approved setup adjustment"
+            h.openBottom("Deal roles",270){panel->
+                h.add(panel,h.pill("Draw randomly",true){publishSelected(c,g,selected,reason,null)},-1,52,8)
+                h.add(panel,h.pill("Assign roles (Gardener)",false){gardenSeats(c,g,selected.toMutableList(),reason)},-1,52,8)
+                h.add(panel,h.text("Players reveal their own token privately in either mode.",13f,MainActivity.MUTED,false),-1,-2,0)
+            }
         })
+    }
+    /** Assign the already validated bag to the locked seat IDs. The guest UI is
+     * unchanged; a concealed slot delivers that guest's assigned role. */
+    private fun gardenSeats(c:TownClient,g:GameView,entries:MutableList<BagEntry>,reason:String){
+        val seats=g.seats().map{it.peerId()};val names=g.seats().map{it.displayName()}
+        h.openBottom("Assign roles",740){panel->
+            val rows=h.vertical()
+            // A single shared row renderer and the existing native choice panel.
+            fun show(){rows.removeAllViews();for(i in entries.indices){
+                val role=h.data.role(entries[i].actual().id())?:continue
+                val row=h.seatRoleRow(role,names[i]){
+                    h.chooseSheet("Swap role with",names.mapIndexed{j,name->"$name · ${entries[j].actual().label()}"}.toTypedArray(),{j->
+                        Collections.swap(entries,i,j);h.dismissUserSheet();show()
+                    },{h.dismissUserSheet()})
+                };h.add(rows,row,-1,60,5)
+            }}
+            show();panel.addView(h.scroll(rows),LinearLayout.LayoutParams(-1,0,1f))
+            h.add(panel,h.pill("Publish assigned roles",true){
+                val marionette=entries.indexOfFirst{it.actual().id()=="marionette"}
+                if(marionette>=0&&listOf(entries[(marionette+entries.size-1)%entries.size],entries[(marionette+1)%entries.size]).none{it.actual().team()==Team.DEMON}){h.toast("Marionette must neighbour the Demon. Swap assignments.");return@pill}
+                publishSelected(c,g,entries.toList(),reason,seats)
+            },-1,52,0)
+        }
+    }
+    private fun publishSelected(c:TownClient,original:GameView,selected:List<BagEntry>,reason:String,seats:List<UUID>?){
+        if(commandPending||!linkedPreparing())return
+        if(!linkedClientAvailable()||linkedClient()!==c){h.toast("Reconnect to the town before publishing.");return}
+        val fresh=c.game(linkedTown,linkedGame).orElse(null)
+        if(fresh==null||fresh.gameId()!=original.gameId()||fresh.revision()!=original.revision()||fresh.stage()!=Stage.LOCKED){h.toast("The town changed. Return to setup and review the bag.");return}
+        commandPending=true
+        val request=if(seats!=null)c.submitAsync(linkedTown,PublishGardenedBag(fresh.gameId(),fresh.revision(),seats,selected,reason))else
+            c.submitAsync(linkedTown,SetPrivateBag(fresh.gameId(),fresh.revision(),selected,reason)).thenCompose{
+                val next=c.game(linkedTown,linkedGame).orElseThrow();c.submitAsync(linkedTown,PublishBag(next.gameId(),next.revision()))
+            }
+        complete(request,Consumer{commandPending=false;linkedStage=Stage.DRAWING;persistLink();openLinkedTown()},Runnable{commandPending=false})
     }
     final override fun onGrimSaved(){
         if(!linked()||linkedStage!=Stage.PLAYING||suppressGrimSync||!linkedClientAvailable())return

@@ -1,0 +1,5 @@
+Actual UiPersonalization.kt + HomeGridPacking.kt compiled using Kotlin 1.9.24 against Android SDK 35 android.jar.
+Standalone Java-proxy SharedPreferences and org.json 20240303 model fixture PlayerLayoutModel08:
+903 checks passed (200 combinations, v7/v8 backward defaults, v9 exact roundtrip, explicit malformed boolean rejection, no-op legacy applyInfoLayout overload retains side, byte-identical default).
+New native UI integration fixture PlayerControls08Spec requires merged APK/native Android renderer. Physical keyboard device behavior remains not verified.
+New Kotlin ReorderLayout + CornerResizeHandle scoped compile against SDK35 with a narrow host stub passed; runtime parity is left to integrated build.

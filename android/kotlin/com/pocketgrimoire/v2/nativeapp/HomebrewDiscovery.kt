@@ -115,7 +115,7 @@ internal class HomebrewDiscovery(
     private fun controls(margin:Int=0)=LinearLayout.LayoutParams(ui.touch(),ui.touch()).apply{leftMargin=dp(margin)}
 
     private fun mountToolbar() {
-        val toolbar=ui.row()
+        val toolbar=ui.row().apply{setPadding(0,dp(3),0,dp(3))}
         val group=ui.row().apply{
             background=a.bg(MainActivity.SURFACE,MainActivity.LINE,12f)
             setPadding(dp(3),dp(3),dp(3),dp(3))

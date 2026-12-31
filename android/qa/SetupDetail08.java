@@ -1,0 +1,98 @@
+package com.pocketgrimoire.v2.nativeapp;
+
+import android.app.Dialog;
+import android.content.Context;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.time.Duration;
+import java.util.*;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.*;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=34,qualifiers="w360dp-h700dp-hdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@LooperMode(LooperMode.Mode.PAUSED)
+public class SetupDetail08 {
+  void idle(int ms){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));}
+  MainActivity app(){
+    Context c=RuntimeEnvironment.getApplication();
+    for(String k:Arrays.asList("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))c.getSharedPreferences(k,0).edit().clear().commit();
+    new GrimoireData(c);
+    c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+    MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
+    a.data.reduceMotion=true;a.data.resetGame();a.showBoard();idle(100);surface(a);return a;
+  }
+  View surface(MainActivity a){
+    Dialog d=a.sheet!=null&&a.sheet.isShowing()?a.sheet:null;
+    View v=d==null?a.getWindow().getDecorView():d.getWindow().getDecorView();
+    int w=a.getResources().getDisplayMetrics().widthPixels,h=a.getResources().getDisplayMetrics().heightPixels;
+    if(d!=null){WindowManager.LayoutParams p=d.getWindow().getAttributes();if(p.width>0)w=p.width;if(p.height>0)h=p.height;}
+    v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));
+    v.layout(0,0,w,h);idle(60);return v;
+  }
+  View tag(MainActivity a,String name){View v=surface(a).findViewWithTag(name);Assert.assertNotNull(name,v);return v;}
+  @Test public void setupSplitCompactAndPublicTray(){
+    MainActivity a=app();a.showSetup(1);idle(170);
+    DistributionStrip strip=(DistributionStrip)tag(a,"setup-count-slider");Assert.assertTrue("Short phones still expanded by default",strip.expanded);
+    View expand=tag(a,"setup-split-toggle");expand.performClick();idle(160);surface(a);
+    Assert.assertFalse(strip.expanded);Assert.assertSame(expand.getParent(),strip.getParent());
+    Assert.assertTrue(a.bagCount.getRight()<=strip.getLeft());Assert.assertTrue(strip.getRight()<=expand.getLeft());
+    expand.performClick();idle(160);surface(a);Assert.assertTrue(strip.expanded);Assert.assertNotSame(expand.getParent(),strip.getParent());
+    LinearLayout duplicate=(LinearLayout)tag(a,"setup-duplicates");
+    Assert.assertTrue(duplicate.getChildAt(1).getLeft()-duplicate.getChildAt(0).getRight()<=a.dp(12));
+    LinearLayout tray=(LinearLayout)tag(a,"setup-public-actions");
+    Assert.assertEquals(3,tray.getChildCount());Assert.assertTrue(tray.getPaddingLeft()>0);
+    for(int i=0;i<3;i++){
+      TextView b=(TextView)tray.getChildAt(i);
+      Assert.assertTrue("All actions padded",b.getPaddingTop()>0&&b.getPaddingBottom()>0);
+      Assert.assertEquals(tray.getChildAt(0).getHeight(),b.getHeight());
+      Assert.assertTrue(Math.abs(tray.getChildAt(0).getWidth()-b.getWidth())<=1);
+    }
+    a.closeSheet();a.finish();
+  }
+  void layout(View v,int w){
+    v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+    v.layout(0,0,w,v.getMeasuredHeight());
+  }
+  @Test public void fitSupplementDoesNotShrinkCore(){
+    MainActivity a=app();JSONArray script=ScriptTools.officialScript(a.data,"tb");
+    List<ScriptTools.RoleLine> base=ScriptTools.roleLines(a.data,script);
+    List<ScriptTools.RoleLine> with=new ArrayList<>(base);
+    for(String id:Arrays.asList("bureaucrat","sentinel","gardener")){
+      GrimoireData.Role role=a.data.role(id);Assert.assertNotNull(role);
+      with.add(new ScriptTools.RoleLine(role.id,role.name,role.team,role.ability,role.raw));
+    }
+    NativeRosterOverview main=new NativeRosterOverview(a,base,a.dp(300),true);
+    NativeRosterOverview extended=new NativeRosterOverview(a,with,a.dp(300),true);
+    layout(main,a.dp(326));layout(extended,a.dp(326));
+    Assert.assertTrue("No illegibly small scale",main.fittedScale>=.90f-0.0001f);
+    Assert.assertEquals(main.fittedScale,extended.fittedScale,0.0001f);
+    Assert.assertTrue(extended.supplemental.getChildCount()>=6);
+    Assert.assertEquals(extended.supplemental.getScaleX(),1f,0f);
+    Assert.assertTrue(extended.supplemental.getTop()>=Math.round(extended.childH*extended.fittedScale));
+    Assert.assertTrue(extended.getHeight()>main.getHeight());
+    a.finish();
+  }
+  @Test public void nativeDetailStableWithinChangingViewport()throws Exception{
+    MainActivity a=app();a.closeSheet();
+    JSONArray s=ScriptTools.officialScript(a.data,"tb");
+    ScriptTools.detail(a,a.data,new JSONObject(),s,"tb",unused->{},unused->{},null,null);
+    idle(130);View root=surface(a);View roster=root.findViewWithTag("script-fitted-main");
+    Assert.assertNotNull(roster);NativeRosterOverview fit=(NativeRosterOverview)roster.getParent();
+    float scale=fit.fittedScale;int cap=fit.capHeight;
+    ViewGroup group=(ViewGroup)root;int w=root.getWidth();int h=root.getHeight();
+    root.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(Math.max(a.dp(300),h-a.dp(180)),View.MeasureSpec.EXACTLY));
+    root.layout(0,0,w,Math.max(a.dp(300),h-a.dp(180)));idle(80);
+    Assert.assertEquals(cap,fit.capHeight);Assert.assertEquals(scale,fit.fittedScale,0.0001f);
+    a.closeSheet();a.finish();
+  }
+}

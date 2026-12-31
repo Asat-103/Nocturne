@@ -27,7 +27,6 @@ import com.pocketgrimoire.v2.nativeapp.MainActivity.MUTED
  * row planning, completion, filter UI, layout and in-place mark changes are here. */
 class NightPanelController(private val h:MainActivity){
     fun open():Unit=with(h){
-        if(adaptiveGrim()&&data.covered)return@with
         if(nightDrawer!=null){val old=nightDrawer;nightDrawer=null;closeFolder(old,true);refreshFolders();return@with}
         if(notesDrawer!=null){closeFolder(notesDrawer,false);notesDrawer=null}
         nightOnlyCurrent=true;nightReferenceFirst=data.day==1;render(true)

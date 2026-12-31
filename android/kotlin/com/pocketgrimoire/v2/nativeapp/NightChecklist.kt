@@ -38,6 +38,18 @@ object NightChecklist {
         return value.trim{it<=' '}+(if(choices.isEmpty())"" else "\nReminder tokens: "+choices.joinToString(" · "))
     }
 
+    /** Badge order for roles actually represented by seats on the board.
+     * Duplicate roles share a wake step; no vacant script roles consume a rank.
+     * Unlisted custom wake roles follow the ordered roles deterministically. */
+    @JvmStatic fun badgeRanks(data:GrimoireData,first:Boolean):Map<String,Int>{
+        val active=data.players.mapNotNull{data.displayRole(it)}
+            .filter{(if(first)it.first else it.other).isNotEmpty()}.map{it.id}.toSet()
+        val order=GrimoireData.strings(GrimoireData.meta(data.publicScript).optJSONArray(if(first)"firstNight" else "otherNight"))
+            .ifEmpty{if(first)data.firstNight else data.otherNight}
+        val result=LinkedHashMap<String,Int>()
+        (order+active).forEach{if(it in active && it !in result)result[it]=result.size+1}
+        return result
+    }
     /** Resolve visible rows, including fake-perceived Drunk/Marionette seats,
      * dusk/dawn, first-night info and Storyteller discretion. No view logic. */
     @JvmStatic fun plan(data:GrimoireData,first:Boolean,showNotInPlay:Boolean):Plan{
