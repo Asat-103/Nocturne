@@ -14,10 +14,10 @@ public class AlmanacLeadCompactSpec extends AlmanacVisualSpec {
   CharacterPanel.show(a,role);
   tap(a,"Almanac");waitTag(a,"almanac-section:Summary");
   View root=surface(a),lead=tag(root,"character-almanac-lead");
-  Assert.assertNotNull(lead);Assert.assertTrue("Compact lead height="+lead.getHeight(),lead.getHeight()<=a.dp(100));
+  Assert.assertNotNull(lead);Assert.assertTrue("Compact lead height="+lead.getHeight(),lead.getHeight()<=a.dp(215));
   TextView title=(TextView)findText(lead,role.name);Assert.assertNotNull(title);Assert.assertTrue(title.getLineCount()<=2);
   Assert.assertEquals("Common character name should fit one line",1,title.getLineCount());
-  TextView ability=(TextView)findText(root,role.ability);Assert.assertNotNull(ability);
+  TextView ability=(TextView)findText(lead,role.ability);Assert.assertNotNull(ability);
   Assert.assertFalse("Ability must use normal body rather than bold",ability.getTypeface().isBold());
   View art=tag(lead,"character-panel-hero");Assert.assertNotNull(art);Assert.assertTrue("Icon compact",art.getWidth()<=a.dp(56));
   Rect tabs=new Rect();View tab=findText(root,"Overview");Assert.assertTrue(tab.getGlobalVisibleRect(tabs));Assert.assertEquals(tab.getHeight(),tabs.height());

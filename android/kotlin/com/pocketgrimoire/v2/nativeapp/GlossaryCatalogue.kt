@@ -45,6 +45,7 @@ internal open class GlossaryCatalogue(
     @JvmField val filter:TextView
     @JvmField val order:TextView
     @JvmField val count:TextView
+    private var draftButton:TextView?=null
     @JvmField var homebrewScope:TextView?=null
     @JvmField val list:ListView
     @JvmField val adapter:CharactersUi.CatalogAdapter
@@ -89,7 +90,8 @@ internal open class GlossaryCatalogue(
         val toolbar=row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(0,dp(3),0,dp(3))}
         val savedHomebrew=!picking&&state.tab==1
         if(!picking&&!savedHomebrew){
-            val create=a.pill("Make Script",true){ui.hideKeyboard(search);ui.beginCreator()}
+            val create=a.pill(if(ui.model.selected().isNotEmpty())"Open draft" else "Make Script",true){ui.hideKeyboard(search);ui.beginCreator()}
+            draftButton=create
             create.setPadding(dp(2),0,dp(2),0);create.setSingleLine(true)
             create.setAutoSizeTextTypeUniformWithConfiguration(9,14,1,TypedValue.COMPLEX_UNIT_SP)
             toolbar.addView(create,LinearLayout.LayoutParams(0,touch(),1f).apply{rightMargin=dp(6)})
@@ -207,6 +209,7 @@ internal open class GlossaryCatalogue(
         val total=ui.all.count{sourceMatches(it)&&(!picking||it.id in ui.playableIds)}
         val source=when(options.source){0->"Official";1->"Saved homebrew";3->"Favourites";else->"All sources"}
         val selected=ui.model.selected().size
+        draftButton?.let{val label=if(selected>0)"Open draft" else "Make Script";it.text=label;it.contentDescription=label}
         count.text="$source · $n / $total"+if(picking)" · $selected selected" else ""
         count.contentDescription="$source: $n of $total characters"+if(picking)", $selected selected" else ""
     }
@@ -333,7 +336,7 @@ internal open class GlossaryCatalogueAdapter(
         for(r in roles){
             val g=when(catalog.options.grouping){0->CharactersUi.teamLabel(r.team);1->CharactersUi.editionLabel(ui.roleEdition(r));else->""}
             if(g!=group){flush(batch);group=g;if(g.isNotEmpty())entries.add(CharactersUi.Entry(g))}
-            batch.add(r)
+            if(g.isEmpty()||"${catalog.options.grouping}:$g" !in catalog.options.collapsedGroups)batch.add(r)
         }
         flush(batch);notifyDataSetChanged()
     }
@@ -348,7 +351,7 @@ internal open class GlossaryCatalogueAdapter(
     override fun getViewTypeCount()=3
     override fun getItemViewType(pos:Int)=when{entries[pos].header?.startsWith("FEATURE:")==true->2;entries[pos].header!=null->0;else->1}
     override fun areAllItemsEnabled()=false
-    override fun isEnabled(pos:Int)=entries[pos].header.let{it==null||it.startsWith("FEATURE:")}
+    override fun isEnabled(pos:Int)=entries[pos].header.let{it==null||!it.startsWith("No ")}
     override fun getView(pos:Int,convert:View?,parent:ViewGroup):View{
         val entry=entries[pos]
         val header=entry.header
@@ -387,7 +390,21 @@ internal open class GlossaryCatalogueAdapter(
         }
         val h=convert as? ScriptTools.SectionHeading?:ScriptTools.SectionHeading(a)
         h.bind(header,ui.groupGlyph(header),"",MainActivity.GOLD)
-        h.setPadding(dp(2),dp(9),dp(2),dp(6));h.layoutParams=AbsListView.LayoutParams(-1,-2);return h
+        val key="${catalog.options.grouping}:$header"
+        val collapsed=key in catalog.options.collapsedGroups
+        h.count.visibility=View.VISIBLE
+        h.count.contentDescription=null
+        IconGlyph.apply(h.count,if(collapsed)"chevron-right" else "chevron-down",MainActivity.MUTED,18,false)
+        h.contentDescription=(if(collapsed) "Expand " else "Collapse ")+header
+        h.isFocusable=true;h.minimumHeight=touch()
+        h.setPadding(dp(2),dp(5),dp(2),dp(5));h.layoutParams=AbsListView.LayoutParams(-1,-2)
+        h.setOnClickListener{
+            catalog.options.first=catalog.list.firstVisiblePosition
+            catalog.options.offset=catalog.list.getChildAt(0)?.top?:0
+            if(!catalog.options.collapsedGroups.add(key))catalog.options.collapsedGroups.remove(key)
+            catalog.refresh(true)
+        }
+        return h
     }
     // Kept for existing feature rows; directory discovery remains the normal
     // route. No implicit role imports or public-to-private state conversion.

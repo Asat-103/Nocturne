@@ -10,7 +10,7 @@ internal object GlossaryStateCodec{
     @JvmStatic fun pack(s:CharactersUi.CatalogState):Bundle=Bundle().apply{
         putString("query",s.query);putInt("grouping",s.grouping);putInt("order",s.order)
         putInt("first",s.first);putInt("offset",s.offset);putInt("source",s.source);putInt("lastSource",s.lastSource)
-        putStringArrayList("teams",ArrayList(s.teams));putStringArrayList("editions",ArrayList(s.editions))
+        putStringArrayList("teams",ArrayList(s.teams));putStringArrayList("editions",ArrayList(s.editions));putStringArrayList("collapsedGroups",ArrayList(s.collapsedGroups))
     }
     @JvmStatic fun unpack(s:CharactersUi.CatalogState,b:Bundle?){
         b?:return
@@ -18,6 +18,7 @@ internal object GlossaryStateCodec{
         s.first=maxOf(0,b.getInt("first"));s.offset=b.getInt("offset");s.source=b.getInt("source");s.lastSource=b.getInt("lastSource")
         b.getStringArrayList("teams")?.let{s.teams.clear();s.teams.addAll(it)}
         b.getStringArrayList("editions")?.let{s.editions.clear();s.editions.addAll(it)}
+        s.collapsedGroups.clear();b.getStringArrayList("collapsedGroups")?.let{s.collapsedGroups.addAll(it)}
     }
     @JvmStatic fun save(s:CharactersUi.UiState,out:Bundle){
         val b=Bundle()
@@ -83,6 +84,7 @@ internal open class GlossaryCatalogState{
     @JvmField val teams=LinkedHashSet(CharactersUi.TEAMS.asList())
     @JvmField val editions=LinkedHashSet(CharactersUi.EDITIONS.asList())
     @JvmField var grouping=2
+    @JvmField val collapsedGroups=LinkedHashSet<String>()
     @JvmField var order=0
     @JvmField var layout=0
     @JvmField var first=0

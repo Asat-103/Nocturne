@@ -57,7 +57,18 @@ public class AlmanacVisualSpec {
   Assert.assertNotNull(tag(surface,"character-almanac-lead"));
   Assert.assertNotNull(findText(surface,role.ability));
   Set<String> almanac=sections(surface);
-  Assert.assertTrue("Missing overview sections: "+overview+" / "+almanac,almanac.containsAll(overview));
+  Assert.assertTrue("No duplicate quick reference",almanac.isEmpty());
+  Assert.assertNull(tag(surface,"almanac-section:Quick reference"));
+  Assert.assertNotNull(findText(tag(surface,"character-almanac-lead"),role.ability));
+  View info=tag(surface,"almanac-section:Information");
+  if(info!=null){
+   Assert.assertSame(summary.getParent(),info.getParent());
+   ViewGroup article=(ViewGroup)summary.getParent();
+   Assert.assertTrue(article.indexOfChild(summary)<article.indexOfChild(info));
+   for(int i=article.indexOfChild(info)+1;i<article.getChildCount();i++){
+    Object later=article.getChildAt(i).getTag();Assert.assertFalse(later instanceof String&&((String)later).startsWith("almanac-section:"));
+   }
+  }
   Assert.assertNotNull(tag(surface,"almanac-section:How to Run"));
   Assert.assertNotNull(tag(surface,"almanac-section:Examples"));
   Assert.assertNotNull(tag(surface,"almanac-contents"));

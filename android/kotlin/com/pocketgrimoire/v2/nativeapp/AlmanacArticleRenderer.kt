@@ -37,7 +37,7 @@ internal object AlmanacArticleRenderer {
         }
         fun body(): LinearLayout = section ?: begin("Information", "INFOBOX", "info")
 
-        val blocks = AlmanacDedup.visibleBlocks(a.data,role,article.blocks)
+        val blocks = AlmanacDedup.visibleBlocks(a.data,role,article.blocks,referenceAnchor.visibility==View.VISIBLE)
         var i = 0
         while (i < blocks.size) {
             val b = blocks[i]
@@ -192,7 +192,17 @@ internal object AlmanacArticleRenderer {
             i++
         }
         completeSection()
-        AlmanacPresentation.contents(a, contents, anchors)
+        val native=anchors.entries.filter{it.value.parent===host}
+        val ordered=native.sortedBy{when(it.key.lowercase(java.util.Locale.ROOT)){"summary"->0;"information"->2;else->1}}
+        val first=native.minOfOrNull{host.indexOfChild(it.value)}
+        if(first!=null){
+            native.forEach{host.removeView(it.value)}
+            ordered.forEachIndexed{index,entry->host.addView(entry.value,first+index,entry.value.layoutParams)}
+        }
+        val index=LinkedHashMap<String,View>()
+        anchors.filterValues{it.parent!==host}.forEach{(key,value)->index[key]=value}
+        ordered.forEach{index[it.key]=it.value}
+        AlmanacPresentation.contents(a, contents, index)
     }
 }
 

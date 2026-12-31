@@ -236,8 +236,10 @@ internal class CharactersUi(@JvmField val a:MainActivity){
         }else{
             val head=row();val heading=text("Create script",17f,MainActivity.GOLD,true)
             head.addView(heading,LinearLayout.LayoutParams(0,-2,1f))
-            val back=action("Glossary","book-marked",false,Runnable(::returnToList));back.contentDescription="Character glossary"
-            head.addView(back,LinearLayout.LayoutParams(dp(108f),touch()));add(b,head,-2,1);creator()
+            val back=action("Back to glossary","arrow-left",false,Runnable(::returnToList));back.contentDescription="Back to glossary"
+            back.setPadding(dp(8f),dp(6f),dp(8f),dp(6f))
+            back.setSingleLine(true);back.setAutoSizeTextTypeUniformWithConfiguration(9,14,1,android.util.TypedValue.COMPLEX_UNIT_SP)
+            head.addView(back,LinearLayout.LayoutParams(dp(152f),touch()));add(b,head,-2,4);creator()
         }
     }
 

@@ -9,7 +9,7 @@ internal object AlmanacDedup {
     private val NON_WORD=Regex("[^\\p{L}\\p{N}]")
     private fun norm(value:String?)=NON_WORD.replace((value?:"").lowercase(Locale.ROOT).replace("&","and"),"")
     private fun same(a:String?,b:String?)=norm(a)==norm(b)
-    @JvmStatic fun visibleBlocks(data:GrimoireData,role:GrimoireData.Role,blocks:List<WikiClient.Block>):List<WikiClient.Block>{
+    @JvmStatic @JvmOverloads fun visibleBlocks(data:GrimoireData,role:GrimoireData.Role,blocks:List<WikiClient.Block>,quickReference:Boolean=true):List<WikiClient.Block>{
         val facts=CharacterReferenceFacts.build(data,role)
         val jinxKeys=HashMap<String,MutableSet<String>>()
         for(j in facts.jinxes){
@@ -35,7 +35,7 @@ internal object AlmanacDedup {
                             listOfNotNull(first)
                         }
                         val row=norm(left.text+right.text)
-                        if(partner.size==1&&jinxKeys[partner[0].id]?.contains(row)==true)remove[i]=true
+                        if(quickReference&&partner.size==1&&jinxKeys[partner[0].id]?.contains(row)==true)remove[i]=true
                     }
                 }
             }

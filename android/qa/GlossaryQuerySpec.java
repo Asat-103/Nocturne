@@ -32,4 +32,18 @@ public class GlossaryQuerySpec {
             }
         System.out.println("Glossary exact legacy parity "+tests+" query/filter/group/sort/source combinations over "+ui.all.size()+" roles");
     }
+    @Test public void collapsedGroupRoundTrip(){
+        CharactersUi.CatalogState original=new CharactersUi.CatalogState();
+        original.grouping=0;
+        original.collapsedGroups.add("0:Townsfolk");
+        original.collapsedGroups.add("1:Trouble Brewing");
+        Bundle bundle=GlossaryStateCodec.pack(original);
+        CharactersUi.CatalogState restored=new CharactersUi.CatalogState();
+        GlossaryStateCodec.unpack(restored,bundle);
+        Assert.assertEquals(original.collapsedGroups,restored.collapsedGroups);
+        Assert.assertEquals(original.grouping,restored.grouping);
+        bundle.remove("collapsedGroups");
+        GlossaryStateCodec.unpack(restored,bundle);
+        Assert.assertTrue(restored.collapsedGroups.isEmpty());
+    }
 }

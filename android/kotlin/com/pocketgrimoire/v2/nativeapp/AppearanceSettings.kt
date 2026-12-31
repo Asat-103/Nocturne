@@ -100,16 +100,12 @@ internal object AppearanceSettings {
         }
         fun sampleText(c:Canvas,text:String,x:Float,y:Float,color:Int,size:Float){p.color=color;p.typeface=AppTypography.body(h,h.data.bodyFont);p.textSize=h.dp(size).toFloat();p.textAlign=Paint.Align.CENTER;c.drawText(text,x,y-(p.ascent()+p.descent())*.5f,p)}
         override fun onDraw(c:Canvas){
-            val style=CornerStyles.KEYS[index];val w=width.toFloat();val ht=height.toFloat();val gap=h.dp(7f).toFloat();val split=w*.60f
+            val style=CornerStyles.KEYS[index];val w=width.toFloat();val ht=height.toFloat();val gap=h.dp(7f).toFloat();val insetX=maxOf(h.dp(2f).toFloat(),w*.13f)
             sampleText(c,"Preview",w*.5f,h.dp(10f).toFloat(),MainActivity.MUTED,10f)
-            val outer=RectF(h.dp(2f).toFloat(),h.dp(22f).toFloat(),split-gap,ht-dp(h,2))
+            val outer=RectF(insetX,h.dp(22f).toFloat(),w-insetX,ht-dp(h,2))
             val outerActual=CornerStyles.cap(CornerStyles.cardRadius(style,h.dp(16f).toFloat()),outer.width(),outer.height())
             shape(c,outer,outerActual,MainActivity.PANEL,MainActivity.LINE)
             val inset=RectF(outer).apply{inset(gap,gap)};val inner=maxOf(0f,outerActual-gap);shape(c,inset,inner,MainActivity.RAISED,MainActivity.LINE)
-            sampleText(c,"Nested",inset.centerX(),inset.centerY(),MainActivity.MUTED,11f)
-            val standalone=RectF(split+gap,h.dp(31f).toFloat(),w-dp(h,2),ht-dp(h,12))
-            val standaloneRadius=CornerStyles.previewButtonRadius(style,h.dp(11f).toFloat(),standalone.width(),standalone.height());shape(c,standalone,standaloneRadius,MainActivity.PANEL,MainActivity.LINE)
-            sampleText(c,"Standalone",standalone.centerX(),standalone.centerY(),MainActivity.MUTED,10f)
         }
     }
     internal class PaletteCards(@JvmField val h:MainActivity,@JvmField val bg:Boolean,selected:Int):View(h){

@@ -23,7 +23,7 @@ public class AlmanacCompactSpec extends AlmanacVisualSpec {
   Assert.assertNotNull(findDesc(root,"Expand How to Run"));
   Assert.assertEquals(View.GONE,((LinearLayout)summary).getChildAt(1).getVisibility());
   View quick=tag(root,"almanac-section:Quick reference");
-  if(quick!=null){Assert.assertEquals(View.GONE,((LinearLayout)quick).getChildAt(1).getVisibility());findDesc(root,"Expand Quick reference").performClick();surface(a);Assert.assertEquals(View.VISIBLE,((LinearLayout)quick).getChildAt(1).getVisibility());findDesc(surface(a),"Collapse Quick reference").performClick();surface(a);}
+  Assert.assertNull("Almanac does not repeat overview quick facts",quick);
   snap(a,prefix+"_collapsed");
   View info=tag(surface(a),"almanac-section:Information");
   if(info!=null){

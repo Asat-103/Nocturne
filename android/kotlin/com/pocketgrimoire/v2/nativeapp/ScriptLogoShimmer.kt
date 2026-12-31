@@ -16,6 +16,7 @@ import android.graphics.Shader
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
+import android.graphics.Color
 import kotlin.math.max
 
 /**
@@ -25,6 +26,7 @@ import kotlin.math.max
  */
 internal class ScriptLogoShimmer(private val view: View, title: String) {
     private val owner = generateSequence(view.context){(it as? ContextWrapper)?.baseContext?.takeUnless{base->base===it}}.take(12).filterIsInstance<MainActivity>().firstOrNull()
+    private val titleKey=title.trim().lowercase(java.util.Locale.ROOT)
     private val seed = title.hashCode().toLong() and 0xffffffffL
     private val visible = Rect()
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -100,6 +102,27 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
         }
     }
 
+    private var tintHue=25f
+    private fun deriveDominantHue(bitmap: Bitmap): Float {
+        val hsv=FloatArray(3)
+        val bins=FloatArray(24)
+        try {
+            val stepX=(bitmap.width/24).coerceAtLeast(1)
+            val stepY=(bitmap.height/16).coerceAtLeast(1)
+            for(y in 0 until bitmap.height step stepY) for(x in 0 until bitmap.width step stepX){
+                val pixel=bitmap.getPixel(x,y)
+                val alpha=Color.alpha(pixel)/255f
+                if(alpha<.45f)continue
+                Color.colorToHSV(pixel,hsv)
+                if(hsv[1]<.25f||hsv[2]<.15f)continue
+                bins[(hsv[0]/15f).toInt().coerceIn(0,23)]+=alpha*hsv[1]*hsv[1]*hsv[2]
+            }
+        }catch(_:IllegalArgumentException){}catch(_:IllegalStateException){}
+        val strongest=bins.indices.maxByOrNull{bins[it]}?:0
+        return if(bins[strongest]>.01f)(strongest*15f+7.5f)else 25f
+    }
+    private fun sheen(alpha:Int,saturation:Float,value:Float)=Color.HSVToColor(alpha,floatArrayOf(tintHue,saturation,value))
+
     fun drawBitmap(canvas: Canvas, bitmap: Bitmap, bounds: RectF, alpha: Int = 255) {
         bitmapPaint.alpha = alpha.coerceIn(0,255)
         val animate = alpha == 255 && enabled()
@@ -110,6 +133,12 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
             return
         }
         if (source !== bitmap || previousBounds != bounds || gradient == null) {
+            if(source !== bitmap)tintHue=when(titleKey){
+                "trouble brewing"->28f
+                "sects & violets","sects and violets"->206f
+                "bad moon rising"->44f
+                else->(deriveDominantHue(bitmap)+12f)%360f
+            }
             source = bitmap
             previousBounds.set(bounds)
             artShader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).also {
@@ -119,10 +148,8 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
                 it.setLocalMatrix(artMatrix)
             }
             val band = max(1f,bounds.width()*.78f)
-            // The periodic diagonal wave remains present on every frame.
-            // SRC_ATOP preserves transparent artwork and its original coverage.
             gradient = LinearGradient(0f,0f,band,band*.35f,
-                intArrayOf(0x100b1432,0x06ffffff,0x34fff7de,0x06ffffff,0x100b1432),
+                intArrayOf(sheen(0x0c,.55f,.55f),sheen(0x08,.45f,.94f),sheen(0x32,.48f,1f),sheen(0x08,.45f,.94f),sheen(0x0c,.55f,.55f)),
                 floatArrayOf(0f,.25f,.5f,.75f,1f), Shader.TileMode.REPEAT)
         }
         val band = max(1f,bounds.width()*.78f)

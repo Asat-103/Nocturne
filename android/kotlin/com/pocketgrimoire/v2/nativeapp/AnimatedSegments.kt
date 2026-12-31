@@ -75,9 +75,8 @@ internal class AnimatedSegments(a:Activity, options:Array<String>, icons:Array<S
         require(faces!=null&&faces.size==segments.size){"option fonts"}
         for(i in faces.indices){
             val segment=segments[i];faces[i]?.let{segment.typeface=it}
-            val ink=segment.paint.measureText(labels[i])
             val lp=segment.layoutParams as LayoutParams
-            lp.weight=max(54*density,ink+segment.paddingLeft+segment.paddingRight+2*gap)
+            lp.weight=1f
             segment.layoutParams=lp
         }
         requestLayout()

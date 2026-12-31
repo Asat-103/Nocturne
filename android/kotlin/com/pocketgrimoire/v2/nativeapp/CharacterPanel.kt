@@ -116,14 +116,12 @@ internal object CharacterPanel {
         for(i in labels.indices){pages[i].visibility=if(i==0)View.VISIBLE else View.GONE;h.add(page,pages[i],-1,-2,4)}
         renderReference(h,role,facts,overview,overview,changed,extras,inline,overviewFlavour,false,favouritePainters)
         if(official){
-            val quickBody=AlmanacPresentation.section(h,almanacDetails,"Quick reference","INFOBOX","book-marked")
-            val quick=AlmanacPresentation.sectionAnchor(quickBody)
+            val quick=View(h).apply{visibility=View.GONE}
             val showArticle=OfficialAlmanacs.bind(h,role,almanacArticle,overviewFlavour,almanacFlavour,almanacIndex,quick)
             openAlmanac=Runnable {
                 if(almanac.childCount==0){
-                    renderReference(h,role,facts,almanac,quickBody,changed,extras,inline,almanacFlavour,true,favouritePainters)
+                    renderReference(h,role,facts,almanac,almanacDetails,changed,extras,inline,almanacFlavour,true,favouritePainters)
                     h.add(almanac,almanacIndex,-1,-2,6)
-                    if(quickBody.childCount>1) h.add(almanac,almanacDetails,-1,-2,5) else quick.visibility=View.GONE
                     h.add(almanac,almanacArticle,-1,-2,8)
                 }
                 showArticle.run()
@@ -231,10 +229,12 @@ internal object CharacterPanel {
             if(editorialHorizontal)wp.leftMargin=h.dp(7)else wp.topMargin=h.dp(5)
             identity.addView(words,wp)
             if(editorialWide){val abilityColumn=h.vertical();val column=LinearLayout.LayoutParams(0,-2,1.25f).apply{leftMargin=h.dp(8)}
-                identity.addView(abilityColumn,column);AlmanacPresentation.ability(h,abilityColumn,abilityText,teamColor(role))}
+                identity.addView(abilityColumn,column);h.add(abilityColumn,abilityText,-1,-2,0)}
             identity.addView(favorite,h.lp(48,48).apply{if(editorialHorizontal)leftMargin=h.dp(3)else topMargin=h.dp(3)})
-            h.add(lead,identity,-1,-2,0);hero.addView(lead,FrameLayout.LayoutParams(-1,-2));h.add(page,hero,-1,-2,5)
-            if(!editorialWide)AlmanacPresentation.ability(h,page,abilityText,teamColor(role))
+            h.add(lead,identity,-1,-2,0)
+            if(!editorialWide)h.add(lead,abilityText,-1,-2,6)
+            hero.addView(lead,FrameLayout.LayoutParams(-1,-2));h.add(page,hero,-1,-2,5)
+            return
         }else if(shortLandscape){
             val heroRow=h.row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(h.dp(9),h.dp(7),touch+h.dp(12),h.dp(7))}
             heroRow.addView(art,LinearLayout.LayoutParams(edge,edge))

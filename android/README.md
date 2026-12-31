@@ -1,8 +1,10 @@
 # Nocturne for Android
 
-**9.0.0 Alpha 07** · version code 80124 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
+**9.0.0 Alpha 09** · version code 80126 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
 
 ## Build locally
+
+Windows: see [the native Windows build workflow](BUILD-WINDOWS.md).
 
 Use Linux with JDK 21, Kotlin CLI 1.9.24, Android SDK platform 35, Build Tools 35.0.0, Bash, zip, unzip and sha256sum. Add kotlinc to PATH or set KOTLINC to its executable path. Kotlin and Java target JVM 17 and share the bundled Kotlin 1.8 runtime. From this directory, run the commands below with a development key kept outside the checkout. The build creates the key if it does not exist.
 
