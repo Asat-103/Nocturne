@@ -29,7 +29,7 @@ public class HomeManage14Spec {
  View find(View v,String desc){if(desc.contentEquals(v.getContentDescription()==null?"":v.getContentDescription()))return v;if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View x=find(g.getChildAt(i),desc);if(x!=null)return x;}return null;}
  void snap(View v,String name)throws Exception{Bitmap b=Bitmap.createBitmap(v.getWidth(),v.getHeight(),Bitmap.Config.ARGB_8888);v.draw(new Canvas(b));try(FileOutputStream f=new FileOutputStream(new File(System.getProperty("probe.output"),name+".png"))){b.compress(Bitmap.CompressFormat.PNG,100,f);}b.recycle();}
  void flow(String name)throws Exception{
-  FrameLayout tile=(FrameLayout)a.root.findViewWithTag("home-manage-scripts");Assert.assertNotNull(tile);Assert.assertEquals("Manage scripts",tile.getContentDescription());Assert.assertTrue(tile.getChildAt(0) instanceof ImageView);Assert.assertNotNull(((ImageView)tile.getChildAt(0)).getDrawable());
+  FrameLayout tile=(FrameLayout)a.root.findViewWithTag("home-manage-scripts");Assert.assertNotNull(tile);Assert.assertEquals("Manage scripts",tile.getContentDescription());Assert.assertTrue(tile.getChildAt(0) instanceof ImageView);Assert.assertNotNull(((ImageView)tile.getChildAt(0)).getDrawable());Assert.assertTrue("restrained management glyph",tile.getChildAt(0).getLayoutParams().width<=a.dp(36));
   snap(a.getWindow().getDecorView(),name+"-home");
   tile.performClick();Assert.assertEquals(0,a.currentHomeTab);Assert.assertTrue(a.hasActiveSheet());
   Dialog d=a.sheet;Assert.assertNotNull(d);View sheet=d.getWindow().getDecorView();WindowManager.LayoutParams p=d.getWindow().getAttributes();measure(sheet,p.width>0?p.width:a.dp(360),p.height>0?p.height:a.dp(650));snap(sheet,name+"-manage");

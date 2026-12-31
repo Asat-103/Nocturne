@@ -52,7 +52,7 @@ public class LogoShimmerSpec {
      int before=src.getPixel(x,y),after=out.getPixel(x,y);Assert.assertEquals(Color.alpha(before),Color.alpha(after));
      if(before!=after){altered++;max=Math.max(max,Math.abs(Color.red(before)-Color.red(after)));max=Math.max(max,Math.abs(Color.green(before)-Color.green(after)));max=Math.max(max,Math.abs(Color.blue(before)-Color.blue(after)));}
    }
-   Assert.assertTrue("visible sheen",altered>100);Assert.assertTrue("clearly visible but still restrained tint",max>=18&&max<=64);
+   Assert.assertTrue("visible sheen",altered>100);Assert.assertTrue("clearly visible but still restrained tint",max>=12&&max<=42);
    a.data.reduceMotion=true;Assert.assertFalse(shimmer.enabled());out.eraseColor(Color.TRANSPARENT);shimmer.drawBitmap(new Canvas(out),src,new RectF(0,0,160,120),255);Assert.assertTrue(src.sameAs(out));
    a.data.reduceMotion=false;a.data.scriptLogoShimmer=false;Assert.assertFalse(shimmer.enabled());shimmer.detach();
    a.data.save();Assert.assertFalse(new GrimoireData(a).scriptLogoShimmer);

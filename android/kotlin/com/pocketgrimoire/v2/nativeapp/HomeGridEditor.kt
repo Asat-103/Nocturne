@@ -150,8 +150,8 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
             val script=map[key]
             val tile=FrameLayout(h).apply{setPadding(dp(5),dp(5),dp(5),dp(5));background=h.bg(SURFACE,LINE,12f);isFocusable=true}
             if(key=="@manage"){
-                val edit=ImageView(h);edit.setImageDrawable(IconGlyph.drawable(h,"pencil",GOLD,42))
-                tile.addView(edit,FrameLayout.LayoutParams(dp(50),dp(50),Gravity.CENTER));tile.contentDescription="Manage scripts";tile.tag="home-manage-scripts"
+                val edit=ImageView(h);edit.setImageDrawable(IconGlyph.drawable(h,"pencil",GOLD,28))
+                tile.addView(edit,FrameLayout.LayoutParams(dp(36),dp(36),Gravity.CENTER));tile.contentDescription="Manage scripts";tile.tag="home-manage-scripts"
                 tile.setOnClickListener{h.manageScripts()};tile.setOnLongClickListener{h.manageScripts();true};grid.addTile(key,tile,tile,false,1);continue
             }
             val name=h.homeScriptName(key,script);val artHost=FrameLayout(h)

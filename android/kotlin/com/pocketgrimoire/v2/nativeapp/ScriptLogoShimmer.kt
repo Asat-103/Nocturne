@@ -199,8 +199,8 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
             }
             val band = max(1f,bounds.width()*.78f)
             gradient = LinearGradient(0f,0f,band,band*.35f,
-                intArrayOf(sheen(0x03,.75f,.74f,-18f),sheen(0x25,.72f,.96f,-12f),
-                    sheen(0x65,.78f,1f,7f),sheen(0x28,.68f,.98f,18f),sheen(0x03,.75f,.74f,-18f)),
+                intArrayOf(sheen(0x03,.75f,.74f,-18f),sheen(0x14,.72f,.96f,-12f),
+                    sheen(0x39,.78f,1f,7f),sheen(0x16,.68f,.98f,18f),sheen(0x03,.75f,.74f,-18f)),
                 floatArrayOf(0f,.30f,.50f,.70f,1f), Shader.TileMode.REPEAT)
             val tintedInk=ComposeShader(colorShader!!,gradient!!,PorterDuff.Mode.SRC_IN)
             composited=ComposeShader(artShader!!,tintedInk,PorterDuff.Mode.SRC_ATOP)
