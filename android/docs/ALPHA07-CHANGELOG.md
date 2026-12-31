@@ -1,4 +1,4 @@
-# Alpha07 — interaction and native architecture
+# Alpha07: interaction and native architecture
 
 ## Launch and visual motion
 - The first Home render no longer synchronously composes all script title art or rewrites an unchanged saved state.

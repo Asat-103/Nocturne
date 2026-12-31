@@ -1,4 +1,4 @@
-# Nocturne full native Kotlin migration — measured Alpha02 baseline
+# Nocturne full native Kotlin migration: measured Alpha02 baseline
 
 ## Inventory
 Measured exact private Alpha02 source checkpoint (3b5adde): 104 Java files, 2,204,830 source bytes; 10 Kotlin files, 48,297 bytes. Java source is heavily minified, so line counts misrepresent the workload. Kotlin is ~2.1% of production source bytes at that checkpoint, not a completed rewrite. Alpha03 introduces two new Kotlin helpers, but does not materially change the remaining large architecture.

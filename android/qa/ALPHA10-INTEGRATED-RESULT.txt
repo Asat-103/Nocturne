@@ -1,4 +1,4 @@
-NOCTURNE 9.0.0 ALPHA10 — Windows integrated validation
+NOCTURNE 9.0.0 ALPHA10: Windows integrated validation
 Date: 2027-01-01 IST
 Application ID: com.pocketgrimoire.nativegrimoire
 Version code: 80127

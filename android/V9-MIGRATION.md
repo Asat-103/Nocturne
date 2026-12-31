@@ -1,6 +1,6 @@
 # V9 migration checkpoint: shared Kotlin core
 
-The existing Android-native Java UI remains the compatibility reference. The V9 branch does not introduce a WebView, change the package/signing identity, or alter the persisted V8 JSON fields. New Kotlin sources replace—not wrap—the five corresponding Java implementations. In addition, the existing Kotlin GameDesk now restores the exact V8.5.17 layout rather than Alpha01’s alternate hero design:
+The existing Android-native Java UI remains the compatibility reference. The V9 branch does not introduce a WebView, change the package/signing identity, or alter the persisted V8 JSON fields. New Kotlin sources replace (rather than wrap) the five corresponding Java implementations. In addition, the existing Kotlin GameDesk now restores the exact V8.5.17 layout rather than Alpha01’s alternate hero design:
 
 | Subsystem | Kotlin implementation | Compatibility/test |
 | --- | --- | --- |

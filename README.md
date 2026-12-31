@@ -34,11 +34,11 @@ Automatically illustrated script identities with adaptive lettering, artwork, co
 <img src="android/screens/phone-grimoire-parchment.png" alt="Parchment theme on a phone" width="20%">
 </p>
 
-- **Grimoire** — tactile tokens, night order, reminders, private reveals and customizable controls.
-- **Personalization** — resizable script tiles, movable pull tabs, themes, textures and typography.
-- **Script library** — discover, create, import and share scripts, with offline saves and almanacs.
-- **Towns** — simultaneous private role draws and a live town square in players' browsers over local Wi-Fi or hotspot.
-- **Adaptive layouts** — native interfaces for phones, tablets and foldables.
+- **Grimoire**: tactile tokens, night order, reminders, private reveals and customizable controls.
+- **Personalization**: resizable script tiles, movable pull tabs, themes, textures and typography.
+- **Script library**: discover, create, import and share scripts, with offline saves and almanacs.
+- **Towns**: simultaneous private role draws and a live town square in players' browsers over local Wi-Fi or hotspot.
+- **Adaptive layouts**: native interfaces for phones, tablets and foldables.
 
 <details>
 <summary>More screenshots &amp; renderer details</summary>

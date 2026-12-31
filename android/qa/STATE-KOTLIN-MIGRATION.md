@@ -1,4 +1,4 @@
-# V9 native Kotlin state migration — isolated next slice
+# V9 native Kotlin state migration: isolated next slice
 
 Baseline: integrated Alpha03 GrimoireData source snapshot SHA256
 b0e61a467171b79aec5955de1eaf232f52d8950698e6c31e59fbd883b87da12b.

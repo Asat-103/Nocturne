@@ -1,4 +1,4 @@
-Alpha07 final native verification — 2026-12-31
+Alpha07 final native verification: 2026-12-31
 Package com.pocketgrimoire.nativegrimoire / version code 80124 / version 9.0.0-alpha07
 Final APK 27,499,861 bytes SHA256 bf908ef9106c7353c99d882b086694fb9acadb47f11cca6f730ffa9e74b1ff2f
 APK signing: original signer matched, v2 and v3 verified; zip alignment passed; 641 exact assets, 1 DEX.

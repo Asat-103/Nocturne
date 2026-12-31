@@ -1,4 +1,4 @@
-# Alpha07 active local radio/TLS migration — isolated compiler and TLS verified
+# Alpha07 active local radio/TLS migration: isolated compiler and TLS verified
 
 Replace NearbyLink.java (25,180 B) and NearbyRadio.java (28,847 B), no duplicate production source. Kotlin retains original local binary QR, one-use invite, pin, TLS suite allowlist, queue limits, epoch/sequence, resume rotation, direct/private vs public frame handling, exact local subnet restriction, main Looper lifecycle, stale callback disposal, permission policy, local-only hotspot fallback and explicit network routing. NearbyTownPort.kt has nullable interop adjustments only.
 

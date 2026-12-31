@@ -1,4 +1,4 @@
-# Pocket Grimoire Native — original v2 visual baseline
+# Pocket Grimoire Native: original v2 visual baseline
 
 Steve supplied `Pocket-Grimoire-v2.apk` (13,510,053 bytes, SHA-256 d10068e662a3625b9c348c113104797b73c479f5d329d90b5c6e3157732cea37). The APK was his authorized baseline. The new native project ports its design identity and gameplay workflow to Android Views and Canvas, not React, WebView, a browser or Capacitor. Bundled artwork, WOFF2 fonts, token textures, data and edition logos are recovered byte-for-byte from the supplied APK; native TTF fonts are lossless container conversions of the supplied WOFF2, retaining the original community-content attribution. Icon assets are taken from the supplied APK.
 

@@ -4,7 +4,7 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
-## 9.0.0 Alpha 12 — Built for bigger screens
+## 9.0.0 Alpha 12: Built for bigger screens
 
 A dedicated adaptive-layout release for Storytellers who prefer tablets and foldables, while retaining the familiar phone experience.
 
@@ -17,7 +17,7 @@ A dedicated adaptive-layout release for Storytellers who prefer tablets and fold
 
 **Verification:** Native renderer and geometry regression cases, Android emulator phone-to-tablet resizing and installation, and five browser viewport checks passed. Physical tablet/foldable, keyboard and network testing remain ongoing. [Detailed results](android/qa/ALPHA12-INTEGRATED-RESULT.txt).
 
-## 9.0.0 Alpha 11 — Tactile tokens and finer control
+## 9.0.0 Alpha 11: Tactile tokens and finer control
 
 - Character tokens respond to touch with tilt; the reference fits ordinary tokens and their reminders together where space permits.
 - Improved grimoire arrangement controls, including rotation, stretching and even spacing, with a larger visual adjustment surface.
@@ -25,7 +25,7 @@ A dedicated adaptive-layout release for Storytellers who prefer tablets and fold
 - Custom information cards can use a selection of historical-ink illustrations; attached character tokens remain readable.
 - Refined the in-game navigation indicator, board visibility while adjusting token scale and editor reliability.
 
-## 9.0.0 Alpha 10 — A more personal grimoire
+## 9.0.0 Alpha 10: A more personal grimoire
 
 - Named theme presets, custom colour controls and smoother settings and onboarding.
 - Interactive board arrangement controls and more consistent control placement across the grimoire.
@@ -33,7 +33,7 @@ A dedicated adaptive-layout release for Storytellers who prefer tablets and fold
 - Refined setup transitions, script import labels, home editing and visual feedback.
 - Themed information cards use sourced historical ink artwork rather than placeholder shapes.
 
-## 9.0.0 Alpha 09 — A clearer character reference
+## 9.0.0 Alpha 09: A clearer character reference
 
 - Script-logo shimmer now shifts toward analogous colours rather than a plain white highlight.
 - Character almanacs consolidate name and ability into a single lead card, with Summary first and Information last.
@@ -41,7 +41,7 @@ A dedicated adaptive-layout release for Storytellers who prefer tablets and fold
 - More consistent heading-font choices, spacing and appearance previews.
 - Native Windows build tooling is documented for reproducible development.
 
-## 9.0.0 Alpha 08 — More useful at the table
+## 9.0.0 Alpha 08: More useful at the table
 
 - Tablet Storyteller workspaces adapt to portrait and landscape; the grimoire cover covers the board independently of private panels.
 - Towns supports Storyteller-assigned roles while preserving the shared concealed draw and one-time reveal.
@@ -50,7 +50,7 @@ A dedicated adaptive-layout release for Storytellers who prefer tablets and fold
 - Supported official catalogue updates are additive, preserving offline saves and historical character definitions.
 - Three-stage onboarding, clearer settings navigation, three-column phone Home and more consistent editing and keyboard actions.
 
-## 9.0.0 Alpha 07 — Consistency and flexibility
+## 9.0.0 Alpha 07: Consistency and flexibility
 
 - Shared character sheets unify the Overview, Almanac and Token tabs across entry points.
 - Faster home artwork loading, continuous title shimmer and less blocking during launch.
@@ -59,7 +59,7 @@ A dedicated adaptive-layout release for Storytellers who prefer tablets and fold
 - Script sharing supports PDF, PNG and public QR, and author pages use exact author-scoped results.
 - Continued Kotlin migration of title geometry, layout and local connectivity components.
 
-## 9.0.0 Alpha 06 — One visual language
+## 9.0.0 Alpha 06: One visual language
 
 - Standalone and nested rounded surfaces follow consistent corner geometry.
 - Removed unintended elevation shadows around clipped grimoire surfaces.
@@ -67,21 +67,21 @@ A dedicated adaptive-layout release for Storytellers who prefer tablets and fold
 - Restored the original subtle patterned grimoire cover as the sole cover; older cover preferences migrate.
 - Kotlin becomes the majority of Android source bytes, while the application remains a mixed Kotlin/Java project.
 
-## 9.0.0 Alpha 05 — Native foundations and refined controls
+## 9.0.0 Alpha 05: Native foundations and refined controls
 
 - Shared native Kotlin game models, catalogue data, character panels, private reveals, PDF rendering and Towns authority logic.
 - Removed visible scrollbars, condensed reminder creation and corrected catalogue gesture reversals.
 - Improved nested corner treatment.
 - Experimented with attributed archival cover artwork and artist-authored smoke simulation. These cover alternatives were retired in Alpha 06.
 
-## 9.0.0 Alpha 04 — A stronger native architecture
+## 9.0.0 Alpha 04: A stronger native architecture
 
 - Moved persistence, preferences, script export, Homebrew directories, character views, almanacs, token primitives and design controls into Kotlin.
 - Preserved the existing UI, saved-game format and offline assets.
 - Corrected small scrolling and cover issues.
 - Added native parity fixtures and an independent CI build with a development signing identity.
 
-## 9.0.0 Alpha 03 — A more coherent interface
+## 9.0.0 Alpha 03: A more coherent interface
 
 - Compact catalogue sorting and scope controls with improved scrolling and header transitions.
 - Refined grimoire geometry, display controls and staggered script-logo shimmer.
@@ -89,7 +89,7 @@ A dedicated adaptive-layout release for Storytellers who prefer tablets and fold
 - Introduced experimental animated cover options and a configurable corner-shape slider.
 - Continued migration to Kotlin while retaining save and local wire-format compatibility.
 
-## 9.0.0 Alpha 02 — Restored flow and offline references
+## 9.0.0 Alpha 02: Restored flow and offline references
 
 - Restored the familiar Home desk with animated title collapse and responsive game actions.
 - Floating setup sharing actions remain accessible across both setup tabs; Randomize and Bag align.
@@ -97,7 +97,7 @@ A dedicated adaptive-layout release for Storytellers who prefer tablets and fold
 - Added native bundled official character references with update controls.
 - Shared Homebrew image retention reduces duplicate requests and preserves artwork for saved and imported scripts.
 
-## 9.0.0 Alpha 01 — The first V9 rebuild
+## 9.0.0 Alpha 01: The first V9 rebuild
 
 - First playable native Kotlin rebuild stage, using Android Views with a separate grimoire geometry engine and existing Java integration.
 - Session-aware Home desk and adaptive navigation with the familiar role-draw flow.
@@ -105,7 +105,7 @@ A dedicated adaptive-layout release for Storytellers who prefer tablets and fold
 - Shared in-flight Homebrew artwork requests for character panels and script rosters.
 - Preserves V8 game persistence and the existing Towns foundation.
 
-## 8.5.17 Beta — Refined Storyteller workflow
+## 8.5.17 Beta: Refined Storyteller workflow
 
 - More room in the script editor and improved share-sheet layout.
 - Consistent draggable sheets and predictive back previews in Glossary and Settings.
@@ -113,7 +113,7 @@ A dedicated adaptive-layout release for Storytellers who prefer tablets and fold
 - Floating tabs no longer reserve a strip of the board; names use the interface font and direct zoom stays distinct at different percentages.
 - Supported Homebrew artwork can load directly from an imported script without a separate character save.
 
-## 8.5.16 Beta — Character reference and browsing
+## 8.5.16 Beta: Character reference and browsing
 
 - Character tokens rotate in 90-degree increments and character panels include a token view.
 - Glossary opens in alphabetical order, with Make Script beside the display controls.
