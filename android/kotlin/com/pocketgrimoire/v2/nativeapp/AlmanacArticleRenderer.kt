@@ -16,7 +16,7 @@ internal object AlmanacArticleRenderer {
     @JvmStatic fun render(a: MainActivity, role: GrimoireData.Role, article: WikiClient.Article,
                           host: LinearLayout, contents: LinearLayout, referenceAnchor: View) {
         val ui = WikiUi(a)
-        val reader = ui.Reader(article.title)
+        val reader = ui.reader(article.title)
         reader.almanacHost = host
         reader.linkedArtBudget = 24
 

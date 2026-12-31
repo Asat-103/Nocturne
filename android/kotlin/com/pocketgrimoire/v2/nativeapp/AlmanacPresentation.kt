@@ -62,7 +62,7 @@ internal object AlmanacPresentation {
     /** Source flavour is secondary to the gameplay ability; preserve safe source spans. */
     @JvmStatic fun flavour(h: MainActivity, article: WikiClient.Article, host: LinearLayout) {
         val ui = WikiUi(h)
-        val reader = ui.Reader(article.title)
+        val reader = ui.reader(article.title)
         for (block in article.blocks) {
             if (block.semantic != WikiClient.Semantic.QUOTE || block.section != WikiClient.Semantic.BODY || block.text.isEmpty()) continue
             val quote = h.text(block.text, 12f, MainActivity.MUTED, false)

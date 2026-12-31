@@ -95,7 +95,7 @@ internal class WikiIndexController(private val ui:WikiUi){
         return outer
     }
     fun hideKeyboard(){
-        if(search!=null)try{(a.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(search.windowToken,0)}catch(_:Exception){}
+        if(ui.hasSearch())try{(a.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(search.windowToken,0)}catch(_:Exception){}
     }
     fun cancelSearch(){ui.generation++;ui.pending?.cancel(true);ui.pending=null}
     private fun select(restore:Boolean){
@@ -119,7 +119,7 @@ internal class WikiIndexController(private val ui:WikiUi){
         ui.pending=WikiUi.IO.submit{
             val answer=try{ui.source.search(q)}catch(_:Exception){null}
             a.runOnUiThread{
-                if(token!=ui.generation||root==null||!root.isAttachedToWindow)return@runOnUiThread
+                if(token!=ui.generation||!ui.hasRoot()||!root.isAttachedToWindow)return@runOnUiThread
                 ui.pending=null
                 if(answer==null){renderLocal(false);status.text="Wiki unavailable · local index"}
                 else{state.remote=answer;state.first=0;state.offset=0;renderRemote(answer,false)}
@@ -134,5 +134,5 @@ internal class WikiIndexController(private val ui:WikiUi){
         status.visibility=View.VISIBLE;status.text="${results.size} Wiki "+(if(results.size==1)"result" else "results")
         adapter.replace(rows);select(restore)
     }
-    fun openArticle(title:String?){val safe=WikiClient.title(title)?:return;hideKeyboard();cancelSearch();ui.Reader(safe).open()}
+    fun openArticle(title:String?){val safe=WikiClient.title(title)?:return;hideKeyboard();cancelSearch();ui.reader(safe).open()}
 }
