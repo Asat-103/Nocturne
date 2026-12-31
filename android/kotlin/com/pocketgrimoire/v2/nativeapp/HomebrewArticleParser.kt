@@ -6,6 +6,10 @@ import java.net.URI
 import java.util.Collections
 import java.util.Locale
 import com.pocketgrimoire.v2.nativeapp.HomebrewArticle.*
+import com.pocketgrimoire.v2.nativeapp.HomebrewArticle.Companion.MAX_HTML
+import com.pocketgrimoire.v2.nativeapp.HomebrewArticle.Companion.MAX_SECTIONS
+import com.pocketgrimoire.v2.nativeapp.HomebrewArticle.Companion.MAX_BLOCKS
+import com.pocketgrimoire.v2.nativeapp.HomebrewArticle.Companion.MAX_TEXT
 
 /** Public selected Homebrew page -> bounded immutable blocks, fields and comments. */
 internal object HomebrewArticleParser {

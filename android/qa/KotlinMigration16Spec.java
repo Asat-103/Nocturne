@@ -72,6 +72,26 @@ public class KotlinMigration16Spec {
         Assert.assertTrue(new ScriptBuilderModel(data).selected().isEmpty());
     }
 
+    @Test public void offlineHomebrewAlmanacRoundTrip() throws Exception {
+        String url="https://www.botchomebrew.wiki/c/fixture/role";
+        HomebrewArticle article=new HomebrewArticle(url,"Fixture","An ability.","A quote.",
+            List.of(new HomebrewArticle.Section("Summary",List.of(new HomebrewArticle.Block(
+                HomebrewArticle.Kind.PARAGRAPH,"Read Imp.",List.of("Read"),List.of(),
+                List.of(new HomebrewArticle.Link("Imp","https://wiki.bloodontheclocktower.com/Imp")))))),
+            List.of(new HomebrewArticle.Field("Creator","Fixture author",List.of())),
+            List.of(new HomebrewArticle.Comment("User","Today","A public note",1)),true,false,null);
+        HomebrewArticleStore store=new HomebrewArticleStore(context);
+        store.remove("fixture-almanac");
+        Assert.assertFalse(store.has("fixture-almanac"));
+        Assert.assertTrue(store.put("fixture-almanac",article));
+        Assert.assertTrue(store.has("fixture-almanac"));
+        HomebrewArticle restored=new HomebrewArticleStore(context).get("fixture-almanac",url);
+        Assert.assertNotNull(restored);
+        Assert.assertEquals(HomebrewArticleStore.encode(article).toString(),HomebrewArticleStore.encode(restored).toString());
+        Assert.assertNull(store.get("fixture-almanac","https://www.botchomebrew.wiki/c/fixture/another"));
+        store.remove("fixture-almanac");
+        Assert.assertNull(store.get("fixture-almanac",url));
+    }
     @Test public void qrStillDecodesAcrossSizesAndPalette() throws Exception {
         String payload="https://example.invalid/town/ABCD?x=Nocturne";
         for(int color:new int[]{0xffe5c17b,0xff9c75e4,0xfffafafa,0xff102610})
