@@ -28,6 +28,10 @@ Nocturne brings the Storyteller's private board, player reveals and public scrip
 | 📖 **Reference** | 🏘️ **Towns** |
 | Read abilities, open physical-style tokens, and consult the official almanacs. | Share a local player view over common Wi-Fi or a hotspot. Internet sync remains unverified. |
 
+## Towns
+
+Towns connects the table through a local session. Players can open a browser-based player view served by Nocturne over shared Wi-Fi or a hotspot while the Storyteller runs the grimoire. Internet sync and physical-device/radio reliability remain unverified.
+
 ## Before you begin
 
 > **V9 Alpha 11 is in development.** Export a backup before installing the alpha. It shares an Android application ID with the 8.5.17 beta; a build signed with the original key replaces the beta, and Android usually blocks a downgrade.
