@@ -62,11 +62,13 @@ public class Visual {
    JSONObject raw=new JSONObject().put("id","unlisted").put("name","Unlisted").put("ability","Test").put("team","townsfolk").put("image",new JSONArray().put(url+"?v=2"));
    GrimoireData.Role role=new GrimoireData.Role(raw);
    ImageView img=new ImageView(a);CharacterPanel.bindArt(a,role,img,96);
+   ImageView recycled=new ImageView(a);RoleArtwork.bind(recycled,a.data,raw);RoleArtwork.bind(recycled,a.data,new JSONObject());recycled.setImageResource(android.R.drawable.ic_delete);Object replacement=recycled.getDrawable();
    ScriptTools.RoleLine line=new ScriptTools.RoleLine(role.id,role.name,role.team,role.ability,raw);
    ViewGroup row=(ViewGroup)ScriptTools.overviewRole(a,line,true);
    for(int n=0;n<100&&!(img.getDrawable() instanceof android.graphics.drawable.BitmapDrawable);n++){Thread.sleep(15);idle();}
    idle();idle();
    Assert.assertNotNull(fake.hit(url));Assert.assertEquals(1,calls.get());
+   Assert.assertSame(replacement,recycled.getDrawable());
    Assert.assertEquals(Color.CYAN,((android.graphics.drawable.BitmapDrawable)img.getDrawable()).getBitmap().getPixel(2,2));
    Assert.assertNotNull(((ImageView)row.getChildAt(0)).getDrawable());
    Assert.assertNotNull(a.data.roleArtAt(role,"good",50));

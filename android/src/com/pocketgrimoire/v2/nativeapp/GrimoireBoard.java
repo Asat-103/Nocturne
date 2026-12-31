@@ -14,7 +14,7 @@ public final class GrimoireBoard extends ViewGroup {
  private final ArrayList<Chip> reminderNodes=new ArrayList<>();private final ArrayList<Support> supports=new ArrayList<>();
  private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);private final Path boardInteriorClip=new Path();
  private final Paint attachmentPaint=new Paint(Paint.ANTI_ALIAS_FLAG);int hoverParent=-1,settledParent=-1;float hoverRadius=0,settledRadius=0,settlementPulse=0;private android.animation.ValueAnimator attachmentPulse;private android.animation.ValueAnimator particleMotion;private int particleSeat=-1;private float particleProgress;private final Paint particlePaint=new Paint(Paint.ANTI_ALIAS_FLAG);
- private Bitmap grain; private float tokenPx; private int currentTokenSize;
+ private Bitmap grain;  private int currentTokenSize;
  private final float density;
  public GrimoireBoard(Context c,GrimoireData d,Host h){super(c);data=d;host=h;density=getResources().getDisplayMetrics().density;setWillNotDraw(false);setClipChildren(false);setClipToPadding(false);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);setContentDescription("Storyteller grimoire board, clockwise seat order");grain=makeGrain();reload();}
  /** One physical outline definition for uncovered and sealed Grimoire.
@@ -90,78 +90,25 @@ public final class GrimoireBoard extends ViewGroup {
   for(View v:nodes)if(x>=v.getLeft()&&x<=v.getRight()&&y>=v.getTop()&&y<=v.getBottom())return false;
   for(View v:supports)if(x>=v.getLeft()&&x<=v.getRight()&&y>=v.getTop()&&y<=v.getBottom())return false;return true;
  }
- private float[][] centers=new float[0][2];
- // Floating controls overlay the play area. Never shift the centre of the town.
- private boolean fits(float[][] p,float ew,float eh,int w,int h){
-  float edge=goldClearance();
-  for(int i=0;i<p.length;i++){
-   float x=p[i][0],y=p[i][1];
-   if(x<ew/2+edge||x>w-ew/2-edge||y<eh/2+edge||y>h-eh/2-edge)return false;
-   for(int j=0;j<i;j++)if(Math.abs(x-p[j][0])<ew+dp(2)&&Math.abs(y-p[j][1])<eh+dp(2))return false;
+ private final com.nocturne.core.TableLayout table=new com.nocturne.core.TableLayout();
+ @Override protected void onMeasure(int ws,int hs){
+  int w=MeasureSpec.getSize(ws),h=MeasureSpec.getSize(hs);
+  setMeasuredDimension(w,h);
+  table.measure(w,h,goldClearance(),density,nodes.size(),data.arrangeMode,data.tokenSize);
+  int sz=table.face();
+  currentTokenSize=sz;
+  for(int i=0;i<nodes.size();i++){
+   GrimoireData.Player player=data.players.get(i);
+   table.pin(i,player.x,player.y);
+   LinearLayout node=nodes.get(i);
+   ViewGroup.LayoutParams params=node.getChildAt(0).getLayoutParams();
+   params.width=params.height=sz;
+   node.measure(MeasureSpec.makeMeasureSpec(table.seatWidth(),MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(table.seatHeight(),MeasureSpec.EXACTLY));
   }
-  return true;
- }
- private int autoNodeFloor;private void arrange(int w,int h,int maxFace){autoNodeFloor=dp(48);int n=nodes.size();centers=new float[n][2];if(n==0)return;
-  String mode=data.arrangeMode;
-  for(int size=Math.min(140,maxFace);size>=44;size--){float s=dp(size),ew=s+dp(10),eh=s+dp(22);RectF area=new RectF(goldClearance()+1,goldClearance()+1,w-goldClearance()-1,h-goldClearance()-1);float rx=(area.width()-ew)/2,ry=(area.height()-eh)/2,cx=area.centerX(),cy=area.centerY();if(rx<=0||ry<=0)continue;float[][] p=new float[n][2];for(int i=0;i<n;i++){double angle=-Math.PI/2+2*Math.PI*i/n;p[i][0]=cx+rx*(float)Math.cos(angle);p[i][1]=cy+ry*(float)Math.sin(angle);}
-   if(mode.equals("columns")){int rows=(n+1)/2;for(int i=0;i<n;i++){int col=i/rows,r=i%rows,len=col==0?rows:n-rows;p[i][0]=cx+(col==0?-rx*.68f:rx*.68f);p[i][1]=len<2?cy:area.top+eh/2+r*(area.height()-eh)/(len-1f);}}
-   else if(mode.equals("horseshoe"))for(int i=0;i<n;i++){double angle=Math.toRadians(132+(n<2?.5:(double)i/(n-1))*276);p[i][0]=cx+rx*(float)Math.cos(angle);p[i][1]=cy+ry*(float)Math.sin(angle);}
-   if(fits(p,ew,eh,w,h)){centers=p;tokenPx=s;return;}
-  }
-
- // Centered clockwise perimeter, then serpentine grid for very short screens.
- for(int size=Math.min(80,maxFace);size>=40;size--){float s=dp(size),ew=s+dp(10),eh=s+dp(22);for(int cols=2;cols<=10;cols++)for(int rows=2;rows<=8;rows++){int cap=2*cols+2*rows-4;if(cap<n)continue;float dx=(w-ew-2*goldClearance())/(cols-1),dy=(h-eh-2*goldClearance())/(rows-1);if(dx<ew+dp(2)||dy<eh+dp(2))continue;ArrayList<float[]> pts=new ArrayList<>();float a=ew/2+goldClearance(),b=eh/2+goldClearance();for(int x=0;x<cols;x++)pts.add(new float[]{a+x*dx,b});for(int y=1;y<rows;y++)pts.add(new float[]{a+(cols-1)*dx,b+y*dy});for(int x=cols-2;x>=0;x--)pts.add(new float[]{a+x*dx,b+(rows-1)*dy});for(int y=rows-2;y>0;y--)pts.add(new float[]{a,b+y*dy});float[][] p=new float[n][2];for(int i=0;i<n;i++)p[i]=pts.get((i*pts.size())/n);if(fits(p,ew,eh,w,h)){centers=p;tokenPx=s;return;}}}
- // Dense boards use measured non-overlapping cells
- // rather than pushing several seats into the same cell. Preserve the largest
- // viable physical face and at least a 48dp node target where space permits.
- for(int target:new int[]{48,40,32,24})for(int size=Math.min(76,maxFace);size>=12;size--){float s=dp(size),ew=Math.max(dp(target),s+dp(10)),eh=Math.max(dp(target),s+dp(22));int maxCols=Math.min(n,(int)((w-2*goldClearance()+dp(2))/(ew+dp(2)))),maxRows=Math.min(n,(int)((h-2*goldClearance()+dp(2))/(eh+dp(2))));float[][] best=null;int bestEmpty=Integer.MAX_VALUE;
-  for(int cols=1;cols<=maxCols;cols++)for(int rows=1;rows<=maxRows;rows++){if(cols*rows<n)continue;float spreadX=cols>1?(w-ew-2*goldClearance())/(cols-1):0,spreadY=rows>1?(h-eh-2*goldClearance())/(rows-1):0;for(int vx=0;vx<4;vx++)for(int vy=0;vy<4;vy++){float dx=vx==0?spreadX:ew+dp(2),dy=vy==0?spreadY:eh+dp(2);float sx=vx==1?goldClearance()+ew/2:vx==3?w-goldClearance()-ew/2-(cols-1)*dx:w/2f-(cols-1)*dx/2f,sy=vy==1?goldClearance()+eh/2:vy==3?h-goldClearance()-eh/2-(rows-1)*dy:h/2f-(rows-1)*dy/2f;ArrayList<float[]> open=new ArrayList<>();for(int r=0;r<rows;r++)for(int c=0;c<cols;c++){int col=r%2==0?c:cols-c-1;float x=sx+col*dx,y=sy+r*dy;open.add(new float[]{x,y});}if(open.size()<n||open.size()-n>=bestEmpty)continue;float[][] placed=new float[n][2];for(int i=0;i<n;i++)placed[i]=open.get((i*open.size())/n);best=placed;bestEmpty=open.size()-n;if(bestEmpty==0)break;}}
-  if(best!=null){centers=best;tokenPx=s;autoNodeFloor=dp(target);return;}
- }
- int margin=goldClearance(),usableW=Math.max(1,w-2*margin),usableH=Math.max(1,h-2*margin),cols=Math.max(1,Math.min(n,(int)Math.ceil(Math.sqrt(n*(double)usableW/usableH)))),rows=(n+cols-1)/cols;float cellW=usableW/(float)cols,cellH=usableH/(float)rows;autoNodeFloor=Math.max(1,(int)Math.min(cellW,cellH));tokenPx=Math.max(1,Math.min(Math.min(cellW-dp(10),cellH-dp(20)),dp(maxFace)));for(int i=0;i<n;i++){int row=i/cols,len=Math.min(cols,n-row*cols),col=i%cols;centers[i][0]=w/2f+((row%2==0?col:len-col-1)-(len-1)/2f)*cellW;centers[i][1]=margin+(row+.5f)*cellH;}}
-
- // Separate enlarged circular faces without shrinking the selected zoom or
- // repositioning dragged seats. Keep names below the face inside the board.
- private void spaceZoomedSeats(int w,int h,int size){
-  float gap=size*.94f+dp(3);
-  for(int pass=0;pass<16;pass++){
-   boolean moved=false;
-   for(int i=0;i<centers.length;i++)for(int j=0;j<i;j++){
-    float[] a=centers[i],b=centers[j];
-    float dx=a[0]-b[0],dy=a[1]-b[1];
-    float distance=(float)Math.hypot(dx,dy);
-    float minimum=gap+(Math.abs(dx)<size*.62f?dp(17):0);
-    if(distance<.01f||distance>=minimum-.5f)continue;
-    float amount=(minimum-distance)*.5f/distance;
-    for(int sign=-1;sign<=1;sign+=2){
-     float[] point=sign<0?b:a;
-     point[0]=fitCenter(point[0]+sign*amount*dx,w,size+dp(10));
-     point[1]=fitCenter(point[1]+sign*amount*dy,h,size+dp(20));
-    }
-    moved=true;
-   }
-   if(!moved)break;
-  }
- }
- @Override protected void onMeasure(int ws,int hs){int w=MeasureSpec.getSize(ws),h=MeasureSpec.getSize(hs);setMeasuredDimension(w,h);arrange(w,h,110);
- // Measure the baseline once. The zoom slider controls the actual face, even
- // when a bigger non-overlapping ellipse would not fit this window.
- float base=tokenPx;
- float factor=Math.max(.60f,Math.min(1.40f,data.tokenSize/100f));
- int available=Math.min(w-dp(10),h-dp(20))-2*goldClearance();
- int sz=Math.max(1,Math.min(available,Math.round(base*factor)));
- if(sz>base){
-  float dx=Math.max(1,w-2*goldClearance()-dp(10)-base);
-  float dy=Math.max(1,h-2*goldClearance()-dp(20)-base);
-  for(float[] point:centers){
-   point[0]=fitCenter(w*.5f+(point[0]-w*.5f)*Math.max(0,1-(sz-base)/dx),w,sz+dp(10));
-   point[1]=fitCenter(h*.5f+(point[1]-h*.5f)*Math.max(0,1-(sz-base)/dy),h,sz+dp(20));
-  }
- }
- if(sz>base)spaceZoomedSeats(w,h,sz);
- currentTokenSize=sz;for(int i=0;i<nodes.size();i++){GrimoireData.Player p=data.players.get(i);if(Float.isFinite(p.x)&&Float.isFinite(p.y)){centers[i][0]=fitCenter(p.x*w,w,Math.max(autoNodeFloor,sz+dp(10)));centers[i][1]=fitCenter(p.y*h,h,Math.max(autoNodeFloor,sz+dp(20)));}}for(LinearLayout node:nodes){node.getChildAt(0).getLayoutParams().width=sz;node.getChildAt(0).getLayoutParams().height=sz;node.measure(MeasureSpec.makeMeasureSpec(Math.max(autoNodeFloor,sz+dp(10)),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(Math.max(autoNodeFloor,sz+dp(20)),MeasureSpec.EXACTLY));}for(Support support:supports){int z=Math.max(dp(44),Math.min(dp(70),sz));support.measure(MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY));}for(Chip c:reminderNodes){// Painted character diameter=.89*size and reminder diameter=.88*visual size. Physical reference 25.5mm / 44.5mm. Preserve the ratio at every board zoom.
+  for(Support support:supports){int z=Math.max(dp(44),Math.min(dp(70),sz));support.measure(MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY));}for(Chip c:reminderNodes){// Painted character diameter=.89*size and reminder diameter=.88*visual size. Physical reference 25.5mm / 44.5mm. Preserve the ratio at every board zoom.
  int visual=Math.max(1,Math.round(sz*(.89f/.88f)*(25.5f/44.5f)));int z=Math.min(Math.max(1,Math.min(w,h)-dp(8)),Math.max(dp(48),visual));c.boardVisualSize=Math.min(z,visual);c.measure(MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY));}}
- @Override protected void onLayout(boolean changed,int l,int t,int r,int b){for(int i=0;i<nodes.size();i++){View v=nodes.get(i);int x=(int)centers[i][0]-v.getMeasuredWidth()/2,y=(int)centers[i][1]-v.getMeasuredHeight()/2;v.layout(x,y,x+v.getMeasuredWidth(),y+v.getMeasuredHeight());}for(int i=0;i<supports.size();i++){Support v=supports.get(i);int z=v.getMeasuredWidth();float[] pos=data.supportPositions.get(v.id);float x=pos==null?getWidth()/2f+((i%4)-1.5f)*(z+dp(4)):pos[0]*getWidth(),y=pos==null?getHeight()/2f+(i/4)*(z+dp(4)):pos[1]*getHeight();int left=(int)(fitCenter(x,getWidth(),z)-z/2f),top=(int)(fitCenter(y,getHeight(),z)-z/2f);v.layout(left,top,left+z,top+z);}for(Chip ch:reminderNodes){float x,y;int z=ch.getMeasuredWidth();if(Float.isFinite(ch.reminder.x)&&Float.isFinite(ch.reminder.y)){x=ch.reminder.x*getWidth();y=ch.reminder.y*getHeight();}else if(ch.owner>=0){View v=nodes.get(ch.owner);double angle=Math.toRadians(-50+ch.index*58);float rad=Math.max(z*.80f,v.getWidth()*.47f);x=v.getLeft()+v.getWidth()/2f+rad*(float)Math.cos(angle);y=v.getTop()+v.getHeight()/2f+rad*(float)Math.sin(angle);}else{x=getWidth()/2f+((ch.index%4)-1.5f)*(z+dp(4));y=getHeight()/2f+((ch.index/4)-.5f)*(z+dp(4));}int left=(int)(fitCenter(x,getWidth(),z)-z/2f),top=(int)(fitCenter(y,getHeight(),z)-z/2f);ch.layout(left,top,left+z,top+z);}}
+ @Override protected void onLayout(boolean changed,int l,int t,int r,int b){for(int i=0;i<nodes.size();i++){View v=nodes.get(i);int x=(int)table.x(i)-v.getMeasuredWidth()/2,y=(int)table.y(i)-v.getMeasuredHeight()/2;v.layout(x,y,x+v.getMeasuredWidth(),y+v.getMeasuredHeight());}for(int i=0;i<supports.size();i++){Support v=supports.get(i);int z=v.getMeasuredWidth();float[] pos=data.supportPositions.get(v.id);float x=pos==null?getWidth()/2f+((i%4)-1.5f)*(z+dp(4)):pos[0]*getWidth(),y=pos==null?getHeight()/2f+(i/4)*(z+dp(4)):pos[1]*getHeight();int left=(int)(fitCenter(x,getWidth(),z)-z/2f),top=(int)(fitCenter(y,getHeight(),z)-z/2f);v.layout(left,top,left+z,top+z);}for(Chip ch:reminderNodes){float x,y;int z=ch.getMeasuredWidth();if(Float.isFinite(ch.reminder.x)&&Float.isFinite(ch.reminder.y)){x=ch.reminder.x*getWidth();y=ch.reminder.y*getHeight();}else if(ch.owner>=0){View v=nodes.get(ch.owner);double angle=Math.toRadians(-50+ch.index*58);float rad=Math.max(z*.80f,v.getWidth()*.47f);x=v.getLeft()+v.getWidth()/2f+rad*(float)Math.cos(angle);y=v.getTop()+v.getHeight()/2f+rad*(float)Math.sin(angle);}else{x=getWidth()/2f+((ch.index%4)-1.5f)*(z+dp(4));y=getHeight()/2f+((ch.index/4)-.5f)*(z+dp(4));}int left=(int)(fitCenter(x,getWidth(),z)-z/2f),top=(int)(fitCenter(y,getHeight(),z)-z/2f);ch.layout(left,top,left+z,top+z);}}
 
  @Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();if(w<1||h<1)return;boolean light="light".equals(data.theme),midnight="midnight".equals(data.theme);RectF gold=outlineRect(0,0,w,h,density);float radius=outlineRadius(data,density);int saved=c.save();outlinePath(boardInteriorClip,gold,radius);c.clipPath(boardInteriorClip);paint.setColor(light?0xffeee8da:midnight?0xff000000:0xff201727);c.drawRect(0,0,w,h,paint);if(!midnight&&"grain".equals(data.surfaceTexture)&&data.textureIntensity>0){Bitmap felt=data.image(light?"token/background-img.webp":"token/background-img2.webp");paint.setShader(new BitmapShader(felt!=null?felt:grain,Shader.TileMode.REPEAT,Shader.TileMode.REPEAT));paint.setAlpha(AppearanceDesign.alpha(light?225:190,data.textureIntensity));c.drawRect(0,0,w,h,paint);paint.setAlpha(255);paint.setShader(null);paint.setColor(light?0x1cd8caba:0x241c0f2a);c.drawRect(0,0,w,h,paint);}if(!midnight&&getContext() instanceof MainActivity)((MainActivity)getContext()).textureRound(c,new RectF(0,0,w,h),0,light?0xffeee8da:0xff201727);c.restoreToCount(saved);drawOutline(c,paint,gold,radius,density,MainActivity.GOLD);if(settledParent>=0)drawAttachmentHalo(c,settledParent,settledRadius,settlementPulse*.8f);if(hoverParent>=0)drawAttachmentHalo(c,hoverParent,hoverRadius,1f);if(nodes.isEmpty()){paint.setTextAlign(Paint.Align.CENTER);paint.setColor(light?0xff574d60:0xffb8aacb);paint.setTextSize(dp(15));c.drawText("Your grimoire is empty",w/2,h/2,paint);paint.setTextSize(dp(12));c.drawText("Add players or prepare a bag",w/2,h/2+dp(20),paint);}}
  static final ColorMatrixColorFilter MONO;static {ColorMatrix m=new ColorMatrix();m.setSaturation(0);MONO=new ColorMatrixColorFilter(m);}

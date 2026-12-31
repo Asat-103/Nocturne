@@ -17,9 +17,9 @@ jobs:
     if: ${{ inputs.confirm_free_allowance == true }}
     runs-on: ubuntu-22.04
     timeout-minutes: 45
-    env:
-      CI_WORK: ${{ runner.temp }}/nocturne-native-towns-fixture
     steps:
+      - name: Set benchmark workspace
+        run: echo "CI_WORK=$RUNNER_TEMP/nocturne-native-towns-fixture" >> "$GITHUB_ENV"
       - name: Checkout exact commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
