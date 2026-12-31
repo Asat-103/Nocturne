@@ -24,7 +24,7 @@ Nocturne brings the Storyteller's private board, player reveals and public scrip
 
 | 🎭 Setup | 🕯️ Grimoire |
 | :--- | :--- |
-| Choose a script and characters, then distribute roles. Homebrew discovery is optional. | Arrange seats, track deaths and ghost votes, and attach reminders. |
+| Choose a script and characters, then distribute roles. Homebrew discovery is optional. Custom scripts get dynamically generated skull logos. | Arrange seats, track deaths and ghost votes, and attach reminders. |
 | 📖 **Reference** | 🏘️ **Towns** |
 | Read abilities, open physical-style tokens, and consult the official almanacs. | Share a local player view over common Wi-Fi or a hotspot. Internet sync remains unverified. |
 
