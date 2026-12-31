@@ -1,16 +1,23 @@
 name: V9 Kotlin verification
 on:
+  workflow_dispatch:
   push:
     branches: [v9/rebuild]
     paths:
       - 'android/kotlin/com/nocturne/session/**'
       - 'android/qa/SessionSpec.kt'
+      - 'android/kotlin/com/nocturne/core/**'
+      - 'android/kotlin/com/pocketgrimoire/v2/nativeapp/CornerMath.kt'
+      - 'android/kotlin/com/pocketgrimoire/v2/nativeapp/SetupBagPlanner.kt'
+      - 'android/qa/CoreMigrationSpec.java'
+      - 'android/qa/TableSpec.java'
+      - 'android/qa/check-core.sh'
 permissions:
   contents: read
 jobs:
   session:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - name: Verify Kotlin compiler and test the session model
@@ -25,6 +32,7 @@ jobs:
           unzip -q "$file"
           kotlinc/bin/kotlinc android/kotlin/com/nocturne/session/*.kt android/qa/SessionSpec.kt -d tests.jar
           kotlinc/bin/kotlin -classpath tests.jar SessionSpecKt
+          KOTLINC="$PWD/kotlinc/bin/kotlinc" bash android/qa/check-core.sh
       - uses: actions/upload-artifact@v4
         with:
           name: verified-kotlin-toolchain

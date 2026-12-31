@@ -9,6 +9,8 @@ import java.net.URI
 import java.util.WeakHashMap
 import java.util.concurrent.Executors
 import org.json.JSONObject
+import org.json.JSONArray
+import java.util.concurrent.CompletableFuture
 
 /** Main-thread registry. A role can come from an unsaved script, a panel or a board. */
 internal object RoleArtwork {
@@ -18,6 +20,8 @@ internal object RoleArtwork {
     }
     private val pending = mutableMapOf<String, WeakHashMap<View, Boolean>>()
     private val bindings = WeakHashMap<View, String>()
+    private data class ActiveWarm(val keys: List<String>, val started: Long, val task: CompletableFuture<Int>)
+    private val activeWarm = WeakHashMap<GrimoireData, ActiveWarm>()
 
     @JvmStatic fun unbind(view: View) {
         bindings.remove(view)?.let { pending[it]?.remove(view) }
@@ -36,11 +40,11 @@ internal object RoleArtwork {
         val uri = HomebrewCatalog.firstTrustedArt(definition) ?: return
         val key = uri.toString()
         val cache = HomebrewArtCache.get(data.context)
-        val hit = cache.hit(key) ?: HomebrewCatalog.memoryArt(key)
-        if (hit != null) {
-            show(view, hit)
-            return
-        }
+        val full = HomebrewCatalog.memoryArt(key)
+        if (full != null) { show(view, full); return }
+        val preview = cache.hit(key)
+        val retaining = HomebrewCatalog(data).pendingRetention(uri)
+        if (preview != null) { show(view, preview); if (retaining == null) return }
         if (single) bindings[view] = key
         pending[key]?.let {
             it[view] = single
@@ -49,8 +53,7 @@ internal object RoleArtwork {
         val targets = WeakHashMap<View, Boolean>()
         targets[view] = single
         pending[key] = targets
-        workers.execute {
-            val bitmap = load(data, definition, uri, cache)
+        fun finish(bitmap: Bitmap?) {
             main.post {
                 pending.remove(key)
                 for ((target, exclusive) in targets) {
@@ -60,6 +63,34 @@ internal object RoleArtwork {
                 }
             }
         }
+        // A concurrently retained script icon is shared, rather than fetched twice.
+        if (retaining != null) retaining.whenComplete { _, _ ->
+            workers.execute { finish(load(data, definition, uri, cache)) }
+        } else workers.execute { finish(load(data, definition, uri, cache)) }
+    }
+
+    /** Selected scripts, including unsaved active games, retain their own checked art.
+     * Work is bounded by the catalogue executor and does not block UI or reveal. */
+    @JvmStatic fun prewarmScript(data: GrimoireData, script: JSONArray?): CompletableFuture<Int> =
+        HomebrewCatalog(data).retainScriptArt(script)
+
+    /** Central entry from hydrated game state, including restore and archive/undo.
+     * Repeated loads of the same roster share a pending job and skip successful jobs. */
+    @JvmStatic @Synchronized fun prewarmActive(data: GrimoireData, script: JSONArray?) {
+        if (script == null) { activeWarm.remove(data); return }
+        val keys = (0 until minOf(250, script.length())).mapNotNull { index ->
+            val role = script.optJSONObject(index) ?: return@mapNotNull null
+            if (data.official.containsKey(role.optString("id"))) null else HomebrewCatalog.firstTrustedArt(role)?.toString()
+        }.distinct().sorted()
+        if (keys.isEmpty()) { activeWarm.remove(data); return }
+        val now = android.os.SystemClock.elapsedRealtime()
+        val previous = activeWarm[data]
+        if (previous != null && previous.keys == keys) {
+            if (!previous.task.isDone || now - previous.started < 30_000L) return
+            if (!previous.task.isCompletedExceptionally && previous.task.getNow(-1) == 0) return
+        }
+        try { activeWarm[data] = ActiveWarm(keys, now, prewarmScript(data, script)) }
+        catch (_: RuntimeException) { /* Artwork cannot prevent opening a saved game. */ }
     }
 
     private fun load(data: GrimoireData, definition: JSONObject, uri: URI, cache: HomebrewArtCache): Bitmap? {
@@ -84,3 +115,4 @@ internal object RoleArtwork {
         }
     }
 }
+

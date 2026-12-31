@@ -5,7 +5,7 @@
 **An Android grimoire for running Blood on the Clocktower in person**
 
 [![Android 8+](https://img.shields.io/badge/Android-8%2B-453253)](android/AndroidManifest.xml)
-[![V9 Alpha 01](https://img.shields.io/badge/V9-Alpha_01-AC7734)](android/README.md)
+[![V9 Alpha 02](https://img.shields.io/badge/V9-Alpha_02-AC7734)](android/README.md)
 [![Kotlin and Java](https://img.shields.io/badge/Kotlin_%2B_Java-17-453253)](android/kotlin/)
 
 [Build the app](android/README.md) · [Explore the source](android/src/com/pocketgrimoire/v2/nativeapp/) · [Run the Towns benchmark](TOWNS-BENCHMARK.md)
@@ -22,12 +22,12 @@ Nocturne keeps the Storyteller’s private board, player reveals and public scri
 
 - **Setup** — Choose the script and characters, then distribute roles. Homebrew discovery is optional.
 - **Grimoire** — Arrange seats, track deaths and ghost votes, and attach reminders. A player’s shown role can differ from their actual role.
-- **Reference** — Read an ability, open the physical-style token or consult a downloaded official almanac. Search Discover with `@author` or tap a byline to filter by author.
+- **Reference** — Read an ability, open the physical-style token or consult one of the 181 bundled official almanacs. Search Discover with `@author` or tap a byline to filter by author.
 - **Towns** — Share a local player view over a common Wi-Fi network or hotspot. Internet sync remains unverified.
 
-## V9 · Alpha 01
+## V9 · Alpha 02
 
-This branch is the first playable stage of the Kotlin rebuild. [Main](https://github.com/Asat-103/Nocturne/tree/main) holds the 8.5.17 beta. The two versions share an Android application ID. **Export a backup before installing the alpha.** A build signed with the original key replaces the beta, and Android usually blocks a downgrade.
+Alpha 02 continues the Kotlin migration while restoring the 8.5.17 visual and workflow baseline. [Main](https://github.com/Asat-103/Nocturne/tree/main) holds the 8.5.17 beta. The two versions share an Android application ID. **Export a backup before installing the alpha.** A build signed with the original key replaces the beta, and Android usually blocks a downgrade.
 
 | Area | What to try |
 | --- | --- |
@@ -36,7 +36,15 @@ This branch is the first playable stage of the Kotlin rebuild. [Main](https://gi
 | Grimoire | Align seats and compare 100%, 120% and 140%. Floating controls leave the full board available for placement. |
 | Homebrew | Open an unsaved character on a script and in its panel. Both views can share one pending image request. |
 
-The new Kotlin UI uses Android Views. The grimoire uses Canvas and a separate geometry engine. Existing Java screens, game persistence and Towns remain in use. See the [architecture and verification guide](android/README.md) for the migration boundary and tests.
+The new Kotlin UI uses Android Views. The native grimoire uses Canvas and Kotlin geometry. The shared bag solver, adaptive window policy, corner geometry, duration lifecycle and Home desk are now Kotlin. Existing Java screens, persistence and Towns remain in use. This is not yet an all-Kotlin rewrite. See the [architecture and verification guide](android/README.md) for the migration boundary and tests.
+
+## Alpha 02 changes
+
+- Restored V8-style Home with animated collapsing title and responsive game actions.
+- Persistent floating Setup actions; equal-width Randomize and Bag controls.
+- Corrected unintended transparency during transitions; retained translucent pull handles and opaque opened panels.
+- 181 verified official almanacs available on first launch; update them from Settings > Data & backups. Bundled snapshot is for private personal use only.
+- Shared, durable Homebrew artwork retention for loaded and saved scripts, with bounded prefetch and cache deduplication.
 
 ## Included from 8.5.17
 

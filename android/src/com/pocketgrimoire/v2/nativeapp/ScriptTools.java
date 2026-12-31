@@ -44,7 +44,7 @@ public final class ScriptTools {
     GradientDrawable g=new GradientDrawable();g.setColor(fill);g.setCornerRadius(dp(a,radius));if(stroke!=0)g.setStroke(dp(a,1),stroke);return g;
   }
   static void press(Activity a,View v){if(a instanceof MainActivity)((MainActivity)a).pressFeedback(v);}
-  static void animateSheetIn(Activity a,View v){if(a instanceof MainActivity&&!((MainActivity)a).data.reduceMotion){v.setTranslationY(dp(a,30));v.setAlpha(.9f);v.animate().translationY(0).alpha(1).setDuration(200).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();}}
+  static void animateSheetIn(Activity a,View v){if(a instanceof MainActivity&&!((MainActivity)a).data.reduceMotion){v.setTranslationY(dp(a,30));v.setAlpha(1);v.animate().translationY(0).setDuration(200).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();}}
   static TextView t(Activity a,String text,int size,int color,boolean bold){
     TextView v=new TextView(a);v.setText(text);v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,dp(a,size));v.setTextColor(color);if(a instanceof MainActivity)v.setTypeface(bold?AppTypography.bold(a,((MainActivity)a).data.bodyFont):AppTypography.body(a,((MainActivity)a).data.bodyFont));else if(bold)v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return v;
   }

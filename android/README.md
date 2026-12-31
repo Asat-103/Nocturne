@@ -1,6 +1,6 @@
 # Nocturne for Android
 
-**9.0.0 Alpha 01** · version code 80118 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
+**9.0.0 Alpha 02** · version code 80119 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
 
 ## Build locally
 
@@ -24,7 +24,7 @@ A development key cannot update an existing installation signed with the origina
 | --- | --- |
 | [Session](kotlin/com/nocturne/session/) | Pure Kotlin home actions and public game summary |
 | [Workspace](kotlin/com/pocketgrimoire/v2/nativeapp/) | Tab mounting, responsive home desk and shared artwork subscriptions |
-| [Table geometry](src/com/nocturne/core/TableLayout.java) | Placement, zoom and manual seats without Android dependencies |
+| [Table geometry](kotlin/com/nocturne/core/TableLayout.kt) | Placement, zoom and manual seats without Android dependencies |
 | [Native UI](src/com/pocketgrimoire/v2/nativeapp/) | Android Views, Canvas rendering, game state, script tools and character panels |
 | [Towns](src/com/nocturne/towns/) | Local sessions, player connections and transport code |
 | [Player client](assets/towns-player/) | Browser interface served to players on the local network |
@@ -41,14 +41,17 @@ Run these fast checks from the Android directory with the Kotlin and Java compil
 mkdir -p out/checks
 kotlinc -api-version 1.8 kotlin/com/nocturne/session/*.kt qa/SessionSpec.kt -d out/checks/session.jar
 kotlin -classpath out/checks/session.jar SessionSpecKt
-javac -d out/checks src/com/nocturne/core/TableLayout.java qa/TableSpec.java
-java -cp out/checks TableSpec
+bash qa/check-core.sh
 ```
 
 [Upgrade.java](qa/Upgrade.java) exercises a synthetic save on two versions. Run it under Robolectric against 8.5.17 with `-Dfixture.write=true -Dfixture.path=/tmp/nocturne-test.json`, then against V9 with only the same fixture path. It checks startup, a second save and reload, and backup restoration.
 
 [Visual.java](qa/Visual.java) is a Robolectric 4.14.1 test fixture using Android 14 native graphics. It needs the compiled app, Android resource APK, AndroidX test dependencies and a writable `probe.output` directory. It is separate from the production build. The four configurations exercise portrait, landscape, tablet, dark and light layouts at 100–140% app scale. The checks cover the share sheet, increasing token size, board bounds, gesture previews and a simulated unsaved homebrew image. [Regression16.java](qa/Regression16.java) exercises the previous screens and four consecutive rotation taps. The [README screenshots](screens/) are test renders with synthetic seats.
 
-Live catalogue requests, physical-device installation, real hotspot behaviour and the entire range of foldable postures require separate checks. Official almanacs still use the in-app download and cache.
+Live catalogue requests, physical-device installation, real hotspot behaviour and the entire range of foldable postures require separate checks. All 181 official character almanacs ship as an offline, revision-attributed private-use snapshot; Settings > Data & backups > Update almanacs refreshes verified pages without deleting the working copy. See `docs/private-official-almanac-manifest.json`. This private snapshot is not a public-distribution licence. V9 remains a Kotlin/Java migration: [migration scope and remaining gates](V9-MIGRATION.md).
 
 [Back to Nocturne](../README.md) · [Towns benchmark](../TOWNS-BENCHMARK.md)
+
+### Private local checkpoint
+
+The private Android source checkpoint includes unpacked runtime assets, verified Alpha 01 resources, and SDK-independent dependency jars. The repository uses checksum-verified packs. The local checkpoint can build without re-fetching those packs using build-local.sh, with the same SDK/Kotlin/JDK prerequisites above and signing key outside the checkout. It contains no signing material. Keep the official almanac snapshot private.

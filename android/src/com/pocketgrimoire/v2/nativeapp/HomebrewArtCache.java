@@ -26,6 +26,7 @@ final class HomebrewArtCache {
     interface Fetcher {byte[] fetch(String url) throws Exception;}
     static final class Entry{final Bitmap bitmap;final long fetched;Entry(Bitmap b,long f){bitmap=b;fetched=f;}}
     private final File dir;private final Fetcher fetcher;private long lastTrim;
+    private final ConcurrentMap<String,CompletableFuture<DiskData>> pendingBytes=new ConcurrentHashMap<>();
     private final LruCache<String,Entry> memory=new LruCache<String,Entry>(MEMORY_BYTES){protected int sizeOf(String k,Entry e){return e.bitmap.getAllocationByteCount();}};
     private static HomebrewArtCache shared;
     static synchronized HomebrewArtCache get(Context c){File d=new File(c.getCacheDir(),"homebrew-art-v1");if(shared==null||!shared.dir.equals(d))shared=new HomebrewArtCache(d,HomebrewArtCache::fetchPublic);return shared;}
@@ -48,7 +49,23 @@ final class HomebrewArtCache {
     private synchronized void writeFile(String url,byte[] raw,long fetched){if(raw==null||raw.length>FILE_MAX||Thread.currentThread().isInterrupted())return;File tmp=null;try{if(!dir.isDirectory()&&!dir.mkdirs())return;tmp=File.createTempFile("art-",".tmp",dir);try(DataOutputStream out=new DataOutputStream(new BufferedOutputStream(new FileOutputStream(tmp)))){out.writeInt(MAGIC);out.writeLong(fetched);out.writeInt(raw.length);out.write(raw);}if(Thread.currentThread().isInterrupted())return;File target=file(url);if(!tmp.renameTo(target)){target.delete();if(!tmp.renameTo(target))return;}tmp=null;trim();}catch(IOException ignored){}finally{if(tmp!=null)tmp.delete();}}
     synchronized void trim(){File[] listing=dir.listFiles();if(listing==null)return;ArrayList<File> files=new ArrayList<>();long total=0;for(File f:listing){if(!f.isFile())continue;String name=f.getName();if(!name.matches("[a-f0-9]{64}\\.img"))continue;boolean keep=false;try(DataInputStream in=new DataInputStream(new FileInputStream(f))){keep=in.readInt()==MAGIC&&fresh(in.readLong())&&f.length()<=FILE_MAX+16;}catch(IOException ignored){}if(!keep){f.delete();continue;}files.add(f);total+=f.length();}files.sort(Comparator.comparingLong(File::lastModified));int remain=files.size();for(File f:files){if(remain<=FILE_COUNT&&total<=DISK_BYTES)break;long bytes=f.length();if(f.delete()){remain--;total-=bytes;}}}
     private synchronized void maybeTrim(){long now=android.os.SystemClock.elapsedRealtime();if(lastTrim==0||now-lastTrim>3600000){lastTrim=Math.max(1,now);trim();}}
-    Bitmap load(String url,boolean network)throws Exception{if(Thread.currentThread().isInterrupted())return null;maybeTrim();Bitmap b=hit(url);if(b!=null)return b;DiskData disk=readFile(url);if(disk!=null){b=decode(disk.bytes);if(b!=null){remember(url,new Entry(b,disk.fetched));return b;}file(url).delete();}if(!network||Thread.currentThread().isInterrupted())return null;byte[] raw=fetcher.fetch(url);if(Thread.currentThread().isInterrupted())return null;b=decode(raw);if(b!=null){long now=System.currentTimeMillis();remember(url,new Entry(b,now));writeFile(url,raw,now);}return b;}
+    Bitmap load(String url,boolean network)throws Exception{if(Thread.currentThread().isInterrupted())return null;maybeTrim();Bitmap b=hit(url);if(b!=null)return b;DiskData disk=readFile(url);if(disk!=null){b=decode(disk.bytes);if(b!=null){remember(url,new Entry(b,disk.fetched));return b;}file(url).delete();}if(!network||Thread.currentThread().isInterrupted())return null;return loadShared(url);}
+    private Bitmap loadShared(String url)throws Exception{
+        CompletableFuture<DiskData> own=new CompletableFuture<>(),prior=pendingBytes.putIfAbsent(url,own);
+        if(prior!=null){DiskData stored=prior.get();Bitmap b=hit(url);if(b!=null)return b;if(stored==null)return null;b=decode(stored.bytes);if(b!=null)remember(url,new Entry(b,stored.fetched));return b;}
+        try{
+            byte[] raw=fetcher.fetch(url);if(Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+            Bitmap b=decode(raw);if(b!=null){long now=System.currentTimeMillis();remember(url,new Entry(b,now));writeFile(url,raw,now);own.complete(new DiskData(raw,now));}
+            else own.complete(null);
+            return b;
+        }catch(Exception e){own.completeExceptionally(e);throw e;}finally{pendingBytes.remove(url,own);}
+    }
+    // Exact original URL only; thumbnail aliases never satisfy permanent retention.
+    byte[] rawExact(String url){
+        DiskData stored=readFile(url);if(stored!=null)return stored.bytes;
+        CompletableFuture<DiskData> loading=pendingBytes.get(url);if(loading!=null)try{stored=loading.get(6,TimeUnit.SECONDS);return stored==null?null:stored.bytes;}catch(InterruptedException interrupted){Thread.currentThread().interrupt();}catch(Exception ignored){}
+        return null;
+    }
     void clearMemory(){memory.evictAll();}
 
     /** One generation-safe scope; only current-page keys and explicit detail.
@@ -79,3 +96,4 @@ final class HomebrewArtCache {
         void ready(Bitmap b,boolean animate){state="ready";setBackground(null);label.setVisibility(View.GONE);image.animate().cancel();image.setImageBitmap(b);image.invalidate();invalidate();if(animate&&!h.data.reduceMotion&&android.animation.ValueAnimator.areAnimatorsEnabled()){image.setAlpha(.2f);image.animate().alpha(1f).setDuration(150).start();}else image.setAlpha(1f);notifyState();}
     }
 }
+

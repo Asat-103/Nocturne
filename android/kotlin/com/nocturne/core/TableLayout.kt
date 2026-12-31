@@ -1,0 +1,177 @@
+package com.nocturne.core
+
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+/**
+ * Android-independent table geometry, in physical pixels. One instance is owned by
+ * the board. Saved/manual coordinates remain normalized; pins never mutate the
+ * cached automatic geometry. Repeated measurements reuse both coordinate buffers.
+ */
+class TableLayout {
+    private data class Bounds(val width: Int, val height: Int, val inset: Int,
+                              val density: Float, val count: Int, val arrangement: String?)
+    private var bounds = Bounds(0, 0, 0, 1f, 0, null)
+    private var initialized = false
+    private var zoom = Int.MIN_VALUE
+    private var baseline = 0
+    private var unit = 0
+    private var face = 0
+    private var nodeW = 0
+    private var nodeH = 0
+    private var columns = 1
+    private var grid = false
+    private var points = FloatArray(0)
+    private var automatic = FloatArray(0)
+    private var cosine = FloatArray(0)
+    private var sine = FloatArray(0)
+
+    private val width get() = bounds.width
+    private val height get() = bounds.height
+    private val inset get() = bounds.inset
+    private val density get() = bounds.density
+    private val count get() = bounds.count
+    private fun dp(size: Int) = Math.round(size * density)
+    fun face(): Int = face
+    fun seatWidth(): Int = nodeW
+    fun seatHeight(): Int = nodeH
+    fun x(i: Int): Float = points[2 * i]
+    fun y(i: Int): Float = points[2 * i + 1]
+
+    fun measure(w: Int, h: Int, edge: Int, scale: Float, n: Int, arrangement: String?, percent: Int) {
+        val p = percent.coerceIn(60, 140)
+        val changed = !initialized || width != w || height != h || inset != edge ||
+            density != scale || count != n || bounds.arrangement != arrangement
+        if (changed) {
+            if (points.size != n * 2) {
+                points = FloatArray(n * 2)
+                automatic = FloatArray(n * 2)
+                cosine = FloatArray(n)
+                sine = FloatArray(n)
+            }
+            bounds = Bounds(w, h, edge, scale, n, arrangement)
+            initialized = true
+            // Trig depends on seat order, not the candidate token size.
+            if (n > 1) for (i in 0 until n) {
+                val angle = if (arrangement == "horseshoe")
+                    Math.toRadians(132 + 276.0 * i / (n - 1))
+                else Math.PI * (2.0 * i / n - .5)
+                cosine[i] = cos(angle).toFloat()
+                sine[i] = sin(angle).toFloat()
+            }
+            chooseBaseline()
+        }
+        if (changed || p != zoom) {
+            val fit = min(width-dp(10), height-dp(20)) - 2*inset
+            face = max(1,min(fit,Math.round(baseline*p/100f)))
+            nodeW = max(1,min(width-2*inset,max(unit,face+dp(10))))
+            nodeH = max(1,min(height-2*inset,max(unit,face+dp(20))))
+            position(nodeW,nodeH)
+            if (face > baseline) spread()
+            points.copyInto(automatic)
+            zoom = p
+        } else {
+            // Layout callers pin manual positions after every measure. Restore defaults
+            // even on a cache hit, so an unpinned seat cannot retain a previous pin.
+            automatic.copyInto(points)
+        }
+    }
+
+    fun pin(i: Int, x: Float, y: Float) {
+        if (!x.isFinite() || !y.isFinite()) return
+        put(i,bound(x*width,width,nodeW),bound(y*height,height,nodeH))
+    }
+
+    private fun put(i: Int, x: Float, y: Float) {
+        points[2*i] = x
+        points[2*i+1] = y
+    }
+    private fun bound(p: Float, extent: Int, seat: Int): Float {
+        val margin = min(extent*.5f,inset+seat*.5f)
+        return max(margin,min(extent-margin,p))
+    }
+
+    private fun chooseBaseline() {
+        grid=false; unit=dp(48)
+        var low=0
+        var high=dp(112)
+        while (low<high) {
+            val candidate=(low+high+1)/2
+            val w=max(unit,candidate+dp(10))
+            val h=max(unit,candidate+dp(20))
+            position(w,h)
+            if (fits(w,h)) low=candidate else high=candidate-1
+        }
+        baseline=low
+        if (count<2 || baseline>=dp(48)) return
+        var best=0
+        var bestCols=1
+        var bestUnit=unit
+        for (c in 1..count) {
+            val rows=(count+c-1)/c
+            val cw=(width-2*inset)/c
+            val ch=(height-2*inset)/rows
+            val possible=min(cw-dp(12),ch-dp(22))
+            if (possible>best) {
+                best=possible; bestCols=c; bestUnit=min(unit,min(cw,ch))
+            }
+        }
+        if (best>baseline) {
+            columns=bestCols; grid=true; unit=bestUnit; baseline=min(dp(84),best)
+        }
+    }
+
+    private fun fits(w: Int, h: Int): Boolean {
+        if (w>width-2*inset || h>height-2*inset) return false
+        for (i in 0 until count) for (j in 0 until i) {
+            if (abs(x(i)-x(j))<w+dp(2) && abs(y(i)-y(j))<h+dp(2)) return false
+        }
+        return true
+    }
+
+    private fun position(w: Int, h: Int) {
+        val cx=width*.5f; val cy=height*.5f
+        val rx=max(0f,cx-inset-w*.5f); val ry=max(0f,cy-inset-h*.5f)
+        for (i in 0 until count) {
+            var px=cx; var py=cy
+            if (grid) {
+                val row=i/columns
+                val rows=(count+columns-1)/columns
+                val len=min(columns,count-row*columns)
+                val k=if (row%2==0) i%columns else len-1-i%columns
+                if (len>1) px=cx+rx*(2f*k/(len-1)-1)
+                if (rows>1) py=cy+ry*(2f*row/(rows-1)-1)
+            } else if (count>1 && bounds.arrangement=="columns") {
+                val left=(count+1)/2
+                val n=if (i<left) left else count-left
+                px=cx+(if (i<left) -rx else rx)*.78f
+                if (n>1) py=cy+ry*(2f*(i%left)/(n-1)-1)
+            } else if (count>1) {
+                px+=rx*cosine[i]; py+=ry*sine[i]
+            }
+            put(i,px,py)
+        }
+    }
+
+    private fun spread() {
+        repeat(12) {
+            var changed=false
+            for (i in 0 until count) for (j in 0 until i) {
+                val dx=x(i)-x(j); val dy=y(i)-y(j)
+                val dist=hypot(dx.toDouble(),dy.toDouble()).toFloat()
+                val min=face*.94f+dp(3)+(if (abs(dx)<face*.62f) dp(17) else 0)
+                if (dist<.01f || dist>=min-.5f) continue
+                val by=(min-dist)*.5f/dist
+                put(j,bound(x(j)-by*dx,width,nodeW),bound(y(j)-by*dy,height,nodeH))
+                put(i,bound(x(i)+by*dx,width,nodeW),bound(y(i)+by*dy,height,nodeH))
+                changed=true
+            }
+            if (!changed) return
+        }
+    }
+}
+

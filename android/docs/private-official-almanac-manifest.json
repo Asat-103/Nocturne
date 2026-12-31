@@ -1,0 +1,2669 @@
+{
+  "origin": "https://wiki.bloodontheclocktower.com",
+  "attribution": "Blood on the Clocktower Wiki / The Pandemonium Institute",
+  "scope": "private personal offline app only; not public release",
+  "fetched_utc": "2026-12-31T08:47:48Z",
+  "roles": [
+    {
+      "id": "steward",
+      "name": "Steward",
+      "revision": 3541,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Steward"
+      ],
+      "sha256": "a300c65ce8a9bfa509f4ebb7bdf8b4ab2233ccc51007a781561b5c7580c673a9",
+      "raw_bytes": 9150,
+      "gzip_bytes": 3057
+    },
+    {
+      "id": "knight",
+      "name": "Knight",
+      "revision": 3560,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Knight"
+      ],
+      "sha256": "84494677a70391257488925ab3e7948488a282b9bdcd64e920cfd8d85209ca90",
+      "raw_bytes": 12979,
+      "gzip_bytes": 4113
+    },
+    {
+      "id": "chef",
+      "name": "Chef",
+      "revision": 3875,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Chef"
+      ],
+      "sha256": "c819e503206d13a03d5ca5c51e9282bbfd21b2837297899a2556eb9e6e7a81db",
+      "raw_bytes": 17792,
+      "gzip_bytes": 4794
+    },
+    {
+      "id": "noble",
+      "name": "Noble",
+      "revision": 3553,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Noble"
+      ],
+      "sha256": "914ca1725bcccc91e6f380c931e13fecba4e7d6f92e4c745f1bcc7f105d3f3c7",
+      "raw_bytes": 14600,
+      "gzip_bytes": 4381
+    },
+    {
+      "id": "investigator",
+      "name": "Investigator",
+      "revision": 3877,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Investigator"
+      ],
+      "sha256": "174cb2f32c581f7f804eb3ba8dca8d35a4de4cf550f5c0fc5e436af45f7781c1",
+      "raw_bytes": 18049,
+      "gzip_bytes": 4862
+    },
+    {
+      "id": "washerwoman",
+      "name": "Washerwoman",
+      "revision": 3881,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Washerwoman"
+      ],
+      "sha256": "50cc34545c926223e90a98ebf581b9c335b5fee7bfd77a5ccb020b1f73491cce",
+      "raw_bytes": 20372,
+      "gzip_bytes": 5288
+    },
+    {
+      "id": "clockmaker",
+      "name": "Clockmaker",
+      "revision": 3792,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Clockmaker"
+      ],
+      "sha256": "c66aedb6bc24aa821efeaead77a7b191498258e8dc9b7060e254933927af225e",
+      "raw_bytes": 17670,
+      "gzip_bytes": 5008
+    },
+    {
+      "id": "grandmother",
+      "name": "Grandmother",
+      "revision": 3839,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Grandmother"
+      ],
+      "sha256": "6824f4562ecd3d0f32900d351eae17b15ccf427b6a03635dc05546d290913aca",
+      "raw_bytes": 16704,
+      "gzip_bytes": 4844
+    },
+    {
+      "id": "librarian",
+      "name": "Librarian",
+      "revision": 3879,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Librarian"
+      ],
+      "sha256": "68058e3e50f76e0b99d5587eeee354e81a4e4b367f9e87a282d89be0ec3d1dbe",
+      "raw_bytes": 17814,
+      "gzip_bytes": 4792
+    },
+    {
+      "id": "shugenja",
+      "name": "Shugenja",
+      "revision": 3543,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Shugenja"
+      ],
+      "sha256": "6171b92e86903dd97a906eeb2879435c3ed157c44660f66df2a68f2e0fe05575",
+      "raw_bytes": 14227,
+      "gzip_bytes": 4657
+    },
+    {
+      "id": "pixie",
+      "name": "Pixie",
+      "revision": 3552,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Pixie"
+      ],
+      "sha256": "f58f90826de63475a77e1a7a139c860b0997a9547de2dbdd9fa4c929c2b12c75",
+      "raw_bytes": 21916,
+      "gzip_bytes": 6535
+    },
+    {
+      "id": "bountyhunter",
+      "name": "Bounty Hunter",
+      "revision": 3580,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Bounty Hunter"
+      ],
+      "sha256": "11b4d70c9768e996bba024467f8db17f6bd441198daef54ad9ba13cde5869bc8",
+      "raw_bytes": 19047,
+      "gzip_bytes": 5744
+    },
+    {
+      "id": "empath",
+      "name": "Empath",
+      "revision": 3872,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Empath"
+      ],
+      "sha256": "9eb2039441bebd24b7a32a59969492f99271a6fac16736b3cf197fe94766a527",
+      "raw_bytes": 14949,
+      "gzip_bytes": 4558
+    },
+    {
+      "id": "highpriestess",
+      "name": "High Priestess",
+      "revision": 3566,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the High Priestess"
+      ],
+      "sha256": "8c0631082bde6a5af6f2ffa0c6c4581dd78ea793cd6c31dc07a46f466b9c96ea",
+      "raw_bytes": 15616,
+      "gzip_bytes": 5072
+    },
+    {
+      "id": "sailor",
+      "name": "Sailor",
+      "revision": 3837,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Sailor"
+      ],
+      "sha256": "97ad34fe83f7f048ccf321862bc4bf083ce56618d67f89fd6a9c692f6b08a4cd",
+      "raw_bytes": 13382,
+      "gzip_bytes": 4190
+    },
+    {
+      "id": "balloonist",
+      "name": "Balloonist",
+      "revision": 3584,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Balloonist"
+      ],
+      "sha256": "caff62cd78cb7114e5c7e4ae0db5deb911a390822a658dcd92882d9b165f7960",
+      "raw_bytes": 19239,
+      "gzip_bytes": 5276
+    },
+    {
+      "id": "general",
+      "name": "General",
+      "revision": 3568,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the General"
+      ],
+      "sha256": "c0aa358456daa8df19ee0e32c935571d8aeca7b92683edf99de9dab1bc2d5d69",
+      "raw_bytes": 16200,
+      "gzip_bytes": 5126
+    },
+    {
+      "id": "preacher",
+      "name": "Preacher",
+      "revision": 3548,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Preacher"
+      ],
+      "sha256": "24f233443ec28f1884112e7995e9163012f7ebcc00607b5495ea6cf244187a02",
+      "raw_bytes": 17942,
+      "gzip_bytes": 5316
+    },
+    {
+      "id": "chambermaid",
+      "name": "Chambermaid",
+      "revision": 3836,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Chambermaid"
+      ],
+      "sha256": "06fdb20da1ba1156a42ce117526bf1ef1e4de4ea0810490c8654c15b591de135",
+      "raw_bytes": 18186,
+      "gzip_bytes": 4992
+    },
+    {
+      "id": "villageidiot",
+      "name": "Village Idiot",
+      "revision": 3539,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Village Idiot"
+      ],
+      "sha256": "57f6810ec7d3d15cf13819ba97cbd26a6cdc38b8deade6b08ba8b732df5e0450",
+      "raw_bytes": 13463,
+      "gzip_bytes": 4128
+    },
+    {
+      "id": "snakecharmer",
+      "name": "Snake Charmer",
+      "revision": 3788,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Snake Charmer"
+      ],
+      "sha256": "393d78faabb9512d1fd33fef632a591d6f43f3e281064038c320115e89e240b5",
+      "raw_bytes": 16331,
+      "gzip_bytes": 5172
+    },
+    {
+      "id": "mathematician",
+      "name": "Mathematician",
+      "revision": 3786,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Mathematician"
+      ],
+      "sha256": "30dec46fd36d80e51ff7bbd7a1e2a1ecc0d7023d5c99987105ee94c3242ddab0",
+      "raw_bytes": 22128,
+      "gzip_bytes": 5720
+    },
+    {
+      "id": "king",
+      "name": "King",
+      "revision": 3562,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the King"
+      ],
+      "sha256": "7b7703947912fd6a9da3038b5d71d1985f9db489d846644a2600ae80e6443242",
+      "raw_bytes": 15714,
+      "gzip_bytes": 4599
+    },
+    {
+      "id": "dreamer",
+      "name": "Dreamer",
+      "revision": 3790,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Dreamer"
+      ],
+      "sha256": "d5d9cc959550174cefd193190aba83a1cf1ff9bf9b99ca95ee844cb48339211f",
+      "raw_bytes": 21123,
+      "gzip_bytes": 5383
+    },
+    {
+      "id": "fortuneteller",
+      "name": "Fortune Teller",
+      "revision": 3870,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Fortune Teller"
+      ],
+      "sha256": "f287896c1fc677a5955d3e7d1a85da677e91eb47646c39f51e64a5f1a7d4c8ea",
+      "raw_bytes": 17752,
+      "gzip_bytes": 5042
+    },
+    {
+      "id": "cultleader",
+      "name": "Cult Leader",
+      "revision": 3575,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Cult Leader"
+      ],
+      "sha256": "c5480bce56c41a1098166d42b8a486010505b5383c5a3058b2806a31402f6a75",
+      "raw_bytes": 20006,
+      "gzip_bytes": 5986
+    },
+    {
+      "id": "flowergirl",
+      "name": "Flowergirl",
+      "revision": 3783,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Flowergirl"
+      ],
+      "sha256": "46d89a3b3f9844dd127641886367a99a46763dae3317e83a3ed73b65b69b2334",
+      "raw_bytes": 15714,
+      "gzip_bytes": 4966
+    },
+    {
+      "id": "towncrier",
+      "name": "Town Crier",
+      "revision": 3781,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Town Crier"
+      ],
+      "sha256": "eb7c9d99bf2c703546f69cd0540bd1caf8529f8ff04ef67273c12237b690c646",
+      "raw_bytes": 13598,
+      "gzip_bytes": 4465
+    },
+    {
+      "id": "oracle",
+      "name": "Oracle",
+      "revision": 3779,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Oracle"
+      ],
+      "sha256": "db16d5960a49bb5c33afab13f9faab71c92d70ea249043593f9f0f9f4a3fcde3",
+      "raw_bytes": 13636,
+      "gzip_bytes": 4263
+    },
+    {
+      "id": "undertaker",
+      "name": "Undertaker",
+      "revision": 3868,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Undertaker"
+      ],
+      "sha256": "19caaf0026d609a47fb79f4f32e34d45eac9251c9a4b5cd3b1ccf79aeb8dc562",
+      "raw_bytes": 17564,
+      "gzip_bytes": 5033
+    },
+    {
+      "id": "innkeeper",
+      "name": "Innkeeper",
+      "revision": 3832,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Innkeeper"
+      ],
+      "sha256": "047a9ed04d2f98067583ef9c27117ec76c4369eed922846b2d650a5c618c87e9",
+      "raw_bytes": 16726,
+      "gzip_bytes": 4789
+    },
+    {
+      "id": "monk",
+      "name": "Monk",
+      "revision": 3867,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Monk"
+      ],
+      "sha256": "889ac432a878a7bba548a97966253cc9cc34814f0d0c5d234bb7c24c92b23571",
+      "raw_bytes": 19918,
+      "gzip_bytes": 5456
+    },
+    {
+      "id": "gambler",
+      "name": "Gambler",
+      "revision": 3830,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Gambler"
+      ],
+      "sha256": "d368cee25908db651f3abfff402c0d1cea93aa8ba26e36e8eafbd72993650f5f",
+      "raw_bytes": 13284,
+      "gzip_bytes": 4240
+    },
+    {
+      "id": "acrobat",
+      "name": "Acrobat",
+      "revision": 3155,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "a6e48eaa9f34f6169fad79ccaa22d1a6ba8f4b823b246bb094f2f81df3c6f9f5",
+      "raw_bytes": 6880,
+      "gzip_bytes": 2163
+    },
+    {
+      "id": "exorcist",
+      "name": "Exorcist",
+      "revision": 3834,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Exorcist"
+      ],
+      "sha256": "2a7958af11143ba8a51ab5c6cd853e713492fa0b8a4ac5ebc3daee52852a4020",
+      "raw_bytes": 21750,
+      "gzip_bytes": 6023
+    },
+    {
+      "id": "lycanthrope",
+      "name": "Lycanthrope",
+      "revision": 3558,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Lycanthrope"
+      ],
+      "sha256": "75d38fe638174f5a793d74c0205f94bd96841c70878b08d626761302d0b6ce7c",
+      "raw_bytes": 17248,
+      "gzip_bytes": 5008
+    },
+    {
+      "id": "gossip",
+      "name": "Gossip",
+      "revision": 3818,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Gossip"
+      ],
+      "sha256": "5d6526191a1dc13bfd37d73309cd1dc7b868a39bdfc501816c0243128bdce064",
+      "raw_bytes": 16426,
+      "gzip_bytes": 5028
+    },
+    {
+      "id": "savant",
+      "name": "Savant",
+      "revision": 3777,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Savant"
+      ],
+      "sha256": "484b853d5ed10af7ad3872f732b360e691f0fc0836514afdd5ac2a93854179c1",
+      "raw_bytes": 21606,
+      "gzip_bytes": 6546
+    },
+    {
+      "id": "alsaahir",
+      "name": "Alsaahir",
+      "revision": 3588,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Alsaahir"
+      ],
+      "sha256": "28367f0ae7d7d9ec874dc5064c80685c43079bb62481f091bd6f6c7015730758",
+      "raw_bytes": 16148,
+      "gzip_bytes": 4819
+    },
+    {
+      "id": "engineer",
+      "name": "Engineer",
+      "revision": 3574,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Engineer"
+      ],
+      "sha256": "0ae170052a02e69c1a86409084ca92d0274d3d448c78384fa917d5ab5d36174c",
+      "raw_bytes": 24182,
+      "gzip_bytes": 5963
+    },
+    {
+      "id": "nightwatchman",
+      "name": "Nightwatchman",
+      "revision": 3554,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Nightwatchman"
+      ],
+      "sha256": "cdded9159a90225edd77c94bdd5c2f5955b29e211849101b88d1bd8c79569091",
+      "raw_bytes": 13040,
+      "gzip_bytes": 4212
+    },
+    {
+      "id": "courtier",
+      "name": "Courtier",
+      "revision": 3820,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Courtier"
+      ],
+      "sha256": "946690b82e48c33f050203f8949573fe24551ebff8dc7ab6fdacb9981d9cd73c",
+      "raw_bytes": 20446,
+      "gzip_bytes": 5804
+    },
+    {
+      "id": "seamstress",
+      "name": "Seamstress",
+      "revision": 3775,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Seamstress"
+      ],
+      "sha256": "ff8bb3fcac4ddba95b799d81f476d6d43debc22a1c7c47c388c3d3bbb2473ecd",
+      "raw_bytes": 15570,
+      "gzip_bytes": 4646
+    },
+    {
+      "id": "philosopher",
+      "name": "Philosopher",
+      "revision": 3773,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Philosopher"
+      ],
+      "sha256": "b236ad29b66a6703f2408c1beae7ada87e52352f1bedd4ad60ba1bf82c2b68fa",
+      "raw_bytes": 31581,
+      "gzip_bytes": 7683
+    },
+    {
+      "id": "huntsman",
+      "name": "Huntsman",
+      "revision": 3564,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Huntsman"
+      ],
+      "sha256": "6c2f597972e40b89ea69e8e640846ef107ba7b2867e27ce59836bb23d6493067",
+      "raw_bytes": 19028,
+      "gzip_bytes": 5125
+    },
+    {
+      "id": "professor",
+      "name": "Professor",
+      "revision": 3822,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Professor"
+      ],
+      "sha256": "74df4dd4dabc8556a30e1eaf1700f0e2d6ae59294630bdc565886ed456b1a1c1",
+      "raw_bytes": 15247,
+      "gzip_bytes": 4800
+    },
+    {
+      "id": "artist",
+      "name": "Artist",
+      "revision": 3771,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Artist"
+      ],
+      "sha256": "7d3ca9b567eba8aaaf33b46cf21be53258a3315ba332fe2563659a83fa462774",
+      "raw_bytes": 15835,
+      "gzip_bytes": 4968
+    },
+    {
+      "id": "slayer",
+      "name": "Slayer",
+      "revision": 3862,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Slayer"
+      ],
+      "sha256": "4e092725a5870987cadfd49f0717ac35055ba375fb0c31dc396354f7f7f40e8b",
+      "raw_bytes": 20062,
+      "gzip_bytes": 5659
+    },
+    {
+      "id": "fisherman",
+      "name": "Fisherman",
+      "revision": 3570,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Fisherman"
+      ],
+      "sha256": "a14c6bce1b806168ae513c5d08ce108e2d6a8b41e54d040d1341a6b3d38a80f2",
+      "raw_bytes": 17274,
+      "gzip_bytes": 5727
+    },
+    {
+      "id": "princess",
+      "name": "Princess",
+      "revision": 3684,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Princess"
+      ],
+      "sha256": "b9789a43e768a74df3cbeba92c8db0c2ae627e6866f4d08ba3fe01b7ed842f9e",
+      "raw_bytes": 13818,
+      "gzip_bytes": 3934
+    },
+    {
+      "id": "juggler",
+      "name": "Juggler",
+      "revision": 3769,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Juggler"
+      ],
+      "sha256": "bdc0642268a4ad587e2e5343da09788ab5fa7cd2482ebc69674e1a2b0959dbc6",
+      "raw_bytes": 22265,
+      "gzip_bytes": 6197
+    },
+    {
+      "id": "soldier",
+      "name": "Soldier",
+      "revision": 3860,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Soldier"
+      ],
+      "sha256": "8e66906a86b5b978bb0d90b2595c60391d50d52d8dfa9eb16ad47b8cd9504a1e",
+      "raw_bytes": 17806,
+      "gzip_bytes": 4953
+    },
+    {
+      "id": "alchemist",
+      "name": "Alchemist",
+      "revision": 3385,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "60a313cd94bcaff083b55159ebc277207b355df3807286fcae2670e7ee082640",
+      "raw_bytes": 14344,
+      "gzip_bytes": 3432
+    },
+    {
+      "id": "cannibal",
+      "name": "Cannibal",
+      "revision": 3578,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Cannibal"
+      ],
+      "sha256": "9bb8d38089ae854d51f14633c7256970996b357dfca56f15ba91a08f299f7b33",
+      "raw_bytes": 16206,
+      "gzip_bytes": 4384
+    },
+    {
+      "id": "amnesiac",
+      "name": "Amnesiac",
+      "revision": 3587,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Amnesiac"
+      ],
+      "sha256": "9c9ac568113d80d6afef99fe2ee2f85882ca10dac7d93dd25ac217276b225adf",
+      "raw_bytes": 12095,
+      "gzip_bytes": 4164
+    },
+    {
+      "id": "farmer",
+      "name": "Farmer",
+      "revision": 3572,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Farmer"
+      ],
+      "sha256": "8e762e89c19a42700595c36e002e339986cef4aabd401fd24db8d0b672fa4c41",
+      "raw_bytes": 15258,
+      "gzip_bytes": 4606
+    },
+    {
+      "id": "minstrel",
+      "name": "Minstrel",
+      "revision": 3824,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Minstrel"
+      ],
+      "sha256": "290d4e3be57de6bf7533290ee4adce1de7a5f0f81646b6cb37fd9cf7b265d8bf",
+      "raw_bytes": 18512,
+      "gzip_bytes": 5266
+    },
+    {
+      "id": "ravenkeeper",
+      "name": "Ravenkeeper",
+      "revision": 3865,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Ravenkeeper"
+      ],
+      "sha256": "a30360bd192a7ed5ab585b19403593f802a4dcb628de1c5d3d7f7774a4d27d4f",
+      "raw_bytes": 20370,
+      "gzip_bytes": 5408
+    },
+    {
+      "id": "sage",
+      "name": "Sage",
+      "revision": 3767,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Sage"
+      ],
+      "sha256": "e6b4ded3906b67cf08f562246c9040fa448096ff5684ee9deb84029b2e505a5e",
+      "raw_bytes": 15536,
+      "gzip_bytes": 4610
+    },
+    {
+      "id": "choirboy",
+      "name": "Choirboy",
+      "revision": 3577,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Choirboy"
+      ],
+      "sha256": "0417b8565c9eb2f106e81aba428725584a0676904aba98d2bbf335b9a658f80b",
+      "raw_bytes": 16271,
+      "gzip_bytes": 4100
+    },
+    {
+      "id": "banshee",
+      "name": "Banshee",
+      "revision": 3582,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Banshee"
+      ],
+      "sha256": "b0f4f52ae43b44930668f9d2fd3e34dde7ca55aa37027159e9e236d7b69a5eed",
+      "raw_bytes": 14892,
+      "gzip_bytes": 4459
+    },
+    {
+      "id": "tealady",
+      "name": "Tea Lady",
+      "revision": 3826,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Tea Lady"
+      ],
+      "sha256": "4ba8c9356d4c661a3a0a9755d4d14dc85ad8dd4deb162e017d941b66f04886a7",
+      "raw_bytes": 15546,
+      "gzip_bytes": 4844
+    },
+    {
+      "id": "mayor",
+      "name": "Mayor",
+      "revision": 3858,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Mayor"
+      ],
+      "sha256": "914d8206a6f7117ab22d338ebaf76996da3e3563fd4d022ffd059fe6c622e1c3",
+      "raw_bytes": 15853,
+      "gzip_bytes": 4948
+    },
+    {
+      "id": "fool",
+      "name": "Fool",
+      "revision": 3816,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Fool"
+      ],
+      "sha256": "1dd4f020635683989efd8353e81ef59f7c9511326b346a3ebd568faa23a2417f",
+      "raw_bytes": 17170,
+      "gzip_bytes": 5009
+    },
+    {
+      "id": "virgin",
+      "name": "Virgin",
+      "revision": 3863,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Virgin"
+      ],
+      "sha256": "73e99e5bb6102992f8c0f02c0194629b631bbb6d39d7f4914edceb601275606b",
+      "raw_bytes": 17706,
+      "gzip_bytes": 5045
+    },
+    {
+      "id": "magician",
+      "name": "Magician",
+      "revision": 3556,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Magician"
+      ],
+      "sha256": "ed1b7ba36125adbae42f89dd955c0884a9f3e9c1d9425e39d91e4c2fabc37ac6",
+      "raw_bytes": 19613,
+      "gzip_bytes": 5363
+    },
+    {
+      "id": "poppygrower",
+      "name": "Poppy Grower",
+      "revision": 3550,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Poppy Grower"
+      ],
+      "sha256": "14e7edc2e8ad3e4d443836b791f7284d0a29b663d53816e25f123422151b113b",
+      "raw_bytes": 19508,
+      "gzip_bytes": 5650
+    },
+    {
+      "id": "pacifist",
+      "name": "Pacifist",
+      "revision": 3828,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Pacifist"
+      ],
+      "sha256": "df949eaf1870072f53264b989a2fc94c820e28d601ef4000d55ee2619a92bfd6",
+      "raw_bytes": 13473,
+      "gzip_bytes": 4403
+    },
+    {
+      "id": "atheist",
+      "name": "Atheist",
+      "revision": 3585,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Atheist"
+      ],
+      "sha256": "e24e63d06114c1a4e319a3917f4005e8a867c17917956e0ce8e3e9c7580cbf4c",
+      "raw_bytes": 18600,
+      "gzip_bytes": 5357
+    },
+    {
+      "id": "hermit",
+      "name": "Hermit",
+      "revision": 3450,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "fd566e8aa67f3a878bebe2725abaf1da5afc215909a70774181b96ffee08e138",
+      "raw_bytes": 8785,
+      "gzip_bytes": 2766
+    },
+    {
+      "id": "butler",
+      "name": "Butler",
+      "revision": 3857,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Butler"
+      ],
+      "sha256": "e1acfc3bf1379f04b7d0662f6c0ff586a3dfee7e5de1d18502271e13c63c895d",
+      "raw_bytes": 16157,
+      "gzip_bytes": 5157
+    },
+    {
+      "id": "goon",
+      "name": "Goon",
+      "revision": 3813,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Goon"
+      ],
+      "sha256": "4f41f3f8f9dfceb0f325a503d2bdea616b98f54e8be38515e7e5780ddf4ec60c",
+      "raw_bytes": 17719,
+      "gzip_bytes": 5372
+    },
+    {
+      "id": "ogre",
+      "name": "Ogre",
+      "revision": 3599,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Ogre"
+      ],
+      "sha256": "c54ad11faa48ae7a9cf632a5e5a47dd442dc27f939e2d59c8610bdc3350818a4",
+      "raw_bytes": 21715,
+      "gzip_bytes": 6198
+    },
+    {
+      "id": "lunatic",
+      "name": "Lunatic",
+      "revision": 3812,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Lunatic"
+      ],
+      "sha256": "c54b56754a5dbe5aac30006a4e673f0567aceb1704143e4dfb043f322ecbadd5",
+      "raw_bytes": 17921,
+      "gzip_bytes": 5797
+    },
+    {
+      "id": "drunk",
+      "name": "Drunk",
+      "revision": 3855,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Drunk"
+      ],
+      "sha256": "f731860e669019c9694d62ca4ee0464e29c83e005a6c61ded84e4bc39a5d45c9",
+      "raw_bytes": 22927,
+      "gzip_bytes": 5752
+    },
+    {
+      "id": "tinker",
+      "name": "Tinker",
+      "revision": 3810,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Tinker"
+      ],
+      "sha256": "14ed94b74569acd6fdf9920ccb07a7b9167ca7e5b64ccbf31e04ad9b8df515db",
+      "raw_bytes": 13385,
+      "gzip_bytes": 4402
+    },
+    {
+      "id": "recluse",
+      "name": "Recluse",
+      "revision": 3853,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Recluse"
+      ],
+      "sha256": "cbb02a62034dfe47acea5065aa01ac92d4a10ca7f4bd0b3ec75f44eee635689d",
+      "raw_bytes": 19141,
+      "gzip_bytes": 5049
+    },
+    {
+      "id": "golem",
+      "name": "Golem",
+      "revision": 3605,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Golem"
+      ],
+      "sha256": "c2022b97d3ec7cb59abb17f8ab0e29d3ee2217311f3c27c2a4c904d2ad034168",
+      "raw_bytes": 12256,
+      "gzip_bytes": 3892
+    },
+    {
+      "id": "sweetheart",
+      "name": "Sweetheart",
+      "revision": 3761,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Sweetheart"
+      ],
+      "sha256": "87ddc428963779fac5b580aecff2f993375893a839447bc6a980d71d19e95277",
+      "raw_bytes": 13636,
+      "gzip_bytes": 4320
+    },
+    {
+      "id": "plaguedoctor",
+      "name": "Plague Doctor",
+      "revision": 3597,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Plague Doctor"
+      ],
+      "sha256": "969651459d05f7e7711b99bed4c040d965f289af0c42cad5b64b73ad35a58526",
+      "raw_bytes": 20381,
+      "gzip_bytes": 4706
+    },
+    {
+      "id": "klutz",
+      "name": "Klutz",
+      "revision": 3758,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Klutz"
+      ],
+      "sha256": "c40252c5fa6bffc2259d8009819fe80e49580a6c8a551f5e177e0e19a6518736",
+      "raw_bytes": 15456,
+      "gzip_bytes": 5206
+    },
+    {
+      "id": "moonchild",
+      "name": "Moonchild",
+      "revision": 3808,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Moonchild"
+      ],
+      "sha256": "10088b23abe93f668a64cad59679d4482e3458633b9e13e0ebb1446b52a530e3",
+      "raw_bytes": 18025,
+      "gzip_bytes": 5398
+    },
+    {
+      "id": "saint",
+      "name": "Saint",
+      "revision": 3851,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Saint"
+      ],
+      "sha256": "176ef51e4884be09f427b3f39658a06c8b605c86cb4fa987fa0537956f56e199",
+      "raw_bytes": 17917,
+      "gzip_bytes": 5138
+    },
+    {
+      "id": "barber",
+      "name": "Barber",
+      "revision": 3764,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Barber"
+      ],
+      "sha256": "d79877d651fc9f7a6392007262e64a73412ff9b473011b0960e4f6085fb99e47",
+      "raw_bytes": 18159,
+      "gzip_bytes": 5329
+    },
+    {
+      "id": "hatter",
+      "name": "Hatter",
+      "revision": 3603,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Hatter"
+      ],
+      "sha256": "0e3b34cb920c690f4c25b26a7b7564e2dbc552ff282e3651802b15f487279117",
+      "raw_bytes": 17852,
+      "gzip_bytes": 5061
+    },
+    {
+      "id": "mutant",
+      "name": "Mutant",
+      "revision": 3765,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Mutant"
+      ],
+      "sha256": "d97c811342980e6638674b53eab68c89b363c50b3cebd5ce3a2564f9beb028f2",
+      "raw_bytes": 15877,
+      "gzip_bytes": 5118
+    },
+    {
+      "id": "politician",
+      "name": "Politician",
+      "revision": 3595,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Politician"
+      ],
+      "sha256": "ab6c763df275ae0b4833fba772fb68574356e7e2e5dd0fcc0ea8b8b2e5bb8b3a",
+      "raw_bytes": 21211,
+      "gzip_bytes": 5775
+    },
+    {
+      "id": "zealot",
+      "name": "Zealot",
+      "revision": 3589,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Zealot"
+      ],
+      "sha256": "fd331869001d9a9b182464fdf16f707a357df52e231b93c278db7bdc88839953",
+      "raw_bytes": 13743,
+      "gzip_bytes": 3745
+    },
+    {
+      "id": "damsel",
+      "name": "Damsel",
+      "revision": 3607,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Damsel"
+      ],
+      "sha256": "bc2e87e5764aaefa6299d37ed517ad434ad0d3cf14473a15124d9ed0e2224c8a",
+      "raw_bytes": 22095,
+      "gzip_bytes": 6534
+    },
+    {
+      "id": "snitch",
+      "name": "Snitch",
+      "revision": 3591,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Snitch"
+      ],
+      "sha256": "14baf730f4dbad6ea681565e6891237c6b42255b7ea54eb1e67a7d51828a6e82",
+      "raw_bytes": 14248,
+      "gzip_bytes": 3989
+    },
+    {
+      "id": "heretic",
+      "name": "Heretic",
+      "revision": 3601,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Heretic"
+      ],
+      "sha256": "a17c3895350f315987713bba385f4e40f5e2e2edce81276e74c1b6dd2bdab619",
+      "raw_bytes": 22627,
+      "gzip_bytes": 5903
+    },
+    {
+      "id": "puzzlemaster",
+      "name": "Puzzlemaster",
+      "revision": 3593,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Bluffing as the Puzzlemaster"
+      ],
+      "sha256": "37f1970a02a9c6ef0bd3680cd2010fb8ee4f243c4a50dfddecee84215bfb4595",
+      "raw_bytes": 16518,
+      "gzip_bytes": 5340
+    },
+    {
+      "id": "mezepheles",
+      "name": "Mezepheles",
+      "revision": 3625,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Mezepheles"
+      ],
+      "sha256": "3da2c666d41e90ea9e06a887ac113ccd1ca86dbab3a880156f231b43738b55f3",
+      "raw_bytes": 23660,
+      "gzip_bytes": 7158
+    },
+    {
+      "id": "godfather",
+      "name": "Godfather",
+      "revision": 3801,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Godfather"
+      ],
+      "sha256": "248648706c5320b16946b190ef3d8a5eab4402c84a216eaa1fe0f15f1bcf11cd",
+      "raw_bytes": 16149,
+      "gzip_bytes": 4796
+    },
+    {
+      "id": "poisoner",
+      "name": "Poisoner",
+      "revision": 3850,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Poisoner"
+      ],
+      "sha256": "7afd5105755fa5b6a5fa51a3539b7a842b467531002adf2ad795cd1c2f437e2a",
+      "raw_bytes": 21573,
+      "gzip_bytes": 5449
+    },
+    {
+      "id": "devilsadvocate",
+      "name": "Devil's Advocate",
+      "revision": 3803,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Devil's Advocate"
+      ],
+      "sha256": "52fbab31a52e407102b0f5a3ac06f055e3f5534745b24b0f00e2ed4c42e5c892",
+      "raw_bytes": 15917,
+      "gzip_bytes": 4604
+    },
+    {
+      "id": "spy",
+      "name": "Spy",
+      "revision": 3848,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Spy"
+      ],
+      "sha256": "a2975adabee76a0458597ff4dbf2cda4084eb17a11697be2fc871c128b3e2f96",
+      "raw_bytes": 30917,
+      "gzip_bytes": 6897
+    },
+    {
+      "id": "harpy",
+      "name": "Harpy",
+      "revision": 3629,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Harpy"
+      ],
+      "sha256": "55ae3f4f3112b5ef345ef15cdfb329c928ab9fd6fd7def65f1af508a1deb3504",
+      "raw_bytes": 16838,
+      "gzip_bytes": 5178
+    },
+    {
+      "id": "witch",
+      "name": "Witch",
+      "revision": 3754,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Witch"
+      ],
+      "sha256": "81216afc560e9e598f0af8ad0d88cec23004a1c9ae0d7b8e65136ae2fc131346",
+      "raw_bytes": 16991,
+      "gzip_bytes": 4954
+    },
+    {
+      "id": "cerenovus",
+      "name": "Cerenovus",
+      "revision": 3752,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Cerenovus"
+      ],
+      "sha256": "8f3a88c7d3381196a98c9de373a6a21e694d7f0ddd00371874651d8bece3146b",
+      "raw_bytes": 25312,
+      "gzip_bytes": 7262
+    },
+    {
+      "id": "fearmonger",
+      "name": "Fearmonger",
+      "revision": 3633,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Fearmonger"
+      ],
+      "sha256": "82bb5ee8a8dcec8dbf26db968d85f5f7c9977620b9ce3e8a1c52c4840802cf3f",
+      "raw_bytes": 20867,
+      "gzip_bytes": 5786
+    },
+    {
+      "id": "pithag",
+      "name": "Pit-Hag",
+      "revision": 3750,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Pit-Hag"
+      ],
+      "sha256": "09fd93659800d50c2c02d8171b06f9d401404856264f06cf0e4d0ae41daa5542",
+      "raw_bytes": 30136,
+      "gzip_bytes": 7338
+    },
+    {
+      "id": "psychopath",
+      "name": "Psychopath",
+      "revision": 3622,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Psychopath"
+      ],
+      "sha256": "293d1658cb773b9bb47609588d880af0c9386e668ee12d2440b2ca06aaca0a35",
+      "raw_bytes": 20011,
+      "gzip_bytes": 5863
+    },
+    {
+      "id": "assassin",
+      "name": "Assassin",
+      "revision": 3805,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Assassin"
+      ],
+      "sha256": "552bb40c15c238f916c9f3ffc4ae3301dd64b45d745a354afef0112d3e9a7f0a",
+      "raw_bytes": 14415,
+      "gzip_bytes": 4116
+    },
+    {
+      "id": "wizard",
+      "name": "Wizard",
+      "revision": 3614,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Wizard"
+      ],
+      "sha256": "4dbf18e3fd85de8f1dc2f8879bb0878032fc2cb6d9456748c2af9d5bedcb9f12",
+      "raw_bytes": 18444,
+      "gzip_bytes": 5909
+    },
+    {
+      "id": "widow",
+      "name": "Widow",
+      "revision": 3616,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Widow"
+      ],
+      "sha256": "17cd2e332d30f6e6b8d1dd4e60643e8e8ed518b4229a92a35c8f50b76edc7370",
+      "raw_bytes": 25933,
+      "gzip_bytes": 6819
+    },
+    {
+      "id": "xaan",
+      "name": "Xaan",
+      "revision": 3609,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Xaan"
+      ],
+      "sha256": "7ac34f3aa68e64cd6c124235d35ee30146360d1acb415906c906ef1245cf32df",
+      "raw_bytes": 16647,
+      "gzip_bytes": 4716
+    },
+    {
+      "id": "marionette",
+      "name": "Marionette",
+      "revision": 3627,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Marionette"
+      ],
+      "sha256": "b63246837fc05f2cef78df5ad51621ed8393dff9b4629a2e1a7637a3368893f9",
+      "raw_bytes": 27177,
+      "gzip_bytes": 7026
+    },
+    {
+      "id": "wraith",
+      "name": "Wraith",
+      "revision": 3612,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Wraith",
+        "Accessibility"
+      ],
+      "sha256": "babf661f0b934351cea9fb50b72f5d76f2f0793e2e800c5255033a4df0b45df5",
+      "raw_bytes": 18955,
+      "gzip_bytes": 5605
+    },
+    {
+      "id": "summoner",
+      "name": "Summoner",
+      "revision": 3482,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "ee4cb70ca44281b706c50512f546db10b3100b274749de2b4877dc8b9012b45d",
+      "raw_bytes": 18232,
+      "gzip_bytes": 3676
+    },
+    {
+      "id": "eviltwin",
+      "name": "Evil Twin",
+      "revision": 3756,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Evil Twin"
+      ],
+      "sha256": "1ed3f30f0be399fa1d999fa515fcdb033d025ff0df5380ba3969f35e318389df",
+      "raw_bytes": 24429,
+      "gzip_bytes": 6703
+    },
+    {
+      "id": "goblin",
+      "name": "Goblin",
+      "revision": 3631,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Goblin"
+      ],
+      "sha256": "5728faf46b474d7185b699a613ca5b3c055c91f55ad9bcf9b178258acf0e399c",
+      "raw_bytes": 23457,
+      "gzip_bytes": 6893
+    },
+    {
+      "id": "boomdandy",
+      "name": "Boomdandy",
+      "revision": 3634,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Boomdandy"
+      ],
+      "sha256": "fc739f5949f2182ba6a26db721220e63c4453b6b36014db9984ea3f209f44dd7",
+      "raw_bytes": 22950,
+      "gzip_bytes": 6942
+    },
+    {
+      "id": "mastermind",
+      "name": "Mastermind",
+      "revision": 3806,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Mastermind"
+      ],
+      "sha256": "298c7078b378d4002782a9ab9cd3ecfee6cf1f6d05135bb64ce767ba633341ab",
+      "raw_bytes": 21972,
+      "gzip_bytes": 5655
+    },
+    {
+      "id": "scarletwoman",
+      "name": "Scarlet Woman",
+      "revision": 3843,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Scarlet Woman"
+      ],
+      "sha256": "109fb544ee72cbe260572f3e010b62fe3f38fe85bee276296bb15652997ddd33",
+      "raw_bytes": 21132,
+      "gzip_bytes": 5583
+    },
+    {
+      "id": "vizier",
+      "name": "Vizier",
+      "revision": 3618,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Vizier"
+      ],
+      "sha256": "70ae1c417d266e48c6e21e4226605f862bdfb1bd3a98f4b3ee16d3c6392dba03",
+      "raw_bytes": 20643,
+      "gzip_bytes": 5380
+    },
+    {
+      "id": "organgrinder",
+      "name": "Organ Grinder",
+      "revision": 3624,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Organ Grinder"
+      ],
+      "sha256": "f2eee4040d19ec4178abc1f301d6c599d4931aa771e436ea1dda9d5267cf1b6e",
+      "raw_bytes": 16291,
+      "gzip_bytes": 5182
+    },
+    {
+      "id": "boffin",
+      "name": "Boffin",
+      "revision": 3635,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Boffin"
+      ],
+      "sha256": "32632d2acc959b380a1aedd967e3acf03221656e1ad25ba7ea761e35a5c7ef64",
+      "raw_bytes": 26861,
+      "gzip_bytes": 5663
+    },
+    {
+      "id": "baron",
+      "name": "Baron",
+      "revision": 3846,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Baron"
+      ],
+      "sha256": "e8acbaffa5945c82edbde15fb5748fdce73909fe0d273b1beb54f7984966c463",
+      "raw_bytes": 20608,
+      "gzip_bytes": 5839
+    },
+    {
+      "id": "yaggababble",
+      "name": "Yaggababble",
+      "revision": 3637,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Yaggababble"
+      ],
+      "sha256": "2fa72340c289a489625657835d4384abd76603d170024190243c7cd36c491e61",
+      "raw_bytes": 13510,
+      "gzip_bytes": 4376
+    },
+    {
+      "id": "pukka",
+      "name": "Pukka",
+      "revision": 3798,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Pukka"
+      ],
+      "sha256": "e1c634d546a5e115c4c77849c2f8e8d10b72de289d0973c4e9ca595ab018cec1",
+      "raw_bytes": 22133,
+      "gzip_bytes": 5877
+    },
+    {
+      "id": "lilmonsta",
+      "name": "Lil' Monsta",
+      "revision": 3704,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Lil' Monsta"
+      ],
+      "sha256": "ee1217a1613172eeda6342c86645dd4cd78cbbd6bbbaaefc65fb8151bd990949",
+      "raw_bytes": 21984,
+      "gzip_bytes": 5813
+    },
+    {
+      "id": "nodashii",
+      "name": "No Dashii",
+      "revision": 3744,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the No Dashii"
+      ],
+      "sha256": "9e54c9f88c7ab40a8df89debdc1ae96764325bd426f150fede1e84b77bea2731",
+      "raw_bytes": 16111,
+      "gzip_bytes": 4291
+    },
+    {
+      "id": "imp",
+      "name": "Imp",
+      "revision": 3841,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Imp"
+      ],
+      "sha256": "63572d3e2f07444e11eec2d2c9d003f65d6ca370b0bea38339d4eb4a0a91b899",
+      "raw_bytes": 25694,
+      "gzip_bytes": 7052
+    },
+    {
+      "id": "shabaloth",
+      "name": "Shabaloth",
+      "revision": 3796,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Shabaloth"
+      ],
+      "sha256": "e386ad6dc012c46d910b23ba00a8cb96601bd03c082ade563f31a882bf2b9e99",
+      "raw_bytes": 18914,
+      "gzip_bytes": 5528
+    },
+    {
+      "id": "ojo",
+      "name": "Ojo",
+      "revision": 3639,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Ojo"
+      ],
+      "sha256": "a128c3588204a7f9398d4078fd8f93425a96e1c8392cd00222777c7e535fa24e",
+      "raw_bytes": 12576,
+      "gzip_bytes": 4112
+    },
+    {
+      "id": "kazali",
+      "name": "Kazali",
+      "revision": 3650,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Kazali"
+      ],
+      "sha256": "4182743ba5e0cf2321f86dd87dac3c3161278cbaf93aacc4045847b11d5eb130",
+      "raw_bytes": 15530,
+      "gzip_bytes": 4636
+    },
+    {
+      "id": "po",
+      "name": "Po",
+      "revision": 3794,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Po"
+      ],
+      "sha256": "b6426c2544e2cbc001f97ae01d701091f1e796458b39ccbed8d1186c249234ac",
+      "raw_bytes": 17416,
+      "gzip_bytes": 5095
+    },
+    {
+      "id": "zombuul",
+      "name": "Zombuul",
+      "revision": 3799,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Zombuul"
+      ],
+      "sha256": "6828c0ebe8cfe2dd0af5c0ab4dcd60471a7319b8b3a824b5dc830f261e888647",
+      "raw_bytes": 15977,
+      "gzip_bytes": 5271
+    },
+    {
+      "id": "vigormortis",
+      "name": "Vigormortis",
+      "revision": 3743,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Vigormortis"
+      ],
+      "sha256": "338cd6bfef6b33f4871a451bd12f07c5cd47f08f819ec407affe6c3017d1bcd6",
+      "raw_bytes": 25672,
+      "gzip_bytes": 6264
+    },
+    {
+      "id": "vortox",
+      "name": "Vortox",
+      "revision": 3746,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Vortox"
+      ],
+      "sha256": "4805ab5fbff3c9b5c52f300eec8bef123fb93fd93ec0c3e1b62b1691ba9743eb",
+      "raw_bytes": 22835,
+      "gzip_bytes": 6071
+    },
+    {
+      "id": "legion",
+      "name": "Legion",
+      "revision": 3648,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting Legion"
+      ],
+      "sha256": "02730a188050a767472d10fef40fd5175d738302f637fb1e504e2ca0e7ae9073",
+      "raw_bytes": 24228,
+      "gzip_bytes": 6427
+    },
+    {
+      "id": "fanggu",
+      "name": "Fang Gu",
+      "revision": 3741,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Fang Gu"
+      ],
+      "sha256": "cebd2e7f5ef704f4e95bdffee2dd3e4659eec3a95f9219f135d1ec435864c883",
+      "raw_bytes": 17268,
+      "gzip_bytes": 5192
+    },
+    {
+      "id": "lordoftyphon",
+      "name": "Lord of Typhon",
+      "revision": 3640,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Lord of Typhon"
+      ],
+      "sha256": "cd1b219f3011c1e7701cdec14ba1cfb5b39ef3658d9d6e34824b5de8c8327dd3",
+      "raw_bytes": 14650,
+      "gzip_bytes": 4430
+    },
+    {
+      "id": "lleech",
+      "name": "Lleech",
+      "revision": 3642,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Lleech"
+      ],
+      "sha256": "2c679bf61d72eedbc1278acc8a1ca1f244849b24a6016be72881314dbeaf67b3",
+      "raw_bytes": 18252,
+      "gzip_bytes": 5401
+    },
+    {
+      "id": "alhadikhia",
+      "name": "Al-Hadikhia",
+      "revision": 3652,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Al-Hadikhia"
+      ],
+      "sha256": "4435252ded2a0c80bf54e5445e9085e142a5dcc87912cd04ae3eaeee979faa9a",
+      "raw_bytes": 20158,
+      "gzip_bytes": 6127
+    },
+    {
+      "id": "riot",
+      "name": "Riot",
+      "revision": 3505,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "c7b1191a081ceb1fb2cf4034d3411f24846ec47c142fe329c0a8711092e9748d",
+      "raw_bytes": 15303,
+      "gzip_bytes": 3278
+    },
+    {
+      "id": "leviathan",
+      "name": "Leviathan",
+      "revision": 3646,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks",
+        "Fighting the Leviathan"
+      ],
+      "sha256": "2de5ce5ae67e6270de45513473621b6f1335ac050579c4fd850e91d0445a4a06",
+      "raw_bytes": 28514,
+      "gzip_bytes": 6582
+    },
+    {
+      "id": "thief",
+      "name": "Thief",
+      "revision": 3739,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "00ba9d20b8663fccd6c617f2cabbf3057597c6ad8fe144e6c5716ee0566a8b22",
+      "raw_bytes": 14143,
+      "gzip_bytes": 4755
+    },
+    {
+      "id": "bureaucrat",
+      "name": "Bureaucrat",
+      "revision": 3736,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "524155ed16322b8753f8bf60103a7083932cd185d623b3f9a3927cab99b9f876",
+      "raw_bytes": 13468,
+      "gzip_bytes": 4593
+    },
+    {
+      "id": "barista",
+      "name": "Barista",
+      "revision": 3703,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "be5fd176e2e22fc6715329d116783e4ecc036e5616406050625ac0e6979d8515",
+      "raw_bytes": 14160,
+      "gzip_bytes": 4415
+    },
+    {
+      "id": "harlot",
+      "name": "Harlot",
+      "revision": 3700,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "57f8dcc3a834226f9dc17dd013006496477797315d846f0529b11c4cdda39f2f",
+      "raw_bytes": 20727,
+      "gzip_bytes": 6118
+    },
+    {
+      "id": "butcher",
+      "name": "Butcher",
+      "revision": 3697,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "cd98fa9f6489918e5751b403f8db299c3c9226ac85e953089ff1191e69e8e726",
+      "raw_bytes": 16253,
+      "gzip_bytes": 4648
+    },
+    {
+      "id": "cacklejack",
+      "name": "Cacklejack",
+      "revision": 3655,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "444cf667140f3e28c35383cb68f56cb8bc7506552260745443ef0379b115d987",
+      "raw_bytes": 14213,
+      "gzip_bytes": 4233
+    },
+    {
+      "id": "gunslinger",
+      "name": "Gunslinger",
+      "revision": 3733,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "a2252739285eef9129043d693ad678fc0334fca13348d0670f8459019dd4e0ea",
+      "raw_bytes": 17955,
+      "gzip_bytes": 5430
+    },
+    {
+      "id": "matron",
+      "name": "Matron",
+      "revision": 3719,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "7751771446b1368bf04eb1bb21664ddcd0f37e0644df7101d60e17066d0eaab8",
+      "raw_bytes": 16125,
+      "gzip_bytes": 4542
+    },
+    {
+      "id": "gangster",
+      "name": "Gangster",
+      "revision": 3657,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "72b59826a35481c60389212307a049ea89691a91b0c5be599bc74cf0219e3596",
+      "raw_bytes": 17349,
+      "gzip_bytes": 4777
+    },
+    {
+      "id": "bonecollector",
+      "name": "Bone Collector",
+      "revision": 2485,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "95ea47b930d9a806dacea1084c3c66d294e19769fcb6522aa1773fbb3f07f765",
+      "raw_bytes": 15827,
+      "gzip_bytes": 4646
+    },
+    {
+      "id": "judge",
+      "name": "Judge",
+      "revision": 3716,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "5182c250db0ac3e4fdd86d409278129954a86e85a6d9f06b9f229b737935f051",
+      "raw_bytes": 16904,
+      "gzip_bytes": 5319
+    },
+    {
+      "id": "apprentice",
+      "name": "Apprentice",
+      "revision": 3721,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "68ed460800f974f231833ac432d23aea2cf74f7c933c9e0d8ea32bca1f3a3704",
+      "raw_bytes": 15213,
+      "gzip_bytes": 4136
+    },
+    {
+      "id": "beggar",
+      "name": "Beggar",
+      "revision": 3724,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "b8bc083ad5da2e82b548882950aedaadf9a4167158aea9925ec772f4488455bc",
+      "raw_bytes": 15360,
+      "gzip_bytes": 4886
+    },
+    {
+      "id": "deviant",
+      "name": "Deviant",
+      "revision": 3694,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "44f8ca670240f63f0bbc6e7fd5fd227dbcd3d0e267cf6441975fff636474c610",
+      "raw_bytes": 10385,
+      "gzip_bytes": 3083
+    },
+    {
+      "id": "scapegoat",
+      "name": "Scapegoat",
+      "revision": 3728,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "5d6ae15b8a522c52ac98c3f4afd8d60df243b0fffa023f79baef3b3769aac55a",
+      "raw_bytes": 16863,
+      "gzip_bytes": 4952
+    },
+    {
+      "id": "gnome",
+      "name": "Gnome",
+      "revision": 3658,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "8d8254e5ae47f20ae0bcba1e8ab08fce11114cd1ffddb9c7e083b8aedf02c3fd",
+      "raw_bytes": 11096,
+      "gzip_bytes": 3528
+    },
+    {
+      "id": "bishop",
+      "name": "Bishop",
+      "revision": 3710,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "2ab3bd1c6f9d4ab35df1803b0a9f07b7bd331ea4171220e61b66dd3118dd6176",
+      "raw_bytes": 14555,
+      "gzip_bytes": 4557
+    },
+    {
+      "id": "voudon",
+      "name": "Voudon",
+      "revision": 3712,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Tips &amp; Tricks (if you are good)",
+        "Tips &amp; Tricks (if you are evil)"
+      ],
+      "sha256": "7644d4c64974d7a0f482094c2ba31854d34a4fcc682e55b673978fa9aa313845",
+      "raw_bytes": 14251,
+      "gzip_bytes": 4627
+    },
+    {
+      "id": "angel",
+      "name": "Angel",
+      "revision": 3688,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "d04cf5a0a20e8c5db74a8b941dd798ca0f501c5db1adbe2e1b8cba8bd962b201",
+      "raw_bytes": 6361,
+      "gzip_bytes": 2423
+    },
+    {
+      "id": "buddhist",
+      "name": "Buddhist",
+      "revision": 3686,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "10f6ccc5659545f462e0b35d869c6d20b0e7d32b8f95b9f31e1464aa5695e195",
+      "raw_bytes": 6489,
+      "gzip_bytes": 2488
+    },
+    {
+      "id": "deusexfiasco",
+      "name": "Deus ex Fiasco",
+      "revision": 3517,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "5437531056bc3e6d3a4e9084a56d1ac54359868fa15e5e6abff7c8d564d3c75f",
+      "raw_bytes": 13488,
+      "gzip_bytes": 3760
+    },
+    {
+      "id": "djinn",
+      "name": "Djinn",
+      "revision": 3669,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples",
+        "Djinn Special Rules",
+        "Townsfolk",
+        "Outsiders",
+        "Minions",
+        "Demons"
+      ],
+      "sha256": "7f3877617bac30d50b58be5cfcd3c83da2383d1858155f5fe723e51881b2c195",
+      "raw_bytes": 59378,
+      "gzip_bytes": 7699
+    },
+    {
+      "id": "doomsayer",
+      "name": "Doomsayer",
+      "revision": 3683,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "e0739c415eaa96f98f583778ace05abefce5eb51baaac6509500acd0f00382e7",
+      "raw_bytes": 7484,
+      "gzip_bytes": 2493
+    },
+    {
+      "id": "duchess",
+      "name": "Duchess",
+      "revision": 3665,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "e4ca218d2e99e0fc32eee1704e856fe6515bada592120cf06921d4d1049c3da6",
+      "raw_bytes": 8668,
+      "gzip_bytes": 2616
+    },
+    {
+      "id": "ferryman",
+      "name": "Ferryman",
+      "revision": 3519,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "76e207a9355b979a60fad1a28861e86f9b1e5890bec56dbd2ebb501f19a3bd46",
+      "raw_bytes": 5928,
+      "gzip_bytes": 2187
+    },
+    {
+      "id": "fibbin",
+      "name": "Fibbin",
+      "revision": 3662,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "90ad65930c934f446027105cf468d586cb84f9d5954165918e557d8740b4af79",
+      "raw_bytes": 7425,
+      "gzip_bytes": 2488
+    },
+    {
+      "id": "fiddler",
+      "name": "Fiddler",
+      "revision": 3680,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "b8d8fe69c3c506c6d2c6fc02b755e6acbe969f32172d7ff7cb3165c9e6e8720c",
+      "raw_bytes": 6552,
+      "gzip_bytes": 2525
+    },
+    {
+      "id": "hellslibrarian",
+      "name": "Hell's Librarian",
+      "revision": 3677,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "20fe723262daaf7d47e1e68fedbbc57320f642fcf50b7ebee4abe0486944416c",
+      "raw_bytes": 6361,
+      "gzip_bytes": 2485
+    },
+    {
+      "id": "revolutionary",
+      "name": "Revolutionary",
+      "revision": 3674,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "e681f10c1f80ce4827516ecbc188f71967f34bb203859d118d618c5e54dfc07a",
+      "raw_bytes": 7081,
+      "gzip_bytes": 2637
+    },
+    {
+      "id": "sentinel",
+      "name": "Sentinel",
+      "revision": 3381,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "feab31bddcc188318de98a4efacc6a85eb94cc86114a6a948ef72abed9d2c110",
+      "raw_bytes": 6538,
+      "gzip_bytes": 2272
+    },
+    {
+      "id": "spiritofivory",
+      "name": "Spirit of Ivory",
+      "revision": 3660,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "334f9ba46fa40de250acf9787ac4506525891fcbaee5841cbd5c91577165c430",
+      "raw_bytes": 7072,
+      "gzip_bytes": 2363
+    },
+    {
+      "id": "toymaker",
+      "name": "Toymaker",
+      "revision": 3671,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "32c9a24805fe2c4adfe9bcebdf3f76cf00f38d29e7584a220ea90916e40bb805",
+      "raw_bytes": 6488,
+      "gzip_bytes": 2388
+    },
+    {
+      "id": "bigwig",
+      "name": "Big Wig",
+      "revision": 3520,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "958a9c64ea05b935de3fc6c1786de06a11d297fb3cd58e135c8ea8a974951bd1",
+      "raw_bytes": 6581,
+      "gzip_bytes": 2362
+    },
+    {
+      "id": "bootlegger",
+      "name": "Bootlegger",
+      "revision": 3521,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "a9a791e35890cd07fb3390b78a03f32e94663d4eaef5600b11b2f5487b36f18b",
+      "raw_bytes": 5999,
+      "gzip_bytes": 2234
+    },
+    {
+      "id": "gardener",
+      "name": "Gardener",
+      "revision": 3522,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "fab517ac9300751f59239be192114009bd6e605ac3981a488ce0bd9ca6e417fa",
+      "raw_bytes": 6861,
+      "gzip_bytes": 2205
+    },
+    {
+      "id": "godofug",
+      "name": "God of Ug",
+      "revision": 3525,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "ee2b6254ee9e1b382b0046e39bc439d561ae7546e41a5fc321ab0a58355bbf8c",
+      "raw_bytes": 6602,
+      "gzip_bytes": 2449
+    },
+    {
+      "id": "hindu",
+      "name": "Hindu",
+      "revision": 3527,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "e318886e5e33863bfa022d5deb0007da6322d91bd3a01d144e5dfe542f79bbfa",
+      "raw_bytes": 7397,
+      "gzip_bytes": 2559
+    },
+    {
+      "id": "knaves",
+      "name": "Knaves",
+      "revision": 3529,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "ca45e98a192cc8f36a7d7382b071b3c41d692bcd8ba5450a29c97a18b96c9686",
+      "raw_bytes": 6528,
+      "gzip_bytes": 2279
+    },
+    {
+      "id": "pope",
+      "name": "Pope",
+      "revision": 3516,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "cedea09602f5b79f258acd3bc52b51c9f3e7e56ec8550a873810fcedef2315cd",
+      "raw_bytes": 6908,
+      "gzip_bytes": 2358
+    },
+    {
+      "id": "stormcatcher",
+      "name": "Storm Catcher",
+      "revision": 3533,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "2696782393b5f0346b2277ed289836d85391cf5f967564a76fbd8aa02a86fb86",
+      "raw_bytes": 7996,
+      "gzip_bytes": 2558
+    },
+    {
+      "id": "tor",
+      "name": "Tor",
+      "revision": 3535,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "1d50d99f98c56fc27f3b030a5a2dc2a0a92d0f292d3e1f6a911e08f0e6a09d04",
+      "raw_bytes": 6724,
+      "gzip_bytes": 2421
+    },
+    {
+      "id": "ventriloquist",
+      "name": "Ventriloquist",
+      "revision": 3536,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "5fb4a834d677e1de631fbaa74e4f87ce413ebe642dc4ae13168fc1246fffbcd4",
+      "raw_bytes": 7722,
+      "gzip_bytes": 2601
+    },
+    {
+      "id": "zenomancer",
+      "name": "Zenomancer",
+      "revision": 3537,
+      "sections": [
+        "Summary",
+        "How to Run",
+        "Examples"
+      ],
+      "sha256": "2ff1349899816a951b471b58d0178f86edba4abc5e27b385f92e05c1678dbbda",
+      "raw_bytes": 7873,
+      "gzip_bytes": 2753
+    }
+  ]
+}
