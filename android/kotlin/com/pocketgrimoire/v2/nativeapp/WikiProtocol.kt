@@ -12,6 +12,10 @@ import java.net.URLEncoder
 import java.util.Collections
 import java.util.Locale
 import com.pocketgrimoire.v2.nativeapp.WikiClient.*
+import com.pocketgrimoire.v2.nativeapp.WikiClient.Companion.ORIGIN
+import com.pocketgrimoire.v2.nativeapp.WikiClient.Companion.API
+import com.pocketgrimoire.v2.nativeapp.WikiClient.Companion.MAX_RESULTS
+import com.pocketgrimoire.v2.nativeapp.WikiClient.Companion.MAX_BYTES
 
 /** Exact public HTTPS endpoint policy, bounded read-only transport and search response. */
 internal object WikiProtocol {

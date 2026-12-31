@@ -10,6 +10,10 @@ import java.io.IOException
 import java.util.ArrayDeque
 import java.util.Locale
 import com.pocketgrimoire.v2.nativeapp.WikiClient.*
+import com.pocketgrimoire.v2.nativeapp.WikiClient.Companion.MAX_BLOCKS
+import com.pocketgrimoire.v2.nativeapp.WikiClient.Companion.MAX_TEXT
+import com.pocketgrimoire.v2.nativeapp.WikiClient.Companion.MAX_BYTES
+import com.pocketgrimoire.v2.nativeapp.WikiClient.Companion.STRUCTURAL
 
 /** Bounded, ordered DOM-to-native semantic records. The public Java record ABI is retained. */
 internal open class WikiSemanticParser(@JvmField val articleTitle:String,supplied:JSONArray?,@JvmField val characterPage:Boolean){
