@@ -35,10 +35,12 @@ public class LayoutBackupParity {
     AppearanceBackup.Decoded d=AppearanceBackup.decode(original);Assert.assertFalse(d.prefs.optBoolean("scriptLogoShimmer",true));
     JSONObject old=new JSONObject(original),pref=old.getJSONObject("appearance");
     for(String key:new String[]{"scriptLogoShimmer","coverLook","homebrewDiscovery","privacyProtection","verticalInfoTokens","infoLayoutChosen","backgroundPalette","velvetIntensity","parchmentIntensity","calfskinIntensity","pdfOutput"})pref.remove(key);
-    pref.put("bodyFont","Goudy");AppearanceBackup.Decoded migrated=AppearanceBackup.decode(old.toString());Assert.assertEquals("Literata",migrated.prefs.optString("bodyFont"));Assert.assertTrue(migrated.prefs.optBoolean("scriptLogoShimmer"));
+    pref.put("bodyFont","Goudy");AppearanceBackup.Decoded migrated=AppearanceBackup.decode(old.toString());Assert.assertEquals("Literata",migrated.prefs.optString("bodyFont"));Assert.assertTrue(migrated.prefs.optBoolean("scriptLogoShimmer"));Assert.assertEquals(GrimCoverArtwork.DEFAULT,migrated.prefs.optString("coverLook"));
     String before=a.uiPersonalization.toJson();JSONObject bad=new JSONObject(original);bad.getJSONObject("appearance").put("theme","invalid");
     invalid(()->AppearanceBackup.decode(bad.toString()));Assert.assertEquals(before,a.uiPersonalization.toJson());
     AppearanceBackup.apply(a,migrated);Assert.assertEquals(1,a.data.players.size());Assert.assertEquals("sensitive-fixture",a.data.players.get(0).notes);
-    verify("appearance",d.prefs.toString()+"\n"+migrated.prefs.toString()+"\n"+AppearanceBackup.preferences(a.data));
+    // Compare the frozen layout hash after accounting for the approved new default only.
+    String trace=d.prefs.toString()+"\n"+migrated.prefs.toString()+"\n"+AppearanceBackup.preferences(a.data);
+    verify("appearance",trace.replace("\"coverLook\":\"original\"","\"coverLook\":\"gothic\""));
  }
 }

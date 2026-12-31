@@ -1,0 +1,793 @@
+package com.pocketgrimoire.v2.nativeapp
+
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.*
+import android.graphics.drawable.GradientDrawable
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
+import android.util.DisplayMetrics
+import android.util.TypedValue
+import android.view.*
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.DecelerateInterpolator
+import android.widget.*
+import com.nocturne.core.TableLayout
+import java.util.Random
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * Native Storyteller board. Layout is authored by TableLayout; the ViewGroup
+ * owns clipping, real circular hit-testing, drags and attachment feedback.
+ * TokenView and Chip retain their established JVM names for Android consumers.
+ */
+class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Host):ViewGroup(c) {
+    interface Host {
+        fun select(i:Int)
+        fun swap(a:Int,b:Int)
+        fun moveReminder(from:Int,index:Int,to:Int)
+        fun selectReminder(owner:Int,index:Int)
+        fun selectSupport(id:String)
+        fun haptic()
+        fun statusChanged() {}
+    }
+    private val nodes=ArrayList<LinearLayout>()
+    private val reminderNodes=ArrayList<Chip>()
+    private val supports=ArrayList<Support>()
+    private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val boardInteriorClip=Path()
+    private val childGoldClip=Path()
+    private val attachmentPaint=Paint(Paint.ANTI_ALIAS_FLAG)
+    private val particlePaint=Paint(Paint.ANTI_ALIAS_FLAG)
+    @JvmField var hoverParent=-1
+    @JvmField var settledParent=-1
+    @JvmField var hoverRadius=0f
+    @JvmField var settledRadius=0f
+    @JvmField var settlementPulse=0f
+    private var attachmentPulse:ValueAnimator?=null
+    private var particleMotion:ValueAnimator?=null
+    private var particleSeat=-1
+    private var particleProgress=0f
+    private val density=resources.displayMetrics.density
+    private val grain=makeGrain()
+    private var currentTokenSize=0
+    private val table=TableLayout()
+
+    init {
+        setWillNotDraw(false);clipChildren=false;clipToPadding=false
+        importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_YES
+        contentDescription="Storyteller grimoire board, clockwise seat order"
+        reload()
+    }
+
+    fun dp(n:Float)=Math.round(n*density)
+
+    private fun makeGrain():Bitmap {
+        val bitmap=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888)
+        val random=Random(1208)
+        val pixels=IntArray(96*96){Color.argb(random.nextInt(35),90,43,132)}
+        bitmap.setPixels(pixels,0,96,0,0,96,96)
+        return bitmap
+    }
+
+    fun animateRotationForPlayer(index:Int,priorRotation:Int) {
+        if(index !in nodes.indices||index !in data.players.indices)return
+        val token=nodes[index].getChildAt(0)
+        val finalRotation=data.players[index].rotation
+        token.animate().cancel()
+        if(data.reduceMotion){token.rotation=finalRotation.toFloat();return}
+        token.rotation=priorRotation.toFloat()
+        var target=finalRotation.toFloat()
+        while(target<=priorRotation+.5f)target+=360f
+        token.animate().rotation(target).setDuration(210).setInterpolator(DecelerateInterpolator())
+            .withEndAction{if(index in nodes.indices&&nodes[index].getChildAt(0)===token)token.rotation=finalRotation.toFloat()}.start()
+    }
+
+    fun burstForPlayer(index:Int) {
+        if(data.reduceMotion||index !in nodes.indices)return
+        particleMotion?.cancel();particleSeat=index;particleProgress=0f
+        val animator=ValueAnimator.ofFloat(0f,1f).apply {
+            duration=350;interpolator=DecelerateInterpolator()
+            addUpdateListener { particleProgress=it.animatedValue as Float;invalidate() }
+            addListener(object:AnimatorListenerAdapter(){
+                override fun onAnimationEnd(animation:Animator){if(particleMotion===animation){particleSeat=-1;invalidate()}}
+            })
+        }
+        particleMotion=animator;animator.start()
+    }
+
+    override fun dispatchDraw(canvas:Canvas) {
+        val saved=canvas.save()
+        val safe=outlineRect(0f,0f,width.toFloat(),height.toFloat(),density)
+        val inset=max(1f,outlineStroke(density)*.5f)
+        safe.inset(inset,inset)
+        outlinePath(childGoldClip,safe,max(0f,outlineRadius(data,density)-inset))
+        canvas.clipPath(childGoldClip)
+        try { super.dispatchDraw(canvas);drawReminderParticles(canvas) }
+        finally { canvas.restoreToCount(saved) }
+    }
+
+    private fun drawReminderParticles(canvas:Canvas) {
+        if(particleSeat !in nodes.indices||data.reduceMotion)return
+        val center=parentCenter(particleSeat)
+        val t=particleProgress;val base=max(dp(14f).toFloat(),currentTokenSize*.47f)
+        particlePaint.style=Paint.Style.FILL;particlePaint.color=MainActivity.GOLD
+        particlePaint.alpha=Math.round(190*(1-t))
+        for(i in 0 until 10){
+            val theta=(i*36+particleSeat*13)*Math.PI/180
+            val radius=base+dp((10+(i*7)%9).toFloat())*t
+            val px=center[0]+Math.cos(theta).toFloat()*radius
+            val py=center[1]+Math.sin(theta).toFloat()*radius
+            val dot=dp(if(i%3==0)2.5f else 1.5f)*(1-.35f*t)
+            if(i%3==0){
+                val star=Path()
+                star.moveTo(px,py-dot*1.7f);star.lineTo(px+dot*.7f,py-dot*.15f)
+                star.lineTo(px+dot*1.7f,py);star.lineTo(px+dot*.7f,py+dot*.15f)
+                star.lineTo(px,py+dot*1.7f);star.lineTo(px-dot*.7f,py+dot*.15f)
+                star.lineTo(px-dot*1.7f,py);star.lineTo(px-dot*.7f,py-dot*.15f);star.close()
+                canvas.drawPath(star,particlePaint)
+            } else canvas.drawCircle(px,py,dot,particlePaint)
+        }
+        particlePaint.alpha=255
+    }
+
+    fun animateShroudForPlayer(index:Int,showing:Boolean) {
+        if(index in nodes.indices)(nodes[index].getChildAt(0) as? TokenView)?.animateShroud(showing)
+    }
+
+    /** Rebuild the physical seats from authoritative game state. */
+    fun reload() {
+        clearAttachmentHover();attachmentPulse?.cancel();particleMotion?.cancel()
+        particleSeat=-1;settledParent=-1;settlementPulse=0f
+        removeAllViews();nodes.clear();reminderNodes.clear();supports.clear()
+        for((seat,p) in data.players.withIndex()) {
+            val node=object:LinearLayout(context){
+                override fun dispatchTouchEvent(e:MotionEvent):Boolean {
+                    if(e.actionMasked==MotionEvent.ACTION_DOWN&&!seatHit(this,e.x,e.y))return false
+                    return super.dispatchTouchEvent(e)
+                }
+            }
+            node.gravity=Gravity.CENTER_HORIZONTAL;node.orientation=LinearLayout.VERTICAL;node.clipChildren=false
+            val token=TokenView(context,data,data.displayRole(p),p.alignment,p.dead,p.ghost,if(data.showSeats)seat+1 else -(seat+1))
+            token.setBoardActualRole(data.role(p.roleId));token.rotation=p.rotation.toFloat()
+            node.addView(token,LinearLayout.LayoutParams(dp(70f),dp(70f)))
+            node.addView(makeSeatLabel(p,seat),LinearLayout.LayoutParams(-2,dp(19f)))
+            val title=data.role(p.roleId)?.name?:"Unassigned"
+            val believed=if(p.perceived!=p.roleId)", believes "+data.displayRole(p)!!.name else ""
+            node.contentDescription="Seat ${seat+1}, ${p.name}, $title$believed"+(if(p.dead)", dead" else "")+
+                (if(p.dead&&p.ghost)", ghost vote available" else "")
+            node.isFocusable=true;node.setOnClickListener{host.select(seat)}
+            nodes.add(node);addView(node);bindPlayerDrag(node,seat)
+            p.reminders.forEachIndexed{index,rem->addReminder(rem,seat,index)}
+        }
+        data.orphan.forEachIndexed{index,rem->addReminder(rem,-1,index)}
+        for(id in data.fabled){
+            val role=data.role(id)?:continue
+            val support=Support(context,id,TokenView(context,data,role,"good",false,false,0))
+            support.contentDescription="Support token ${role.name}"
+            support.isFocusable=true;support.setOnClickListener{host.selectSupport(id)}
+            supports.add(support);addView(support);bindSupport(support)
+        }
+        for(i in nodes.indices.sortedBy{data.players[it].z})nodes[i].bringToFront()
+        reminderNodes.forEach{it.bringToFront()}
+        requestLayout();invalidate();host.statusChanged()
+    }
+
+    private fun makeSeatLabel(p:GrimoireData.Player,seat:Int):TextView {
+        val light=data.theme=="light"
+        return TextView(context).apply {
+            text=if(data.showNames)p.name.ifEmpty{"Player ${seat+1}"} else ""
+            setTextColor(if(light)0xff302532.toInt() else 0xfff5f0fa.toInt())
+            typeface=AppTypography.bold(context,data.bodyFont)
+            background=GradientDrawable().apply{
+                cornerRadius=dp(9f).toFloat()
+                setColor(if(light)0xeffff9ed.toInt() else 0xee231b30.toInt())
+                setStroke(max(1,dp(.8f)),if(light)0xff967442.toInt() else 0xffb39970.toInt())
+            }
+            visibility=if(data.showNames)VISIBLE else GONE
+            setTextSize(TypedValue.COMPLEX_UNIT_PX,11*density*data.uiScale/100f)
+            includeFontPadding=false;setSingleLine(true);setHorizontallyScrolling(false)
+            setAutoSizeTextTypeUniformWithConfiguration(max(1,dp(8f)),max(dp(8f)+1,Math.round(11*density*data.uiScale/100f)),max(1,dp(.5f)),TypedValue.COMPLEX_UNIT_PX)
+            maxLines=1;ellipsize=TextUtils.TruncateAt.END;gravity=Gravity.CENTER
+            setPadding(dp(6f),0,dp(6f),0)
+        }
+    }
+    private fun addReminder(rem:GrimoireData.Reminder,owner:Int,index:Int){
+        val chip=Chip(context,data,rem,owner,index);reminderNodes.add(chip);addView(chip);bindReminderDrag(chip)
+    }
+    private class Support(context:Context,val supportId:String,token:View):FrameLayout(context){
+        init{addView(token,FrameLayout.LayoutParams(-1,-1))}
+    }
+
+    /**
+     * Shared threshold/session state, with one listener instance per token.
+     * Subclasses retain their distinct final-drop and cancellation semantics.
+     */
+    private abstract inner class DragGesture:View.OnTouchListener {
+        private var x=0f
+        private var y=0f
+        private var moving=false
+        protected open fun down(v:View) {}
+        protected abstract fun start(v:View)
+        protected abstract fun move(v:View,dx:Float,dy:Float)
+        protected abstract fun drop(v:View,dx:Float,dy:Float)
+        protected open fun tap(v:View){v.performClick()}
+        protected abstract fun cancel(v:View)
+        final override fun onTouch(v:View,e:MotionEvent):Boolean {
+            when(e.actionMasked){
+                MotionEvent.ACTION_DOWN->{x=e.rawX;y=e.rawY;moving=false;down(v)}
+                MotionEvent.ACTION_MOVE->{
+                    val dx=e.rawX-x;val dy=e.rawY-y
+                    if(!moving&&Math.hypot(dx.toDouble(),dy.toDouble())>dp(7f)){moving=true;start(v)}
+                    if(moving)move(v,dx,dy)
+                }
+                MotionEvent.ACTION_UP->{if(moving)drop(v,e.rawX-x,e.rawY-y) else tap(v)}
+                MotionEvent.ACTION_CANCEL->cancel(v)
+            }
+            return true
+        }
+    }
+    private fun normalizedCenter(v:View)=floatArrayOf(
+        GrimoireData.clamp((v.left+v.width/2f+v.translationX)/max(1,width)),
+        GrimoireData.clamp((v.top+v.height/2f+v.translationY)/max(1,height))
+    )
+    private fun bindSupport(node:Support){node.setOnTouchListener(SupportDrag(node))}
+    private inner class SupportDrag(private val node:Support):DragGesture() {
+        override fun start(v:View){v.bringToFront();host.haptic()}
+        override fun move(v:View,dx:Float,dy:Float){v.translationX=dx;v.translationY=dy}
+        override fun drop(v:View,dx:Float,dy:Float){
+            data.checkpoint();data.supportPositions[node.supportId]=normalizedCenter(v);data.save();reload()
+        }
+        override fun cancel(v:View){v.translationX=0f;v.translationY=0f}
+    }
+
+    private fun persistCenters() {
+        val w=max(1,width).toFloat();val h=max(1,height).toFloat()
+        for(i in nodes.indices){
+            val p=data.players[i];val v=nodes[i]
+            if(!p.x.isFinite()){p.x=GrimoireData.clamp((v.left+v.width/2f)/w);p.y=GrimoireData.clamp((v.top+v.height/2f)/h)}
+        }
+        for(ch in reminderNodes)if(!ch.reminder.x.isFinite()){
+            ch.reminder.x=GrimoireData.clamp((ch.left+ch.width/2f)/w)
+            ch.reminder.y=GrimoireData.clamp((ch.top+ch.height/2f)/h)
+        }
+    }
+    private fun goldClearance()=outlineInset(density)+outlineStroke(density)+dp(2f)
+    private fun fitCenter(c:Float,extent:Int,size:Int):Float{
+        val edge=size/2f+goldClearance()
+        return if(edge*2>=extent)extent*.5f else max(edge,min(extent-edge,c))
+    }
+    private fun fitDrag(v:View,dx:Float,dy:Float){
+        v.translationX=fitCenter(v.left+v.width/2f+dx,width,v.width)-(v.left+v.width/2f)
+        v.translationY=fitCenter(v.top+v.height/2f+dy,height,v.height)-(v.top+v.height/2f)
+    }
+    private fun resetDrag(v:View){
+        v.animate().cancel();v.translationX=0f;v.translationY=0f
+        v.scaleX=1f;v.scaleY=1f;v.elevation=0f
+    }
+    private fun bindPlayerDrag(node:View,index:Int){node.setOnTouchListener(PlayerDrag(index))}
+    private inner class PlayerDrag(private val index:Int):DragGesture() {
+        override fun down(v:View){v.isPressed=true}
+        override fun start(v:View){
+            v.bringToFront();v.elevation=dp(14f).toFloat()
+            if(!data.reduceMotion)v.animate().scaleX(1.05f).scaleY(1.05f).setDuration(100).start()
+            host.haptic()
+        }
+        override fun move(v:View,dx:Float,dy:Float){
+            fitDrag(v,dx,dy)
+            for(ch in reminderNodes)if(ch.owner==index){ch.bringToFront();ch.translationX=v.translationX;ch.translationY=v.translationY}
+        }
+        override fun drop(v:View,dx:Float,dy:Float){
+            data.checkpoint();persistCenters();val p=data.players[index]
+            val center=normalizedCenter(v);val deltaX=center[0]-p.x;val deltaY=center[1]-p.y
+            p.x=center[0];p.y=center[1];data.raise(p)
+            for(r in p.reminders){r.x=GrimoireData.clamp(r.x+deltaX);r.y=GrimoireData.clamp(r.y+deltaY)}
+            data.save();resetDrag(v);reload();host.haptic();v.isPressed=false
+        }
+        override fun tap(v:View){v.performClick();v.isPressed=false}
+        override fun cancel(v:View){
+            resetDrag(v)
+            for(ch in reminderNodes){ch.translationX=0f;ch.translationY=0f}
+            v.isPressed=false
+        }
+    }
+
+    private fun seatHit(seat:LinearLayout,x:Float,y:Float):Boolean{
+        val face=seat.getChildAt(0);val cx=face.left+face.width/2f;val cy=face.top+face.height/2f
+        val radius=max(dp(24f).toFloat(),face.width*.54f)
+        if(Math.hypot((x-cx).toDouble(),(y-cy).toDouble())<=radius)return true
+        val tag=seat.getChildAt(1)
+        return tag.visibility==VISIBLE&&x>=tag.left&&x<=tag.right&&y>=tag.top&&y<=tag.bottom
+    }
+    fun attachmentRadius(reminder:Chip):Float{
+        val tokenRadius=.445f*max(1,currentTokenSize);val reminderRadius=.44f*max(1,reminder.boardVisualSize)
+        return max(dp(24f).toFloat(),tokenRadius*1.45f+reminderRadius)
+    }
+    private fun parentCenter(seat:Int):FloatArray {
+        val node=nodes[seat];val token=node.getChildAt(0)
+        return floatArrayOf(node.left+node.translationX+token.left+token.width/2f,node.top+node.translationY+token.top+token.height/2f)
+    }
+    /** Public geometry only, detached, never contains private role state. */
+    fun publicSeatCenters():Array<FloatArray>{
+        val w=width;val h=height
+        if(w<=0||h<=0||!isLaidOut||nodes.size!=data.players.size)return emptyArray()
+        val result=Array(nodes.size){FloatArray(2)}
+        for(i in nodes.indices){
+            val node=nodes[i]
+            if(!node.isLaidOut||node.width<=0||node.height<=0||node.getChildAt(0).width<=0)return emptyArray()
+            val center=parentCenter(i)
+            result[i][0]=GrimoireData.clamp(center[0]/w);result[i][1]=GrimoireData.clamp(center[1]/h)
+        }
+        return result
+    }
+    fun attachmentTarget(reminder:Chip,x:Float,y:Float):Int{
+        var best=-1;var bestDistance=Float.MAX_VALUE;val radius=attachmentRadius(reminder)
+        for(i in nodes.indices){
+            val center=parentCenter(i)
+            val distance=Math.hypot((x-center[0]).toDouble(),(y-center[1]).toDouble()).toFloat()
+            if(distance<=radius&&distance<bestDistance){best=i;bestDistance=distance}
+        }
+        return best
+    }
+    private fun reminderX(v:View)=v.left+v.width/2f+v.translationX
+    private fun reminderY(v:View)=v.top+v.height/2f+v.translationY
+    private fun positionDraggedReminder(c:Chip,v:View,dx:Float,dy:Float){
+        fitDrag(v,dx,dy);hoverRadius=attachmentRadius(c)
+        hoverParent=attachmentTarget(c,reminderX(v),reminderY(v));invalidate()
+    }
+    private fun clearAttachmentHover(){hoverParent=-1;hoverRadius=0f;invalidate()}
+    private fun attachmentFeedback(rem:GrimoireData.Reminder,dest:Int,radius:Float){
+        if(dest<0||data.reduceMotion)return
+        attachmentPulse?.cancel();settledParent=dest;settledRadius=radius;settlementPulse=1f
+        val animator=ValueAnimator.ofFloat(1f,0f).apply{
+            duration=300;addUpdateListener{settlementPulse=it.animatedValue as Float;invalidate()}
+            addListener(object:AnimatorListenerAdapter(){override fun onAnimationEnd(animation:Animator){settledParent=-1;settlementPulse=0f;invalidate()}})
+        }
+        attachmentPulse=animator;animator.start()
+        post{
+            for(chip in reminderNodes)if(chip.reminder===rem&&chip.owner==dest){
+                chip.scaleX=.90f;chip.scaleY=.90f;chip.elevation=dp(8f).toFloat()
+                chip.animate().scaleX(1.08f).scaleY(1.08f).setDuration(95).withEndAction{
+                    chip.animate().scaleX(1f).scaleY(1f).translationZ(0f).setDuration(150).withEndAction{chip.elevation=0f}.start()
+                }.start();break
+            }
+        }
+    }
+    private fun bindReminderDrag(c:Chip){
+        c.setOnClickListener{host.selectReminder(c.owner,c.index)}
+        c.setOnTouchListener(ReminderDrag(c))
+    }
+    private inner class ReminderDrag(private val c:Chip):DragGesture() {
+        override fun down(v:View){
+            v.animate().cancel();v.scaleX=1f;v.scaleY=1f;v.elevation=0f;clearAttachmentHover()
+        }
+        override fun start(v:View){v.bringToFront();v.elevation=dp(16f).toFloat();host.haptic()}
+        override fun move(v:View,dx:Float,dy:Float){positionDraggedReminder(c,v,dx,dy)}
+        override fun drop(v:View,dx:Float,dy:Float){
+            positionDraggedReminder(c,v,dx,dy)
+            val dest=hoverParent;val radius=hoverRadius;val dropX=reminderX(v);val dropY=reminderY(v)
+            clearAttachmentHover();data.checkpoint();persistCenters();val rem=c.reminder
+            rem.x=GrimoireData.clamp(dropX/max(1,width));rem.y=GrimoireData.clamp(dropY/max(1,height))
+            if(dest!=c.owner){
+                val from=if(c.owner<0)data.orphan else data.players[c.owner].reminders
+                val to=if(dest<0)data.orphan else data.players[dest].reminders
+                from.remove(rem);to.add(rem)
+            }
+            data.save();reload()
+            if(dest>=0){attachmentFeedback(rem,dest,radius);if(dest!=c.owner)burstForPlayer(dest)}
+            host.haptic()
+        }
+        override fun tap(v:View){clearAttachmentHover();v.performClick()}
+        override fun cancel(v:View){resetDrag(v);clearAttachmentHover()}
+    }
+    override fun onDetachedFromWindow(){
+        attachmentPulse?.cancel();particleMotion?.cancel();particleSeat=-1;super.onDetachedFromWindow()
+    }
+    private fun drawAttachmentHalo(canvas:Canvas,seat:Int,radius:Float,strength:Float){
+        if(seat !in nodes.indices||radius<=0||strength<=0)return
+        val center=parentCenter(seat);val x=center[0];val y=center[1];val tint=MainActivity.GOLD and 0xffffff
+        attachmentPaint.style=Paint.Style.FILL
+        attachmentPaint.shader=RadialGradient(x,y,radius,intArrayOf((23*strength).toInt().shl(24) or tint,(30*strength).toInt().shl(24) or tint,tint),floatArrayOf(0f,.78f,1f),Shader.TileMode.CLAMP)
+        canvas.drawCircle(x,y,radius,attachmentPaint);attachmentPaint.shader=null
+        attachmentPaint.style=Paint.Style.STROKE;attachmentPaint.strokeWidth=dp(1.2f).toFloat()
+        attachmentPaint.color=(100*strength).toInt().shl(24) or tint
+        canvas.drawCircle(x,y,radius*.97f,attachmentPaint);attachmentPaint.style=Paint.Style.FILL
+    }
+    override fun dispatchTouchEvent(e:MotionEvent):Boolean{
+        if(e.actionMasked==MotionEvent.ACTION_DOWN){
+            val x=e.x;val y=e.y;var closest:Chip?=null;var best=Float.MAX_VALUE
+            for(ch in reminderNodes){
+                val distance=Math.hypot((x-(ch.left+ch.width/2f)).toDouble(),(y-(ch.top+ch.height/2f)).toDouble()).toFloat()
+                val radius=ch.boardVisualSize*.44f
+                if(distance<=radius&&distance<best){best=distance;closest=ch}
+            }
+            closest?.bringToFront()
+        }
+        return super.dispatchTouchEvent(e)
+    }
+    fun reminderTouch(candidate:Chip,x:Float,y:Float):Boolean{
+        val cx=candidate.left+candidate.width/2f;val cy=candidate.top+candidate.height/2f
+        val distance=Math.hypot((x-cx).toDouble(),(y-cy).toDouble()).toFloat()
+        if(distance<=candidate.boardVisualSize*.44f)return true
+        for(ch in reminderNodes)if(ch!==candidate){
+            val other=Math.hypot((x-(ch.left+ch.width/2f)).toDouble(),(y-(ch.top+ch.height/2f)).toDouble()).toFloat()
+            if(other<=ch.boardVisualSize*.44f||other<distance&&x>=ch.left&&x<=ch.right&&y>=ch.top&&y<=ch.bottom)return false
+        }
+        for(v in nodes)if(x>=v.left&&x<=v.right&&y>=v.top&&y<=v.bottom)return false
+        for(v in supports)if(x>=v.left&&x<=v.right&&y>=v.top&&y<=v.bottom)return false
+        return true
+    }
+    override fun onMeasure(ws:Int,hs:Int){
+        val w=MeasureSpec.getSize(ws);val h=MeasureSpec.getSize(hs)
+        setMeasuredDimension(w,h)
+        table.measureBoard(w,h,goldClearance(),density,nodes.size,data.arrangeMode,data.tokenSize,data.showNames)
+        val size=table.face();currentTokenSize=size
+        for(i in nodes.indices){
+            val player=data.players[i];table.pin(i,player.x,player.y)
+            val node=nodes[i];val params=node.getChildAt(0).layoutParams
+            params.width=size;params.height=size
+            node.measure(MeasureSpec.makeMeasureSpec(table.seatWidth(),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(table.seatHeight(),MeasureSpec.EXACTLY))
+        }
+        for(support in supports){
+            val z=max(dp(44f),min(dp(70f),size))
+            support.measure(MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY))
+        }
+        for(ch in reminderNodes){
+            // Physical diameter ratio: 25.5 mm / 44.5 mm at every zoom.
+            val visual=max(1,Math.round(size*(.89f/.88f)*(25.5f/44.5f)))
+            val z=min(max(1,min(w,h)-dp(8f)),max(dp(48f),visual))
+            ch.boardVisualSize=min(z,visual);ch.measure(MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY))
+        }
+    }
+    override fun onLayout(changed:Boolean,l:Int,t:Int,r:Int,b:Int){
+        for(i in nodes.indices){
+            val v=nodes[i];val x=table.x(i).toInt()-v.measuredWidth/2;val y=table.y(i).toInt()-v.measuredHeight/2
+            v.layout(x,y,x+v.measuredWidth,y+v.measuredHeight)
+        }
+        for(i in supports.indices){
+            val v=supports[i];val z=v.measuredWidth;val pos=data.supportPositions[v.supportId]
+            val x=pos?.get(0)?.times(width)?: (width/2f+((i%4)-1.5f)*(z+dp(4f)))
+            val y=pos?.get(1)?.times(height)?: (height/2f+(i/4)*(z+dp(4f)))
+            layoutCentered(v,z,x,y)
+        }
+        for(ch in reminderNodes){
+            val z=ch.measuredWidth;val x:Float;val y:Float
+            if(ch.reminder.x.isFinite()&&ch.reminder.y.isFinite()){
+                x=ch.reminder.x*width;y=ch.reminder.y*height
+            } else if(ch.owner>=0){
+                val v=nodes[ch.owner];val angle=Math.toRadians((-50+ch.index*58).toDouble());val rad=max(z*.80f,v.width*.47f)
+                x=v.left+v.width/2f+rad*Math.cos(angle).toFloat();y=v.top+v.height/2f+rad*Math.sin(angle).toFloat()
+            } else {
+                x=width/2f+((ch.index%4)-1.5f)*(z+dp(4f));y=height/2f+((ch.index/4)-.5f)*(z+dp(4f))
+            }
+            layoutCentered(ch,z,x,y)
+        }
+    }
+    private fun layoutCentered(view:View,size:Int,x:Float,y:Float){
+        val left=(fitCenter(x,width,size)-size/2f).toInt();val top=(fitCenter(y,height,size)-size/2f).toInt()
+        view.layout(left,top,left+size,top+size)
+    }
+    override fun onDraw(c:Canvas){
+        val w=width.toFloat();val h=height.toFloat();if(w<1||h<1)return
+        val light=data.theme=="light";val midnight=data.theme=="midnight"
+        val gold=outlineRect(0f,0f,w,h,density);val radius=outlineRadius(data,density);val saved=c.save()
+        outlinePath(boardInteriorClip,gold,radius);c.clipPath(boardInteriorClip)
+        paint.color=if(light)0xffeee8da.toInt() else if(midnight)0xff000000.toInt() else 0xff201727.toInt()
+        c.drawRoundRect(gold,radius,radius,paint)
+        if(!midnight&&data.surfaceTexture=="grain"&&data.textureIntensity>0){
+            val felt=data.image(if(light)"token/background-img.webp" else "token/background-img2.webp")
+            paint.shader=BitmapShader(felt?:grain,Shader.TileMode.REPEAT,Shader.TileMode.REPEAT)
+            paint.alpha=AppearanceDesign.alpha(if(light)225 else 190,data.textureIntensity)
+            c.drawRoundRect(gold,radius,radius,paint);paint.alpha=255;paint.shader=null
+            paint.color=if(light)0x1cd8caba else 0x241c0f2a;c.drawRoundRect(gold,radius,radius,paint)
+        }
+        if(!midnight)(context as? MainActivity)?.textureRound(c,gold,radius,if(light)0xffeee8da.toInt() else 0xff201727.toInt())
+        c.restoreToCount(saved);drawOutline(c,paint,gold,radius,density,MainActivity.GOLD)
+        if(settledParent>=0)drawAttachmentHalo(c,settledParent,settledRadius,settlementPulse*.8f)
+        if(hoverParent>=0)drawAttachmentHalo(c,hoverParent,hoverRadius,1f)
+        if(nodes.isEmpty()){
+            paint.textAlign=Paint.Align.CENTER;paint.color=if(light)0xff574d60.toInt() else 0xffb8aacb.toInt()
+            paint.textSize=dp(15f).toFloat();c.drawText("Your grimoire is empty",w/2,h/2,paint)
+            paint.textSize=dp(12f).toFloat();c.drawText("Add players or prepare a bag",w/2,h/2+dp(20f),paint)
+        }
+    }
+
+    companion object {
+        @JvmField val MONO=ColorMatrixColorFilter(ColorMatrix().apply{setSaturation(0f)})
+        @JvmStatic fun outlineInset(density:Float)=Math.round(5*density)
+        @JvmStatic fun outlineStroke(density:Float)=max(1,Math.round(density))
+        @JvmStatic fun outlineRadius(data:GrimoireData?,density:Float):Float {
+            val scale=if(data==null||data.cornerStyle=="rounded")1f else if(data.cornerStyle=="square")0f else .4f
+            return Math.round(12*density*scale).toFloat()
+        }
+        @JvmStatic fun outlineRect(left:Float,top:Float,right:Float,bottom:Float,density:Float):RectF{
+            val inset=outlineInset(density);return RectF(left+inset,top+inset,right-inset,bottom-inset)
+        }
+        @JvmStatic fun outlinePath(target:Path,rect:RectF,radius:Float){target.reset();target.addRoundRect(rect,radius,radius,Path.Direction.CW)}
+        @JvmStatic fun drawOutline(canvas:Canvas,paint:Paint,rect:RectF,radius:Float,density:Float,color:Int){
+            paint.shader=null;paint.colorFilter=null;paint.style=Paint.Style.STROKE
+            paint.strokeWidth=outlineStroke(density).toFloat();paint.color=color
+            canvas.drawRoundRect(rect,radius,radius,paint);paint.style=Paint.Style.FILL
+        }
+        @JvmStatic fun physicalReminderPx(m:DisplayMetrics):Int {
+            val x=m.xdpi;val y=m.ydpi;val stable=DisplayMetrics.DENSITY_DEVICE_STABLE.toFloat()
+            val reference=if(stable in 80f..1000f)stable else if(m.densityDpi in 80..1000)m.densityDpi.toFloat() else 160f
+            val valid=x.isFinite()&&y.isFinite()&&x in 80f..1000f&&y in 80f..1000f&&max(x,y)/min(x,y)<1.35f&&x/reference in .5f..3f
+            val ppi=if(valid)max(x,y) else reference
+            return Math.ceil((ppi*.5f/.88f).toDouble()).toInt()
+        }
+    }
+
+    /** Physical character token reused by board, setup, draw and player reveal. */
+    class TokenView(
+        c:Context,private val data:GrimoireData,private val role:GrimoireData.Role?,
+        private val alignment:String,private val dead:Boolean,private val ghost:Boolean,private val seat:Int
+    ):View(c){
+        private var boardActualRole:GrimoireData.Role?=null
+        private val p=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        private val gothic=AppTypography.token(c)
+        private var ownShadow=true
+        private var shroudProgress=if(dead)1f else 0f
+        private var shroudMotion:ValueAnimator?=null
+        private var abilityExpansion=0f
+        private var abilityMotion:ValueAnimator?=null
+        private var abilityLayout:StaticLayout?=null
+        private var abilityPaint:TextPaint?=null
+        private var abilityLayoutRadius=-1f
+
+        init {
+            RoleArtwork.watch(this,data,role)
+            setLayerType(LAYER_TYPE_SOFTWARE,null)
+            contentDescription=role?.name?:"Unassigned token"
+            importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        /** Private dual-role marker belongs only on the Storyteller board. */
+        internal fun setBoardActualRole(actual:GrimoireData.Role?){
+            boardActualRole=if(actual!=null&&role!=null&&actual.id!=role.id)actual else null
+            RoleArtwork.watch(this,data,boardActualRole);invalidate()
+        }
+        fun hasPrivateDualRole()=boardActualRole!=null
+        private fun drawBoardRolePair(c:Canvas,x:Float,y:Float,r:Float){
+            val a=r*.49f;val cy=y-r*.06f;val dx=r*.34f;val dy=r*.20f
+            val size=max(1,Math.ceil((a*2).toDouble()).toInt())
+            val actual=data.roleArtAt(boardActualRole,alignment,size);val shown=data.roleArtAt(role,alignment,size)
+            p.shader=null;p.style=Paint.Style.STROKE;p.color=0x73584731;p.strokeWidth=max(.6f,r*.022f)
+            c.drawLine(x+r*.15f,cy-r*.27f,x-r*.15f,cy+r*.27f,p);p.style=Paint.Style.FILL;p.alpha=255
+            if(data.grayscaleIcons)p.colorFilter=MONO
+            actual?.let{c.drawBitmap(it,null,RectF(x-dx-a,cy-dy-a,x-dx+a,cy-dy+a),p)}
+            shown?.let{c.drawBitmap(it,null,RectF(x+dx-a,cy+dy-a,x+dx+a,cy+dy+a),p)}
+            p.colorFilter=null
+        }
+        fun setAbilityExpanded(expanded:Boolean){
+            abilityMotion?.cancel();val target=if(expanded)1f else 0f
+            contentDescription=if(role==null)"Unassigned token" else role.name+(if(expanded)", "+role.ability else "")
+            if(data.reduceMotion||!isAttachedToWindow){abilityExpansion=target;invalidate();return}
+            val animator=ValueAnimator.ofFloat(abilityExpansion,target).apply{
+                duration=max(90,Math.round(310*Math.abs(target-abilityExpansion))).toLong()
+                interpolator=AccelerateDecelerateInterpolator()
+                addUpdateListener{abilityExpansion=it.animatedValue as Float;invalidate()}
+            }
+            abilityMotion=animator;animator.start()
+        }
+        override fun onDetachedFromWindow(){abilityMotion?.cancel();super.onDetachedFromWindow()}
+        private fun drawAbility(c:Canvas,x:Float,y:Float,r:Float){
+            val ability=role?.ability?:return
+            if(ability.isEmpty()||abilityExpansion<=.57f)return
+            if(abilityLayout==null||Math.abs(abilityLayoutRadius-r)>.5f){
+                abilityLayoutRadius=r
+                val paint=TextPaint(Paint.ANTI_ALIAS_FLAG).apply{
+                    typeface=AppTypography.body(context,data.bodyFont);color=0xff211810.toInt()
+                }
+                abilityPaint=paint
+                val width=max(1,(r*1.47f).toInt());val height=r*.69f
+                var size=r*.19f
+                while(size>=r*.040f){
+                    paint.textSize=size
+                    val layout=StaticLayout.Builder.obtain(ability,0,ability.length,paint,width)
+                        .setAlignment(Layout.Alignment.ALIGN_CENTER).setIncludePad(false).setLineSpacing(0f,1.02f)
+                        .setBreakStrategy(Layout.BREAK_STRATEGY_HIGH_QUALITY)
+                        .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL).build()
+                    abilityLayout=layout
+                    if(layout.height<=height)break
+                    size-=max(.25f,r*.004f)
+                }
+            }
+            val layout=abilityLayout?:return;val paint=abilityPaint?:return
+            val fade=min(1f,(abilityExpansion-.57f)/.40f);paint.alpha=Math.round(255*fade)
+            c.save()
+            c.translate(x-layout.width/2f,y+r*.035f-layout.height/2f+(1-abilityExpansion)*r*.06f)
+            layout.draw(c);c.restore();paint.alpha=255
+        }
+        fun setExternalShadow(external:Boolean){ownShadow=!external}
+        fun animateShroud(showing:Boolean){
+            shroudMotion?.cancel()
+            if(data.reduceMotion){shroudProgress=if(showing)1f else 0f;invalidate();return}
+            shroudProgress=if(showing)0f else 1f
+            val animator=ValueAnimator.ofFloat(shroudProgress,if(showing)1f else 0f).apply{
+                duration=240;interpolator=DecelerateInterpolator()
+                addUpdateListener{shroudProgress=it.animatedValue as Float;invalidate()}
+            }
+            shroudMotion=animator;animator.start()
+        }
+        private fun drawPhysicalShroud(c:Canvas,x:Float,y:Float,r:Float){
+            val progress=max(0f,min(1f,shroudProgress));if(progress<=0)return
+            val shroud=data.image("token/shroud-metal.webp")?:data.image("token/shroud.webp")?:return
+            val drop=-r*.24f*(1-progress)
+            val box=RectF(x-r*.47f,y-r*1.06f+drop,x+r*.47f,y+r*.44f+drop)
+            p.shader=null;p.style=Paint.Style.FILL;p.alpha=Math.round(150*progress)
+            p.colorFilter=PorterDuffColorFilter(0xff000000.toInt(),PorterDuff.Mode.SRC_IN)
+            val shadow=RectF(box);shadow.offset(r*.028f,r*.045f);c.drawBitmap(shroud,null,shadow,p)
+            p.colorFilter=null;p.alpha=Math.round(255*progress);c.drawBitmap(shroud,null,box,p);p.alpha=255
+        }
+        override fun onDraw(c:Canvas){
+            val d=min(width,height).toFloat();if(d<=0)return
+            val x=width/2f;val y=height/2f;val r=d*.445f
+            p.shader=null;p.style=Paint.Style.FILL;p.color=0xfffffef0.toInt()
+            if(ownShadow)p.setShadowLayer(d*.027f,0f,d*.02f,0x94000000.toInt())
+            c.drawCircle(x,y,r,p);p.clearShadowLayer()
+            c.save();val clip=Path();clip.addCircle(x,y,r,Path.Direction.CW);c.clipPath(clip)
+            if(!PhysicalTokenSkin.paint(data,c,p,"paper",x,y,r)){
+                data.image("token/character-token-noise.webp")?.let{noise->
+                    p.shader=BitmapShader(noise,Shader.TileMode.REPEAT,Shader.TileMode.REPEAT)
+                    p.alpha=255;c.drawCircle(x,y,r,p);p.shader=null
+                }
+                p.shader=RadialGradient(x,y,r,intArrayOf(0x00000000,0x00000000,0x18d7ae56,0x46b68b37),floatArrayOf(0f,.60f,.82f,1f),Shader.TileMode.CLAMP)
+                c.drawCircle(x,y,r,p);p.shader=null
+                data.image("token/clockface-2.webp")?.let{c.drawBitmap(it,null,RectF(x-r*.60f,y-r*.60f,x+r*.60f,y+r*.60f),p)}
+            }
+            if(role!=null){
+                val rem=min(6,role.reminders.size)
+                if(role.setup)skinLeaf(c,"setup","token/setup.webp",x,y,r)
+                if(role.other.isNotEmpty())skinLeaf(c,"other","token/right-1.webp",x,y,r)
+                if(rem>0)skinLeaf(c,"top-$rem","token/top-$rem.webp",x,y,r)
+                if(role.first.isNotEmpty())skinLeaf(c,"first","token/left-1.webp",x,y,r)
+            }
+            val artExpansion=min(1f,abilityExpansion/.70f);val ar=r*(.90f-.55f*artExpansion);val ay=y-r*.57f*artExpansion
+            if(boardActualRole!=null)drawBoardRolePair(c,x,y,r)
+            else data.roleArtAt(role,alignment,Math.ceil((ar*2).toDouble()).toInt())?.let{art->
+                if(data.grayscaleIcons)p.colorFilter=MONO
+                c.drawBitmap(art,null,RectF(x-ar,ay-ar,x+ar,ay+ar),p);p.colorFilter=null
+            }
+            drawAbility(c,x,y,r)
+            if(role!=null&&d>35){
+                p.color=0xff12100d.toInt();p.typeface=gothic;p.textSize=max(7f,d*.128f);p.textAlign=Paint.Align.LEFT
+                curvedLabel(c,p,role.name,x,y,r,6f,.35f)
+            }
+            c.restore();drawPhysicalShroud(c,x,y,r)
+            if(seat!=0){
+                if(dead)drawGhostVoteBadge(c,x,y,r,d)
+                if(role!=null&&data.showFirst&&role.first.isNotEmpty())badge(c,x-r*.78f,y-r*.74f,rank(role.id,true),0xff2868b3.toInt(),d)
+                if(role!=null&&data.showOther&&role.other.isNotEmpty())badge(c,x+r*.78f,y-r*.74f,rank(role.id,false),0xffbf3747.toInt(),d)
+                if(seat>0){
+                    p.color=0xff1b0f29.toInt();c.drawCircle(x-r*.72f,y+r*.73f,max(5f,d*.12f),p)
+                    p.color=0xffe5c17b.toInt();p.textSize=max(8f,d*.13f);p.typeface=Typeface.DEFAULT_BOLD;p.textAlign=Paint.Align.CENTER
+                    c.drawText(seat.toString(),x-r*.72f,y+r*.73f-(p.ascent()+p.descent())/2,p);p.textAlign=Paint.Align.LEFT
+                }
+            }
+        }
+        private fun skinLeaf(c:Canvas,name:String,fallback:String,x:Float,y:Float,r:Float){
+            if(!PhysicalTokenSkin.overlay(data,c,p,name,x,y,r))leaf(c,fallback,x,y,r)
+        }
+        private fun leaf(c:Canvas,path:String,x:Float,y:Float,r:Float){
+            data.image(path)?.let{c.drawBitmap(it,null,RectF(x-r,y-r,x+r,y+r),p)}
+        }
+        private fun rank(id:String,first:Boolean):Int{
+            var sequence=GrimoireData.strings(GrimoireData.meta(data.publicScript).optJSONArray(if(first)"firstNight" else "otherNight"))
+            if(sequence.isEmpty())sequence=if(first)data.firstNight else data.otherNight
+            val active=HashSet(data.scriptIds);for(v in data.players){active.add(v.roleId);active.add(v.perceived)}
+            var rank=0
+            for(k in sequence){
+                val role=data.role(k)?:continue
+                if(k !in active||(if(first)role.first else role.other).isEmpty())continue
+                rank++;if(k==id)return rank
+            }
+            return 0
+        }
+        /** Ivory ghost marker overlays the shroud and never adopts monochrome. */
+        private fun drawGhostVoteBadge(c:Canvas,x:Float,y:Float,r:Float,size:Float){
+            val bx=x+r*.73f;val by=y+r*.64f;val rad=max(4.2f,size*.105f)
+            p.shader=null;p.style=Paint.Style.FILL;p.alpha=255;p.colorFilter=null
+            p.color=0x9c000000.toInt();c.drawCircle(bx,by+rad*.11f,rad*1.07f,p)
+            p.shader=RadialGradient(bx-rad*.25f,by-rad*.34f,rad*1.3f,
+                intArrayOf(0xfffffdf2.toInt(),0xfff2e8d1.toInt(),0xffcba971.toInt()),floatArrayOf(0f,.72f,1f),Shader.TileMode.CLAMP)
+            c.drawCircle(bx,by,rad,p);p.shader=null
+            p.style=Paint.Style.STROKE;p.strokeWidth=max(.6f,rad*.10f);p.color=0xffb18b56.toInt();c.drawCircle(bx,by,rad*.90f,p)
+            p.color=0xff332242.toInt();p.strokeWidth=max(1f,rad*.22f);p.strokeCap=Paint.Cap.ROUND;p.strokeJoin=Paint.Join.ROUND
+            val check=Path()
+            if(ghost){
+                check.moveTo(bx-rad*.43f,by-rad*.01f);check.lineTo(bx-rad*.13f,by+rad*.31f);check.lineTo(bx+rad*.47f,by-rad*.35f)
+            } else {
+                check.moveTo(bx-rad*.38f,by-rad*.38f);check.lineTo(bx+rad*.38f,by+rad*.38f)
+                check.moveTo(bx+rad*.38f,by-rad*.38f);check.lineTo(bx-rad*.38f,by+rad*.38f)
+            }
+            c.drawPath(check,p);p.strokeCap=Paint.Cap.BUTT;p.strokeJoin=Paint.Join.MITER;p.style=Paint.Style.FILL;p.alpha=255
+        }
+        private fun badge(c:Canvas,x:Float,y:Float,number:Int,color:Int,size:Float){
+            if(number<1)return
+            val rad=max(6f,size*.125f);p.colorFilter=null;p.color=color;c.drawCircle(x,y,rad,p)
+            p.color=Color.WHITE;p.textSize=max(8f,size*.14f);p.typeface=Typeface.DEFAULT_BOLD;p.textAlign=Paint.Align.CENTER
+            c.drawText(number.toString(),x,y-(p.ascent()+p.descent())/2,p);p.textAlign=Paint.Align.LEFT
+        }
+    }
+
+    /** Physical reminder token; character art and custom labels use same skin. */
+    class Chip(
+        c:Context,@JvmField val data:GrimoireData,@JvmField val reminder:GrimoireData.Reminder,
+        @JvmField val owner:Int,@JvmField val index:Int,@JvmField val publicRole:GrimoireData.Role?
+    ):View(c){
+        constructor(c:Context,data:GrimoireData,r:GrimoireData.Reminder,o:Int,i:Int):this(c,data,r,o,i,null)
+        @JvmField var boardVisualSize=0
+        @JvmField val p=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        @JvmField val gothic=AppTypography.token(c)
+        private var customLabel=""
+        private var customRadius=-1f
+        private var customLayout:StaticLayout?=null
+        init {
+            RoleArtwork.watch(this,data,publicRole?:data.role(reminder.roleId))
+            setLayerType(LAYER_TYPE_SOFTWARE,null)
+            contentDescription="Reminder ${reminder.text}; drag freely or attach to player"
+            isFocusable=true
+        }
+        override fun dispatchTouchEvent(e:MotionEvent):Boolean{
+            val board=parent as? GrimoireBoard
+            if(e.actionMasked==MotionEvent.ACTION_DOWN&&board!=null&&!board.reminderTouch(this,left+e.x,top+e.y))return false
+            return super.dispatchTouchEvent(e)
+        }
+        override fun onDraw(c:Canvas){
+            val x=width/2f;val y=height/2f;val r=min(min(x,y),if(boardVisualSize>0)boardVisualSize/2f else Float.MAX_VALUE)*.88f
+            if(r<=0)return
+            p.style=Paint.Style.FILL;p.color=0xff101128.toInt()
+            p.setShadowLayer(r*.07f,0f,r*.07f,0x99000000.toInt())
+            c.drawCircle(x,y,r,p);p.clearShadowLayer()
+            c.save();val clip=Path();clip.addCircle(x,y,r,Path.Direction.CW);c.clipPath(clip)
+            if(!PhysicalTokenSkin.paint(data,c,p,"reminder",x,y,r)){
+                p.shader=RadialGradient(x,y,r,intArrayOf(0xff1a1b34.toInt(),0xff101128.toInt(),0xff090a19.toInt()),floatArrayOf(0f,.72f,1f),Shader.TileMode.CLAMP)
+                c.drawCircle(x,y,r,p);p.shader=null
+                (context as? MainActivity)?.textureRound(c,RectF(x-r,y-r,x+r,y+r),r,0xff101128.toInt())
+            }
+            val role=publicRole?:data.role(reminder.roleId)
+            val art=data.roleArtAt(role,if(role?.evil()==true)"evil" else "good",Math.ceil((r*1.40f).toDouble()).toInt())
+            if(art!=null){
+                if(data.grayscaleIcons)p.colorFilter=MONO
+                c.drawBitmap(art,null,RectF(x-r*.70f,y-r*.70f,x+r*.70f,y+r*.70f),p);p.colorFilter=null
+            }
+            if(art==null&&role==null){drawCustomLabel(c,x,y,r);c.restore();return}
+            p.color=0xffffffff.toInt();p.textAlign=Paint.Align.LEFT;p.typeface=gothic;p.textSize=max(8f,r*.35f)
+            curvedLabel(c,p,reminder.text,x,y,r,5f,.3f);c.restore()
+        }
+        private fun drawCustomLabel(c:Canvas,x:Float,y:Float,r:Float){
+            val label=reminder.text.orEmpty().trim{it<=' '}
+            if(label.isEmpty())return
+            if(customLayout==null||customRadius!=r||label!=customLabel){
+                customLabel=label;customRadius=r
+                val width=max(1,Math.floor((r*1.58f).toDouble()).toInt());val height=r*1.21f
+                val text=TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply{
+                    color=0xfffff4df.toInt();typeface=gothic;textSize=max(5f,r*.72f)
+                }
+                for(pass in 0 until 40){
+                    val layout=StaticLayout.Builder.obtain(label,0,label.length,text,width)
+                        .setAlignment(Layout.Alignment.ALIGN_CENTER).setIncludePad(false).setLineSpacing(0f,.98f)
+                        .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE).setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE).build()
+                    customLayout=layout
+                    if(layout.height<=height||text.textSize<=3.5f)break
+                    text.textSize=max(3.5f,text.textSize*.90f)
+                }
+            }
+            val layout=customLayout?:return
+            c.save();c.translate(x-layout.width/2f,y-layout.height/2f);layout.draw(c);c.restore()
+        }
+    }
+}
+
+/** Shared curved label fit retains each token's original minimum/step size. */
+private fun curvedLabel(c:Canvas,p:Paint,label:String,x:Float,y:Float,r:Float,minimum:Float,step:Float){
+    val arc=Path();arc.addArc(RectF(x-r*.83f,y-r*.83f,x+r*.83f,y+r*.83f),165f,-150f)
+    val length=r*.83f*2.618f
+    while(p.measureText(label)>length&&p.textSize>minimum)p.textSize=p.textSize-step
+    c.drawTextOnPath(label,arc,max(0f,(length-p.measureText(label))/2),0f,p)
+}

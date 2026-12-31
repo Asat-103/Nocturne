@@ -22,7 +22,7 @@ import org.robolectric.annotation.*;
 @Config(sdk=34,qualifiers="w411dp-h820dp-hdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE) @LooperMode(LooperMode.Mode.PAUSED)
 public class GrimCoverSpec {
-    static final String[] LOOKS={"kintsugi","gothic","smoke","ritual"};
+    static final String[] LOOKS={"original","kintsugi","gothic","ritual","smoke"};
     private void idle(int ms){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));}
     private MainActivity app(String theme,String accent){
         Context c=RuntimeEnvironment.getApplication();
@@ -56,7 +56,7 @@ public class GrimCoverSpec {
     }
     private void verifyCoverage(MainActivity a,String theme,boolean tablet)throws Exception{
         a.data.players.add(new GrimoireData.Player("Private Seat","chef","chef",false));
-        for(String look:LOOKS){
+        for(String look:new String[]{"original"}){
             a.data.coverLook=look;a.showBoard();root(a);a.showCoverDrawer(false);View v=root(a);
             Assert.assertTrue(a.data.covered);Assert.assertNotNull(a.coverDrawer);
             Assert.assertEquals(View.INVISIBLE,a.board.getVisibility());
@@ -69,39 +69,31 @@ public class GrimCoverSpec {
         }
         a.finish();
     }
-    @Test public void allPhoneLooksAndAnimations()throws Exception{
+    @Test public void allPhoneLegacyLooksUseSameOriginalPattern()throws Exception{
         for(String theme:new String[]{"dark","light","midnight"}){
-            MainActivity a=app(theme,"gold");
-            GrimCoverArtwork.Renderer ink=new GrimCoverArtwork.Renderer(a);
-            for(String look:LOOKS){
-                Bitmap a1=render(ink,look,0f),a2=render(ink,look,.37f),same=render(ink,look,0f);
-                int[] one=new int[370*620],two=new int[one.length],again=new int[one.length];
-                a1.getPixels(one,0,370,0,0,370,620);a2.getPixels(two,0,370,0,0,370,620);same.getPixels(again,0,370,0,0,370,620);
-                int changed=0,inked=0;for(int i=0;i<one.length;i++){Assert.assertEquals(one[i],again[i]);Assert.assertEquals(255,Color.alpha(one[i]));if(one[i]!=two[i])changed++;if(one[i]!=(MainActivity.PANEL|0xff000000))inked++;}
-                Assert.assertTrue("Animated "+theme+" "+look+" changed pixels "+changed,changed>20);Assert.assertTrue("Visible artwork "+inked,inked>150);
-                System.out.println("Cover "+theme+" "+look+" changing pixels="+changed+" visible pixels="+inked);
-                if(look.equals("smoke")){capture(a1,theme+"-smoke-phase00");capture(a2,theme+"-smoke-phase37");}
-                a1.recycle();a2.recycle();same.recycle();
-            }
-            verifyCoverage(a,theme,false);
+            MainActivity a=app(theme,"gold");GrimCoverArtwork.Renderer ink=new GrimCoverArtwork.Renderer(a);
+            Bitmap master=render(ink,"original",0f);int[] baseline=new int[370*620];master.getPixels(baseline,0,370,0,0,370,620);
+            Assert.assertTrue("Leaf texture has visible tonal variation",Arrays.stream(baseline).distinct().count()>5);
+            for(String look:LOOKS){Bitmap b=render(ink,look,.63f);int[] pixels=new int[baseline.length];b.getPixels(pixels,0,370,0,0,370,620);Assert.assertArrayEquals("Legacy choices all match Original",baseline,pixels);b.recycle();}
+            capture(master,theme+"-leaf-direct");master.recycle();
+            a.data.surfaceTexture="none";Bitmap smooth=render(ink,"original",.5f);int[] pixels=new int[baseline.length];smooth.getPixels(pixels,0,370,0,0,370,620);Assert.assertTrue("Smooth has zero leaf pixels",Arrays.stream(pixels).allMatch(i->i==(MainActivity.PANEL|0xff000000)));smooth.recycle();
+            a.data.surfaceTexture="grain";a.data.textureIntensity=0;Bitmap flat=render(ink,"original",.5f);flat.getPixels(pixels,0,370,0,0,370,620);Assert.assertTrue("Zero intensity has zero leaf pixels",Arrays.stream(pixels).allMatch(i->i==(MainActivity.PANEL|0xff000000)));flat.recycle();
+            a.data.textureIntensity=50;a.data.coverLook="original";verifyCoverage(a,theme,false);
         }
     }
     @Test @Config(qualifiers="w1000dp-h800dp-land-mdpi") public void tabletPrivacy()throws Exception{
         verifyCoverage(app("midnight","teal"),"midnight-teal",true);
     }
-    @Test public void actualPickerAndBackupMigration()throws Exception{
-        MainActivity a=app("dark","violet");a.currentHomeTab=4;a.showHome();root(a);a.settingsHub.gotoPage("grimoire",1);
-        View v=root(a);
-        for(String name:new String[]{"Kintsugi","Smoke","Ritual","Gothic"}){
-            View tile=desc(v,name+" cover");if(tile==null)tile=desc(v,name+" cover, selected");Assert.assertNotNull(tile);tile.performClick();
-            Assert.assertEquals(name.equals("Kintsugi")?"kintsugi":name.toLowerCase(),a.data.coverLook);
-            Assert.assertEquals(a.data.coverLook,new GrimoireData(a).coverLook);
+    @Test public void settingsRemovePickerAndMigrateAllLegacyChoices()throws Exception{
+        MainActivity a=app("dark","violet");Assert.assertEquals("original",a.data.coverLook);a.currentHomeTab=4;a.showHome();root(a);a.settingsHub.gotoPage("grimoire",1);
+        View v=root(a);for(String name:new String[]{"Original","Kintsugi","Ritual","Gothic","Smoke"}){Assert.assertNull(desc(v,name+" cover"));Assert.assertNull(desc(v,name+" cover, selected"));}
+        String encoded=AppearanceBackup.encode(a.data,a.uiPersonalization);JSONObject game=a.data.fullJson();
+        for(String legacy:LOOKS){
+            JSONObject appearance=new JSONObject(encoded);appearance.getJSONObject("appearance").put("coverLook",legacy);AppearanceBackup.apply(a,AppearanceBackup.decode(appearance.toString()));Assert.assertEquals("original",a.data.coverLook);
+            game.put("coverLook",legacy);GameBackupValidator.validateBackup(a.data,game);a.data.load(game);Assert.assertEquals("original",a.data.coverLook);
         }
-        snap(v,"cover-settings");
-        a.data.coverLook="ritual";String encoded=AppearanceBackup.encode(a.data,a.uiPersonalization);AppearanceBackup.Decoded decoded=AppearanceBackup.decode(encoded);
-        a.data.coverLook="smoke";AppearanceBackup.apply(a,decoded);Assert.assertEquals("ritual",a.data.coverLook);
-        JSONObject older=new JSONObject(encoded);older.getJSONObject("appearance").remove("coverLook");
-        AppearanceBackup.apply(a,AppearanceBackup.decode(older.toString()));Assert.assertEquals(GrimCoverArtwork.DEFAULT,a.data.coverLook);
+        game.remove("coverLook");a.data.load(game);Assert.assertEquals("original",a.data.coverLook);
+        JSONObject older=new JSONObject(encoded);older.getJSONObject("appearance").remove("coverLook");AppearanceBackup.apply(a,AppearanceBackup.decode(older.toString()));Assert.assertEquals("original",a.data.coverLook);
         a.finish();
     }
 }

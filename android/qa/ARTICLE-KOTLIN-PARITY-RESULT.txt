@@ -1,0 +1,11 @@
+.land_dark role alchemist shared sections 3 -> 4, native lead/index/summary/examples/favourites/token pass
+.phone_dark role fortuneteller shared sections 3 -> 4, native lead/index/summary/examples/favourites/token pass
+.compact_light role imp shared sections 2 -> 3, native lead/index/summary/examples/favourites/token pass
+.tablet_light role philosopher shared sections 4 -> 5, native lead/index/summary/examples/favourites/token pass
+...ART exact source fetch once; whole durable original retained, cache-cold role, no Glossary import, Town snapshot pass
+.ALMANACS 181 parser-verified offline; original revisions 2485-3881; update rollback and corruption checks passed
+
+Time: 74.236
+
+OK (8 tests)
+

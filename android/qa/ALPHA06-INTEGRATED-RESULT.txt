@@ -1,0 +1,109 @@
+Note: /tmp/nocturne-v9-alpha06/android/qa/ScriptWindowDataParity06.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Invalid ID 0x00000000.
+AlmanacCompactSpec#phoneDarkCollapsed PASS 39106ms
+Invalid ID 0x00000000.
+AlmanacCompactSpec#shortLightCollapsed PASS 15339ms
+Invalid ID 0x00000000.
+AlmanacCompactSpec#tabletCollapsed PASS 4546ms
+Invalid ID 0x00000000.
+Dedup roles=181 removed=696 type rows=181 duplicate jinx rows=262 credits retained=181
+AlmanacCompactSpec#duplicateFactsAndSourcePreserved PASS 6990ms
+Invalid ID 0x00000000.
+phone_lead: lead 107px, 1 title line, regular ability, sticky tabs
+AlmanacLeadCompactSpec#phoneLead PASS 2983ms
+Invalid ID 0x00000000.
+short_lead: lead 127px, 1 title line, regular ability, sticky tabs
+AlmanacLeadCompactSpec#shortLead PASS 3675ms
+Invalid ID 0x00000000.
+phone uniform surface objects 124 explicitly joined 9
+CornerUniformUiSpec#ordinaryPhoneSurfaces PASS 12173ms
+Invalid ID 0x00000000.
+narrow uniform surface objects 118 explicitly joined 9
+CornerUniformUiSpec#ordinaryNarrowSurfaces PASS 3778ms
+Invalid ID 0x00000000.
+tablet uniform surface objects 176 explicitly joined 7
+CornerUniformUiSpec#ordinaryTabletSurfaces PASS 13440ms
+Invalid ID 0x00000000.
+ConcentricCornerSpec#phoneSettings PASS 2342ms
+Invalid ID 0x00000000.
+portrait edge 0 clip alpha 0.0 rim RectF(16.0, 16.0, 600.0, 956.0) radius 18.0
+portrait edge 1 clip alpha 0.0 rim RectF(16.0, 16.0, 600.0, 956.0) radius 18.0
+portrait edge 2 clip alpha 0.0 rim RectF(16.0, 16.0, 600.0, 956.0) radius 18.0
+portrait edge 3 clip alpha 0.0 rim RectF(16.0, 16.0, 600.0, 956.0) radius 18.0
+GrimClippingShadowSpec#portraitEdges PASS 1488ms
+Invalid ID 0x00000000.
+landscape edge 0 clip alpha 0.0 rim RectF(10.0, 10.0, 538.0, 259.0) radius 12.0
+landscape edge 1 clip alpha 0.0 rim RectF(10.0, 10.0, 538.0, 259.0) radius 12.0
+landscape edge 2 clip alpha 0.0 rim RectF(10.0, 10.0, 538.0, 259.0) radius 12.0
+landscape edge 3 clip alpha 0.0 rim RectF(10.0, 10.0, 538.0, 259.0) radius 12.0
+GrimClippingShadowSpec#landscapeEdges PASS 945ms
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+GrimCoverSpec#allPhoneLegacyLooksUseSameOriginalPattern PASS 3857ms
+Invalid ID 0x00000000.
+GrimCoverSpec#tabletPrivacy PASS 680ms
+Invalid ID 0x00000000.
+GrimCoverSpec#settingsRemovePickerAndMigrateAllLegacyChoices PASS 380ms
+Invalid ID 0x00000000.
+scripts raw step=12 forward=[0, 0, 0, 12, 24, 36, 48, 60, 72, 84, 96, 108] reverse=[96, 84, 72, 60, 48, 36, 24, 12, 0, 0, 0, 0]
+CatalogueGestureTrace#scriptsWindowCoordinates PASS 1002ms
+Invalid ID 0x00000000.
+glossary raw step=12 forward=[5, 5, 17, 29, 41, 53, 65, 77, 89, 101, 113, 125] reverse=[113, 101, 89, 77, 65, 53, 41, 29, 17, 5, 0, 0]
+CatalogueGestureTrace#glossaryWindowCoordinates PASS 478ms
+Invalid ID 0x00000000.
+glossary reduced raw step=12 forward=[5, 5, 17, 29, 41, 53, 65, 77, 89, 101, 113, 125] reverse=[113, 101, 89, 77, 65, 53, 41, 29, 17, 5, 0, 0]
+CatalogueGestureTrace#reducedWindowCoordinates PASS 424ms
+BoardNativeParity06#realTouchPlayerReminderSupportAndCancel PASS 312ms
+Invalid ID 0x00000000.
+PANEL player-initial 1343034dcbcac744e2972c1ac77a59799287f234291c7d77f166d875c7eaea97
+PANEL player-shrouded 165fe0aed8d7c06ec33f73bcf3cfdcf065f3c501cfbf3a941c03a89abe5fb865
+PANEL player-vote-used f7f855d0a8192330d61e235bb10e03a8d23af76d1d5d48fe780a55ca647175f8
+PANEL player-evil c5f4edf3e28f38356fbfd093d7de01672b8e08d444009a9c9c875f8b2b8784d6
+PANEL night-first 907f0259a9292f3f6f59b3e5ac3497c90dfe7c9da182fee95beea6937585fdad
+PANEL night-other c00187fe5daf67f774861ced4e56f8176b224ff931261d51376deb3f1b394ca0
+GameplayPanelParity06#stateAndPlayer PASS 3762ms
+Invalid ID 0x00000000.
+Setup flow phone-dark passed on 411x820
+SetupOpacity#phoneDark PASS 11068ms
+Invalid ID 0x00000000.
+ReminderTray05#phone PASS 14264ms
+Invalid ID 0x00000000.
+TownGameDrawControllerSpec#successfulOneShotCanDismissAndNeverRepeat PASS 2673ms
+Invalid ID 0x00000000.
+TownGameDrawControllerSpec#lateResponseAfterBackgroundCannotReveal PASS 759ms
+Invalid ID 0x00000000.
+TownGameDrawControllerSpec#maximumSevenSecondsAndPublicOnlySquare PASS 1921ms
+ALMANACS 181 parser-verified offline; original revisions 2485-3881; update rollback and corruption checks passed
+OfflineReferencesSpec#exactOfflineRosterAndSafeUpdate PASS 2462ms
+ART exact source fetch once; whole durable original retained, cache-cold role, no Glossary import, Town snapshot pass
+OfflineReferencesSpec#sharedActiveScriptArtwork PASS 410ms
+Invalid ID 0x00000000.
+HomebrewArticleKotlinParitySpec#homebrewArticleAndComments PASS 4225ms
+Invalid ID 0x00000000.
+WikiReaderKotlinParitySpec#nativeArticle PASS 5481ms
+Invalid ID 0x00000000.
+CharactersUiFullParitySpec#actualGlossaryFilterCreatorAndArchiveIsolation PASS 5287ms
+Invalid ID 0x00000000.
+Homebrew 24 binds, 1 row and 1 card allocations; stale red artwork did not overwrite current blue
+CatalogueRecycleSpec#homebrewReusesRowAndLateArtworkCannotOverwriteNewBinding PASS 1381ms
+Invalid ID 0x00000000.
+CatalogueExplorerParity06#actualDiscoverQueryPageLayoutAndOffline PASS 5549ms
+GameStateParity#exactVersionOneRoundTrip PASS 4916ms
+GameStateParity#strictValidationMatrix PASS 936ms
+PREFERENCES 7 V1 states exact canonical digest 8cb03560689c1687a6649556c5c238262d04d6cccf46e041c065b144ca611fa8
+PreferencesParity#legacyAndCustomPreferenceWireParity PASS 180ms
+Invalid ID 0x00000000.
+appearance 50617dabd310f855d518cd3ff6e3980afec67b5fd01130bf177f4d20cd39f94b
+LayoutBackupParity#portableAppearanceNoGameAndOldMigration PASS 7243ms
+Upgrade#resumeAndRestore PASS 534ms
+Invalid ID 0x00000000.
+ScriptVerticalParity06#savedScriptAndDetailFlow PASS 4093ms
+Invalid ID 0x00000000.
+ScriptWindowDataParity06#contextualCharacterAction PASS 1125ms
+Invalid ID 0x00000000.
+TokenStudioParity#nativeInfoCatalogueEditorAttachAndBluff PASS 9589ms
+Invalid ID 0x00000000.
+AdaptiveCatalogueControllerSpec#wideSemanticSelectionAndRecycledCardForeground PASS 1498ms
+FINAL: 41 tests, 0 failures

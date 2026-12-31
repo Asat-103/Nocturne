@@ -1,0 +1,84 @@
+JUnit version 4.13.2
+.Invalid ID 0x00000000.
+tablet-root 2a2e43cc0dfb83eaa2440b53d7eb370fa652f5c39fc401d0e85a9c8f4f92727c
+tablet-appearance-colours 5c733daa44e0a586cedfef8262d0bd97dbea572c65235419a60ef3abf13c5178
+tablet-appearance-surface 28571c554d78629ffcf0038c16a93d5c5507ae55c093d64b450a1396c5f3562e
+tablet-appearance-typography e19821d8f1279ee57fb67f8c1796da4a5e44a227b5e0525036f20648b505ca8d
+tablet-personalization c5c63b79af1aee00f3effa9ca92e603ed8acaefbb1e35819e76c6cd16aa9e048
+tablet-grimoire 35f7a0f4467d9472b9468ffda2bb5784ba318e47c31c5dd6884030b7d2ff4770
+tablet-scripts 8a0c4ac7e572c6172c7330174dd60b70926a98011f64dd0860e1476d3587ac2d
+tablet-data 7a238f2f32b684ba02520dddb2a40680d57b0541ff1639436fa285deed438633
+tablet-about da78a72e9813164da1d5e89b3c78f7c87d8bda27cc2d58554e497be153654b63
+.Invalid ID 0x00000000.
+phone-root d9daa116aef81c9fd9898f447ff9ac4d46df3ff7b0bbbbe5750df5cc19002cac
+phone-appearance-colours bdfa4857beccf2b1103be2be0b37dc74f2c041ab890a6de1104fd919405d0ccd
+phone-appearance-surface 93818a4cf1f46a59e812958e34c01e0632c033a13abfcf6ab51a62dce2b2f895
+phone-appearance-typography b179241c1987fe099da67e23ea1bac1b73023ef6b4b0e359f126e4cdef8ff6a1
+phone-personalization 92cbd5f725767ec8f4eb78c25f0f926cbcb954edffcd3e1baac1c7799fcb9f61
+phone-grimoire 10b85d60c1bcdf7dbcd9344da1c9209ac9ae230ae4232e13853d57ab3a8b17a5
+phone-scripts 5793c268df6cf1f52353c2799fb197a25c0a09d5664911feba4c4acd79b05549
+phone-data ca50141c6fbebbc0002d4afd2ad1f3a322b296246d15e116f8e63e618993a742
+phone-about 8397194539c3522cc9de2f79b9a16485834ed483fa7fc7156600769f7715d3c6
+.Invalid ID 0x00000000.
+n 60% 92
+n 100% 153
+n 120% 184
+n 140% 214
+.Invalid ID 0x00000000.
+l 60% 77
+l 100% 129
+l 120% 155
+l 140% 181
+.Invalid ID 0x00000000.
+w 60% 79
+w 100% 132
+w 120% 158
+w 140% 185
+.Invalid ID 0x00000000.
+Exception in thread "SDK 34 Main Thread" java.io.IOException: No space left on device
+	at java.base/java.io.FileOutputStream.writeBytes(Native Method)
+	at java.base/java.io.FileOutputStream.write(FileOutputStream.java:367)
+	at org.robolectric.nativeruntime.BitmapNatives.nativeCompress(Native Method)
+	at org.robolectric.shadows.ShadowNativeBitmap.nativeCompress(ShadowNativeBitmap.java:144)
+	at android.graphics.Bitmap.nativeCompress(Bitmap.java)
+	at android.graphics.Bitmap.$$robo$$android_graphics_Bitmap$compress(Bitmap.java:1539)
+	at android.graphics.Bitmap.compress(Bitmap.java)
+	at com.pocketgrimoire.v2.nativeapp.Visual.snap(Visual.java:12)
+	at com.pocketgrimoire.v2.nativeapp.Visual.shot(Visual.java:14)
+	at com.pocketgrimoire.v2.nativeapp.Visual.run(Visual.java:39)
+	at com.pocketgrimoire.v2.nativeapp.Visual.small(Visual.java:78)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:502)
+	at org.robolectric.internal.SandboxTestRunner$2.lambda$evaluate$2(SandboxTestRunner.java:285)
+	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:104)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+------- write threw an exception
+s 60% 66
+Exception in thread "SDK 34 Main Thread" java.io.IOException: No space left on device
+	at java.base/java.io.FileOutputStream.writeBytes(Native Method)
+	at java.base/java.io.FileOutputStream.write(FileOutputStream.java:367)
+	at org.	at org.robolectric.nativeruntime.BitmapNatives.nativeCompress(Native Method)
+	at android.graphics.Bitmap.compress(Bitmap.java)
+Invalid ID 0x00000000.
+s 100% 110
+s 120% 132
+s 140% 154
+...Invalid ID 0x00000000.
+.Invalid ID 0x00000000.
+.Invalid ID 0x00000000.
+.Invalid ID 0x00000000.
+.Invalid ID 0x00000000.
+
+Time: 88.594
+
+OK (13 tests)
+

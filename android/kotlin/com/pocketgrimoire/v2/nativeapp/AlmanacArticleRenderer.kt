@@ -37,7 +37,7 @@ internal object AlmanacArticleRenderer {
         }
         fun body(): LinearLayout = section ?: begin("Information", "INFOBOX", "info")
 
-        val blocks = article.blocks
+        val blocks = AlmanacDedup.visibleBlocks(a.data,role,article.blocks)
         var i = 0
         while (i < blocks.size) {
             val b = blocks[i]

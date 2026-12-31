@@ -14,3 +14,9 @@ The purpose of unification is consistent user-visible behavior and less realloca
 | Settings sliders | Shared visual SliderStyle but repeated commit/debounce wiring. | Common commit-on-release listener, preserving theme reconstruction versus in-place setting update. |
 
 Shared already: CharacterViewer art, token skin/engraving, script identity composition, QR generation, public/private asset policy and appearance palette. The browser player page is a separate client and must remain so. The local-only Towns mode gates older messaging routes; these aren't counted as currently user-visible duplicates. 
+
+## Alpha06 verified implementation updates
+- Glossary: retained one native card/image across 181 sequential adapter binds; Homebrew retained one card/row across 24 binds. New role data, selection callbacks and artwork generations rebound correctly.
+- Saved & Discover: native script card controller retains identical cached rows across refreshed responses; view changes don't refetch. Actual sheet/PDF viewport and roster are shared, tested against frozen Java implementation.
+- All Settings and Appearance body/route controllers native Kotlin, using one deferred slider commit handler.
+- Corner policy: ordinary controls no longer evaluate arbitrary ancestor corners while drawing. Deliberate inset surfaces opt into uniform measured subtraction, explicit joined pieces retain explicit component radii; 418 ordinary/25 joined actual surfaces audited across three device-width/theme contexts with zero unexpected mixed radii.

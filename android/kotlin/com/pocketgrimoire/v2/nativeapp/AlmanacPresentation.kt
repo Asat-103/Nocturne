@@ -24,16 +24,15 @@ internal object AlmanacPresentation {
     @JvmStatic fun ability(h: MainActivity, host: LinearLayout, body: TextView, accent: Int) {
         val card = h.vertical()
         card.setTag("character-section:Ability")
-        card.setPadding(h.dp(13f), h.dp(12f), h.dp(13f), h.dp(13f))
+        card.setPadding(h.dp(10f), h.dp(7f), h.dp(10f), h.dp(8f))
         card.background = h.bg(MainActivity.PANEL, accent, 15f)
-        val label = h.text("ABILITY", 11f, accent, false)
+        val label = h.text("ABILITY", 10f, accent, false)
         label.typeface = AppTypography.bold(h, h.data.bodyFont)
         label.letterSpacing = .13f
-        h.add(card, label, -1, -2, 7)
-        body.setTypeface(AppTypography.bold(h, h.data.bodyFont))
-        body.setLineSpacing(h.dp(2f).toFloat(), 1.08f)
+        h.add(card, label, -1, -2, 3)
+        body.setLineSpacing(h.dp(1f).toFloat(), 1.06f)
         h.add(card, body, -1, -2, 0)
-        h.add(host, card, -1, -2, 9)
+        h.add(host, card, -1, -2, 5)
     }
 
     @JvmStatic fun fact(h: MainActivity, host: LinearLayout, label: String, value: String, accent: Int) {
@@ -72,7 +71,7 @@ internal object AlmanacPresentation {
             quote.setLineSpacing(h.dp(2f).toFloat(), 1.06f)
             quote.setTag("character-flavour")
             quote.gravity = Gravity.CENTER_HORIZONTAL
-            quote.setPadding(h.dp(9f), h.dp(2f), h.dp(9f), h.dp(3f))
+            quote.setPadding(h.dp(9f), h.dp(6f), h.dp(9f), h.dp(6f))
             reader.enableLinks(quote, block.runs)
             h.add(host, quote, -1, -2, 5)
         }
@@ -101,8 +100,8 @@ internal object AlmanacPresentation {
         card.orientation = LinearLayout.VERTICAL
         card.label = label
         card.setTag("almanac-section:$label")
-        card.setPadding(h.dp(12f), h.dp(11f), h.dp(12f), h.dp(13f))
-        card.background = h.bg(MainActivity.SURFACE, MainActivity.LINE, 17f)
+        card.setPadding(h.dp(10f), h.dp(7f), h.dp(10f), h.dp(8f))
+        card.background = h.bg(MainActivity.SURFACE, MainActivity.LINE, 14f)
         val header = h.row()
         header.gravity = Gravity.CENTER_VERTICAL
         val tone = color(semantic)
@@ -112,8 +111,8 @@ internal object AlmanacPresentation {
         icon.scaleType = ImageView.ScaleType.CENTER_INSIDE
         icon.background = h.bg(MainActivity.PANEL, MainActivity.LINE, 10f)
         icon.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        header.addView(icon, h.lp(38, 38))
-        val title = h.title(label, 21f)
+        header.addView(icon, h.lp(34, 34))
+        val title = h.title(label, 18f)
         title.setTextColor(tone)
         title.typeface = AppTypography.secondary(h, h.data.secondaryFont)
         if (android.os.Build.VERSION.SDK_INT >= 28) title.isAccessibilityHeading = true
@@ -127,7 +126,7 @@ internal object AlmanacPresentation {
         toggle.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         toggle.background = null
         IconGlyph.apply(toggle, "chevron-up", MainActivity.MUTED, 20, false)
-        header.addView(toggle, h.lp(48, 48))
+        header.addView(toggle, h.lp(44, 44))
         card.header = header
         card.toggle = toggle
         header.isFocusable = true
@@ -141,7 +140,8 @@ internal object AlmanacPresentation {
         card.content.setPadding(0,h.dp(9f),0,0)
         h.add(card.content, rule, -1, 1, 12)
         h.add(card,card.content,-1,-2,0)
-        h.add(host, card, -1, -2, 14)
+        h.add(host, card, -1, -2, 8)
+        card.setOpen(h,false)
         return card.content
     }
 
@@ -162,7 +162,7 @@ internal object AlmanacPresentation {
         if (anchors.size < 2) return
         val card = h.vertical()
         card.setTag("almanac-contents")
-        card.setPadding(h.dp(10f), h.dp(10f), h.dp(10f), h.dp(10f))
+        card.setPadding(h.dp(9f), h.dp(4f), h.dp(9f), h.dp(4f))
         card.background = h.bg(MainActivity.PANEL, MainActivity.LINE, 14f)
         val head = h.row()
         head.gravity = Gravity.CENTER_VERTICAL
@@ -171,9 +171,9 @@ internal object AlmanacPresentation {
         IconGlyph.apply(title, "list", MainActivity.GOLD, 18, true)
         head.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
         val links = h.vertical()
-        val btn = h.vectorButton("chevron-up", "Collapse almanac contents") { }
-        head.addView(btn, h.lp(48, 48))
-        h.add(card, head, -1, -2, 6)
+        val btn = h.vectorButton("chevron-down", "Expand almanac contents") { }
+        head.addView(btn, h.lp(44, 44))
+        h.add(card, head, -1, -2, 3)
         val minWidth = h.dp(300f)
         val available = AdaptiveCataloguePane.width(host, h, h.dp(h.sheetWidthEstimateDp().toFloat()))
         val cols = if (available >= minWidth) 2 else 1
@@ -201,6 +201,7 @@ internal object AlmanacPresentation {
             h.add(links, row, -1, -2, if (index+1<entries.chunked(cols).size) 5 else 0)
         }
         h.add(card, links, -1, -2, 0)
+        links.visibility=View.GONE
         btn.setOnClickListener {
             val open = links.visibility != View.VISIBLE
             links.visibility = if (open) View.VISIBLE else View.GONE

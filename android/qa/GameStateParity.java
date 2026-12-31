@@ -41,6 +41,10 @@ public class GameStateParity {
     }
     private void removeClock(JSONObject object)throws Exception{
         object.remove(GameDuration.KEY);
+        // The user explicitly retired all experimental cover choices in Alpha06.
+        // Historical fixture comparison excludes only that approved appearance
+        // migration by mapping the single new Original to the old default.
+        if("original".equals(object.optString("coverLook")))object.put("coverLook","gothic");
         JSONArray archives=object.optJSONArray("archives");
         if(archives!=null)for(int i=0;i<archives.length();i++)if(archives.optJSONObject(i)!=null)removeClock(archives.optJSONObject(i));
     }
@@ -53,6 +57,8 @@ public class GameStateParity {
     }
     private GrimoireData fixture()throws Exception{
         GrimoireData d=fresh();
+        // Keep the frozen old-state fixture on its explicit old cover choice.
+        d.coverLook="gothic";
         JSONArray script=new JSONArray(d.publicScript.toString());
         JSONObject homebrew=new JSONObject().put("id","fixture_homebrew").put("name","Fixture homebrew")
             .put("team","townsfolk").put("ability","Synthetic test ability").put("firstNightReminder","")

@@ -82,6 +82,7 @@ internal class HomebrewDiscovery(
     lateinit var viewMode:TextView
     lateinit var search:EditText
     lateinit var adapter:PageAdapter
+    private var artworkEpoch=0
     private val positionObserver=ViewTreeObserver.OnPreDrawListener{capturePosition();true}
 
     init {
@@ -278,6 +279,7 @@ internal class HomebrewDiscovery(
         val total=HomebrewIndex.pages(filtered.size)
         session.page=session.page.coerceIn(1,total)
         pageRows=HomebrewIndex.page(filtered,session.page)
+        artworkEpoch++
         art.page(pageRows,!ScriptTools.definitelyOffline(a))
         count.text=String.format(Locale.getDefault(),"Homebrew Wiki · %,d of %,d",filtered.size,directory.cards.size)
         setPageEnabled((session.page > 1),(session.page < total),(total > 1))
@@ -408,10 +410,21 @@ internal class HomebrewDiscovery(
         HomebrewArticleUi(ui).open(c,art){ui.reloadCatalogue();if(host.isAttachedToWindow)adapter.notifyDataSetChanged()}
     }
 
+    /** Reusable visible-row pool. Public summary objects never cross into the
+     * offline role store; recycling changes only view bindings. */
+    private inner class DirectoryRow(val cols:Int,val grid:Boolean):LinearLayout(a){
+        val cells=arrayOfNulls<DirectoryCard>(cols)
+        val blanks=Array(cols){View(a)}
+        init {orientation=HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;for(i in 0 until cols)addView(blanks[i],params(i))}
+        fun params(i:Int)=LinearLayout.LayoutParams(0,-2,1f).apply{if(i>0)leftMargin=dp(5)}
+        fun place(i:Int,child:View){if(getChildAt(i)===child)return;removeViewAt(i);addView(child,i,params(i))}
+    }
     inner class PageAdapter:BaseAdapter(){
         override fun getCount()=if(pageRows.isEmpty())1 else (pageRows.size+pageColumns()-1)/pageColumns()
         override fun getItem(p:Int):Any=p
         override fun getItemId(p:Int)=p.toLong()
+        override fun getViewTypeCount()=2
+        override fun getItemViewType(pos:Int)=if(pageRows.isEmpty())0 else 1
         override fun getView(pos:Int,old:View?,parent:ViewGroup):View {
             if(pageRows.isEmpty()){
                 val message=when{
@@ -420,15 +433,17 @@ internal class HomebrewDiscovery(
                     ScriptTools.definitelyOffline(a)->"Offline — saved roles are available"
                     else->"Tap Refresh to load Homebrew Wiki"
                 }
-                return ui.text(message,15f,MainActivity.MUTED,false).apply {
+                return (old as? TextView ?: ui.text(message,15f,MainActivity.MUTED,false).apply {
                     gravity=Gravity.CENTER;setPadding(dp(8),dp(30),dp(8),dp(30))
-                }
+                }).also {if(it.text.toString()!=message)it.text=message}
             }
-            val row=ui.row();val cols=pageColumns()
+            val cols=pageColumns()
+            val row=(old as? DirectoryRow)?.takeIf{it.cols==cols&&it.grid==session.grid}?:DirectoryRow(cols,session.grid)
             for(col in 0 until cols){
                 val i=pos*cols+col
-                val item=if(i>=pageRows.size)View(a)else card(pageRows[i])
-                row.addView(item,LinearLayout.LayoutParams(0,-2,1f).apply{if(col>0)leftMargin=dp(5)})
+                if(i>=pageRows.size){row.cells[col]?.recycle();row.place(col,row.blanks[col]);continue}
+                val card=row.cells[col]?:DirectoryCard(session.grid).also{row.cells[col]=it}
+                card.bind(pageRows[i]);row.place(col,card)
             }
             return row
         }
@@ -453,65 +468,85 @@ internal class HomebrewDiscovery(
         }
     }
 
-    fun card(c:HomebrewIndex.Card):View {
-        val surface=if(session.grid)ui.column()else ui.row()
-        surface.setPadding(dp(8),dp(7),dp(8),dp(7))
-        surface.background=a.bg(MainActivity.SURFACE,MainActivity.LINE,12f)
-        surface.gravity=Gravity.CENTER_VERTICAL
-        val image=HomebrewArtCache.Preview(a);val size=dp(if(session.grid)62 else 50)
-        surface.addView(image,LinearLayout.LayoutParams(size,size).apply{gravity=Gravity.CENTER})
-        art.bind(image,c.thumb)
-        val copy=ui.column()
-        val name=ui.text(c.name,14f,if(c.team=="demon"||c.team=="minion")0xffef9d9f.toInt()else MainActivity.GOLD,true).apply{maxLines=2}
-        ui.add(copy,name,-2,0)
-        val category=when{c.curata->" · Curata";c.partial->" · Partial";else->""}
-        val creator=if(c.creator.isEmpty())"" else " · "+c.creator
-        val meta=ui.text(CharactersUi.teamLabel(c.team)+category+creator,11f,MainActivity.MUTED,false).apply{maxLines=2}
-        ui.add(copy,meta,-2,2)
-        val ability=ui.text(c.ability,12f,MainActivity.TEXT,false).apply{
-            maxLines=if(session.grid)5 else 3;ellipsize=TextUtils.TruncateAt.END
-        }
-        ui.add(copy,ability,-2,3)
-        if(session.grid)surface.addView(copy,LinearLayout.LayoutParams(-1,-2))
-        else surface.addView(copy,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=dp(7)})
-        val saved=saved(c);val busy=c.page in session.saving
-        val mark=ui.icon(if(saved)"bookmark-check" else "bookmark",when{
-            saved->c.name+" saved";busy->"Saving "+c.name;else->"Save "+c.name
-        }){save(c)}
-        mark.isEnabled=!saved&&!busy
-        surface.addView(mark,controls().apply{gravity=Gravity.END or Gravity.CENTER_VERTICAL})
-        surface.contentDescription="View "+c.name+", "+CharactersUi.teamLabel(c.team)
-        surface.setOnClickListener{detail(c)};surface.isFocusable=true;a.pressFeedback(surface)
-        val frame=attachArtworkReveal(c,surface,image)
-        AdaptiveCataloguePane.of(host)?.register(articleKey(c),frame)
-        return frame
-    }
+    fun card(c:HomebrewIndex.Card):View = DirectoryCard(session.grid).also{it.bind(c)}
 
-    /** Same complete-row skeleton and bounded fallback; real art always replaces
-     * missing preview asynchronously, without changing the row's geometry. */
-    private fun attachArtworkReveal(c:HomebrewIndex.Card,surface:LinearLayout,image:HomebrewArtCache.Preview):FrameLayout{
-        val frame=FrameLayout(a)
-        frame.addView(surface,FrameLayout.LayoutParams(-1,-2))
+    /** Stable row subtree with a generation-scoped reveal. The cache already
+     * verifies preview.url on delivery; this further prevents an old timeout
+     * or state callback revealing a different role's recycled row. */
+    private inner class DirectoryCard(val grid:Boolean):FrameLayout(a){
+        val surface=if(grid)ui.column()else ui.row()
+        val image=HomebrewArtCache.Preview(a)
+        val name=ui.text("",14f,MainActivity.GOLD,true).apply{maxLines=2}
+        val meta=ui.text("",11f,MainActivity.MUTED,false).apply{maxLines=2}
+        val ability=ui.text("",12f,MainActivity.TEXT,false).apply{maxLines=if(grid)5 else 3;ellipsize=TextUtils.TruncateAt.END}
+        private var bound:HomebrewIndex.Card?=null
+        private var ticket=0
+        private var boundArtworkEpoch=-1
+        private var release:Runnable?=null
+        val mark=ui.icon("bookmark","Save character"){bound?.let{save(it)}}
         val skeleton=CardSkeleton().apply{
             background=a.bg(MainActivity.SURFACE,MainActivity.LINE,12f)
             importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;isClickable=true
         }
-        frame.addView(skeleton,FrameLayout.LayoutParams(-1,-1))
-        var released=false
-        val reveal=Runnable{
-            if(released)return@Runnable
-            released=true;skeleton.visibility=View.GONE
-            surface.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO;surface.alpha=1f
-            if(!a.data.reduceMotion&&ValueAnimator.areAnimatorsEnabled()){
-                surface.alpha=.15f;surface.animate().alpha(1f).setDuration(130).start()
-            }
+        init{
+            surface.setPadding(dp(8),dp(7),dp(8),dp(7))
+            surface.background=a.bg(MainActivity.SURFACE,MainActivity.LINE,12f)
+            surface.gravity=Gravity.CENTER_VERTICAL
+            val size=dp(if(grid)62 else 50)
+            surface.addView(image,LinearLayout.LayoutParams(size,size).apply{gravity=Gravity.CENTER})
+            val copy=ui.column()
+            ui.add(copy,name,-2,0);ui.add(copy,meta,-2,2);ui.add(copy,ability,-2,3)
+            if(grid)surface.addView(copy,LinearLayout.LayoutParams(-1,-2))
+            else surface.addView(copy,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=dp(7)})
+            surface.addView(mark,controls().apply{gravity=Gravity.END or Gravity.CENTER_VERTICAL})
+            surface.setOnClickListener{bound?.let{detail(it)}};surface.isFocusable=true;a.pressFeedback(surface)
+            addView(surface,FrameLayout.LayoutParams(-1,-2));addView(skeleton,FrameLayout.LayoutParams(-1,-1))
         }
-        if(image.state=="pending"&&c.thumb.isNotEmpty()){
-            surface.alpha=0f;surface.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-            image.onState { if(image.state!="pending")reveal.run() }
-            frame.postDelayed(reveal,2600)
-        }else reveal.run()
-        return frame
+        private fun cancelReveal(){
+            ticket++;release?.let{removeCallbacks(it)};release=null
+            image.onState(null);surface.animate().cancel()
+        }
+        fun recycle(){cancelReveal();bound=null;boundArtworkEpoch=-1;image.url="";image.pending()}
+        fun bind(c:HomebrewIndex.Card){
+            val prior=bound
+            bound=c
+            val roleChanged=prior?.page!=c.page||prior?.thumb!=c.thumb
+            if(name.text.toString()!=c.name)name.text=c.name
+            name.setTextColor(if(c.team=="demon"||c.team=="minion")0xffef9d9f.toInt()else MainActivity.GOLD)
+            val category=when{c.curata->" · Curata";c.partial->" · Partial";else->""}
+            val creator=if(c.creator.isEmpty())"" else " · "+c.creator
+            val metadata=CharactersUi.teamLabel(c.team)+category+creator
+            if(meta.text.toString()!=metadata)meta.text=metadata
+            if(ability.text.toString()!=c.ability)ability.text=c.ability
+            val saved=saved(c);val busy=c.page in session.saving
+            IconGlyph.apply(mark,if(saved)"bookmark-check" else "bookmark",MainActivity.TEXT,22,false)
+            mark.contentDescription=when{saved->c.name+" saved";busy->"Saving "+c.name;else->"Save "+c.name}
+            mark.isEnabled=!saved&&!busy
+            surface.contentDescription="View "+c.name+", "+CharactersUi.teamLabel(c.team)
+            if(roleChanged||boundArtworkEpoch!=artworkEpoch&&image.state!="ready"){
+                cancelReveal();val epoch=ticket
+                skeleton.visibility=View.VISIBLE;surface.alpha=0f
+                surface.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                art.bind(image,c.thumb)
+                val reveal=Runnable{
+                    if(ticket!=epoch)return@Runnable
+                    release?.let{removeCallbacks(it)};release=null;image.onState(null)
+                    skeleton.visibility=View.GONE
+                    surface.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO;surface.alpha=1f
+                    if(!a.data.reduceMotion&&ValueAnimator.areAnimatorsEnabled()){
+                        surface.alpha=.15f;surface.animate().alpha(1f).setDuration(130).start()
+                    }
+                }
+                release=reveal
+                if(image.state=="pending"&&c.thumb.isNotEmpty()){
+                    image.onState{if(image.state!="pending")reveal.run()}
+                    postDelayed(reveal,2600)
+                }else reveal.run()
+            }
+            boundArtworkEpoch=artworkEpoch
+            AdaptiveCataloguePane.of(host)?.register(articleKey(c),this)
+        }
     }
+
 }
 

@@ -47,6 +47,15 @@ jobs:
           mkdir -p "$RUNNER_TEMP/towns-baseline"
           git archive "$baseline" android/src/com/nocturne/towns android/kotlin/com/nocturne/towns android/qa/TownsPersistenceParity.java | tar -x -C "$RUNNER_TEMP/towns-baseline"
           KOTLINC="$PWD/kotlinc/bin/kotlinc" bash android/qa/check-towns-authority-parity.sh "$RUNNER_TEMP/towns-baseline/android" "$PWD/android"
+      - name: Exact logo-profile and optical layout parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          baseline=b548b8e86e077736808730653f635702076f98aa
+          git fetch --no-tags --depth=1 origin "$baseline"
+          mkdir -p "$RUNNER_TEMP/logo-baseline"
+          git archive "$baseline" android/src/com/pocketgrimoire/v2/nativeapp | tar -x -C "$RUNNER_TEMP/logo-baseline"
+          KOTLINC="$PWD/kotlinc/bin/kotlinc" bash android/qa/check-logo-profile-parity.sh "$RUNNER_TEMP/logo-baseline/android" "$PWD/android"
       - name: Compile the complete native Android source
         shell: bash
         run: |

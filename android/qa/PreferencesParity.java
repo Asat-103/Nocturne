@@ -14,10 +14,14 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class) @Config(sdk=34)
 public class PreferencesParity {
   GrimoireData fresh(){var c=RuntimeEnvironment.getApplication();c.getSharedPreferences("pg_native_v2",0).edit().clear().commit();return new GrimoireData(c);}
-  JSONObject clean(GrimoireData d){JSONObject o=d.fullJson();o.remove(GameDuration.KEY);return o;}
+  JSONObject clean(GrimoireData d)throws Exception{JSONObject o=d.fullJson();o.remove(GameDuration.KEY);
+    // Alpha06 intentionally restores Original for unsaved cover preferences.
+    // Normalize just that expected default in the frozen Alpha04 hash; the new
+    // default is separately asserted and legacy smoke migration tested by GrimCoverSpec.
+    if("original".equals(o.optString("coverLook")))o.put("coverLook","gothic");return o;}
   @Test public void legacyAndCustomPreferenceWireParity()throws Exception{
     List<JSONObject> results=new ArrayList<>();
-    GrimoireData d=fresh();results.add(clean(d));
+    GrimoireData d=fresh();assertEquals(GrimCoverArtwork.DEFAULT,d.coverLook);results.add(clean(d));
     JSONObject missing=new JSONObject();
     d.load(missing);results.add(clean(d));
     JSONObject legacy=new JSONObject().put("theme","dim").put("surfaceTexture","paper").put("textureIntensity",61)

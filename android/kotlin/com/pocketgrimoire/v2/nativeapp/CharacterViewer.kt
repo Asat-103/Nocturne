@@ -258,7 +258,47 @@ internal class CharacterViewer(
         @JvmField val name: TextView,
         @JvmField val badge: TextView,
         @JvmField val ability: TextView
-    )
+    ) {
+        internal var boundRole: GrimoireData.Role? = null
+    }
+    /** A public bare-icon card can safely bind another role without recreating
+     * its view tree. The token branch is deliberately immutable: physical
+     * Storyteller tokens may have multiple private artwork subscriptions. */
+    fun recycleBare(card:Card) {
+        val art=card.art as? ImageView?:return
+        RoleArtwork.unbind(art);art.animate().cancel();art.setImageDrawable(null)
+        card.boundRole=null
+    }
+    fun rebindBare(card: Card, role: GrimoireData.Role, activate: Runnable,
+                   reference: Runnable?, showInfo: Boolean, displayName: String,
+                   selection: Boolean?, description: String) {
+        val art = card.art as? ImageView ?: error("Only public bare-icon cards are recyclable")
+        if (card.boundRole !== role) {
+            RoleArtwork.unbind(art)
+            art.animate().cancel()
+            art.setImageDrawable(null)
+            CharacterPanel.bindArt(h, role, art, dp(artSize(true).toFloat()))
+            card.boundRole = role
+        }
+        if (h.data.grayscaleIcons) art.colorFilter = GrimoireBoard.MONO else art.clearColorFilter()
+        val color = teamColor(role)
+        if (card.name.currentTextColor != color) card.name.setTextColor(color)
+        if (card.name.text.toString() != displayName) card.name.text = displayName
+        if (card.ability.text.toString() != role.ability) card.ability.text = role.ability
+        card.ability.visibility = if(showInfo) View.VISIBLE else View.GONE
+        card.badge.visibility = View.GONE
+        card.view.isPressed=false
+        val previousSelection=card.view.isSelected
+        card.view.isSelected=selection==true
+        // The selected visual is contextual; no selection leaks when a role
+        // cell is recycled from an add/remove picker to another selection.
+        if(previousSelection!=card.view.isSelected)card.view.background=h.bg(if(selection==true)MainActivity.RAISED else MainActivity.SURFACE,
+            if(selection==true)MainActivity.GOLD else MainActivity.LINE,10f)
+        card.view.contentDescription=description
+        card.view.setOnClickListener { activate.run() }
+        card.view.setOnLongClickListener(if(reference==null)null else View.OnLongClickListener { reference.run();true })
+        card.view.isLongClickable=reference!=null
+    }
 
     fun card(role: GrimoireData.Role, bare: Boolean, activate: Runnable, reference: Runnable?, showInfo: Boolean): Card {
         val tall = mode == ICONS || mode == TILES
@@ -328,7 +368,7 @@ internal class CharacterViewer(
         tile.setOnClickListener { activate.run() }
         if (reference != null) tile.setOnLongClickListener { reference.run(); true }
         h.pressFeedback(tile)
-        return Card(tile, art, name, badge, ability)
+        return Card(tile, art, name, badge, ability).also { it.boundRole=role }
     }
 
     fun rows(parent: LinearLayout, roles: List<GrimoireData.Role>, bare: Boolean, showInfo: Boolean,

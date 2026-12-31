@@ -121,3 +121,71 @@ All artwork is an optional purely decorative background; no private state,
 networking, or external resource fetch occurs during drawing. Privacy
 mechanics remain unchanged.
 
+
+## Alpha06 cover correction (supersedes all Alpha05 cover artwork sources)
+
+- **Original** is the default again. Compared exact prior source from
+  Nocturne V9 Alpha02 and V8.5.15 private checkpoints: original phone cover
+  content was the native vertical layout over the existing opaque
+  `joinedFolderSurface` MaterialSurface, with no decorative artwork layer;
+  tablet cover used the existing opaque theme gradient. The Original option
+  deliberately paints nothing over that identical substrate. Existing wordmark
+  and privacy/cover mechanics remain unchanged.
+- **Kintsugi** now uses a different artist-authored asset, *Kintsugi 001*
+  (2024-07-26) by Katsukagi / 3DTextures. The artist publishes a free
+  1024x1024 PBR material with a separate metallic channel (source artwork,
+  not a reconstructed drawing or generated photo). Only the existing gold
+  mask channel is used: black non-metal is fully transparent and every
+  native grayscale pixel becomes its exact alpha value in an RGBA image.
+  The packed WebP is lossless; alpha byte-for-byte equals original mask.
+  Artwork and author: https://3dtextures.me/2024/07/26/kintsugi-001/
+  License: https://3dtextures.me/about/ explicitly grants all textures CC0,
+  including commercial use and redistribution.
+  Actual artist-linked public materials folder:
+  https://drive.google.com/drive/folders/157qVCBpOQOHzO2l2FSTPDDyGeCwkZ2W7
+  File: Kintsugi_001_metallic.png (81,031 bytes, 1024x1024 grayscale)
+  https://drive.google.com/file/d/1K-k-2wUS9d992hyh4H6O-WaPceiR391t/view
+  Source SHA256 87ede3668c615fb2c6508e6e405b588eb23f43c9afb2fda13271f6f42f16efe0.
+  Packed alpha WebP SHA256 06e25f0f4ad1224ef0c1b642715e4405793383d77e0f6051a0bae544bd87ffbd.
+  No source patina, ceramic photograph, synthetic cracks or AI content; theme
+  accent and a subtle lighting sweep over this exact transparent artwork.
+- **Smoke** option and packed atlas removed permanently. Legacy smoke values
+  accepted only for validating old saves/backups; normalized to Original.
+- **Gothic**: Francesco Rosselli, *Sheet of border segments: vertical floral
+  ornament, horizontal frieze, four corners*, 1490–1500, engraving,
+  The Metropolitan Museum of Art accession 29.16.3. Museum Open Access API
+  object 356741 explicitly marks isPublicDomain=true. Source:
+  https://www.metmuseum.org/art/collection/search/356741
+  https://images.metmuseum.org/CRDImages/dp/original/DP833949.jpg
+  Source SHA256 98d28d964a4d99da22c8195476ad3c632a032b850f3ee3efe3ef019515dd88f8.
+  Actual engraved flower extracted from upper left ornament, ink-only alpha
+  channel; no fabricated ornament geometry. Four small mirrored marginal
+  flourishes, subdued with theme accent, center untouched.
+  Packed SHA256 7468c57825c8a4c373ea61e249c644eac7e509fad597a0722647ba39dc6bbe4f.
+- **Ritual**: Fuzzypeg (2008), *Goetia seal of Solomon*, artist's human-drawn
+  Inkscape reconstruction from a historical grimoire, explicitly donated by
+  author to public domain worldwide on the source page. One small isolated
+  seal above the logo, no full background texture. Existing original art
+  rasterized to alpha-only WebP; theme accent and gentle opacity pulse.
+  https://commons.wikimedia.org/wiki/File:Goetia_seal_of_solomon.svg
+  https://upload.wikimedia.org/wikipedia/commons/b/b3/Goetia_seal_of_solomon.svg
+  Source SHA256 4cf87a0f97e8c1f3357c010b4923c135f96214ec26467cf2df19e04bd5b6d6fd.
+  Packed SHA256 e74db26c8d7e4cadcdcb53650dd794f34346ac5564bb2645de8a0dec1c3cb3e9.
+  All previous noisy Gothic/Ritual art is replaced.
+
+
+## Alpha06 final cover revision: original subtle PocketGrimoire leaf pattern
+
+At Steve's request all selectable decorative cover looks are now removed. The
+original existing PocketGrimoire leaf fabric `assets/token/background-img3.webp`
+(294×235, 12,448 bytes) is the sole cover texture. This same exact authorized
+source-checkpoint asset is present in the V8.5.15 private source archive and all
+V9 sources, SHA256 `974b76edd44ac1ecb48866fe4b63ebabcfe0d9f4b452d266e9a65e6a433699cf`.
+The decoder tiles the existing raster without altering its geometry, remaps
+its luminance around the cover's current theme color, and preserves the original
+subtlety with a low contrast. No new art, no AI, no animated decorative assets.
+Previous Gothic, Ritual, Kintsugi and Smoke assets are no longer distributed, and
+legacy game or appearance settings migrate to Original without quarantining.
+
+
+Final Alpha06 preference behavior: the restored existing PocketGrimoire leaf pattern is never painted when Smooth is selected or texture intensity is zero. Other materials use the same original texture with intensity-relative opacity. All prior experimental cover assets are removed; no new bitmap is shipped.

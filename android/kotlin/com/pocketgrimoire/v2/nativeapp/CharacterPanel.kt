@@ -28,8 +28,9 @@ internal object CharacterPanel {
                 override fun onViewAttachedToWindow(v: View) = Unit
                 override fun onViewDetachedFromWindow(v: View) { closed.run() }
             })
-            val page = addPage(h,l,6)
-            render(h,role,page,changed,extras)
+            val surface = addPage(h,l,6)
+            val page=surface.page
+            render(h,role,page,surface.tabs,changed,extras)
             attachWiki(h,page,role,actionLabel)
             attachAction(h,l,actionLabel,action,Runnable(h::dismissUserSheet))
         }
@@ -40,7 +41,9 @@ internal object CharacterPanel {
         if (role==null) return
         val w=ScriptTools.Window(h,"Character",true)
         w.scroll.isFillViewport=false
-        render(h,role,w.body,null,null)
+        val sticky=h.vertical().apply{setPadding(w.body.paddingLeft,0,w.body.paddingRight,0)}
+        w.root.addView(sticky,w.root.indexOfChild(w.scroll),LinearLayout.LayoutParams(-1,-2))
+        render(h,role,w.body,sticky,null,null)
         if (wiki) attachWiki(h,w.body,role,actionLabel)
         attachAction(h,w.root,actionLabel,action,Runnable(w.d::dismiss))
         w.d.window?.let { window ->
@@ -55,8 +58,9 @@ internal object CharacterPanel {
     @JvmStatic fun renderInline(h: MainActivity,role: GrimoireData.Role?,container: LinearLayout,actionLabel: String?,
                                 action: Runnable?,changed: Runnable?,extras: BiConsumer<LinearLayout,ImageView>?) {
         if(role==null)return
-        val page=addPage(h,container,9)
-        render(h,role,page,changed,extras,true)
+        val surface=addPage(h,container,9)
+        val page=surface.page
+        render(h,role,page,surface.tabs,changed,extras,true)
         attachWiki(h,page,role,actionLabel,true)
         if(action!=null && actionLabel!=null){
             val footer=h.row().apply { gravity=Gravity.END or Gravity.CENTER_VERTICAL }
@@ -67,12 +71,15 @@ internal object CharacterPanel {
             h.add(container,footer,-1,-2,3)
         }
     }
-    private fun addPage(h: MainActivity, container: LinearLayout, bottom: Int): LinearLayout {
+    private data class ReferenceSurface(val page:LinearLayout,val tabs:LinearLayout)
+    private fun addPage(h: MainActivity, container: LinearLayout, bottom: Int): ReferenceSurface {
+        val tabs=h.vertical().apply{setPadding(h.dp(3),h.dp(3),h.dp(3),h.dp(3))}
+        container.addView(tabs,LinearLayout.LayoutParams(-1,-2))
         val scroll=ScrollView(h).apply { clipToPadding=false; isVerticalScrollBarEnabled=false }
         val page=h.vertical().apply { setPadding(h.dp(3),0,h.dp(3),h.dp(bottom)) }
         scroll.addView(page,FrameLayout.LayoutParams(-1,-2))
         container.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
-        return page
+        return ReferenceSurface(page,tabs)
     }
     private fun attachWiki(h: MainActivity,page: LinearLayout,role: GrimoireData.Role,actionLabel: String?,inline: Boolean=false) {
         val official=h.data.official[role.id] ?: return
@@ -88,7 +95,7 @@ internal object CharacterPanel {
         IconGlyph.apply(button,glyph,ON_ACCENT,19,true)
         h.add(container,button,-1,52,8)
     }
-    private fun render(h: MainActivity,role: GrimoireData.Role,page: LinearLayout,changed: Runnable?,
+    private fun render(h: MainActivity,role: GrimoireData.Role,page: LinearLayout,tabsHost:LinearLayout,changed: Runnable?,
                        extras: BiConsumer<LinearLayout,ImageView>?,inline: Boolean=false) {
         val official=h.data.official.containsKey(role.id)
         val overview=h.vertical();val tokenPage=h.vertical();val almanac=h.vertical()
@@ -103,18 +110,20 @@ internal object CharacterPanel {
             for(i in labels.indices) pages[i].visibility=if(i==index)View.VISIBLE else View.GONE
             if(official&&index==1)openAlmanac?.run()
             if(index==(if(official)2 else 1)&&tokenPage.childCount==0) addToken(h,role,tokenPage)
+            (page.parent as? ScrollView)?.let{scroll->scroll.post{scroll.scrollTo(0,0)}}
         }
-        h.add(page,tabs,-1,52,2)
+        h.add(tabsHost,tabs,-1,52,2)
         for(i in labels.indices){pages[i].visibility=if(i==0)View.VISIBLE else View.GONE;h.add(page,pages[i],-1,-2,4)}
         renderReference(h,role,facts,overview,overview,changed,extras,inline,overviewFlavour,false,favouritePainters)
         if(official){
-            val quick=AlmanacPresentation.referenceTitle(h,almanacDetails)
+            val quickBody=AlmanacPresentation.section(h,almanacDetails,"Quick reference","INFOBOX","book-marked")
+            val quick=AlmanacPresentation.sectionAnchor(quickBody)
             val showArticle=OfficialAlmanacs.bind(h,role,almanacArticle,overviewFlavour,almanacFlavour,almanacIndex,quick)
             openAlmanac=Runnable {
                 if(almanac.childCount==0){
-                    renderReference(h,role,facts,almanac,almanacDetails,changed,extras,inline,almanacFlavour,true,favouritePainters)
-                    h.add(almanac,almanacIndex,-1,-2,15)
-                    if(almanacDetails.childCount>1) h.add(almanac,almanacDetails,-1,-2,13) else quick.visibility=View.GONE
+                    renderReference(h,role,facts,almanac,quickBody,changed,extras,inline,almanacFlavour,true,favouritePainters)
+                    h.add(almanac,almanacIndex,-1,-2,6)
+                    if(quickBody.childCount>1) h.add(almanac,almanacDetails,-1,-2,5) else quick.visibility=View.GONE
                     h.add(almanac,almanacArticle,-1,-2,8)
                 }
                 showArticle.run()
@@ -148,9 +157,9 @@ internal object CharacterPanel {
         val editorialShort=editorial&&config.screenHeightDp<500
         val referenceWidth=AdaptiveCataloguePane.width(page,h,h.dp(estimated))
         val editorialWide=editorial&&!editorialShort&&referenceWidth>=h.dp(520)
-        val editorialHorizontal=editorial&&(editorialShort||referenceWidth>=h.dp(315))
+        val editorialHorizontal=editorial&&(editorialShort||referenceWidth>=h.dp(220))
         val size=when {
-            editorial -> when{editorialShort->estimated.div(6).coerceIn(52,68);editorialWide->96;editorialHorizontal->estimated.div(3).coerceIn(80,124);else->104}
+            editorial -> when{editorialShort||compact->44;editorialWide->56;else->52}
             inlineHorizontal -> if(AdaptiveCataloguePane.width(page,h,h.dp(440))>=h.dp(490))132 else 112
             shortLandscape -> Math.round(82/h.uiScale()).coerceIn(52,96)
             else -> (estimated-(if(compact)136 else 104)).coerceIn(104,156)
@@ -180,7 +189,7 @@ internal object CharacterPanel {
             if(FavoriteRoles.set(h,role.id,!selected)){favouritePainters.forEach{it.run()};h.haptic();changed?.run()}else h.toast("Could not update favourites")
         }
         val team=facts.team;val edition=facts.edition
-        val title=h.title(role.name,if(editorial){if(editorialShort)22 else 27}else if(inlineHorizontal)25 else if(shortLandscape)21 else 24)
+        val title=h.title(role.name,if(editorial){if(editorialShort||compact)19 else 21}else if(inlineHorizontal)25 else if(shortLandscape)21 else 24)
         title.setTextColor(teamColor(role))
         if(!editorial&&shortLandscape&&!role.name.contains(" ")){
             title.isSingleLine=true;title.ellipsize=TextUtils.TruncateAt.END
@@ -194,27 +203,37 @@ internal object CharacterPanel {
             }
         }
         val meta=h.text(team+"  ·  "+edition,if(shortLandscape)12 else 13,MUTED,false)
-        val abilityText=h.text(role.ability,if(editorial||inlineHorizontal)16 else if(shortLandscape)14 else 16,TEXT,false)
+        val abilityText=h.text(role.ability,if(editorial)15 else if(inlineHorizontal)16 else if(shortLandscape)14 else 16,TEXT,false)
         if(editorial){
             hero.tag="character-almanac-lead";hero.background=h.bg(SURFACE,LINE,17)
-            val lead=h.vertical().apply{setPadding(h.dp(12),h.dp(if(editorialShort)7 else 10),h.dp(12),h.dp(if(editorialShort)7 else 12))}
-            val top=h.row().apply{gravity=Gravity.CENTER_VERTICAL}
-            val eyebrow=h.text("CHARACTER ALMANAC",11,MUTED,false).apply{typeface=AppTypography.bold(h,h.data.bodyFont);letterSpacing=.13f}
-            top.addView(eyebrow,LinearLayout.LayoutParams(0,-2,1f))
-            if(!editorialShort){top.addView(favorite,h.lp(48,48));h.add(lead,top,-1,-2,6)}
+            val lead=h.vertical().apply{setPadding(h.dp(8),h.dp(6),h.dp(8),h.dp(7))}
+            
             val identity=(if(editorialHorizontal)h.row()else h.vertical()).apply{gravity=Gravity.CENTER_VERTICAL or Gravity.CENTER_HORIZONTAL}
-            val artPlate=FrameLayout(h).apply{background=h.bg(PANEL,LINE,14);setPadding(h.dp(4),h.dp(4),h.dp(4),h.dp(4))}
-            artPlate.addView(art,FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));identity.addView(artPlate,h.lp(size+8,size+8))
-            val words=h.vertical();title.gravity=if(editorialHorizontal)Gravity.START else Gravity.CENTER;h.add(words,title,-1,-2,5)
-            if(editorialShort){val compactMeta=h.text(team+" · "+edition,13,TEXT,false).apply{setTextColor(teamColor(role))};h.add(words,compactMeta,-1,-2,0)}
-            else{AlmanacPresentation.fact(h,words,"Team",team,teamColor(role));AlmanacPresentation.fact(h,words,"Edition",edition,TEXT)}
+            val artPlate=FrameLayout(h).apply{background=h.bg(PANEL,LINE,12);setPadding(h.dp(3),h.dp(3),h.dp(3),h.dp(3))}
+            artPlate.addView(art,FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));identity.addView(artPlate,h.lp(size+6,size+6))
+            val words=h.vertical();title.gravity=if(editorialHorizontal)Gravity.START else Gravity.CENTER
+            title.maxLines=2
+            title.ellipsize=TextUtils.TruncateAt.END
+            val preferred=title.textSize
+            title.addOnLayoutChangeListener{_,l,_,r,_,_,_,_,_->
+                val available=r-l-title.compoundPaddingLeft-title.compoundPaddingRight-h.dp(1)
+                if(available>0){
+                    val measure=Paint(title.paint).apply{textSize=preferred}.measureText(role.name)
+                    val oneLine=preferred*available/maxOf(1f,measure)
+                    // Fit a single line only for modest shrink; otherwise preserve readability over two lines.
+                    val fit=if(oneLine>=preferred*.86f)minOf(preferred,oneLine)else preferred
+                    if(kotlin.math.abs(title.textSize-fit)>.15f)title.setTextSize(TypedValue.COMPLEX_UNIT_PX,fit)
+                }
+            }
+            h.add(words,title,-1,-2,3)
+            val compactMeta=h.text(team+" · "+edition,12,MUTED,false).apply{gravity=if(editorialHorizontal)Gravity.START else Gravity.CENTER};h.add(words,compactMeta,-1,-2,0)
             val wp=if(editorialHorizontal)LinearLayout.LayoutParams(0,-2,1f)else LinearLayout.LayoutParams(-1,-2)
-            if(editorialHorizontal)wp.leftMargin=h.dp(12)else wp.topMargin=h.dp(10)
+            if(editorialHorizontal)wp.leftMargin=h.dp(7)else wp.topMargin=h.dp(5)
             identity.addView(words,wp)
-            if(editorialWide){val abilityColumn=h.vertical();val column=LinearLayout.LayoutParams(0,-2,1.25f).apply{leftMargin=h.dp(12)}
+            if(editorialWide){val abilityColumn=h.vertical();val column=LinearLayout.LayoutParams(0,-2,1.25f).apply{leftMargin=h.dp(8)}
                 identity.addView(abilityColumn,column);AlmanacPresentation.ability(h,abilityColumn,abilityText,teamColor(role))}
-            if(editorialShort){identity.addView(favorite,h.lp(48,48).apply{leftMargin=h.dp(6)})}
-            h.add(lead,identity,-1,-2,0);hero.addView(lead,FrameLayout.LayoutParams(-1,-2));h.add(page,hero,-1,-2,9)
+            identity.addView(favorite,h.lp(48,48).apply{if(editorialHorizontal)leftMargin=h.dp(3)else topMargin=h.dp(3)})
+            h.add(lead,identity,-1,-2,0);hero.addView(lead,FrameLayout.LayoutParams(-1,-2));h.add(page,hero,-1,-2,5)
             if(!editorialWide)AlmanacPresentation.ability(h,page,abilityText,teamColor(role))
         }else if(shortLandscape){
             val heroRow=h.row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(h.dp(9),h.dp(7),touch+h.dp(12),h.dp(7))}

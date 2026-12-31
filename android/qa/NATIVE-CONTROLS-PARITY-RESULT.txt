@@ -1,0 +1,18 @@
+Invalid ID 0x00000000.
+phone uniform surface objects 124 explicitly joined 9
+CornerUniformUiSpec#ordinaryPhoneSurfaces PASS 84147ms
+Invalid ID 0x00000000.
+ReminderTray05#phone PASS 22268ms
+Invalid ID 0x00000000.
+scripts raw step=12 forward=[0, 0, 0, 12, 24, 36, 48, 60, 72, 84, 96, 108] reverse=[96, 84, 72, 60, 48, 36, 24, 12, 0, 0, 0, 0]
+CatalogueGestureTrace#scriptsWindowCoordinates PASS 6072ms
+Invalid ID 0x00000000.
+Setup flow phone-dark passed on 411x820
+SetupOpacity#phoneDark PASS 42688ms
+Invalid ID 0x00000000.
+n 60% 92
+n 100% 153
+n 120% 184
+n 140% 214
+Visual#normal PASS 24033ms
+FINAL: 5 tests, 0 failures

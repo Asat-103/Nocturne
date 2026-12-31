@@ -1,6 +1,6 @@
 # Nocturne for Android
 
-**9.0.0 Alpha 05** · version code 80122 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
+**9.0.0 Alpha 06** · version code 80123 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
 
 ## Build locally
 
@@ -69,3 +69,7 @@ CI checks the core models, bidirectional Towns persistence against the frozen Ja
 ## Alpha 05
 
 Complete Kotlin GrimoireData, Role/Player/Reminder, setup/catalogue/repository, PDF renderer, character panel, token reveal, portable layout and appearance backup, native picker session, TownAuthority and TownCodec. CI now uses adequate compiler heap and compares the authority and codec against Alpha04. See V9-MIGRATION.md for current scope.
+
+## Alpha 06 Kotlin-first implementation
+
+99 Kotlin production files, 63 Java production files (before final integrated verification): 1,320,306 Kotlin bytes versus 1,125,010 Java bytes, 53.99% Kotlin, or 52.71% with the 66,132-byte generated logo data pack excluded. Kotlin source now includes native board/player/night/info, catalogue/creator/articles/Settings/window, scoped visual controls, and local Town browser/TLS adapters. All old experimental cover preferences migrate to the sole Original subtle Pocket Grimoire leaf pattern; the other art and picker are removed. Provenance in ASSET-PROVENANCE.md.

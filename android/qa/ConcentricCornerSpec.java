@@ -35,30 +35,31 @@ public class ConcentricCornerSpec {
  @Test public void exactMeasuredNestAndResize()throws Exception{
   MainActivity a=launch("dark",100,"pill");
   CornerSurface outer=new CornerSurface();outer.setColor(MainActivity.PANEL);outer.setCornerRadius(500);
-  FrameLayout f=frame(a,outer);TextView child=a.pill("Standalone action",true,()->{});inset(f,child,8,8,8,8);
+  FrameLayout f=frame(a,outer);TextView child=a.pill("Standalone action",true,()->{});CornerSurface.concentric(child.getBackground());inset(f,child,8,8,8,8);
   draw(f,120,60);equal(radii(outer),30,30,30,30,30,30,30,30);equal(radii(content(child)),22,22,22,22,22,22,22,22);
   draw(f,180,100);equal(radii(outer),50,50,50,50,50,50,50,50);equal(radii(content(child)),42,42,42,42,42,42,42,42);
   snap(f,"nested-pill");
   TextView standalone=a.pill("Standalone",true,()->{});draw(standalone,120,60);equal(radii(content(standalone)),30,30,30,30,30,30,30,30);
  }
- @Test public void allStylesAndAsymmetricMask(){
+ @Test public void allStylesAndStandaloneMask(){
   MainActivity a=launch("dark",100,"rounded");
   for(String style:CornerStyles.KEYS){a.data.cornerStyle=style;GradientDrawable outer=a.bg(MainActivity.PANEL,MainActivity.LINE,16);FrameLayout f=frame(a,outer);
    TextView child=a.pill("Action",false,()->{});inset(f,child,5,7,9,11);draw(f,180,80);
    float[] oa=radii(outer),requested=CornerMath.uniformRadii(a.dp(CornerStyles.cardRadius(style,CornerStyles.nominalButtonRadius(style,10))));
-   float[] expected=CornerMath.concentricRadii(oa,requested,5,7,9,11,166,62,a.dp(24));equal(radii(content(child)),expected);
+   float[] expected=CornerMath.limitRadii(requested,166,62);equal(radii(content(child)),expected);
    RippleDrawable ripple=(RippleDrawable)child.getBackground();GradientDrawable mask=(GradientDrawable)ripple.findDrawableByLayerId(android.R.id.mask);Assert.assertNotNull(mask);
    // Force native ripple mask to resolve its measured rounded shape, including nonpressed state.
    Bitmap bmp=Bitmap.createBitmap(166,62,Bitmap.Config.ARGB_8888);mask.draw(new Canvas(bmp));bmp.recycle();equal(radii(mask),expected);
   }
   a.data.cornerStyle="pill";CornerSurface mixed=new CornerSurface();mixed.setColor(MainActivity.PANEL);mixed.setCornerRadii(new float[]{24,22,32,25,16,10,0,0});
   FrameLayout f=frame(a,mixed);TextView child=a.pill("Action",true,()->{});inset(f,child,4,6,8,10);draw(f,160,70);
-  equal(radii(content(child)),20,16,24,19,8,0,0,0);
+  equal(radii(content(child)),27,27,27,27,27,27,27,27);
+  CornerSurface joined=new CornerSurface();joined.setCornerRadii(new float[]{8,8,8,8,0,0,0,0});child.setBackground(joined);draw(f,160,70);equal(radii(joined),8,8,8,8,0,0,0,0);
  }
  @Test public void alignedOnlyAndDeepIndependent(){
   MainActivity a=launch("dark",100,"pill");CornerSurface outer=new CornerSurface();outer.setColor(MainActivity.PANEL);outer.setCornerRadius(30);FrameLayout f=frame(a,outer);
   TextView left=a.pill("Left",true,()->{}),center=a.pill("Center",true,()->{});FrameLayout.LayoutParams l=new FrameLayout.LayoutParams(100,48);l.leftMargin=8;l.topMargin=8;f.addView(left,l);FrameLayout.LayoutParams c=new FrameLayout.LayoutParams(100,48,Gravity.CENTER);f.addView(center,c);draw(f,300,220);
-  equal(radii(content(left)),22,22,24,24,24,24,24,24);
+  equal(radii(content(left)),24,24,24,24,24,24,24,24);
   equal(radii(content(center)),24,24,24,24,24,24,24,24);
  }
  private void settings(String theme,int scale,String shape,String name)throws Exception{

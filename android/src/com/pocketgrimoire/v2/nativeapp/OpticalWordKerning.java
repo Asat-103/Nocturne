@@ -7,7 +7,7 @@ final class OpticalWordKerning {
  private static final int N=224;private static final float MIN=-1.2f,STEP=.008f;
  private static final float TOP_PAD=.003f,FACE_GAP=.026f;
  private static final HashMap<Integer,short[]> GLYPHS=new HashMap<>();
- static {for(String s:SkullHorizontalGlyphs.DATA){ByteBuffer buf=ByteBuffer.wrap(Base64.getDecoder().decode(s));short[] row=new short[buf.remaining()/2];for(int i=0;i<row.length;i++)row[i]=buf.getShort();GLYPHS.put((int)row[0],row);}}
+ static {for(byte[] s:SkullHorizontalGlyphs.ROWS){ByteBuffer buf=ByteBuffer.wrap(s);short[] row=new short[buf.remaining()/2];for(int i=0;i<row.length;i++)row[i]=buf.getShort();GLYPHS.put((int)row[0],row);}}
  static final class Contour {
   final float width,factor;final float[] left=new float[N],right=new float[N];final boolean known;
   Contour(SkullLayout.Metric metric,float scale){factor=scale;width=metric.w*scale;Arrays.fill(left,Float.POSITIVE_INFINITY);Arrays.fill(right,Float.NEGATIVE_INFINITY);

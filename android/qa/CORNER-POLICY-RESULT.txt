@@ -1,0 +1,22 @@
+Invalid ID 0x00000000.
+ConcentricCornerSpec#exactMeasuredNestAndResize PASS 26969ms
+Invalid ID 0x00000000.
+ConcentricCornerSpec#allStylesAndStandaloneMask PASS 2947ms
+Invalid ID 0x00000000.
+ConcentricCornerSpec#alignedOnlyAndDeepIndependent PASS 2674ms
+Invalid ID 0x00000000.
+ConcentricCornerSpec#phoneSettings PASS 8880ms
+Invalid ID 0x00000000.
+ConcentricCornerSpec#narrowSettings PASS 5281ms
+Invalid ID 0x00000000.
+ConcentricCornerSpec#tabletSettings PASS 5229ms
+Invalid ID 0x00000000.
+phone uniform surface objects 124 explicitly joined 9
+CornerUniformUiSpec#ordinaryPhoneSurfaces PASS 29165ms
+Invalid ID 0x00000000.
+narrow uniform surface objects 118 explicitly joined 9
+CornerUniformUiSpec#ordinaryNarrowSurfaces PASS 18613ms
+Invalid ID 0x00000000.
+tablet uniform surface objects 176 explicitly joined 7
+CornerUniformUiSpec#ordinaryTabletSurfaces PASS 32541ms
+FINAL: 9 tests, 0 failures

@@ -1,0 +1,80 @@
+package com.pocketgrimoire.v2.nativeapp
+
+import android.app.Activity
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.RippleDrawable
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.Layout
+import android.view.Gravity
+import android.widget.*
+import org.json.JSONArray
+import java.util.Locale
+import java.util.WeakHashMap
+import java.util.function.Consumer
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.*
+
+internal object SavedScriptsController{
+    private val query=WeakHashMap<MainActivity,String>()
+    private val scroll=WeakHashMap<MainActivity,Int>()
+    @JvmStatic fun saveAdaptiveState(a:MainActivity,out:Bundle){
+        if(query.containsKey(a)){out.putString("nocturne.catalogue.saved.query",query[a]);out.putInt("nocturne.catalogue.saved.scroll",scroll[a]?:0)}
+    }
+    @JvmStatic fun restoreAdaptiveState(a:MainActivity,state:Bundle){
+        if(state.containsKey("nocturne.catalogue.saved.query")){query[a]=state.getString("nocturne.catalogue.saved.query","");scroll[a]=state.getInt("nocturne.catalogue.saved.scroll",0)}
+    }
+    @JvmStatic fun render(a:Activity,data:GrimoireData,host:LinearLayout,use:Consumer<JSONArray>,save:Consumer<JSONArray>,manage:Runnable){
+        val pane=if(a is MainActivity)AdaptiveCataloguePane.mount(a,host,"scripts:saved","Saved script reference")else null
+        val target=pane?.list?:host
+        val search=field(a,"Search your saved scripts");search.setSingleLine(true)
+        if(a is MainActivity)search.setText(query[a]?:"")
+        val controls=row(a);controls.addView(clearableField(a,search),LinearLayout.LayoutParams(0,touch(a),1f))
+        controls.addView(iconAction(a,"material:drag_handle","Manage saved scripts",manage),LinearLayout.LayoutParams(touch(a),touch(a)).apply{leftMargin=space(a,6f)})
+        add(target,controls,2)
+        val summary=t(a,"",12,MainActivity.MUTED,false);add(target,summary,4)
+        val sc=HeroScrollView.catalogue(a,true,false);PanelScrollbars.style(sc)
+        val list=column(a);sc.addView(list,FrameLayout.LayoutParams(-1,-2));target.addView(sc,LinearLayout.LayoutParams(-1,0,1f).apply{topMargin=dp(a,9f)})
+        if(a is MainActivity)sc.setOnScrollChangeListener{_,_,y,_,_->a.scriptsScrollOffset(y);scroll[a]=y}
+        lateinit var refresh:Runnable
+        refresh=Runnable{
+            list.removeAllViews();val scripts=ArrayList<JSONArray>()
+            for(ed in arrayOf("tb","bmr","snv"))if(officialSaved(data,ed))scripts.add(officialScript(data,ed))
+            for(i in 0 until data.library.length()){
+                val script=data.library.optJSONArray(i)
+                if(script!=null&&!sameOfficial(data,script,officialEdition(meta(script).optString("name"))))scripts.add(script)
+            }
+            scripts.sortBy{script->val ed=officialEdition(meta(script).optString("name"));val key=if(sameOfficial(data,script,ed))ed else "saved:"+GrimoireData.scriptIdentity(script);val i=data.scriptOrder.indexOf(key);if(i<0)Int.MAX_VALUE else i}
+            val total=scripts.size;val filter=get(search).lowercase(Locale.ROOT)
+            if(filter.isNotEmpty())scripts.removeIf{script->!(meta(script).optString("name")+" "+meta(script).optString("author")).lowercase(Locale.ROOT).contains(filter)}
+            summary.text="${scripts.size} / $total saved"+if(filter.isEmpty())" · Hold to reorder" else ""
+            if(scripts.isEmpty())add(list,t(a,if(total==0)"No saved scripts. Save favourites in Discover." else "No scripts match your search",16,MainActivity.MUTED,false),12)
+            val reorder=if(a is MainActivity&&filter.isEmpty()&&scripts.isNotEmpty())ReorderLayout(a,1,84,true,a::commitVisibleOrder)else null
+            if(reorder!=null)add(list,reorder,0)
+            for(script in scripts){
+                val item=localItem(data,script);val title=meta(script).optString("name","Untitled");val edition=officialEdition(title);val official=if(sameOfficial(data,script,edition))edition else ""
+                val card=SavedCatalogueRow(a);card.inlineList=pane!=null;card.gravity=Gravity.CENTER_VERTICAL;card.setPadding(dp(a,8f),dp(a,5f),dp(a,8f),dp(a,5f));card.background=RippleDrawable(ColorStateList.valueOf(0x22ffffff),shape(a,MainActivity.SURFACE,MainActivity.LINE,14),null);card.isFocusable=true;card.contentDescription="Open $title, hold to reorder"
+                val logo=AsyncCatalogueLogo(a,title,false,Color.red(MainActivity.BG)>160,data.reduceMotion,0);logo.setContainerCorner(14f,8f);logo.setVisibilityAnchor(card)
+                card.addView(logo,LinearLayout.LayoutParams(dp(a,if(narrowCard(a))58f else 88f),-1))
+                val info=column(a);info.gravity=Gravity.CENTER_VERTICAL
+                card.addView(info,LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=space(a,8f);rightMargin=space(a,8f)})
+                val name=compactText(a,title,14,MainActivity.TEXT,true).apply{setSingleLine(false);maxLines=2;breakStrategy=Layout.BREAK_STRATEGY_SIMPLE;hyphenationFrequency=Layout.HYPHENATION_FREQUENCY_NONE};add(info,name,0)
+                var author=item.optString("author");if(author.isEmpty()&&official.isNotEmpty())author="The Pandemonium Institute"
+                if(author.isNotEmpty()){val byline=compactText(a,author,11,MainActivity.MUTED,false);ScriptDetailController.authorLink(byline,author,a,data,use,save);add(info,byline,2)}
+                val version=item.optString("version");add(info,compactText(a,inferType(data,script)+(if(version.isEmpty())"" else " · v$version"),10,MainActivity.MUTED,false),2)
+                if(pane==null){card.addView(iconAction(a,"material:share","Share $title"){share(a,data,script)},LinearLayout.LayoutParams(touch(a),touch(a)));card.addView(saveIcon(a,data,script,save,refresh),LinearLayout.LayoutParams(touch(a),touch(a)))}
+                val detail=Runnable{catalogueDetail(card,a,data,item,script,official,use,save,refresh,null)}
+                card.setOnClickListener{detail.run()}
+                val selection=GrimoireData.scriptIdentity(script)
+                if(pane!=null){pane.register(selection,card);pane.restore(selection,detail)}
+                else if(a is MainActivity)AdaptiveCataloguePane.restoreCompact(a,card,"scripts:saved",selection,detail)
+                press(a,card)
+                if(reorder!=null){val key=if(official.isNotEmpty())official else "saved:"+GrimoireData.scriptIdentity(script);reorder.addTile(key,card,card,true)}
+                else list.addView(card,LinearLayout.LayoutParams(-1,dp(a,84f)).apply{topMargin=space(a,8f)})
+            }
+        };refresh.run()
+        if(a is MainActivity){val restoreY=scroll[a]?:0;sc.post{sc.scrollTo(0,restoreY)}}
+        val savedUi=Handler(Looper.getMainLooper());watchText(search){if(a is MainActivity)query[a]=get(search);savedUi.removeCallbacks(refresh);savedUi.postDelayed(refresh,100)}
+    }
+}

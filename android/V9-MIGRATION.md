@@ -65,3 +65,18 @@ Next vertical slices continue replacing the remaining Java implementations rathe
 - Cover art derives from attributed public-domain museum artwork and explicitly CC0 artist-authored fluid simulation, not procedurally drawn substitutes.
 
 Remaining large native Java implementations include MainActivity, TownsUi, ScriptTools, CharactersUi, GrimoireBoard, TokenStudio, SettingsHub, WikiUi and the logo composition system. The target for the next major migration checkpoint is Kotlin majority by source bytes, as well as a substantial reduction in duplicated implementation. Browser player client remains its deliberately separate web runtime. No requirement to increase Kotlin byte count by padding; report actual code bytes and deleted responsibilities.
+
+## Alpha 06 direction: byte-majority Kotlin and shared native controls
+
+The implementation milestone counts actual production Kotlin and Java files, and reports generated profile data separately. The profile pack is a compact representation of existing data, not a claim that its bytes are newly implemented Kotlin behavior. The player browser is intentionally excluded from this Android-language comparison.
+
+Verified vertical migrations currently integrated:
+- Kotlin local Towns networking/admission, linked Grimoire state projection, one-shot Draw/game UI and reconnection lifecycle. Existing disabled social routes are not deleted or mechanically migrated for a metric.
+- Native script card/viewport/roster/sheet renderers and detail/saved/Discover controllers; preserve page/author search, cached cards, offline routes and script export.
+- Native GrimoireBoard, TokenView and Chip including typed reusable gesture sessions and exact native skin/role separation.
+- Complete native CharactersUi, creator, filter/group/sort, adaptive route state and virtual row recycling, with safe delayed-artwork replacement.
+- Official almanac store, Homebrew article renderer/store integration, Wiki native presentation and index controller.
+- SettingsHub, AppearanceSettings, shared deferred slider commit, native chrome/theme/material/action roles; global CornerSurface now defaults to uniform corners with explicit concentric/intentional joined modes only.
+- Packed optical profile dataset: 90,770 uncompressed derived bytes and 150 exact deterministic title plans; no alteration to the underlying font or artwork.
+
+Additional verified vertical slices: actual player arrangement/status/reminders, night-order checklist and pane; native BrowserGameHost and NearbyTownPort. Localhost comparison completed three rounds in two towns per implementation with 996 HTTP and 22 TLS assertions each. Final user visual corrections: original subtle Pocket Grimoire leaf pattern restored as the sole cover, extra artwork and picker removed; wrong elevation shadows removed from clipping-only Grimoire surfaces; sticky compact Almanac lead and rounded deduplicated source tables.

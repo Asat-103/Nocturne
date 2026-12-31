@@ -22,8 +22,8 @@ fi
 KOTLINC="${KOTLINC:-$HERE/../kotlinc/bin/kotlinc}"
 [[ -x "$KOTLINC" ]] || KOTLINC=kotlinc
 # Mixed native sources exceed kotlinc's 256 MiB default heap.
-export JAVA_OPTS="${JAVA_OPTS:--Xmx1800m -Xms128m}"
-"$KOTLINC" -jvm-target 17 -api-version 1.8 -no-stdlib -no-reflect -classpath "$ANDROID$EXTRA_CP" -d "$WORK/classes" $(find "$HERE/kotlin" "$HERE/src" "$WORK/gen" \( -name '*.kt' -o -name '*.java' \) -print)
+export JAVA_OPTS="${JAVA_OPTS:--Xmx2300m -Xms128m}"
+"$KOTLINC" -jvm-target 17 -Xjvm-default=all-compatibility -api-version 1.8 -no-stdlib -no-reflect -classpath "$ANDROID$EXTRA_CP" -d "$WORK/classes" $(find "$HERE/kotlin" "$HERE/src" "$WORK/gen" \( -name '*.kt' -o -name '*.java' \) -print)
 javac -source 17 -target 17 -classpath "$ANDROID$EXTRA_CP:$WORK/classes" -d "$WORK/classes" $(find "$HERE/src" "$WORK/gen" -name '*.java' -print)
 jar cf "$WORK/classes.jar" -C "$WORK/classes" .
 "$TOOLS/d8" --min-api 26 --lib "$ANDROID" --output "$WORK/dex" "$WORK/classes.jar" "${LIB_ARGS[@]}"
