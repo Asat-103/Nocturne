@@ -1,0 +1,33 @@
+name: V9 Kotlin verification
+on:
+  push:
+    branches: [v9/rebuild]
+    paths:
+      - 'android/kotlin/com/nocturne/session/**'
+      - 'android/qa/SessionSpec.kt'
+permissions:
+  contents: read
+jobs:
+  session:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Kotlin compiler and test the session model
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=kotlin-compiler-1.9.24.zip
+          base=https://github.com/JetBrains/kotlin/releases/download/v1.9.24
+          curl --fail -LsS --retry 2 -o "$file" "$base/$file"
+          curl --fail -LsS --retry 2 -o digest "$base/$file.sha256"
+          echo "$(cut -c1-64 digest)  $file" | sha256sum --check
+          unzip -q "$file"
+          kotlinc/bin/kotlinc android/kotlin/com/nocturne/session/*.kt android/qa/SessionSpec.kt -d tests.jar
+          kotlinc/bin/kotlin -classpath tests.jar SessionSpecKt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-kotlin-toolchain
+          path: kotlin-compiler-1.9.24.zip
+          compression-level: 0
+          retention-days: 1
