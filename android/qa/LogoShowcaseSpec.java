@@ -14,12 +14,27 @@ import java.io.*;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 public class LogoShowcaseSpec {
+  @Test public void renderTransparentWordmark() throws Exception {
+    MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
+    a.data.reduceMotion=true;
+    View logo=new NocturneWordmark(a);
+    int w=1080,h=440;
+    logo.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));
+    logo.layout(0,0,w,h);
+    Bitmap image=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+    logo.draw(new Canvas(image));
+    org.junit.Assert.assertEquals(0,Color.alpha(image.getPixel(0,0)));
+    File out=new File(System.getProperty("probe.output"));out.mkdirs();
+    try(FileOutputStream f=new FileOutputStream(new File(out,"nocturne-wordmark.png"))){image.compress(Bitmap.CompressFormat.PNG,100,f);}
+    image.recycle();a.finish();
+  }
+
   @Test public void renderShowcase() throws Exception {
     MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
-    String[] titles={"Trouble Brewing","Bad Moon Rising","Sects & Violets","Hard Decisions","Razor's Edge","Cross-Examination","All Hands on Deck","Poppyganda","Boozling","Sea of Blood","The Witch's Hour","Social Strings v2.2"};
-    int size=320, gap=16, cols=4, rows=3, width=cols*size+(cols+1)*gap, height=rows*size+(rows+1)*gap;
+    String[] titles={"Trouble Brewing","Sects & Violets","Razor's Edge","Sea of Blood"};
+    int size=320, gap=16, cols=4, rows=1, width=cols*size+(cols+1)*gap, height=rows*size+(rows+1)*gap;
     Bitmap sheet=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
-    Canvas c=new Canvas(sheet);c.drawColor(0xff15101d);
+    Canvas c=new Canvas(sheet);
     Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(0xff261d30);
     Paint edge=new Paint(Paint.ANTI_ALIAS_FLAG);edge.setColor(0xff5d465f);edge.setStyle(Paint.Style.STROKE);edge.setStrokeWidth(1.5f);
     for(int i=0;i<titles.length;i++){
