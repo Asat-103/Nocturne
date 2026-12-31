@@ -1,14 +1,8 @@
 <div align="center">
-
-# Nocturne
-
-**An Android grimoire for running Blood on the Clocktower in person**
-
-[![Android 8+](https://img.shields.io/badge/Android-8%2B-453253)](android/AndroidManifest.xml) [![V9 Alpha 11](https://img.shields.io/badge/V9-Alpha_11-AC7734)](android/README.md) [![Kotlin and Java](https://img.shields.io/badge/Kotlin_%2B_Java-17-453253)](android/kotlin/)
-
-
-[![Build the app](https://img.shields.io/badge/Build_the_app-AC7734?style=for-the-badge)](android/README.md) [![Explore the source](https://img.shields.io/badge/Explore_the_source-453253?style=for-the-badge)](android/src/com/pocketgrimoire/v2/nativeapp/)
-
+<img src="android/screens/nocturne-wordmark.png" alt="Nocturne — An Unofficial Grimoire App" width="520">
+<p><strong>An Android grimoire for running Blood on the Clocktower in person</strong></p>
+<p>Android 8+ · V9 Alpha 11 · Kotlin + Java 17</p>
+<p><a href="#your-table-in-one-place">Overview</a> · <a href="#take-a-closer-look">Screenshots</a> · <a href="#made-for-the-table">Features</a> · <a href="#build--explore">Build</a> · <a href="#credits">Credits</a></p>
 </div>
 
 ## Your table, in one place
@@ -17,11 +11,14 @@ Nocturne brings the Storyteller's private board, player reveals and public scrip
 
 ## Take a closer look
 
-| Home | Midnight grimoire |
-| :---: | :---: |
-| <img src="android/screens/phone-home.png" alt="Nocturne home screen on a phone" width="240"> | <img src="android/screens/phone-grimoire-dark.png" alt="Grimoire in the Midnight theme" width="240"> |
-| **Parchment grimoire** | **Appearance settings** |
-| <img src="android/screens/phone-grimoire-parchment.png" alt="Grimoire in the Parchment theme" width="240"> | <img src="android/screens/phone-appearance.png" alt="Appearance settings on a phone" width="240"> |
+<p align="center">
+<img src="android/screens/phone-home.png" alt="Home" width="150">
+<img src="android/screens/phone-grimoire-dark.png" alt="Midnight grimoire" width="150">
+<img src="android/screens/phone-glossary.png" alt="Glossary" width="150">
+<img src="android/screens/phone-grimoire-parchment.png" alt="Parchment grimoire" width="150">
+<img src="android/screens/phone-appearance.png" alt="Appearance settings" width="150">
+</p>
+<p align="center"><sub>HOME · MIDNIGHT · GLOSSARY · PARCHMENT · APPEARANCE</sub></p>
 
 ## Made for the table
 
