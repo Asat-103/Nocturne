@@ -260,7 +260,7 @@ internal class WikiUi @JvmOverloads constructor(
             val content=ui.content(false)
             content.setPadding(a.dp(16f),a.dp(8f),a.dp(16f),a.dp(12f))
             window.root.addView(content,LinearLayout.LayoutParams(-1,0,1f))
-            window.d.setOnDismissListener{ui.cancelSearch()}
+            window.onDismiss{ui.cancelSearch()}
         }
         @JvmStatic fun fold(s:String?)=s?.lowercase(Locale.ROOT)?.trim{it<=' '}.orEmpty()
         @JvmStatic fun teamLabel(team:String?)=when(team){

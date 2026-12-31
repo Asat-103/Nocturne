@@ -240,7 +240,7 @@ internal object ScriptExportController {
             try {
                 val pages = ScriptSheetPdf.preview(activity, roles, metadata, options.theme, options.style, options.print())
                 activity.runOnUiThread {
-                    if (window.d.isShowing) {
+                    if (window.showing()) {
                         if (pages.isEmpty()) status.text = "No sheet to display."
                         else {
                             window.root.removeView(window.scroll)
@@ -251,7 +251,7 @@ internal object ScriptExportController {
                     }
                 }
             } catch (_: Exception) {
-                activity.runOnUiThread { if (window.d.isShowing) status.text = "Could not prepare sheet. Close and retry." }
+                activity.runOnUiThread { if (window.showing()) status.text = "Could not prepare sheet. Close and retry." }
             }
         }
     }
@@ -269,7 +269,7 @@ internal object ScriptExportController {
             try {
                 val bytes = pdfDocument(activity, roles, metadata, data.pdfTheme, data.pdfStyle)
                 val uri = ShareProvider.create(activity, "application/pdf", "$filename.pdf", bytes)
-                activity.runOnUiThread { if (view.d.isShowing) showPdfFallback(activity, view, uri, bytes, filename) }
+                activity.runOnUiThread { if (view.showing()) showPdfFallback(activity, view, uri, bytes, filename) }
             } catch (_: Exception) {
                 activity.runOnUiThread { status.text = "Could not prepare script. Please retry." }
             }
@@ -312,7 +312,7 @@ internal object ScriptExportController {
             ScriptTools.add(view.body, ScriptTools.button(activity, "Share PDF", false) {
                 ShareProvider.share(activity, "application/pdf", "$filename.pdf", bytes)
             }, 8)
-            view.d.setOnDismissListener { renderer.close() }
+            view.onDismiss { renderer.close() }
             redraw.run()
         } catch (_: Exception) {
             ScriptTools.add(view.body, ScriptTools.t(activity, "No PDF reader installed. You may still share the script.", 14, MainActivity.TEXT, false), 0)

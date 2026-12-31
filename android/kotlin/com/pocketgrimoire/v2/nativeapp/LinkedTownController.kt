@@ -146,7 +146,7 @@ abstract class LinkedTownController(h:MainActivity):NearbyTownController(h) {
                     if(h.data.hasActiveSession()){if(!h.data.canSaveAndEnd()){h.toast("Save or end the current Grimoire first.");return@Runnable};h.data.endActiveGame(true)}
                     linkedTown=townId;linkedGame=g.gameId();linkedPractice=false;linkedNearby=client===nearby;linkedStage=g.stage();persistLink()
                     val script=grimScript(g.script());val official=ScriptTools.officialEdition(g.script().title())
-                    if(ScriptTools.sameOfficial(h.data,script,official))h.data.selectEdition(official,false)else h.data.applyScript(script,false)
+                    if(official!=null&&ScriptTools.sameOfficial(h.data,script,official))h.data.selectEdition(official,false)else h.data.applyScript(script,false)
                     h.data.count=g.lockedCount();h.data.seats.clear();for(seat in g.seats())h.data.seats.add(seat.displayName());h.data.save()
                 }
                 linkedStage=g.stage();persistLink()

@@ -24,7 +24,55 @@ import java.net.URL
 import java.util.Locale
 import java.util.concurrent.Future
 import java.util.function.Consumer
-import com.pocketgrimoire.v2.nativeapp.ScriptTools.*
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.IO
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.CATALOGUE_CACHE
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.recentInlineExplorer
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.ORIGIN
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.CARD_PAD
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.CARD_GAP
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.CARD_ROW_GAP
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.definitelyOffline
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.dp
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.touch
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.space
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.logoHeightForWidth
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.footerHeight
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.shape
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.animateSheetIn
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.t
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.button
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.iconAction
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.watchText
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.clearableField
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.titleHeight
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.cardHeight
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.ScriptCard
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.catalogueScript
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.officialEdition
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.officialScript
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.sameOfficial
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.saved
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.styleSave
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.localItem
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.column
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.row
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.sectionHeading
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.add
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.pair
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.field
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.dragHandle
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.bindSheetGesture
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.Toggle
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.enc
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.get
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.toast
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.open
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.Window
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.ExplorerState
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.CatalogueLoader
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.detail
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.meta
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.roleLines
 
 /** Discover catalogue controller. Owns query generation, bounded public HTTP,
  * cancellation, page state and stable viewport-prioritized native card bindings.
@@ -166,7 +214,7 @@ internal open class NativeCatalogueExplorer(
         add(content,button(a,"Visit BotC Scripts",false){open(a,ORIGIN+"/")},10)
         catalogueScroll.addOnLayoutChangeListener{_,l,t,r,b,_,_,_,_->if(r>l&&b>t)scheduleVisibleBinding()}
         val window=w
-        if(window!=null)window.d.setOnDismissListener{stopRequests()}
+        if(window!=null)window.onDismiss{stopRequests()}
         else body.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{
             override fun onViewAttachedToWindow(v:View){scheduleVisibleBinding()}
             override fun onViewDetachedFromWindow(v:View){stopRequests()}
@@ -481,7 +529,7 @@ internal open class NativeCatalogueExplorer(
             val n=get(number).toIntOrNull()
             if(n==null)number.error="Enter a page number"
             else if(n<1||n>totalPages)number.error="Use 1–$totalPages"
-            else{dialog.d.dismiss();jumpPage(n)}
+            else{dialog.dismiss();jumpPage(n)}
         },12)
     }
     fun load(url:String,n:Int)=load(url,n,0)

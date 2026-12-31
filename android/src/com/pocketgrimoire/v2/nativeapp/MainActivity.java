@@ -25,7 +25,7 @@ public final class MainActivity extends Activity implements GrimoireBoard.Host {
  int adaptiveMeasuredWidthPx=0,adaptiveMeasuredHeightPx=0;private boolean adaptiveAwaitingMetrics;private int adaptiveConfigWidthPx,adaptiveConfigHeightPx;Rect adaptiveSeparatingHinge;private Rect adaptiveWindowHinge;private AdaptiveHingeTracker hingeTracker;private String adaptiveRenderedTopology="";private boolean adaptiveRefreshQueued;
  FrameLayout root,boardFrame; private FrameLayout navigationHost,rootBackPreview,sheetBackPreview;private View slideNavHidden,slideContent,slideIndicator;private float slideIndicatorX,slideIndicatorTarget; private final Map<Integer,FrameLayout> homeLayers=new LinkedHashMap<>();private FrameLayout safePrivateLayer; private int renderedHomeTab=-1,settingsReturnTab=0,gamesReturnTab=4; private boolean settingsReturnCovered=false; private String layerStyle=""; LinearLayout chrome,dockTabs,dockSurface; String dockTool=null; private View sheetSurface; private android.window.OnBackInvokedCallback rootBack; private boolean folderDragActive=false; private int playerManagerSeat=-1;private int playerTokenPreviewSeat=-1;private GrimoireBoard.TokenView playerTokenPreview; private boolean setupDistributionTouched=false; GrimoireBoard board;
  Dialog sheet; Runnable sheetBack=null; static final class SheetPage{final String caption;String edgePullKey;int height;final Consumer<LinearLayout> fill;Runnable back,restoreBindings;View retainedSurface,shield;LinearLayout retainedBody;Dialog retainedDialog;boolean retainedDock;int retainedHeight,managerSeat,fitHeight;SheetPage(String c,int h,Consumer<LinearLayout> f){caption=c;height=h;fill=f;}} private SheetPage activePage; private final ArrayDeque<SheetPage> sheetHistory=new ArrayDeque<>(); LinearLayout sheetBody,roleRows,bagSummary;
- Typeface titleFont; int currentHomeTab=0,setupStep=0; boolean scriptsSaved=false,scriptsHomebrew=false; private LinearLayout scriptsHeaderRow;private FrameLayout scriptsTabSlot;private float scriptsCollapse;private TextView scriptsHeaderTitle;private AnimatedSegments scriptsTabControl;private boolean scriptsHeaderCompact; private Runnable homeEditDiscard; private FrameLayout setupSwitcher;private LinearLayout setupEditionPage,setupCharacterPage;private AnimatedSegments setupSegment;private View setupOwner; String filter="",screen="home"; boolean showAbilities=false;
+ Typeface titleFont; int currentHomeTab=0,setupStep=0; boolean scriptsSaved=false,scriptsHomebrew=false; private final HomeScriptsScreen scriptsHome=new HomeScriptsScreen(this); private Runnable homeEditDiscard; private FrameLayout setupSwitcher;private LinearLayout setupEditionPage,setupCharacterPage;private AnimatedSegments setupSegment;private View setupOwner; String filter="",screen="home"; boolean showAbilities=false;
  TextView bagButton,setupWarningButton; LinearLayout setupWarnings; TextView bagCount,summaryText; TextView[] splitCells; ScrollView roleScroll; LinearLayout pouch;
  HashMap<String,TextView> roleNames=new HashMap<>(),roleWarningBadges=new HashMap<>(); HashMap<String,View> roleTiles=new HashMap<>();
  View addStrip; TextView addAnchor; private long lastAddTap=-1; final ArrayList<View> addStripTargets=new ArrayList<>(); boolean addStripPull;
@@ -195,7 +195,7 @@ public final class MainActivity extends Activity implements GrimoireBoard.Host {
   if(animate){navigateHomeTab(target);gamesReturnTab=gamesReturn;}
   else{currentHomeTab=target;showHome();}
  }
- FrameLayout makeSafeHomeLayer(int tab){FrameLayout savedRoot=root;SettingsHub oldSettingsHub=settingsHub;int savedTab=currentHomeTab;boolean savedSubtab=scriptsSaved,savedHomebrew=scriptsHomebrew,savedCompact=scriptsHeaderCompact;float savedCollapse=scriptsCollapse;Runnable savedEdit=homeEditDiscard;LinearLayout oldHeader=scriptsHeaderRow;FrameLayout oldSlot=scriptsTabSlot;TextView oldTitle=scriptsHeaderTitle;AnimatedSegments oldControl=scriptsTabControl;FrameLayout view=new FrameLayout(this);root=view;currentHomeTab=tab;try{renderHomeFrame();}finally{root=savedRoot;settingsHub=oldSettingsHub;currentHomeTab=savedTab;scriptsSaved=savedSubtab;scriptsHomebrew=savedHomebrew;scriptsHeaderCompact=savedCompact;scriptsCollapse=savedCollapse;homeEditDiscard=savedEdit;scriptsHeaderRow=oldHeader;scriptsTabSlot=oldSlot;scriptsHeaderTitle=oldTitle;scriptsTabControl=oldControl;}return view;}
+ FrameLayout makeSafeHomeLayer(int tab){FrameLayout savedRoot=root;SettingsHub oldSettingsHub=settingsHub;int savedTab=currentHomeTab;boolean savedSubtab=scriptsSaved,savedHomebrew=scriptsHomebrew;HomeScriptsScreen.Snapshot savedScripts=scriptsHome.snapshot();Runnable savedEdit=homeEditDiscard;FrameLayout view=new FrameLayout(this);root=view;currentHomeTab=tab;try{renderHomeFrame();}finally{root=savedRoot;settingsHub=oldSettingsHub;currentHomeTab=savedTab;scriptsSaved=savedSubtab;scriptsHomebrew=savedHomebrew;homeEditDiscard=savedEdit;scriptsHome.restore(savedScripts);}return view;}
  View liveHomeNav(FrameLayout layer){if(layer==null)return null;for(int i=0;i<layer.getChildCount();i++){View child=layer.getChildAt(i);if("home-nav-tabs".equals(child.getTag()))return child;}return null;}
  void prepareRootBackLayer(){
   if(navigationHost==null||rootBackPreview!=null)return;FrameLayout prior=null;
@@ -259,12 +259,10 @@ public final class MainActivity extends Activity implements GrimoireBoard.Host {
  /** Cold-start restoration already loaded an atomic saved snapshot. Do not rewrite it on first frame. */
  private void showInitialHome(){if(data.covered){data.covered=false;data.save();}resetRoot("home");renderHomeFrame();}
  void resumeExistingGame(){if(townsUi!=null&&townsUi.linked()&&data.players.isEmpty()){townsUi.openLinkedTown();return;}showBoard();if(data.drawActive){if(data.manualDraw)manualSheet();else showDrawHandover();}else if(data.players.isEmpty())showSetup(1);}
- void renderHomeFrame(){if(currentHomeTab==2){currentHomeTab=1;scriptsSaved=true;scriptsHomebrew=false;}if(!data.homebrewDiscovery)scriptsHomebrew=false;if(!data.homeTabVisible(currentHomeTab))currentHomeTab=0;homeEditDiscard=null;scriptsHeaderRow=null;scriptsHeaderTitle=null;scriptsTabSlot=null;scriptsTabControl=null;scriptsHeaderCompact=false;scriptsCollapse=0;titleFont=AppTypography.secondary(this,data.secondaryFont);root.setBackground(gradFelt());
+ void renderHomeFrame(){if(currentHomeTab==2){currentHomeTab=1;scriptsSaved=true;scriptsHomebrew=false;}if(!data.homebrewDiscovery)scriptsHomebrew=false;if(!data.homeTabVisible(currentHomeTab))currentHomeTab=0;homeEditDiscard=null;scriptsHome.reset();titleFont=AppTypography.secondary(this,data.secondaryFont);root.setBackground(gradFelt());
   new Workspace(this,AdaptiveWindow.of(this)).mount();
  }
- void bindScriptHeader(LinearLayout row,TextView title){
-  scriptsHeaderRow=row;scriptsHeaderTitle=title;
- }
+ void bindScriptHeader(LinearLayout row,TextView title){scriptsHome.bind(row,title);}
  boolean adaptiveHomeDesk(AdaptiveWindow w){return w.workspace()&&(w.separatingHinge()!=null||w.widthDp>=w.heightDp)||(w.rail()&&w.contentWidthDp()>=495&&w.heightDp<480&&w.separatingHinge()==null);}
  int adaptiveHomeLeftPx(AdaptiveWindow w){if(!w.workspace())return Math.round(Math.max(212,Math.min(270,w.contentWidthDp()*.42f))*w.density);if(w.separatingHinge()!=null)return Math.max(1,w.leftPanePx()-w.railWidthPx());return Math.max(Math.round(250*w.density),Math.min(Math.round(350*w.density),Math.round(w.contentWidthPx()*.30f)));}
  int adaptiveHomeRightRegion(AdaptiveWindow w){return Math.max(1,w.separatingHinge()!=null?w.rightPanePx():w.contentWidthPx()-adaptiveHomeLeftPx(w)-dp(16));}
@@ -290,26 +288,8 @@ public final class MainActivity extends Activity implements GrimoireBoard.Host {
  void openScriptCatalogue(){boolean offline=ScriptTools.definitelyOffline(this);scriptsSaved=offline;scriptsHomebrew=false;if(currentHomeTab==1){showHome();}else navigateHomeTab(1);}
  void manageScripts(){HomeLibraryController.manage(this);}
 
- void renderScripts(LinearLayout base){
-  boolean hb=data.homebrewDiscovery;int chosen=scriptsSaved?(hb?2:1):scriptsHomebrew&&hb?1:0;
-  AnimatedSegments tabs=new AnimatedSegments(this,hb?new String[]{"Discover","Homebrew","Saved"}:new String[]{"Discover","Saved"},hb?null:new String[]{"search","bookmark"},chosen,i->{boolean nextSaved=i==(hb?2:1),nextHomebrew=hb&&i==1;if(scriptsSaved==nextSaved&&scriptsHomebrew==nextHomebrew)return;scriptsSaved=nextSaved;scriptsHomebrew=nextHomebrew;showHome();}).setSelectionActionAfterAnimation(true);
-  // The header and subtab live in one measured parent. A scroll never detaches/reparents
-  // the selection control, so its current highlight and accessibility focus remain stable.
-  LinearLayout header=scriptsHeaderRow;AdaptiveWindow aw=AdaptiveWindow.of(this);if(aw.cataloguePane()&&aw.separatingHinge()==null){LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(Math.min(Math.round(360*aw.density),Math.round((aw.contentWidthPx()-dp(28))*.46f)),catalogueControlHeightPx());sp.rightMargin=dp(8);header.addView(tabs,1,sp);scriptsTabControl=tabs;CatalogueHeaderMorph.fitSourceTabs(this,tabs);}else{int index=base.indexOfChild(header);ViewGroup.LayoutParams previous=header.getLayoutParams();base.removeView(header);
-  FrameLayout morph=new FrameLayout(this);morph.setClipChildren(true);morph.setClipToPadding(true);
-  boolean shortHeader=AdaptiveWindow.of(this).widthDp>=600&&AdaptiveWindow.of(this).heightDp<480;LinearLayout.LayoutParams area=new LinearLayout.LayoutParams(-1,catalogueControlHeightPx()+(shortHeader?0:catalogueHeaderTopPx()));if(previous instanceof LinearLayout.LayoutParams){LinearLayout.LayoutParams old=(LinearLayout.LayoutParams)previous;area.setMargins(old.leftMargin,old.topMargin,old.rightMargin,old.bottomMargin);}
-  base.addView(morph,Math.max(0,index),area);morph.addView(header,new FrameLayout.LayoutParams(-1,catalogueControlHeightPx(),Gravity.TOP));
-  FrameLayout.LayoutParams start=new FrameLayout.LayoutParams(aw.separatingHinge()!=null?Math.max(dp(100),aw.leftPanePx()-aw.railWidthPx()-dp(28)):-1,catalogueControlHeightPx(),Gravity.TOP|Gravity.LEFT);start.topMargin=shortHeader?0:catalogueHeaderTopPx();morph.addView(tabs,start);if(shortHeader){scriptsCollapse=1;scriptsHeaderCompact=true;scriptsHeaderTitle.setAlpha(0);}
-  scriptsTabControl=tabs;scriptsTabSlot=morph;
-  morph.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(scriptsTabSlot==morph&&r-l!=or-ol)applyScriptsCollapse();});}
-  LinearLayout content=vertical();base.addView(content,new LinearLayout.LayoutParams(-1,0,1));
-  if(scriptsSaved)ScriptTools.savedInline(this,data,content,this::useCatalogueScript,this::savePublicScript,this::manageScripts);else if(scriptsHomebrew&&data.homebrewDiscovery)HomebrewBrowseUi.scripts(this,content);else ScriptTools.exploreInline(this,data,content,this::useCatalogueScript,this::savePublicScript,()->importScriptMenu(this::closeSheet));
- }
- void scriptsScrollOffset(int y){
-  if(currentHomeTab!=1||scriptsHeaderRow==null||scriptsTabSlot==null||scriptsHeaderTitle==null||scriptsTabControl==null)return;
-  FrameLayout morph=scriptsTabSlot;CatalogueHeaderMorph.queue(morph,y,pixels->{if(currentHomeTab!=1||scriptsTabSlot!=morph)return;AdaptiveWindow aw=AdaptiveWindow.of(this);float next=aw.separatingHinge()!=null?0f:aw.widthDp>=600&&aw.heightDp<480?1f:CatalogueHeaderMorph.fraction(this,pixels,scriptsHeaderCompact);if(Math.abs(next-scriptsCollapse)<.002f&&morph.getWidth()>0)return;scriptsCollapse=next;scriptsHeaderCompact=next>=.99f;applyScriptsCollapse();});
- }
- private void applyScriptsCollapse(){if(AdaptiveWindow.of(this).separatingHinge()!=null){if(scriptsTabControl!=null)CatalogueHeaderMorph.fitSourceTabs(this,scriptsTabControl);return;}CatalogueHeaderMorph.apply(this,scriptsTabSlot,scriptsHeaderTitle,scriptsTabControl,scriptsCollapse);}
+ void renderScripts(LinearLayout base){scriptsHome.mount(base);}
+ void scriptsScrollOffset(int y){scriptsHome.scrollOffset(y);}
 
  void refreshIconPrivacy(View v){if(v==null)return;if(v instanceof GrimoireBoard.TokenView||v instanceof GrimoireBoard.Chip)v.invalidate();if(v instanceof ImageView&&"v8-role-art".equals(v.getTag()))((ImageView)v).setColorFilter(data.grayscaleIcons?GrimoireBoard.MONO:null);if(v instanceof ViewGroup){ViewGroup group=(ViewGroup)v;for(int i=0;i<group.getChildCount();i++)refreshIconPrivacy(group.getChildAt(i));}}
  TextView grayscaleButton(Runnable refresh){TextView b=vectorButton("grayscale","Character icons: "+(data.grayscaleIcons?"grayscale":"color"),()->{});b.setSelected(data.grayscaleIcons);b.setBackground(bg(data.grayscaleIcons?GOLD:RAISED,LINE,10));IconGlyph.apply(b,"grayscale",data.grayscaleIcons?ON_ACCENT:TEXT,21,false);b.setOnClickListener(v->{data.grayscaleIcons=!data.grayscaleIcons;data.save();b.setSelected(data.grayscaleIcons);transitionSurface(b,bg(data.grayscaleIcons?GOLD:RAISED,LINE,10));IconGlyph.apply(b,"grayscale",data.grayscaleIcons?ON_ACCENT:TEXT,21,false);b.setContentDescription("Character icons: "+(data.grayscaleIcons?"grayscale":"color"));haptic();refresh.run();refreshIconPrivacy(root);if(sheet!=null&&sheet.isShowing())refreshIconPrivacy(sheet.getWindow().getDecorView());});return b;}
@@ -1011,116 +991,9 @@ public final class MainActivity extends Activity implements GrimoireBoard.Host {
  @Override public void selectReminder(int owner,int index){selectReminder(owner,index,null);}
  void selectReminder(int owner,int index,Runnable changed){java.util.List<GrimoireData.Reminder> list=reminderList(owner);if(index<0||index>=list.size())return;GrimoireData.Reminder r=list.get(index);openBottom("Reminder",340,l->{LinearLayout hero=row();hero.addView(new GrimoireBoard.Chip(this,data,r,owner,index),lp(74,74));LinearLayout tx=vertical();add(tx,title(r.text,19),-1,-2,3);add(tx,text(owner<0?"Loose on grimoire":data.players.get(owner).name,14,MUTED,false),-1,-2,0);hero.addView(tx,new LinearLayout.LayoutParams(0,-2,1));add(l,hero,-1,80,8);LinearLayout buttons=row();TextView attach=pill("Attach to player",true,()->moveReminderPicker(owner,index,changed));attach.setPadding(dp(5),dp(5),dp(5),dp(5));attach.setMinHeight(Math.max(touchSize(),dp(52)));fitLine(attach,9,13);weighted(buttons,attach,3);if(owner>=0)weighted(buttons,pill("Detach",false,()->{data.checkpoint();list.remove(r);data.orphan.add(r);data.save();board.reload();if(changed!=null){changed.run();dismissUserSheet();}else closeSheet();}),3);LinearLayout.LayoutParams reminderActions=new LinearLayout.LayoutParams(-1,Math.max(touchSize(),dp(52)));reminderActions.bottomMargin=dp(8);for(int i=0;i<buttons.getChildCount();i++){View action=buttons.getChildAt(i);ViewGroup.LayoutParams lp=action.getLayoutParams();lp.height=-1;action.setLayoutParams(lp);action.setMinimumHeight(touchSize());}l.addView(buttons,reminderActions);add(l,pill("Remove reminder",false,()->{data.checkpoint();list.remove(r);data.save();board.reload();if(changed!=null){changed.run();dismissUserSheet();}else closeSheet();}),-1,48,0);});}
  void reminderPicker(int index){reminderPicker(index,null);}
- /** Shared template cell for both the grid and the recent-reminder carousel. */
- LinearLayout reminderTile(GrimoireData.Reminder preview,int index,int size,Consumer<GrimoireData.Reminder> choose){
-  GrimoireData.Role role=data.role(preview.roleId);
-  LinearLayout tile=vertical();tile.setGravity(Gravity.CENTER);tile.setPadding(dp(2),dp(3),dp(2),dp(3));tile.setMinimumHeight(touchSize());tile.setBackground(bg(SURFACE,0,7));
-  tile.addView(new GrimoireBoard.Chip(this,data,preview,index,-1),new LinearLayout.LayoutParams(size,size));
-  TextView sourceName=text(role==null?"Custom":role.name,10,MUTED,false);sourceName.setGravity(Gravity.CENTER);sourceName.setMaxLines(2);
-  if(role!=null&&!role.name.contains(" ")){sourceName.setSingleLine(true);fitLine(sourceName,8,10);}
-  sourceName.setIncludeFontPadding(false);add(tile,sourceName,-1,-2,0);
-  tile.setContentDescription("Add "+(role==null?"custom":role.name)+" "+preview.text);
-  tile.setOnClickListener(v->{choose.accept(preview);v.setBackground(bg(RAISED,GOLD,7));v.postDelayed(()->{if(v.isAttachedToWindow())v.setBackground(bg(SURFACE,0,7));},data.reduceMotion?0:180);});pressFeedback(tile);
-  return tile;
- }
- void reminderPicker(int index,Runnable changed){
-  final java.util.List<GrimoireData.Reminder> target=reminderList(index);
-  openBottom("Reminder tray",740,l->{
-   LinearLayout bar=row();bar.setTag("reminder-tray-header");
-   EditText search=edit("Find reminder","");search.setTag("reminder-search-field");search.setVisibility(View.GONE);
-   LinearLayout list=vertical();list.setTag("reminder-tile-grid");boolean[] allRoles={false},searchOpen={false};
-   String[] gridLabels={"Small grid","Medium grid","Large grid"};
-   TextView placed=text("",13,GOLD,false);placed.setTag("reminder-count");
-   Runnable updateCount=()->placed.setText((index>=0&&index<data.players.size()?"Player reminders":"Loose reminders")+" · "+target.size());updateCount.run();
-   TextView grid=vectorButton("layout-grid",gridLabels[data.reminderGridSize]+", tap to cycle size",()->{});grid.setTag("reminder-view");
-   TextView searchButton=vectorButton("search","Search reminders",()->{});searchButton.setTag("reminder-search-toggle");
-
-   LinearLayout recentRow=row(),recentTiles=row();recentRow.setTag("reminder-recents");recentRow.setGravity(Gravity.CENTER_VERTICAL);
-   TextView recentName=text("Recent",12,MUTED,false);recentName.setPadding(0,0,dp(6),0);recentRow.addView(recentName,lp(-2,-2));
-   HorizontalScrollView recentScroll=new HorizontalScrollView(this);recentScroll.setTag("reminder-recents-scroll");ReminderTrayStyle.apply(this,recentScroll);recentTiles.setPadding(dp(2),0,dp(4),0);recentTiles.setGravity(Gravity.CENTER_VERTICAL);
-   recentScroll.addView(recentTiles,new FrameLayout.LayoutParams(-2,-1));recentRow.addView(recentScroll,new LinearLayout.LayoutParams(0,Math.max(dp(62),touchSize()+dp(10)),1));recentRow.setVisibility(View.GONE);
-
-   ArrayList<GrimoireData.Reminder> availableTokens=new ArrayList<>();
-   Runnable[] renderRecent={null};
-   Consumer<GrimoireData.Reminder> place=preview->{
-    data.checkpoint();GrimoireData.Reminder actual=new GrimoireData.Reminder(preview.text,preview.roleId,preview.color);
-    target.add(actual);ReminderCatalog.remember(data,preview);data.save();
-    if(board!=null){board.reload();if(index>=0)board.burstForPlayer(index);}
-    updateCount.run();if(changed!=null)changed.run();if(renderRecent[0]!=null)renderRecent[0].run();
-    toast("Reminder added · "+preview.text);haptic();
-   };
-   Supplier<String> query=()->searchOpen[0]?search.getText().toString():"";
-   renderRecent[0]=()->{
-    recentTiles.removeAllViews();List<GrimoireData.Reminder> recent=ReminderCatalog.recents(data,availableTokens,query.get());recentRow.setVisibility(recent.isEmpty()?View.GONE:View.VISIBLE);
-    for(GrimoireData.Reminder preview:recent){GrimoireData.Role role=data.role(preview.roleId);GrimoireBoard.Chip chip=new GrimoireBoard.Chip(this,data,preview,index,-1);chip.setContentDescription("Add "+(role==null?"custom":role.name)+" "+preview.text);chip.setOnClickListener(v->place.accept(preview));pressFeedback(chip);int side=Math.max(dp(54),touchSize());LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(side,side);cell.rightMargin=dp(5);recentTiles.addView(chip,cell);}
-    recentScroll.scrollTo(0,0);
-   };
-   int[] lastGridWidth={0};
-   Runnable render=()->{
-    list.removeAllViews();availableTokens.clear();
-    ReminderCatalog.Groups groups=ReminderCatalog.groups(data,allRoles[0],query.get());
-    availableTokens.addAll(groups.inPlay);availableTokens.addAll(groups.notInPlay);availableTokens.addAll(groups.custom);
-    int measured=list.getWidth()>0?list.getWidth():dp(Math.max(1,sheetWidthEstimateDp()-30));
-    lastGridWidth[0]=measured;
-    ReminderTrayStyle.Grid spec=ReminderTrayStyle.grid(measured,getResources().getDisplayMetrics().density,layoutScale(),data.reminderGridSize);
-    int cols=spec.columns,size=spec.chipPx;
-    List<List<GrimoireData.Reminder>> sections=Arrays.asList(groups.inPlay,groups.notInPlay,groups.custom);
-    String[] headings={"In play","Not in play","Custom reminders"};
-    String[] tags={"reminder-in-play","reminder-not-in-play","reminder-custom-group"};
-    boolean previous=false;
-    for(int k=0;k<sections.size();k++){
-      List<GrimoireData.Reminder> tokens=sections.get(k);if(tokens.isEmpty())continue;
-      if(previous){View separator=new View(this);separator.setBackgroundColor(LINE);LinearLayout.LayoutParams sep=new LinearLayout.LayoutParams(-1,Math.max(1,dp(1)));sep.topMargin=dp(10);sep.bottomMargin=dp(8);list.addView(separator,sep);}
-      LinearLayout section=vertical();section.setTag(tags[k]);TextView heading=text(headings[k],13,k==0?GOLD:MUTED,true);heading.setTag(tags[k]+"-heading");add(section,heading,-1,-2,5);
-      for(int i=0;i<tokens.size();i+=cols){LinearLayout rr=row();for(int j=0;j<cols;j++){View tile=i+j<tokens.size()?reminderTile(tokens.get(i+j),index,size,place):new View(this);LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-2,1);cell.setMargins(dp(2),0,dp(2),0);rr.addView(tile,cell);}add(section,rr,-1,-2,4);}
-      list.addView(section,new LinearLayout.LayoutParams(-1,-2));previous=true;
-    }
-    renderRecent[0].run();
-   };
-   list.addOnLayoutChangeListener((v,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->{int width=right-left;if(width>0&&width!=lastGridWidth[0])list.post(()->{if(list.getWidth()>0&&list.getWidth()!=lastGridWidth[0])render.run();});});
-   AnimatedSegments scope=new AnimatedSegments(this,new String[]{"Script reminders","All reminders"},null,allRoles[0]?1:0,i->{allRoles[0]=i==1;render.run();});scope.setTag("reminder-scope");
-   for(int i=0;i<scope.getChildCount();i++){TextView segment=(TextView)scope.getChildAt(i);segment.setSingleLine(false);segment.setMaxLines(2);segment.setEllipsize(null);segment.setHorizontallyScrolling(false);}
-   FrameLayout switcher=new FrameLayout(this);switcher.addView(scope,new FrameLayout.LayoutParams(-1,-1));switcher.addView(search,new FrameLayout.LayoutParams(-1,-1));
-   int height=Math.max(dp(48),touchSize());bar.addView(switcher,new LinearLayout.LayoutParams(0,height,1));
-   LinearLayout.LayoutParams searchSize=new LinearLayout.LayoutParams(height,height);searchSize.leftMargin=dp(4);bar.addView(searchButton,searchSize);LinearLayout.LayoutParams gridSize=new LinearLayout.LayoutParams(height,height);gridSize.leftMargin=dp(4);bar.addView(grid,gridSize);
-   grid.setOnClickListener(v->{data.reminderGridSize=(data.reminderGridSize+1)%3;data.save();grid.setContentDescription(gridLabels[data.reminderGridSize]+", tap to cycle size");IconGlyph.apply(grid,"layout-grid",TEXT,18+data.reminderGridSize*3,false);render.run();haptic();});
-   InputMethodManager keyboard=(InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);
-   Runnable closeSearch=()->{searchOpen[0]=false;if(keyboard!=null)keyboard.hideSoftInputFromWindow(search.getWindowToken(),0);search.clearFocus();search.setVisibility(View.GONE);scope.setVisibility(View.VISIBLE);searchButton.setContentDescription("Search reminders");IconGlyph.apply(searchButton,"search",TEXT,22,false);render.run();};
-   searchButton.setOnClickListener(v->{if(searchOpen[0])closeSearch.run();else{searchOpen[0]=true;scope.setVisibility(View.GONE);search.setVisibility(View.VISIBLE);searchButton.setContentDescription("Close reminder search");IconGlyph.apply(searchButton,"x",TEXT,22,false);search.requestFocus();search.setSelection(search.length());search.post(()->{if(searchOpen[0]&&keyboard!=null)keyboard.showSoftInput(search,InputMethodManager.SHOW_IMPLICIT);});render.run();}haptic();});
-   if(search instanceof ClearSearchField)((ClearSearchField)search).onExplicitClear=closeSearch;
-   LinearLayout.LayoutParams barSize=new LinearLayout.LayoutParams(-1,height);barSize.bottomMargin=dp(5);l.addView(bar,barSize);add(l,placed,-1,-2,4);add(l,recentRow,-1,-2,5);watch(search,x->{if(searchOpen[0])render.run();});render.run();
-   ScrollView trayScroll=scroll(list);trayScroll.setTag("reminder-scroll");l.addView(trayScroll,new LinearLayout.LayoutParams(-1,0,1));
-
-   // One footer row: Done + Custom. In custom entry, replace Done with a field
-   // and the small Custom action with Cancel or a confirmation tick.
-   EditText custom=edit("Custom reminder","");custom.setTag("custom-reminder-field");custom.setVisibility(View.GONE);
-   custom.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
-   TextView done=pill("Done",true,()->{if(changed!=null){changed.run();dismissUserSheet();}else if(index>=0&&index<data.players.size())openPlayer(index);else closeSheet();});done.setTag("reminder-done");
-   FrameLayout entry=new FrameLayout(this);entry.addView(done,new FrameLayout.LayoutParams(-1,-1));entry.addView(custom,new FrameLayout.LayoutParams(-1,-1));
-   LinearLayout footer=row();footer.setTag("reminder-footer");footer.addView(entry,new LinearLayout.LayoutParams(0,height,1));
-   boolean[] customOpen={false};
-   TextView customAdd=pill("Custom",false,()->{});customAdd.setTag("custom-reminder-add");customAdd.setContentDescription("Custom reminder");
-   Runnable refreshCustom=()->{
-    boolean ready=customOpen[0]&&!custom.getText().toString().trim().isEmpty();
-    customAdd.setText(customOpen[0]?"":"Custom");customAdd.setTextColor(ready?ON_ACCENT:TEXT);customAdd.setBackground(bg(ready?GOLD:RAISED,LINE,11));
-    IconGlyph.apply(customAdd,ready?"check":customOpen[0]?"x":"plus",ready?ON_ACCENT:TEXT,ready?22:18,!customOpen[0]);
-    customAdd.setContentDescription(ready?"Confirm custom reminder":customOpen[0]?"Cancel custom reminder":"Custom reminder");
-   };
-   Runnable closeCustom=()->{customOpen[0]=false;if(keyboard!=null)keyboard.hideSoftInputFromWindow(custom.getWindowToken(),0);custom.clearFocus();custom.setText("");custom.setVisibility(View.GONE);done.setVisibility(View.VISIBLE);refreshCustom.run();};
-   Runnable commitCustom=()->{
-    String label=custom.getText().toString().trim();if(label.isEmpty()){closeCustom.run();return;}
-    place.accept(new GrimoireData.Reminder(label,"",0xffd9c89b));closeCustom.run();
-   };
-   customAdd.setOnClickListener(v->{
-    if(customOpen[0]){commitCustom.run();return;}
-    if(searchOpen[0])closeSearch.run();
-    customOpen[0]=true;done.setVisibility(View.GONE);custom.setVisibility(View.VISIBLE);refreshCustom.run();custom.requestFocus();custom.post(()->{if(customOpen[0]&&keyboard!=null)keyboard.showSoftInput(custom,InputMethodManager.SHOW_IMPLICIT);});haptic();
-   });
-   custom.setOnEditorActionListener((v,action,event)->{if(action==android.view.inputmethod.EditorInfo.IME_ACTION_DONE){commitCustom.run();return true;}return false;});
-   watch(custom,value->refreshCustom.run());refreshCustom.run();
-   LinearLayout.LayoutParams customSize=new LinearLayout.LayoutParams(Math.max(dp(94),touchSize()),height);customSize.leftMargin=dp(4);footer.addView(customAdd,customSize);l.addView(footer,new LinearLayout.LayoutParams(-1,height));
-  });
- }
+ private final ReminderTrayController reminderTray=new ReminderTrayController(this);
+ LinearLayout reminderTile(GrimoireData.Reminder preview,int index,int size,Consumer<GrimoireData.Reminder> choose){return reminderTray.tile(preview,index,size,choose);}
+ void reminderPicker(int index,Runnable changed){reminderTray.open(index,changed);}
  void moveReminderPicker(int from,int i){moveReminderPicker(from,i,null);}
  void moveReminderPicker(int from,int i,Runnable changed){java.util.List<GrimoireData.Reminder> src=reminderList(from);if(i<0||i>=src.size())return;GrimoireData.Reminder reminder=src.get(i);openBottom("Place reminder",600,l->{LinearLayout rows=vertical();for(int j=-1;j<data.players.size();j++){if(j==from)continue;final int destination=j;String label=j<0?"Loose on grimoire":data.players.get(j).name;add(rows,pill(label,false,()->{data.checkpoint();src.remove(reminder);reminder.x=reminder.y=Float.NaN;reminderList(destination).add(reminder);data.save();board.reload();if(destination>=0)board.burstForPlayer(destination);if(changed!=null){changed.run();if(!sheetHistory.isEmpty())restoreParentSheet();dismissUserSheet();}else closeSheet();}),-1,48,5);}l.addView(scroll(rows),new LinearLayout.LayoutParams(-1,0,1));});}
  private boolean addPanelActive(){return "Add".equals(dockTool)&&hasActiveSheet();}

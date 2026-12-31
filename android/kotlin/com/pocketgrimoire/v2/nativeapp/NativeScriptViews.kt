@@ -12,7 +12,46 @@ import android.view.*
 import android.widget.*
 import java.util.Locale
 import java.util.function.Consumer
-import com.pocketgrimoire.v2.nativeapp.ScriptTools.*
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.TEAMS
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.LABELS
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.CARD_PAD
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.CARD_GAP
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.dp
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.touch
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.space
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.cardLogicalWidth
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.logoHeight
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.footerHeight
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.concentric
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.shape
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.press
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.t
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.button
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.iconAction
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.placeIcon
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.titleHeight
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.compactText
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.CardShimmer
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.authorLink
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.catalogueScript
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.officialEdition
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.sameOfficial
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.saveIcon
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.inferType
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.column
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.row
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.sectionHeading
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.add
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.pair
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.get
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.toast
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.open
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.SheetPageView
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.showCharacterReference
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.overviewRole
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.catalogueDetail
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.meta
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.RoleLine
 
 /** The same measured native script card skeleton and one-shot row reveal. */
 internal open class ScriptCardSkeleton(
@@ -186,7 +225,7 @@ internal open class NativeScriptCard(
         ensureContent();val c=content!!;val ticket=++bindTicket;revealed=false;interactive=false;importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         boundJson=item.toString();val script=catalogueScript(item)
         val title=if(script==null)item.optString("name","Untitled") else meta(script).optString("name","Untitled")
-        val edition=officialEdition(title);val official=if(sameOfficial(data,script,edition))edition else ""
+        val edition=officialEdition(title);val official=if(sameOfficial(data,script,edition))edition.orEmpty() else ""
         logoBox.removeAllViews()
         val logoTitle=if(mode==1||official.isEmpty())title else ScriptIdentity.officialTitle(official)?:title
         val own=AsyncCatalogueLogo(a,logoTitle,mode==1,Color.red(MainActivity.BG)>160,data.reduceMotion,rowIndex);raster=own

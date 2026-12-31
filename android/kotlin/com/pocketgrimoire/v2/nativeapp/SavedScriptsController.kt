@@ -14,7 +14,38 @@ import org.json.JSONArray
 import java.util.Locale
 import java.util.WeakHashMap
 import java.util.function.Consumer
-import com.pocketgrimoire.v2.nativeapp.ScriptTools.*
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.dp
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.touch
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.space
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.narrowCard
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.shape
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.press
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.t
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.iconAction
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.watchText
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.clearableField
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.compactText
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.authorLink
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.officialEdition
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.officialScript
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.sameOfficial
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.officialSaved
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.saved
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.saveIcon
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.localItem
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.inferType
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.column
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.row
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.add
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.field
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.get
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.saveAdaptiveState
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.restoreAdaptiveState
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.catalogueDetail
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.detail
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.SavedCatalogueRow
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.meta
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.share
 
 internal object SavedScriptsController{
     private val query=WeakHashMap<MainActivity,String>()
@@ -56,7 +87,7 @@ internal object SavedScriptsController{
             val reorder=if(a is MainActivity&&filter.isEmpty()&&scripts.isNotEmpty())ReorderLayout(a,1,84,true,a::commitVisibleOrder)else null
             if(reorder!=null)add(list,reorder,0)
             for(script in scripts){
-                val item=localItem(data,script);val title=meta(script).optString("name","Untitled");val edition=officialEdition(title);val official=if(sameOfficial(data,script,edition))edition else ""
+                val item=localItem(data,script);val title=meta(script).optString("name","Untitled");val edition=officialEdition(title);val official=if(sameOfficial(data,script,edition))edition.orEmpty() else ""
                 val card=SavedCatalogueRow(a);card.inlineList=pane!=null;card.gravity=Gravity.CENTER_VERTICAL;card.setPadding(dp(a,8f),dp(a,5f),dp(a,8f),dp(a,5f));card.background=RippleDrawable(ColorStateList.valueOf(0x22ffffff),shape(a,MainActivity.SURFACE,MainActivity.LINE,14),null);card.isFocusable=true;card.contentDescription="Open $title, hold to reorder"
                 val logo=AsyncCatalogueLogo(a,title,false,Color.red(MainActivity.BG)>160,data.reduceMotion,0);logo.setContainerCorner(14f,8f);logo.setVisibilityAnchor(card)
                 card.addView(logo,LinearLayout.LayoutParams(dp(a,if(narrowCard(a))58f else 88f),-1))

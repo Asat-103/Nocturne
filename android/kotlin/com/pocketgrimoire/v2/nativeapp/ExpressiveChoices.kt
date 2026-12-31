@@ -25,7 +25,7 @@ internal object ExpressiveChoices {
         w.scroll.isFillViewport=false
         w.body.setPadding(ScriptTools.dp(a,12f),ScriptTools.dp(a,7f),ScriptTools.dp(a,12f),ScriptTools.dp(a,12f))
         if((a.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE)!=0)
-            w.d.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            w.d?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         return w
     }
 
@@ -122,7 +122,7 @@ internal object ExpressiveChoices {
         if(labels.isNullOrEmpty())return
         if(iconsOnly&&glyphs!=null&&labels.size>1){
             val w=open(a,title,210)
-            val group=iconGroup(a,labels,glyphs,selected,IntConsumer{i->w.d.dismiss();changed?.accept(i)}).setSelectionActionAfterAnimation(true)
+            val group=iconGroup(a,labels,glyphs,selected,IntConsumer{i->w.dismiss();changed?.accept(i)}).setSelectionActionAfterAnimation(true)
             ScriptTools.add(w.body,group,4)
             group.layoutParams=LinearLayout.LayoutParams(-1,touch(a))
             ScriptTools.add(w.body,ScriptTools.t(a,labels[selected.coerceIn(0,labels.lastIndex)],13,MUTED,false).apply{gravity=Gravity.CENTER},7)
@@ -142,7 +142,7 @@ internal object ExpressiveChoices {
                     background=ScriptTools.shape(a,if(active)GOLD else PANEL,if(active)0 else LINE,if(active)8 else 15)
                     if(glyphs!=null&&glyphs.size==labels.size&&glyphs[k]!=null)IconGlyph.apply(this,glyphs[k],if(active)ON_ACCENT else TEXT,18,true)
                     isSelected=active;contentDescription=labels[k]+if(active)", selected" else "";isFocusable=true
-                    setOnClickListener{w.d.dismiss();if(k!=selected)changed?.accept(k)}
+                    setOnClickListener{w.dismiss();if(k!=selected)changed?.accept(k)}
                 }
                 ScriptTools.press(a,option)
                 row.addView(option,LinearLayout.LayoutParams(0,touch(a),1f).apply{if(j>0)leftMargin=ScriptTools.space(a,5f)})

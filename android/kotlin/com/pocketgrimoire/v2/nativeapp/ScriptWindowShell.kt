@@ -19,7 +19,18 @@ import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedDispatcher
 import java.util.Collections
 import java.util.WeakHashMap
-import com.pocketgrimoire.v2.nativeapp.ScriptTools.*
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.dp
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.shortLandscape
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.shape
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.t
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.iconAction
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.placeIcon
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.column
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.row
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.add
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.dragHandle
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.Window
+import com.pocketgrimoire.v2.nativeapp.ScriptTools.detail
 
 /** Shared native full-screen/compact/inline catalogue window lifecycle.
  * Retains actual caller-owned body, sticky headers and contextual footer views.
