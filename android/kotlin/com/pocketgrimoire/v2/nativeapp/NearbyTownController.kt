@@ -265,18 +265,18 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
         add(body,View(h),7,0);primary(body,action("Play in person","book-open",false){h.closeSheet();if(hostGame)h.startSetup()else h.toast("Ask the Storyteller to deal your physical token.")});h.refitActiveSheet(body)
     }
     private fun radioCallback(generation:Long,scanned:String?):NearbyRadio.Callback=object:NearbyRadio.Callback{
-        override fun onStatus(status:String?){
+        override fun onStatus(status:String){
             if(generation!=nearbyGeneration)return
-            nearbyProgress(if(status.isNullOrEmpty())"Connecting to nearby game…" else status)
-            if(status?.startsWith("Trying an alternative temporary network")==true)watchNearby(generation,"the alternative temporary network",22000)
+            nearbyProgress(if(status.isEmpty())"Connecting to nearby game…" else status)
+            if(status.startsWith("Trying an alternative temporary network"))watchNearby(generation,"the alternative temporary network",22000)
         }
         override fun onReady(link:NearbyRadio.Link){if(generation==nearbyGeneration){automaticLanAttempt=false;openNearbyModel(generation,link,scanned)}}
-        override fun onFailure(code:String?,message:String?){
+        override fun onFailure(code:String,message:String){
             if(generation!=nearbyGeneration)return
             if(nearbyHost&&automaticLanAttempt){automaticLanAttempt=false;nearbyStarting=false;val old=nearbyRadio;nearbyRadio=null;old?.close();forceTemporaryNetwork=true;startNearbyHost();return}
-            nearbyFailure(if(nearbyHost){if(message.isNullOrEmpty())"Could not start the local network." else message}else "Could not connect. Scan a fresh game QR.",code?:"")
+            nearbyFailure(if(nearbyHost){if(message.isEmpty())"Could not start the local network." else message}else "Could not connect. Scan a fresh game QR.",code)
         }
-        override fun onLost(reason:String?){
+        override fun onLost(reason:String){
             if(generation!=nearbyGeneration)return
             automaticLanAttempt=false;nearbyStatus="Nearby connection lost";nearbyRadioLost=true;h.refreshTownControls()
             if(nearbyStarting||nearbyJoining){nearbyFailure("The nearby connection ended during setup. Try another local network.","LINK_LOST");return}

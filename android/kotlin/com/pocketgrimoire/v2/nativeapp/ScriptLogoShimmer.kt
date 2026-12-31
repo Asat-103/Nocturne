@@ -20,7 +20,7 @@ import kotlin.math.max
 /**
  * A transient sheen on a finished, native-resolution logo raster. Never mutates
  * the source/cached/export logo, never shades alpha-transparent background.
- * Each title has independently seeded slow passes and per-cycle idle gaps.
+ * Each title has an independently seeded, slow continuous loop.
  */
 internal class ScriptLogoShimmer(private val view: View, title: String) {
     private val owner = view.context as? MainActivity
@@ -35,8 +35,12 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
     private var artShader: BitmapShader? = null
     private var gradient: LinearGradient? = null
     private var tracked = false
+    private var waiting = false
+    private val preDrawWake = ViewTreeObserver.OnPreDrawListener {
+        if (waiting && enabled()) { waiting = false; view.invalidate() }; true
+    }
     private var queued = false
-    private val wake = Runnable { queued = false; if (enabled()) view.invalidate() }
+    private val wake = Runnable { queued = false; if (enabled()) view.invalidate() else waiting = true }
     private val scrollWake = ViewTreeObserver.OnScrollChangedListener {
         if (!queued && enabled()) view.invalidate()
     }
@@ -44,15 +48,19 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
     fun attach() {
         if (!tracked && owner != null) {
             view.viewTreeObserver.addOnScrollChangedListener(scrollWake)
+            view.viewTreeObserver.addOnPreDrawListener(preDrawWake)
             tracked = true
         }
-        if (enabled()) view.invalidate()
+        if (enabled()) view.invalidate() else waiting = true
     }
 
     fun detach() {
-        if (tracked && view.viewTreeObserver.isAlive)
+        if (tracked && view.viewTreeObserver.isAlive) {
             view.viewTreeObserver.removeOnScrollChangedListener(scrollWake)
+            view.viewTreeObserver.removeOnPreDrawListener(preDrawWake)
+        }
         tracked = false
+        waiting = false
         stop()
         source = null
         artShader = null
@@ -89,7 +97,7 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
         bitmapPaint.alpha = alpha.coerceIn(0,255)
         val animate = alpha == 255 && enabled()
         val frame = if (animate) frameAt(seed, SystemClock.uptimeMillis()) else Frame(-1f,0)
-        if (!animate) stop() else queue(frame.delay)
+        if (!animate) { stop(); waiting = owner?.data?.let { it.scriptLogoShimmer && !it.reduceMotion } == true } else { waiting = false; queue(frame.delay) }
         if (!animate || frame.phase < 0f || bounds.isEmpty) {
             canvas.drawBitmap(bitmap, null, bounds, bitmapPaint)
             return
@@ -103,17 +111,17 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
                 artMatrix.postTranslate(bounds.left,bounds.top)
                 it.setLocalMatrix(artMatrix)
             }
-            val band = max(1f,bounds.width()*.38f)
-            // Three shallow facets on the existing pigment. No white burn-out;
-            // transparent ends and SRC_ATOP maintain original alpha silhouette.
-            gradient = LinearGradient(0f,0f,band,band*.45f,
-                intArrayOf(0x00ffffff,0x0affffff,0x25fff7de,0x0affffff,0x00ffffff),
-                floatArrayOf(0f,.25f,.5f,.75f,1f), Shader.TileMode.CLAMP)
+            val band = max(1f,bounds.width()*.78f)
+            // The periodic diagonal wave remains present on every frame.
+            // SRC_ATOP preserves transparent artwork and its original coverage.
+            gradient = LinearGradient(0f,0f,band,band*.35f,
+                intArrayOf(0x03ffffff,0x09fff7de,0x20fff7de,0x09fff7de,0x03ffffff),
+                floatArrayOf(0f,.25f,.5f,.75f,1f), Shader.TileMode.REPEAT)
         }
-        val band = max(1f,bounds.width()*.38f)
-        // Entire diagonal band starts outside the raster and finishes outside it.
-        val span = bounds.width()+bounds.height()*.45f+band*2
-        gradientMatrix.setTranslate(bounds.left-band-bounds.height()*.45f+span*frame.phase,bounds.top)
+        val band = max(1f,bounds.width()*.78f)
+        // Move along the FULL gradient vector, including y, so the modulo seam
+        // really is a whole period in the shader's projected coordinates.
+        gradientMatrix.setTranslate(bounds.left+band*frame.phase,bounds.top+band*.35f*frame.phase)
         gradient!!.setLocalMatrix(gradientMatrix)
         sheenPaint.shader = ComposeShader(artShader!!, gradient!!, PorterDuff.Mode.SRC_ATOP)
         canvas.drawRect(bounds,sheenPaint)
@@ -131,19 +139,10 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
         /** Stable timing from content, not creation order or a global synchronized loop. */
         @JvmStatic fun frameAt(seed: Long, elapsed: Long): Frame {
             val hash = mix(seed)
-            val period = 8400L + hash % 4200L
-            val sweep = 3600L + mix(hash+17) % 1800L
+            val period = 5800L + hash % 4300L
             val shifted = elapsed + mix(hash+71) % period
-            val cycle = Math.floorDiv(shifted,period)
             val within = Math.floorMod(shifted,period)
-            val gap = period-sweep
-            val start = mix(hash xor (cycle*7919L)) % (gap-600L).coerceAtLeast(1L)
-            val end = start+sweep
-            return when {
-                within < start -> Frame(-1f,start-within)
-                within >= end -> Frame(-1f,period-within)
-                else -> Frame((within-start).toFloat()/sweep,42L)
-            }
+            return Frame(within.toFloat()/period,42L)
         }
     }
 }

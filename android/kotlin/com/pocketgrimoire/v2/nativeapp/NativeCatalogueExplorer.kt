@@ -86,7 +86,7 @@ internal open class NativeCatalogueExplorer(
 
     fun active():Boolean=w?.d?.isShowing?: (::body.isInitialized&&body.isAttachedToWindow)
     fun start(){
-        restoreOnStart=if(host==null)null else recentInlineExplorer
+        restoreOnStart=if(host==null||authorPage!=null)null else recentInlineExplorer
         restoreOnStart?.let{typeIndex=it.type;sortIndex=data.exploreSort}
         if(host==null){
             val window=Window(a,authorPage?:"botcscripts.com");w=window;window.root.removeView(window.scroll)
@@ -118,7 +118,10 @@ internal open class NativeCatalogueExplorer(
         catalogueScroll=HeroScrollView.catalogue(a,host!=null,false);PanelScrollbars.style(catalogueScroll);catalogueScroll.isFillViewport=false;catalogueScroll.clipToPadding=false
         val content=column(a);content.setPadding(0,dp(a,5f),0,dp(a,10f));catalogueScroll.addView(content,FrameLayout.LayoutParams(-1,-2));body.addView(catalogueScroll,LinearLayout.LayoutParams(-1,0,1f))
         val searchRow=row(a);searchRow.setPadding(0,space(a,4f),0,space(a,4f))
-        search=field(a,"Script or @author").apply{minHeight=0;minimumHeight=0;setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(a,13f).toFloat());setPadding(dp(a,10f),dp(a,5f),dp(a,10f),dp(a,5f));gravity=Gravity.CENTER_VERTICAL;background=shape(a,MainActivity.PANEL,MainActivity.GOLD,12)}
+        search=field(a,"Search for Scripts or @Author").apply{minHeight=0;minimumHeight=0;setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(a,13f).toFloat());setPadding(dp(a,10f),dp(a,5f),dp(a,10f),dp(a,5f));gravity=Gravity.CENTER_VERTICAL;background=shape(a,MainActivity.PANEL,MainActivity.GOLD,12)}
+        search.setCompoundDrawables(IconGlyph.drawable(a,"search",MainActivity.MUTED,19),null,null,null)
+        search.compoundDrawablePadding=dp(a,7f)
+        search.contentDescription="Search for Scripts or @Author"
         searchRow.addView(clearableField(a,search),LinearLayout.LayoutParams(0,touch,1f))
         val importButton=iconAction(a,"file-up","Import script"){
             if(importAction!=null)importAction.run()else if(a is MainActivity)a.importScriptMenu{}
@@ -136,7 +139,7 @@ internal open class NativeCatalogueExplorer(
         next=button(a,"",false){nextUrl?.let{load(it,page+1)}}.apply{contentDescription="Next page";setPadding(0,0,0,0);IconGlyph.apply(this,"chevron-right",MainActivity.TEXT,20,false)}
         nav.addView(prev,LinearLayout.LayoutParams(touch,touch));pageNumbers=row(a);pageNumbers.gravity=Gravity.CENTER;nav.addView(pageNumbers,LinearLayout.LayoutParams(0,touch,1f));nav.addView(next,LinearLayout.LayoutParams(touch,touch));add(content,nav,10)
         pageText=t(a,"",12,MainActivity.MUTED,false);pageText.gravity=Gravity.CENTER;add(content,pageText,5);renderPageNumbers()
-        authorPage?.let{author.setText(it)}
+        authorPage?.let{author.setText(it);author.isEnabled=false}
         watchText(search){restoreOnStart=null;scheduleSearch()}
         add(content,button(a,"Visit BotC Scripts",false){open(a,ORIGIN+"/")},10)
         catalogueScroll.addOnLayoutChangeListener{_,l,t,r,b,_,_,_,_->if(r>l&&b>t)scheduleVisibleBinding()}
@@ -152,15 +155,27 @@ internal open class NativeCatalogueExplorer(
         if(!::sortButton.isInitialized)return
         IconGlyph.apply(sortButton,sortIcons[sortIndex],MainActivity.TEXT,20,false);sortButton.contentDescription="Sort scripts: "+sortLabels[sortIndex]
     }
+    private fun resetFilters(){
+        author.setText(authorPage?:"");include.setText("");exclude.setText("")
+        mono.state=false;mono.refresh();homebrew.state=false;homebrew.refresh()
+    }
+    private fun mountFilters(container:LinearLayout,apply:Runnable){
+        val sc=PanelScrollbars.create(a)
+        (filters.parent as? ViewGroup)?.removeView(filters)
+        sc.addView(filters,FrameLayout.LayoutParams(-1,-2));container.addView(sc,LinearLayout.LayoutParams(-1,0,1f))
+        val actions=row(a);pair(actions,button(a,"Reset",false,::resetFilters),button(a,"Apply",true,apply));add(container,actions,8)
+    }
     private fun openFilters(){
+        if(a is MainActivity){
+            a.openBottom("Filters",500){container->mountFilters(container){a.dismissUserSheet();runSearch()}}
+            return
+        }
         val dialog=Dialog(a);dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val panel=column(a);panel.setPadding(dp(a,16f),dp(a,12f),dp(a,16f),dp(a,12f));panel.background=shape(a,MainActivity.SURFACE,MainActivity.LINE,20)
         val handle=dragHandle(a);panel.addView(handle,LinearLayout.LayoutParams(dp(a,60f),dp(a,28f)).apply{gravity=Gravity.CENTER_HORIZONTAL})
-        add(panel,t(a,"Filters",20,MainActivity.TEXT,true),0);val sc=PanelScrollbars.create(a)
-        (filters.parent as? ViewGroup)?.removeView(filters);sc.addView(filters,FrameLayout.LayoutParams(-1,-2));panel.addView(sc,LinearLayout.LayoutParams(-1,0,1f))
-        val actions=row(a)
-        pair(actions,button(a,"Reset",false){author.setText("");include.setText("");exclude.setText("");mono.state=false;mono.refresh();homebrew.state=false;homebrew.refresh()},button(a,"Apply",true){dialog.dismiss();runSearch()})
-        add(panel,actions,8);dialog.setContentView(panel);dialog.show();animateSheetIn(a,panel)
+        add(panel,t(a,"Filters",20,MainActivity.TEXT,true),0)
+        mountFilters(panel){dialog.dismiss();runSearch()}
+        dialog.setContentView(panel);dialog.show();animateSheetIn(a,panel)
         dialog.window?.let{win->
             win.setBackgroundDrawableResource(android.R.color.transparent);win.setGravity(Gravity.BOTTOM);win.setLayout(-1,Math.min(dp(a,500f),(a.resources.displayMetrics.heightPixels*.85f).toInt()))
             win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);win.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
@@ -177,7 +192,7 @@ internal open class NativeCatalogueExplorer(
     fun localPass(script:JSONArray):Boolean{
         val m=meta(script);val title=m.optString("name","").lowercase(Locale.ROOT);val q=titleTerm().lowercase(Locale.ROOT);val authorQuery=authorTerm().lowercase(Locale.ROOT)
         if(q.isNotEmpty()&&!title.contains(q)&&!(officialEdition(q)!=null&&officialEdition(q)==officialEdition(title)))return false
-        if(authorQuery.isNotEmpty()&&!m.optString("author","").lowercase(Locale.ROOT).contains(authorQuery))return false
+        if(authorPage!=null){if(!exactAuthor(m.optString("author",""),authorPage))return false}else if(authorQuery.isNotEmpty()&&!m.optString("author","").lowercase(Locale.ROOT).contains(authorQuery))return false
         if(typeIndex==1&&localType(script)!="Full"||typeIndex==2&&localType(script)!="Teensyville")return false
         if(!homebrew.isChecked())for(i in 0 until script.length()){
             val entry=script.opt(i);val id=GrimoireData.idOf(entry);if(id=="_meta")continue
@@ -353,7 +368,7 @@ internal open class NativeCatalogueExplorer(
         for(i in 0 until body.childCount){val child=body.getChildAt(i);child.visibility=if(child===offlinePanel)View.GONE else View.VISIBLE}
     }
     fun titleTerm():String{val q=get(search);return if(q.startsWith("@"))"" else q}
-    fun authorTerm():String{val q=get(search);return if(q.startsWith("@"))q.substring(1).trim()else get(author)}
+    fun authorTerm():String{authorPage?.let{return it};val q=get(search);return if(q.startsWith("@"))q.substring(1).trim()else get(author)}
     fun runSearch(){
         if(definitelyOffline(a)){showOffline();return};hideOffline();ui.removeCallbacks(scheduledSearch)
         val activeFilters=listOf(get(author).isNotEmpty(),get(include).isNotEmpty(),get(exclude).isNotEmpty(),mono.isChecked(),homebrew.isChecked()).count{it}
@@ -374,7 +389,14 @@ internal open class NativeCatalogueExplorer(
         val parsed=URI.create(u)
         if(parsed.scheme=="https"&&parsed.host=="www.botcscripts.com"&&parsed.path=="/api/scripts/")u else null
     }catch(_:Exception){null}
+    private fun itemAuthor(item:JSONObject):String{
+        val author=item.optString("author","")
+        return if(author.isNotBlank())author else item.optJSONArray("content")?.let{meta(it).optString("author","")}?: ""
+    }
+    private fun authorPageStatus(author:String,matches:Int,page:Int,total:Int)="$matches by $author on page $page / $total"
     companion object{
+        @JvmStatic fun normalizedAuthor(raw:String):String=java.text.Normalizer.normalize(raw,java.text.Normalizer.Form.NFC).trim().replace(Regex("\\s+")," ").lowercase(Locale.ROOT)
+        @JvmStatic fun exactAuthor(raw:String,scope:String?):Boolean=scope!=null&&normalizedAuthor(raw).isNotEmpty()&&normalizedAuthor(raw)==normalizedAuthor(scope)
         fun pagesFor(count:Int)=Math.max(1L,(Math.max(0,count).toLong()+49L)/50L).toInt()
         fun numberedPages(page:Int,total:Int,capacity:Int):IntArray{
             val n=Math.min(Math.max(1,capacity),Math.max(1,total));val start=Math.max(1,Math.min(page-n/2,total-n+1))
@@ -427,10 +449,11 @@ internal open class NativeCatalogueExplorer(
         previousUrl=null;nextUrl=null;prev.isEnabled=false;next.isEnabled=false
         if(::pageText.isInitialized)pageText.text="Page $n"
         results.alpha=1f;cancelVisibleBinding();results.removeAllViews();slots.clear();displayed=emptyList();layoutEpoch++;loading=true;renderPageNumbers()
-        val cached=CATALOGUE_CACHE.get(url,System.currentTimeMillis())
+        val cacheKey=authorPage?.let{url+"#exact-author="+enc(normalizedAuthor(it))}?:url
+        val cached=CATALOGUE_CACHE.get(cacheKey,System.currentTimeMillis())
         if(cached!=null){
             pageControls(cached.page,cached.count,cached.previous,cached.next)
-            renderCached(cached.cards(),restorePosition/Math.max(1,slotHeight()+dp(a,CARD_ROW_GAP.toFloat()))*columns());restoreScroll(restorePosition,g)
+            renderCached(cached.cards(),restorePosition/Math.max(1,slotHeight()+dp(a,CARD_ROW_GAP.toFloat()))*columns());authorPage?.let{status.text=authorPageStatus(it,cached.cards().size,cached.page,totalPages)};restoreScroll(restorePosition,g)
         }else{
             status.text="Loading scripts…";skeletons(g);catalogueScroll.post{skeletons(g)}
         }
@@ -450,7 +473,7 @@ internal open class NativeCatalogueExplorer(
                         else{
                             renderPageNumbers()
                             if(cached!=null){
-                                status.text=String.format(Locale.getDefault(),"%,d results · Cached · Refresh unavailable",cached.count)
+                                status.text=authorPage?.let{authorPageStatus(it,cached.cards().size,cached.page,totalPages)+" · Cached · Refresh unavailable"}?:String.format(Locale.getDefault(),"%,d results · Cached · Refresh unavailable",cached.count)
                                 add(results,button(a,"Retry refresh",false){load(url,n,catalogueScroll.scrollY)},8)
                             }else{
                                 status.text="Catalogue unavailable — try again";cancelVisibleBinding();results.removeAllViews();slots.clear();displayed=emptyList()
@@ -462,11 +485,13 @@ internal open class NativeCatalogueExplorer(
                         val list=value.optJSONArray("results");val cards=ArrayList<JSONObject>();val identities=HashSet<String>()
                         if(list!=null)for(i in 0 until Math.min(50,list.length())){
                             val item=list.optJSONObject(i)?:continue
+                            if(authorPage!=null&&!exactAuthor(itemAuthor(item),authorPage))continue
                             val identity=item.optString("script_id")+":"+item.optString("version")
                             if(item.optInt("script_id",0)<=0||item.optString("version").isEmpty()||identities.add(identity))cards.add(item)
                         }
-                        CATALOGUE_CACHE.put(url,n,count,previous,next,cards,cacheCapacity(),System.currentTimeMillis());renderGrid(cards)
-                        if(cards.isEmpty())add(results,t(a,"No matches. Try fewer filters.",15,MainActivity.MUTED,false),9)
+                        CATALOGUE_CACHE.put(cacheKey,n,count,previous,next,cards,cacheCapacity(),System.currentTimeMillis());renderGrid(cards)
+                        authorPage?.let{status.text=authorPageStatus(it,cards.size,n,totalPages)}
+                        if(cards.isEmpty())add(results,t(a,if(authorPage!=null)"No exact-author matches on this result page. Use the page controls to continue." else "No matches. Try fewer filters.",15,MainActivity.MUTED,false),9)
                         restoreScroll(restorePosition,g)
                     }
                 }

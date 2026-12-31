@@ -78,6 +78,25 @@ public class CatalogueExplorerParity06 {
         for(String bad:new String[]{"http://www.botcscripts.com/api/scripts/","https://botcscripts.com/api/scripts/","https://www.botcscripts.com/wrong","https://www.botcscripts.com.evil/api/scripts/","https://evil@www.botcscripts.com.evil/api/scripts/",""})Assert.assertNull(e.pageUrl(bad));
         a.finish();
     }
+    @Test public void scopedAuthorNeverLeaksOtherAuthors()throws Exception{
+        MainActivity a=app();LinearLayout host=a.vertical();a.setContentView(host);layout(a);
+        CopyOnWriteArrayList<String> requests=new CopyOnWriteArrayList<>();
+        Explorer e=new Explorer(a,a.data,x->{},x->{},host,()->{},url->{
+            requests.add(url);JSONArray cards=new JSONArray();
+            String[] authors={"Alice Bob"," alice  bob ","Alice Bob Jr","Different Author"};
+            for(int i=0;i<authors.length;i++){JSONArray script=officialScript(a.data,"tb");meta(script).put("name","Scoped fixture "+i).put("author",authors[i]);JSONObject o=localItem(a.data,script);cards.put(o);}
+            return new JSONObject().put("count",123).put("results",cards).put("previous",JSONObject.NULL).put("next",ORIGIN+"/api/scripts/?author=Alice+Bob&page=2");
+        });e.authorPage="Alice Bob";e.start();
+        waitFor(a,()->text(host,"2 by Alice Bob on page 1 / 3")!=null,"Exact scoped author count");
+        waitFor(a,()->ready(host)!=null,"Scoped actual cards");
+        Assert.assertFalse(NativeCatalogueExplorer.exactAuthor("Alice Bob Jr","Alice Bob"));Assert.assertTrue(NativeCatalogueExplorer.exactAuthor(" alice  bob ","Alice Bob"));
+        Assert.assertNull(desc(host,"Open Scoped fixture 2"));Assert.assertNull(desc(host,"Open Scoped fixture 3"));
+        EditText query=search(host,"Search for Scripts or @Author");query.setText("@Different Author");idle(220);
+        waitFor(a,()->requests.size()>=2,"Scoped query refreshed");
+        Assert.assertTrue(requests.get(requests.size()-1).contains("author=Alice+Bob"));Assert.assertFalse(requests.get(requests.size()-1).contains("author=Different"));
+        desc(host,"Next page").performClick();waitFor(a,()->text(host,"2 by Alice Bob on page 2 / 3")!=null,"Next server page remains exact");
+        a.finish();
+    }
     @Test public void actualDiscoverQueryPageLayoutAndOffline()throws Exception{
         MainActivity a=app();LinearLayout host=a.vertical();a.setContentView(host);layout(a);
         CopyOnWriteArrayList<String> calls=new CopyOnWriteArrayList<>();
@@ -88,7 +107,7 @@ public class CatalogueExplorerParity06 {
         snap(layout(a),"discover-page-one");
         Assert.assertNotNull(desc(host,"Next page"));desc(host,"Next page").performClick();waitFor(a,()->text(host,"123 results · Page 2 of 3")!=null,"Page two");
         Assert.assertTrue(calls.stream().anyMatch(v->v.contains("page=2")));
-        EditText search=search(host,"Script or @author");Assert.assertNotNull(search);search.setText("@Alice & Bob");idle(200);
+        EditText search=search(host,"Search for Scripts or @Author");Assert.assertNotNull(search);search.setText("@Alice & Bob");idle(200);
         waitFor(a,()->calls.stream().anyMatch(v->v.contains("author=Alice+%26+Bob")),"Author encoded query");
         waitFor(a,()->text(host,"123 results · Page 1 of 3")!=null,"Author search results");
         waitFor(a,()->ready(host)!=null,"Author result cards ready");

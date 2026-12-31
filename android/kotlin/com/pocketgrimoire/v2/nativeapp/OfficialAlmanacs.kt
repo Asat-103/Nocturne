@@ -238,6 +238,7 @@ internal object OfficialAlmanacs {
                 IconGlyph.apply(retry,"download",ON_ACCENT,18,true);h.add(block,retry,-1,48,8)
                 drawn=true
             }
+            h.refitCharacterSheet(block)
         }
         request=Runnable{
             if(job!=null||article!=null)return@Runnable
@@ -250,6 +251,7 @@ internal object OfficialAlmanacs {
                     if(ready!=null){
                         overviewFlavour.removeAllViews();almanacFlavour.removeAllViews()
                         AlmanacPresentation.flavour(h,ready,overviewFlavour);AlmanacPresentation.flavour(h,ready,almanacFlavour)
+                        h.refitCharacterSheet(overviewFlavour)
                     }
                     publish.run()
                 }

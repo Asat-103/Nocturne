@@ -8,8 +8,9 @@ public class LayoutBackupParity {
  @Test public void versionedLayoutAndTransactionalEdits()throws Exception{
     Context c=RuntimeEnvironment.getApplication();c.getSharedPreferences("nocturne_ui_personalization",0).edit().clear().commit();
     UiPersonalization u=UiPersonalization.open(c);String base=u.toJson();JSONObject b=new JSONObject(base);StringBuilder trace=new StringBuilder(base);
-    for(int version=1;version<=7;version++){
+    for(int version=1;version<=8;version++){
        JSONObject v=new JSONObject(base);v.put("version",version);
+       if(version<8){v.remove("reminderAddRight");v.remove("automaticTokenScale");}else{v.put("reminderAddRight",false);v.put("automaticTokenScale",true);v.put("homeColumns",0);}
        if(version<7){v.remove("infoOrder");v.remove("infoSizes");}
        if(version<4){v.remove("controlOrder");v.remove("controlSizes");}
        if(version<3){v.remove("pullPositions");v.remove("pullExplicit");}
@@ -19,6 +20,8 @@ public class LayoutBackupParity {
        trace.append("\n").append(version).append("=>").append(u.toJson());
     }
     u.reset();u.setScriptSize("tb",6);u.setPullEnabled("Show",true);u.applyPullLayout(List.of("Cover","Show","Night","Notes"),Map.of("Show",3002),true);
+    ArrayList<String> controls=new ArrayList<>(u.controlOrder());controls.add("divider-v:4");u.applyControls(controls,Map.of("divider:1",2,"divider-v:4",1),true);u.setAutomaticTokenScale(false);
+    Assert.assertTrue(u.reminderAddRight());Assert.assertFalse(u.automaticTokenScale());Assert.assertEquals(2,u.controlSize("divider:1"));Assert.assertEquals(1,u.controlSize("divider-v:4"));
     u.applyInfoLayout(List.of("tokens","bluffs","attach","custom","show","character"),Map.of("show",2,"bluffs",6));
     Assert.assertTrue(u.needsBackup());String saved=u.toJson();
     invalid(()->u.setScriptSize("bad-key",2));invalid(()->u.applyPullLayout(List.of("Cover","Cover"),Map.of()));

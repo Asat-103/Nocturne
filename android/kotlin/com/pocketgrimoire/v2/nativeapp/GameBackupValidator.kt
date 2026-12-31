@@ -202,7 +202,7 @@ object GameBackupValidator {
 
         val playerIds=HashSet<String>(); val reminderIds=HashSet<String>()
         for(i in 0 until p.length())validatePlayer(p.optJSONObject(i),catalogue,playerIds,reminderIds)
-        if(o.has("tokenSize"))check(integer(o.opt("tokenSize"),60,140)&&integer(o.opt("reminderSize"),60,140),"Invalid token scaling")
+        if(o.has("tokenSize"))check(integer(o.opt("tokenSize"),20,160)&&integer(o.opt("reminderSize"),60,140),"Invalid token scaling")
         validateBluffGroups(o,catalogue)
         for(i in 0 until orphan!!.length())validateReminder(orphan.optJSONObject(i),catalogue,reminderIds)
         for(i in 0 until bluffs!!.length())check(catalogue[bluffs.optString(i)] in setOf("townsfolk","outsider"),"Invalid demon bluff")

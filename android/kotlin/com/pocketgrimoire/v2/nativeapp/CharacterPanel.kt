@@ -22,8 +22,12 @@ internal object CharacterPanel {
         show(h,role,actionLabel,action,changed,extras,null)
     @JvmStatic fun show(h: MainActivity, role: GrimoireData.Role?, actionLabel: String?, action: Runnable?,
                         changed: Runnable?, extras: BiConsumer<LinearLayout, ImageView>?, closed: Runnable?) {
-        if (role == null) return
-        h.openBottom("Character",720) { l ->
+        showUnified(h,role,actionLabel,action,changed,extras,closed,true)
+    }
+    private fun showUnified(h:MainActivity,role:GrimoireData.Role?,actionLabel:String?,action:Runnable?,
+                            changed:Runnable?,extras:BiConsumer<LinearLayout,ImageView>?,closed:Runnable?,wiki:Boolean) {
+        if(role==null)return
+        h.openCharacterReference(720) { l ->
             if (closed != null) l.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) = Unit
                 override fun onViewDetachedFromWindow(v: View) { closed.run() }
@@ -31,29 +35,14 @@ internal object CharacterPanel {
             val surface = addPage(h,l,6)
             val page=surface.page
             render(h,role,page,surface.tabs,changed,extras)
-            attachWiki(h,page,role,actionLabel)
+            if(wiki)attachWiki(h,page,role,actionLabel)
             attachAction(h,l,actionLabel,action,Runnable(h::dismissUserSheet))
         }
     }
     @JvmStatic fun showInWindow(h: MainActivity,role: GrimoireData.Role?, actionLabel: String?,action: Runnable?) =
         showInWindow(h,role,actionLabel,action,true)
     @JvmStatic fun showInWindow(h: MainActivity,role: GrimoireData.Role?, actionLabel: String?,action: Runnable?,wiki: Boolean) {
-        if (role==null) return
-        val w=ScriptTools.Window(h,"Character",true)
-        w.scroll.isFillViewport=false
-        val sticky=h.vertical().apply{setPadding(w.body.paddingLeft,0,w.body.paddingRight,0)}
-        w.root.addView(sticky,w.root.indexOfChild(w.scroll),LinearLayout.LayoutParams(-1,-2))
-        render(h,role,w.body,sticky,null,null)
-        if (wiki) attachWiki(h,w.body,role,actionLabel)
-        attachAction(h,w.root,actionLabel,action,Runnable(w.d::dismiss))
-        w.d.window?.let { window ->
-            val adaptive=AdaptiveWindow.of(h).widthDp>=600
-            val width=if(adaptive) h.adaptiveDialogWidthPx().coerceAtLeast(1) else h.resources.displayMetrics.widthPixels
-            val cap=window.attributes.height.takeIf { it>0 } ?: minOf(h.dp(620),(h.resources.displayMetrics.heightPixels*.76f).toInt())
-            w.root.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
-            val fit=minOf(cap,maxOf(h.dp(220),w.root.measuredHeight))
-            if(adaptive) h.positionAdaptiveDialog(w.d,fit) else window.setLayout(-1,fit)
-        }
+        showUnified(h,role,actionLabel,action,null,null,null,wiki)
     }
     @JvmStatic fun renderInline(h: MainActivity,role: GrimoireData.Role?,container: LinearLayout,actionLabel: String?,
                                 action: Runnable?,changed: Runnable?,extras: BiConsumer<LinearLayout,ImageView>?) {
@@ -106,11 +95,22 @@ internal object CharacterPanel {
         var openAlmanac: Runnable?=null
         val labels=if(official)arrayOf("Overview","Almanac","Token")else arrayOf("Overview","Token")
         val pages=if(official)arrayOf(overview,almanac,tokenPage)else arrayOf(overview,tokenPage)
+        var selected=0
+        var generation=0
+        val offsets=IntArray(labels.size)
         val tabs=AnimatedSegments(h,labels,null,0){index ->
+            val scroll=page.parent as? ScrollView
+            if(scroll!=null)offsets[selected]=scroll.scrollY
+            selected=index
+            val ticket=++generation
             for(i in labels.indices) pages[i].visibility=if(i==index)View.VISIBLE else View.GONE
             if(official&&index==1)openAlmanac?.run()
             if(index==(if(official)2 else 1)&&tokenPage.childCount==0) addToken(h,role,tokenPage)
-            (page.parent as? ScrollView)?.let{scroll->scroll.post{scroll.scrollTo(0,0)}}
+            if(scroll!=null){
+                // Let the new visible page measure before restoring its own scroll offset.
+                scroll.post{if(ticket==generation&&scroll.isAttachedToWindow)scroll.scrollTo(0,offsets[index])}
+            }
+            if(!inline)h.refitCharacterSheet(tabsHost)
         }
         h.add(tabsHost,tabs,-1,52,2)
         for(i in labels.indices){pages[i].visibility=if(i==0)View.VISIBLE else View.GONE;h.add(page,pages[i],-1,-2,4)}

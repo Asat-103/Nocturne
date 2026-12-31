@@ -1,0 +1,78 @@
+package com.pocketgrimoire.v2.nativeapp
+
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.TextView
+import java.util.function.Consumer
+import com.pocketgrimoire.v2.nativeapp.MainActivity.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.ON_ACCENT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.RED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.BLUE
+
+/** Storyteller's playable reference and game controls, without opening secondary sheets. */
+class GrimToolsController(private val h:MainActivity){
+    fun open()=with(h){
+        openBottom("Grimoire tools",740,Consumer{outer->
+            val body=vertical();val actions=row()
+            val undo=playerAction("undo-2","Undo",false,Runnable{if(data.undoBoard()){closeSheet();showBoard()}else toast("Nothing to undo")})
+            val redo=playerAction("redo-2","Redo",false,Runnable{if(data.redoBoard()){closeSheet();showBoard()}else toast("Nothing to redo")})
+            undo.isEnabled=data.canUndoBoard();undo.alpha=if(undo.isEnabled)1f else .45f
+            redo.isEnabled=data.canRedoBoard();redo.alpha=if(redo.isEnabled)1f else .45f
+            weighted(actions,undo,2);weighted(actions,redo,2);add(body,actions,-1,48,8)
+            add(body,arrangementCard(),-1,-2,8)
+            add(body,referenceCard(),-1,-2,8)
+            sectionLine(body,"Game","file-text",6)
+            val game=row()
+            val export=playerManagerAction("share-2","Export game","Export game (The Grim)",Runnable{exportCurrentGrim()})
+            val archive=playerManagerAction("file-text","Archive & new","Archive & start new",Runnable{startSetup()})
+            archive.background=bg(GOLD,0,9f);IconGlyph.apply(archive.getChildAt(0) as TextView,"file-text",ON_ACCENT,19,false)
+            (archive.getChildAt(1) as TextView).setTextColor(ON_ACCENT)
+            val end=playerManagerAction("x","End game","End game",Runnable{endGameMenu()})
+            end.background=bg(SURFACE,RED,9f);IconGlyph.apply(end.getChildAt(0) as TextView,"x",RED,19,false)
+            (end.getChildAt(1) as TextView).setTextColor(RED)
+            playerManagerWeight(game,export);playerManagerWeight(game,archive);playerManagerWeight(game,end);add(body,game,-1,60,6)
+            val script=row();playerManagerWeight(script,playerManagerAction("file-text","Script","Script reference",Runnable{reference()}))
+            if(officialWiki())playerManagerWeight(script,playerManagerAction("book-open-text","Open Wiki","Open Wiki",Runnable{openCurrentWiki()}))
+            add(body,script,-1,60,12)
+            sectionLine(body,"Layout","sliders-horizontal",5)
+            add(body,playerAction("sliders-horizontal","Edit tabs",false,Runnable{quickViews()}),-1,48,0)
+            outer.addView(scroll(body),LinearLayout.LayoutParams(-1,0,1f))
+        })
+    }
+    private fun referenceCard():LinearLayout=with(h){
+        val host=card();host.setPadding(dp(10f),dp(10f),dp(10f),dp(10f));host.background=bg(SURFACE,LINE,16f)
+        sectionLine(host,"Table reference","users",5)
+        val alive=data.players.count{!it.dead};val threshold=voteThreshold(alive);val row=row()
+        fun metric(label:String,n:Int,weight:Float){
+            val cell=vertical();cell.gravity=Gravity.CENTER;cell.background=bg(PANEL,LINE,10f);cell.setPadding(dp(4f),dp(6f),dp(4f),dp(6f))
+            val value=title(n.toString(),20f);value.gravity=Gravity.CENTER;add(cell,value,-1,-2,2)
+            val caption=text(label,12f,MUTED,false);caption.gravity=Gravity.CENTER;add(cell,caption,-1,-2,0)
+            val p=LinearLayout.LayoutParams(0,-2,weight);if(row.childCount>0)p.leftMargin=dp(6f);row.addView(cell,p)
+        }
+        metric("Alive",alive,1f);metric("Vote threshold",threshold,1.5f);add(host,row,-1,-2,8)
+        val regular=data.regularPlayers()
+        if(regular in 5..20){
+            val split=GrimoireData.split(regular)
+            val title=text("Base role split · $regular players",12f,MUTED,false);add(host,title,-1,-2,4)
+            val roster=row()
+            val labels=arrayOf("Townsfolk","Outsiders","Minions","Demons")
+            val colors=intArrayOf(BLUE,0xff82b0cb.toInt(),RED,0xffda8365.toInt())
+            for(i in labels.indices){
+                val cell=vertical();cell.gravity=Gravity.CENTER;cell.setPadding(dp(2f),dp(4f),dp(2f),dp(4f))
+                val amount=text(split[i].toString(),18f,colors[i],true);amount.gravity=Gravity.CENTER;add(cell,amount,-1,-2,0)
+                val small=text(labels[i],10f,MUTED,false);small.gravity=Gravity.CENTER;fitLine(small,8f,10f);add(cell,small,-1,-2,0)
+                val p=LinearLayout.LayoutParams(0,-2,1f);if(i>0)p.leftMargin=dp(3f);roster.addView(cell,p)
+            }
+            add(host,roster,-1,-2,0)
+            if(regular>15){val extra=text("Seats above 15 use the 15-player base split.",10f,MUTED,false);add(host,extra,-1,-2,0)}
+        }else add(host,text("Base role split is available from five players.",11f,MUTED,false),-1,-2,0)
+        host
+    }
+    companion object{
+        @JvmStatic fun voteThreshold(alive:Int)=((alive.coerceAtLeast(0))+1)/2
+    }
+}

@@ -1,0 +1,158 @@
+package com.pocketgrimoire.v2.nativeapp
+
+import android.content.ClipData
+import android.graphics.Typeface
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.widget.*
+import java.util.Locale
+import java.util.function.Consumer
+import java.util.function.BooleanSupplier
+
+/** One native character-picker page for normal and Town setup; unchanged bag commands and contextual actions. */
+internal object SetupCharacterPage {
+    private fun linked(h:MainActivity)=h.townsUi?.linked()==true
+    @JvmStatic fun count(h:MainActivity,value:Int){
+        if(linked(h))return
+        h.data.count=value.coerceIn(5,h.data.maxSetupPlayers())
+        while(h.data.bag.size>h.data.count)h.data.bag.removeAt(h.data.bag.lastIndex)
+        h.data.ensureSeats();h.data.save();h.refreshBag()
+    }
+    private fun splitCells(h:MainActivity,row:LinearLayout){
+        h.splitCells=Array(4){i->
+            h.text("",11.5f,h.teamColor(i),false).apply{
+                gravity=Gravity.CENTER;h.fitTwoLines(this,8f,11.5f)
+                row.addView(this,LinearLayout.LayoutParams(0,h.dp(38f),1f).apply{setMargins(h.dp(2f),0,h.dp(2f),0)})
+            }
+        }
+    }
+    @JvmStatic fun split(h:MainActivity,changed:Runnable,touched:BooleanSupplier,onTouch:Runnable):LinearLayout{
+        if(linked(h)){
+            val strip=h.card();val distribution=h.row();splitCells(h,distribution);h.add(strip,distribution,-1,42,0);return strip
+        }
+        val compact=h.resources.configuration.screenHeightDp/h.layoutScale()<720
+        val expanded=h.data.splitExpanded&&(!compact||touched.asBoolean)
+        val controls=h.card();if(compact)controls.setPadding(h.dp(8f),h.dp(5f),h.dp(8f),h.dp(5f))
+        val head=h.row()
+        val bagCount=h.title("Players: "+h.data.count,16f);h.bagCount=bagCount
+        head.addView(bagCount,LinearLayout.LayoutParams(0,-2,1f))
+        val strip=DistributionStrip(h,h.data.count){n->count(h,n);changed.run()};strip.setExpanded(expanded)
+        val expand=h.vectorButton(if(expanded)"chevron-up" else "chevron-down",if(expanded)"Collapse team table" else "Expand team table",Runnable{})
+        head.addView(expand,h.lp(48,48));h.add(controls,head,-1,48,0);h.add(controls,strip,-1,if(expanded)164 else 48,3)
+        expand.setOnClickListener{
+            onTouch.run();h.data.splitExpanded=!strip.expanded;h.data.save();strip.setExpanded(h.data.splitExpanded)
+            val p=strip.layoutParams as LinearLayout.LayoutParams;p.height=h.dp(if(h.data.splitExpanded)164f else 48f);strip.layoutParams=p
+            IconGlyph.apply(expand,if(h.data.splitExpanded)"chevron-up" else "chevron-down",MainActivity.TEXT,22,false)
+            expand.contentDescription=if(h.data.splitExpanded)"Collapse team table" else "Expand team table";h.haptic()
+        }
+        val travellers=h.vertical()
+        val extra=h.text("Travellers: "+maxOf(0,h.data.count-15),13f,MainActivity.MUTED,false);h.add(travellers,extra,-1,-2,1)
+        val slider=h.expressiveSlider().apply{max=5;progress=maxOf(0,h.data.count-15)}
+        slider.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
+            override fun onStartTrackingTouch(b:SeekBar){}
+            override fun onStopTrackingTouch(b:SeekBar){}
+            override fun onProgressChanged(b:SeekBar,n:Int,fromUser:Boolean){if(fromUser){count(h,15+n);strip.setCount(h.data.count);extra.text="Travellers: $n";changed.run()}}
+        })
+        h.add(travellers,slider,-1,48,2);travellers.visibility=if(h.data.maxSetupPlayers()>15&&h.data.count>=15)View.VISIBLE else View.GONE
+        h.add(controls,travellers,-1,-2,2)
+        strip.setCountListener{n->count(h,n);travellers.visibility=if(h.data.maxSetupPlayers()>15&&h.data.count>=15)View.VISIBLE else View.GONE;slider.progress=maxOf(0,h.data.count-15);extra.text="Travellers: "+maxOf(0,h.data.count-15);changed.run()}
+        val splitSummary=h.row();h.summaryText=null;splitCells(h,splitSummary);h.add(controls,splitSummary,-1,38,0)
+        return controls
+    }
+    private fun duplicates(h:MainActivity):MainActivity.NativeToggle=h.NativeToggle(h,"Duplicates",h.data.allowDuplicates){on->
+        h.data.allowDuplicates=on
+        if(!on)h.data.bag=ArrayList(LinkedHashSet(h.data.bag))
+        h.data.save();h.refreshBag();rows(h)
+    }
+    @JvmStatic fun mount(h:MainActivity,l:LinearLayout){
+        val data=h.data
+        if(data.count>data.maxSetupPlayers()){data.count=data.maxSetupPlayers();while(data.bag.size>data.count)data.bag.removeAt(data.bag.lastIndex);data.save()}
+        data.ensureSeats();val short=h.compactSetup();val all=h.vertical().apply{isFocusableInTouchMode=true}
+        if(!short)h.add(all,h.splitControl{rows(h)},-1,-2,6)
+        val warnings=h.vertical();h.setupWarnings=warnings
+        val searchRow=h.row();val search=h.edit("Characters",h.filter);searchRow.addView(search,LinearLayout.LayoutParams(0,h.setupTouch(48),1f))
+        searchRow.addView(NativePicker.viewButton(h){
+            val y=h.roleScroll?.scrollY?:0;rows(h);h.roleScroll?.post{h.roleScroll?.scrollTo(0,y)};NativePicker.animate(h,h.roleRows)
+        },LinearLayout.LayoutParams(h.dp(if(short)85f else 144f),h.setupTouch(48)).apply{leftMargin=h.dp(8f)})
+        h.watch(search){v->h.filter=v;rows(h)}
+        if(short){
+            if(h.tinySetup()&&!linked(h)){
+                val editions=h.vectorButton("chevron-left","Back to editions"){h.showSetup(0)}
+                searchRow.addView(editions,0,LinearLayout.LayoutParams(h.setupTouch(48),h.setupTouch(48)))
+            }
+            val options=h.pill("",false,Runnable{}).apply{contentDescription="Player count and duplicates";IconGlyph.apply(this,"settings",MainActivity.TEXT,22,false)}
+            options.setOnClickListener{h.openBottom("Setup options",420){panel->
+                val body=h.vertical();h.add(body,h.splitControl{options.contentDescription="Player count "+data.count+" and duplicates";rows(h)},-1,-2,5)
+                h.setupAction(body,duplicates(h),48,4);panel.addView(h.scroll(body),LinearLayout.LayoutParams(-1,0,1f));h.setupAction(panel,h.pill("Done",true,h::dismissUserSheet),48,0)
+            }}
+            h.bagCount=null;searchRow.addView(options,LinearLayout.LayoutParams(h.setupTouch(48),h.setupTouch(48)).apply{leftMargin=h.dp(4f)})
+        }
+        h.setupAction(all,searchRow,48,3)
+        val controls=h.row();controls.addView(duplicates(h),LinearLayout.LayoutParams(0,h.setupTouch(48),1f));if(!short)h.setupAction(all,controls,48,4)
+        h.roleRows=h.vertical();h.add(all,h.roleRows,-1,-2,0);h.roleScroll=h.scroll(all);l.addView(h.roleScroll,LinearLayout.LayoutParams(-1,0,1f))
+        if(!short)h.add(l,warnings,-1,-2,3)
+        val counts=h.row()
+        val random=h.pill("Randomize",false){
+            val randomize=Runnable{if(!data.autoBag())h.toast("No complete supported split found. Choose complex setup roles manually.")else if(data.bag.isNotEmpty())h.toast("Bag randomized. Review any setup warnings.");h.refreshBag();rows(h)}
+            if(data.bag.isEmpty())randomize.run()else h.confirm("Replace the "+data.bag.size+" selected characters with a new random bag?",randomize)
+        }.apply{setPadding(h.dp(4f),0,h.dp(4f),0);minWidth=h.touchSize();tag="setup-randomize";h.fitLine(this,10f,13f)
+            if(short){contentDescription="Randomize";text="";IconGlyph.apply(this,"dice-5",MainActivity.TEXT,22,false)}}
+        counts.addView(random,LinearLayout.LayoutParams(0,maxOf(h.dp(48f),h.touchSize()),1f).apply{setMargins(h.dp(2f),0,h.dp(2f),0)})
+        val bag=h.pill("Bag "+data.bag.size+"/"+data.count,false,h::openInventory).apply{
+            gravity=Gravity.CENTER;setSingleLine(true);setPadding(h.dp(4f),0,h.dp(4f),0);minWidth=h.touchSize();tag="setup-bag";h.fitLine(this,9f,13f)
+            contentDescription="Bag, "+data.bag.size+" of "+data.count+" selected. Review selected characters";IconGlyph.apply(this,"eye",MainActivity.GOLD,17,true)
+        }
+        h.bagButton=bag;counts.addView(bag,LinearLayout.LayoutParams(0,h.setupTouch(48),1f).apply{setMargins(h.dp(2f),0,h.dp(2f),0)})
+        if(!short)h.setupAction(l,counts,48,4)
+        val actions=h.row();val draw=h.pill(if(linked(h))"Publish tokens" else "Draw tokens",true,h::startDrawFromSelection).apply{
+            minHeight=h.touchSize();setSingleLine(true);h.fitLine(this,10f,14f)
+            if(h.tinySetup()||h.sheetWidthEstimateDp()<360||AdaptiveWindow.of(h).widthDp<380){text=if(linked(h))"Publish" else "Draw";contentDescription=if(linked(h))"Publish tokens" else "Draw tokens"}
+        }
+        h.weighted(actions,draw,2);draw.layoutParams.height=h.setupTouch(48)
+        val add=h.pill("Add to grim",false){
+            if(data.bag.isEmpty())h.toast("Select character tokens")else if(data.players.size+data.bag.size>20)h.toast("20 seats supported")else{data.addSelectedToBoard();h.closeSheet();h.showBoard()}
+        }.apply{setSingleLine(true);setPadding(h.dp(3f),0,h.dp(3f),0);setTextSize(TypedValue.COMPLEX_UNIT_PX,12.5f*h.resources.displayMetrics.density*h.uiScale());IconGlyph.apply(this,"plus",MainActivity.TEXT,17,true);minHeight=h.touchSize()}
+        if(!linked(h)){h.weighted(actions,add,2);add.layoutParams.height=h.setupTouch(48)}
+        if(short){
+            val footer=h.row();footer.addView(warnings,h.lp(76,52).apply{rightMargin=h.dp(4f)})
+            footer.addView(counts,LinearLayout.LayoutParams(0,h.setupTouch(52),.9f))
+            footer.addView(actions,LinearLayout.LayoutParams(0,h.setupTouch(52),1.3f).apply{leftMargin=h.dp(5f)})
+            h.setupAction(l,footer,52,0)
+        }else h.setupAction(l,actions,52,0)
+        rows(h);h.refreshBag();all.requestFocus()
+    }
+    @JvmStatic fun rows(h:MainActivity){
+        val parent=h.roleRows?:return
+        parent.removeAllViews();h.roleNames.clear();h.roleTiles.clear();h.roleWarningBadges.clear()
+        val query=h.filter.lowercase(Locale.US)
+        for(i in 0 until 5){
+            val roles=h.data.playable().filter{it.team==GrimoireData.TEAMS[i]&&it.name.lowercase(Locale.US).contains(query)}
+            if(roles.isEmpty())continue
+            val group=h.text(h.teamLabel(i).uppercase(Locale.US),12f,h.teamColor(i),false).apply{typeface=Typeface.DEFAULT_BOLD};h.add(parent,group,-1,-2,5)
+            if(h.tinySetup())compactRows(h,roles)else NativePicker.rows(h,parent,roles,true,true,{r->h.toggleBag(r,h.roleTiles[r.id])},{r,t->
+                h.roleTiles[r.id]=t.view;h.roleNames[r.id]=t.name;h.roleWarningBadges[r.id]=t.badge
+                t.view.setOnLongClickListener{v->v.startDragAndDrop(ClipData.newPlainText("Role",r.id),View.DragShadowBuilder(t.token),r.id,0);h.haptic();true}
+            })
+        };h.refreshBag()
+    }
+    @JvmStatic fun compactRows(h:MainActivity,roles:List<GrimoireData.Role>){
+        val viewer=NativePicker.viewer(h);val columns=if(viewer.mode==CharacterViewer.SINGLE)1 else 2;viewer.mode=CharacterViewer.SINGLE
+        val target=h.touchSize()+h.dp(4f)
+        for(i in roles.indices step columns){
+            val rr=h.row()
+            for(j in 0 until columns){
+                if(i+j>=roles.size){rr.addView(View(h),LinearLayout.LayoutParams(0,target,1f));continue}
+                val r=roles[i+j];val tile=viewer.card(r,true,{h.toggleBag(r,h.roleTiles[r.id])},null,false)
+                tile.view.setPadding(h.dp(4f),0,h.dp(4f),0);tile.view.minimumHeight=h.touchSize();tile.view.gravity=Gravity.CENTER_VERTICAL
+                val art=minOf(h.dp(38f),target-h.dp(6f));(tile.art.parent as View).layoutParams=LinearLayout.LayoutParams(art,art)
+                h.fitLine(tile.name,10f,13f);tile.name.gravity=Gravity.CENTER_VERTICAL;tile.name.includeFontPadding=false
+                tile.view.addView(h.vectorButton("info","Read "+r.name+" ability"){CharacterPanel.show(h,r)},LinearLayout.LayoutParams(h.touchSize(),h.touchSize()))
+                h.roleTiles[r.id]=tile.view;h.roleNames[r.id]=tile.name;h.roleWarningBadges[r.id]=tile.badge
+                tile.view.setOnLongClickListener{v->v.startDragAndDrop(ClipData.newPlainText("Role",r.id),View.DragShadowBuilder(tile.art),r.id,0);h.haptic();true}
+                rr.addView(tile.view,LinearLayout.LayoutParams(0,target,1f).apply{if(j>0)leftMargin=h.dp(4f)})
+            }
+            h.add(h.roleRows,rr,-1,-2,3)
+        }
+    }
+}

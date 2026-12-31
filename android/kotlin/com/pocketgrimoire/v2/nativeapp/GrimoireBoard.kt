@@ -422,10 +422,22 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         for(v in supports)if(x>=v.left&&x<=v.right&&y>=v.top&&y<=v.bottom)return false
         return true
     }
+    private var tokenScaleObserver:Runnable?=null
+    fun watchTokenScale(observer:Runnable?){tokenScaleObserver=observer}
+    fun suggestedTokenScale():Int=table.suggestedPercent()
+    fun actualTokenDiameterPx():Int=table.face()
     override fun onMeasure(ws:Int,hs:Int){
         val w=MeasureSpec.getSize(ws);val h=MeasureSpec.getSize(hs)
         setMeasuredDimension(w,h)
-        table.measureBoard(w,h,goldClearance(),density,nodes.size,data.arrangeMode,data.tokenSize,data.showNames)
+        val host=context as? MainActivity
+        val auto=host?.uiPersonalization?.automaticTokenScale()?:false
+        val oldSuggested=table.suggestedPercent();val oldEffective=table.effectivePercent()
+        table.measureBoardAbsolute(w,h,goldClearance(),density,nodes.size,data.arrangeMode,data.tokenSize,data.showNames,auto)
+        if(auto&&nodes.isNotEmpty())data.tokenSize=table.effectivePercent()
+        if(oldSuggested!=table.suggestedPercent()||oldEffective!=table.effectivePercent()){
+            val listener=tokenScaleObserver
+            if(listener!=null)post{if(tokenScaleObserver===listener)listener.run()}
+        }
         val size=table.face();currentTokenSize=size
         for(i in nodes.indices){
             val player=data.players[i];table.pin(i,player.x,player.y)

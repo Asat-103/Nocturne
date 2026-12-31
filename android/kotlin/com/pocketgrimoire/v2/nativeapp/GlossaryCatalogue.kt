@@ -98,7 +98,7 @@ internal open class GlossaryCatalogue(
         val group=row().apply{gravity=Gravity.CENTER_VERTICAL;background=a.bg(MainActivity.SURFACE,MainActivity.LINE,12f);setPadding(dp(3),dp(3),dp(3),dp(3))}
         order=button("material:sort_by_alpha","Character order",Runnable(::sort))
         group.addView(order,LinearLayout.LayoutParams(tap,touch()))
-        val layout=viewer.controls{options.first=0;refresh(false);animateList()}
+        val layout=viewer.controls{refreshViewOptions();animateList()}
         group.addView(layout,LinearLayout.LayoutParams(2*tap+dp(14),touch()).apply{leftMargin=dp(4)})
         toolbar.addView(group,LinearLayout.LayoutParams(-2,-2))
         if(savedHomebrew){
@@ -139,6 +139,22 @@ internal open class GlossaryCatalogue(
     }
 
     fun animateList(){viewer.animate(list)}
+    /** The mounted view chooser must not reset a browsing gesture or expand
+     * the shared header. Restore the first visible semantic role after a
+     * column/size change, not the previous row index (which may now differ). */
+    fun refreshViewOptions(){
+        val oldIndex=list.firstVisiblePosition
+        val oldTop=list.getChildAt(0)?.top?:0
+        val oldEntry=adapter.entries.getOrNull(oldIndex)
+        val anchor=oldEntry?.roles?.firstOrNull()?.id
+            ?:adapter.entries.drop(oldIndex.coerceAtLeast(0)).firstNotNullOfOrNull{it.roles.firstOrNull()?.id}
+        options.first=oldIndex;options.offset=oldTop
+        refresh(true)
+        if(anchor!=null){
+            val index=adapter.entries.indexOfFirst{entry->entry.roles.any{it.id==anchor}}
+            if(index>=0){options.first=index;options.offset=oldTop;list.setSelectionFromTop(index,oldTop)}
+        }
+    }
     fun refresh(keep:Boolean){
         paintHomebrewScope()
         favouriteIds=if(options.source==3)FavoriteRoles.ids(a) else emptySet()

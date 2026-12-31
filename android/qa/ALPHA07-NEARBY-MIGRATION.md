@@ -1,0 +1,7 @@
+# Alpha07 active local radio/TLS migration — isolated compiler and TLS verified
+
+Replace NearbyLink.java (25,180 B) and NearbyRadio.java (28,847 B), no duplicate production source. Kotlin retains original local binary QR, one-use invite, pin, TLS suite allowlist, queue limits, epoch/sequence, resume rotation, direct/private vs public frame handling, exact local subnet restriction, main Looper lifecycle, stale callback disposal, permission policy, local-only hotspot fallback and explicit network routing. NearbyTownPort.kt has nullable interop adjustments only.
+
+Parity: existing NearbyPortParity actual local TLS fixture (22 assertions), BrowserHostParity unaffected but integrated gate; new NearbyRadioMigrationSpec checks exact hints/SDK permission policy, no-network lifecycle and cancellation, actual bound socket cleanup and no arbitrary endpoint. The latter needs Robolectric; no physical radio claim.
+
+Verified Kotlin/JVM 17 compiler, -Xjvm-default=all-compatibility, 550 MiB; final radio recompiled independently after explicit dispatch rename (420 MiB), javap verifies hostAuto calls main-Looper dispatcher. Original Java identity compiles against candidate ABI and default methods confirmed. Baseline and Kotlin NearbyPortParity both passed 22 real localhost TLS checks (44 total). Temporary key deleted. Radio native fixture added but not run: host renderer unavailable after cloud reset. No physical radio claim.

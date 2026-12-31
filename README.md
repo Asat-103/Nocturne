@@ -5,7 +5,7 @@
 **An Android grimoire for running Blood on the Clocktower in person**
 
 [![Android 8+](https://img.shields.io/badge/Android-8%2B-453253)](android/AndroidManifest.xml)
-[![V9 Alpha 06](https://img.shields.io/badge/V9-Alpha_06-AC7734)](android/README.md)
+[![V9 Alpha 07](https://img.shields.io/badge/V9-Alpha_07-AC7734)](android/README.md)
 [![Kotlin and Java](https://img.shields.io/badge/Kotlin_%2B_Java-17-453253)](android/kotlin/)
 
 [Build the app](android/README.md) · [Explore the source](android/src/com/pocketgrimoire/v2/nativeapp/) · [Run the Towns benchmark](TOWNS-BENCHMARK.md)
@@ -25,9 +25,9 @@ Nocturne keeps the Storyteller’s private board, player reveals and public scri
 - **Reference** — Read an ability, open the physical-style token or consult one of the 181 bundled official almanacs. Search Discover with `@author` or tap a byline to filter by author.
 - **Towns** — Share a local player view over a common Wi-Fi network or hotspot. Internet sync remains unverified.
 
-## V9 · Alpha 06
+## V9 · Alpha 07
 
-Alpha 06 continues the Kotlin migration while restoring the 8.5.17 visual and workflow baseline. [Main](https://github.com/Asat-103/Nocturne/tree/main) holds the 8.5.17 beta. The two versions share an Android application ID. **Export a backup before installing the alpha.** A build signed with the original key replaces the beta, and Android usually blocks a downgrade.
+Alpha 07 continues the Kotlin migration and refines the native interaction system. [Main](https://github.com/Asat-103/Nocturne/tree/main) holds the 8.5.17 beta. The two versions share an Android application ID. **Export a backup before installing the alpha.** A build signed with the original key replaces the beta, and Android usually blocks a downgrade.
 
 | Area | What to try |
 | --- | --- |
@@ -37,6 +37,15 @@ Alpha 06 continues the Kotlin migration while restoring the 8.5.17 visual and wo
 | Homebrew | Open an unsaved character on a script and in its panel. Both views can share one pending image request. |
 
 The new Kotlin UI uses Android Views. The native grimoire uses Canvas and Kotlin geometry. The shared bag solver, adaptive window policy, corner geometry, duration lifecycle and Home desk are now Kotlin. Remaining legacy Java view and transport code still runs beside the new Kotlin game models, persistence, Town authority, character panels and PDF rendering. This is not yet an all-Kotlin rewrite. See the [architecture and verification guide](android/README.md) for the migration boundary and tests.
+
+## Alpha 07 changes
+
+- Home artwork loads through the shared bounded native raster queue, with an immediate readable title and a nonblocking launch transition. Script-logo shimmer is continuously animated and independently timed.
+- All character references share the native character sheet; Overview, Almanac and Token preserve their own scroll state as the sheet adjusts its height. Native full pages no longer display a misleading drag handle.
+- Adjustable Home columns and persistent tile sizes, movable navigation tabs between Home and Grimoire, and a joined game indicator. The portable layout format retains legacy backups.
+- Stable physical token scale, optional automatic fit reflected in the slider, resizable horizontal/vertical player-layout spacers, left/right reminder placement, and a drag-to-remove pull-tab target.
+- Share PDF, PNG and public QR from the shared script sheet; exact author-scoped discovery and retained Setup edition selection.
+- Native logo geometry, Wiki semantic parsing, local TLS and radio orchestration, Home navigation and more native layout controls have been migrated to Kotlin. Browser client assets remain independent.
 
 ## Alpha 06 changes
 

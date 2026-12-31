@@ -97,9 +97,9 @@ internal object ShareActions {
             text = label
             contentDescription = description
             gravity = Gravity.CENTER
-            setPadding(host.dp(3f), host.dp(2f), host.dp(3f), host.dp(2f))
+            setPadding(host.dp(5f), host.dp(4f), host.dp(5f), host.dp(4f))
             setCompoundDrawablesWithIntrinsicBounds(null, IconGlyph.drawable(host, glyph, MainActivity.TEXT, 19), null, null)
-            compoundDrawablePadding = host.dp(1f)
+            compoundDrawablePadding = host.dp(4f)
             host.fitLine(this, 8.5f, 11.5f)
         }
 }

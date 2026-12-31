@@ -298,6 +298,8 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         val home=card();headingText(home,"Home");rowTile(home,"layout-grid","Home navigation","Choose visible tabs and their order",Runnable(h::customizeHomeTabs),true)
         if(!h.data.homeTabVisible(7)&&!h.getSharedPreferences("nocturne_ui_hints",MainActivity.MODE_PRIVATE).getBoolean("wiki_pin_seen",false))add(home,h.text("Wiki is available in Home navigation.",12f,MainActivity.MUTED,false),gap=5)
         h.actionDivider(home)
+        rowTile(home,"columns-2","Home script columns",HomeGridEditor.columnsLabel(h.uiPersonalization.homeColumns()),Runnable{HomeGridEditor.chooseColumns(h,h.uiPersonalization.homeColumns()){n->h.uiPersonalization.setHomeColumns(n);h.refreshSettingsContent()}},true)
+        h.actionDivider(home)
         val confirm=h.vertical().apply{visibility=View.GONE}
         val expand=Runnable{if(!h.data.reduceMotion)TransitionManager.beginDelayedTransition(home,AutoTransition().setDuration(180));confirm.visibility=if(confirm.visibility==View.VISIBLE)View.GONE else View.VISIBLE}
         rowTile(home,"rotate-cw","Reset tile sizes","Saved scripts and their order stay unchanged",expand,true)

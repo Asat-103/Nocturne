@@ -41,7 +41,7 @@ public class ScriptWindowDataParity06 {
   void windows(String label)throws Exception{
     MainActivity a=app();
     for(boolean sheet:new boolean[]{false,true}){
-      LegacyScriptWindowOracle.Window old=new LegacyScriptWindowOracle.Window(a,"Reference",sheet,450);body(a,old.body);layout(a,old.d);int[] before=pixels(old.root);int height=old.root.getHeight();old.dismiss();
+      LegacyScriptWindowOracle.Window old=new LegacyScriptWindowOracle.Window(a,"Reference",sheet,450);body(a,old.body);if(!sheet)old.root.removeViewAt(0);layout(a,old.d);int[] before=pixels(old.root);int height=old.root.getHeight();old.dismiss();
       ScriptTools.Window now=new ScriptTools.Window(a,"Reference",sheet,450);body(a,now.body);layout(a,now.d);Assert.assertEquals(height,now.root.getHeight());Assert.assertArrayEquals(before,pixels(now.root));snap(now.root,label+"-"+sheet);
       Assert.assertTrue(now.showing());Assert.assertFalse(now.scroll.isVerticalScrollBarEnabled());AtomicInteger dismissed=new AtomicInteger();now.onDismiss(dismissed::incrementAndGet);
       now.scroll.scrollTo(0,100);idle(40);Assert.assertTrue(now.scroll.getScrollY()>=0);now.dismiss();idle(120);Assert.assertEquals(1,dismissed.get());

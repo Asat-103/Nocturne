@@ -44,24 +44,51 @@ class PlayerPanelController(private val h:MainActivity){
         val arrange=card();arrange.setPadding(dp(12f),dp(12f),dp(12f),dp(12f));arrange.background=bg(SURFACE,LINE,20f)
         sectionLine(arrange,"Arrange & display","layout-grid",4)
         val modes=arrayOf("circle","horseshoe","columns")
+        lateinit var syncScale:Runnable
         val placement=AnimatedSegments(this,arrayOf("","",""),arrayOf("circle-dot","moon","columns-2"),maxOf(0,modes.indexOf(data.arrangeMode)),IntConsumer{i->
-            data.resetPositions();data.arrangeMode=modes[i];data.save();board?.reload()
+            data.resetPositions();data.arrangeMode=modes[i];data.save();board?.reload();board?.post{syncScale.run()}
         }).setContentDescriptions(arrayOf("Arrange circle","Arrange horseshoe","Arrange columns"))
         placement.setTrackRadius(innerRadius(20f,12f));add(arrange,placement,-1,48,6)
-        val scaleLabel=text("Token scale · ${data.tokenSize}%",12f,MUTED,false);add(arrange,scaleLabel,-1,-2,0)
-        val scale=expressiveSlider();scale.tag="grim-token-scale";scale.max=8;scale.keyProgressIncrement=1
-        scale.progress=Math.round((data.tokenSize-60)/10f);scale.contentDescription="Token scale, 60 to 140 percent"
+        val scaleHeader=row();scaleHeader.gravity=Gravity.CENTER_VERTICAL
+        val scaleLabel=text("",12f,MUTED,false);scaleHeader.addView(scaleLabel,LinearLayout.LayoutParams(0,-2,1f))
+        val auto=pill("",false,Runnable{});auto.tag="grim-token-auto";auto.contentDescription="Automatically fit tokens"
+        appendControl(scaleHeader,auto,116,42,4);add(arrange,scaleHeader,-1,44,0)
+        val scale=expressiveSlider();scale.tag="grim-token-scale";scale.max=14;scale.keyProgressIncrement=1
+        scale.contentDescription="Token size, 20 to 160 percent of an 88 dp diameter"
         val ticks=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(MUTED);setSize(dp(3f),dp(3f))}
         scale.tickMark=ticks
+        var syncing=false
+        syncScale=Runnable{
+            syncing=true
+            val enabled=uiPersonalization.automaticTokenScale()
+            val suggested=board?.suggestedTokenScale()?:100
+            scaleLabel.text="Token scale · ${data.tokenSize}%"
+            auto.text=if(enabled)"Auto · ✓" else "Fit · ${suggested}%"
+            auto.isSelected=enabled;auto.setTextColor(if(enabled)ON_ACCENT else TEXT);auto.background=bg(if(enabled)GOLD else RAISED,if(enabled)0 else LINE,12f)
+            scale.progress=Math.round((data.tokenSize-20)/10f).coerceIn(0,14)
+            syncing=false
+        }
+        auto.setOnClickListener{
+            uiPersonalization.setAutomaticTokenScale(true)
+            board?.let{data.tokenSize=it.suggestedTokenScale();it.requestLayout()}
+            data.save();syncScale.run();haptic()
+        }
         scale.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
-            override fun onStartTrackingTouch(b:SeekBar){}
+            override fun onStartTrackingTouch(b:SeekBar){if(uiPersonalization.automaticTokenScale()){uiPersonalization.setAutomaticTokenScale(false);syncScale.run()}}
             override fun onProgressChanged(b:SeekBar,n:Int,u:Boolean){
-                val target=60+n*10
+                if(syncing)return
+                val target=20+n*10
+                if(uiPersonalization.automaticTokenScale())uiPersonalization.setAutomaticTokenScale(false)
                 if(target!=data.tokenSize){data.tokenSize=target;if(u)haptic();data.save()}
-                scaleLabel.text="Token scale · ${data.tokenSize}%";board?.requestLayout()
+                syncScale.run();board?.requestLayout()
             }
             override fun onStopTrackingTouch(b:SeekBar){data.save()}
         })
+        syncScale.run()
+        // Layout width/arrangement changes derive a new auto-fit; the slider mirrors the actual scale.
+        board?.let{observed->
+            observed.watchTokenScale(Runnable{if(arrange.isAttachedToWindow)syncScale.run()else observed.watchTokenScale(null)})
+        }
         add(arrange,scale,-1,48,4)
         add(arrange,displayToggles(arrayOf("Player names","Seat numbers"),intArrayOf(0,1)),-1,48,5)
         add(arrange,displayToggles(arrayOf("First night numbers","Other night numbers"),intArrayOf(2,3)),-1,48,0)
@@ -174,10 +201,20 @@ class PlayerPanelController(private val h:MainActivity){
             var grid=HomeScriptGrid(this,3,64,Consumer{})
             for(id in uiPersonalization.controlOrder()){
                 if(UiPersonalization.divider(id)){
-                    if(grid.order.isNotEmpty())add(list,grid,-1,-2,0)
-                    val divider=View(this);divider.tag="player-spacing-line:$id";divider.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    divider.setBackgroundColor(LINE);val params=LinearLayout.LayoutParams(-1,dp(1f));params.topMargin=dp(9f);params.bottomMargin=dp(9f)
-                    list.addView(divider,params);grid=HomeScriptGrid(this,3,64,Consumer{});continue
+                    val span=uiPersonalization.controlSize(id)
+                    val isVertical=UiPersonalization.verticalDivider(id)
+                    if(!isVertical&&span==4){
+                        if(grid.order.isNotEmpty())add(list,grid,-1,-2,0)
+                        val divider=View(this);divider.tag="player-spacing-line:$id";divider.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                        divider.setBackgroundColor(LINE);val params=LinearLayout.LayoutParams(-1,dp(1f));params.topMargin=dp(9f);params.bottomMargin=dp(9f)
+                        list.addView(divider,params);grid=HomeScriptGrid(this,3,64,Consumer{})
+                    }else{
+                        val line=FrameLayout(this);line.tag="player-spacing-line:$id";line.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                        val rule=View(this);rule.setBackgroundColor(LINE);val p=if(isVertical)FrameLayout.LayoutParams(dp(1f),-1,Gravity.CENTER) else FrameLayout.LayoutParams(-1,dp(1f),Gravity.CENTER)
+                        if(isVertical){p.topMargin=dp(5f);p.bottomMargin=dp(5f)}else{p.leftMargin=dp(5f);p.rightMargin=dp(5f)}
+                        line.addView(rule,p);grid.addTile(id,line,null,false,span)
+                    }
+                    continue
                 }
                 val v=controls[id]?:continue;(v.parent as? ViewGroup)?.removeView(v)
                 v.layoutParams=ViewGroup.LayoutParams(-1,-1);grid.addTile(id,v,null,false,uiPersonalization.controlSize(id))
@@ -220,7 +257,7 @@ class PlayerPanelController(private val h:MainActivity){
             val openRole=Runnable{data.role(p.roleId)?.let{showPanelCharacter(it)}}
             roleHeading.setOnClickListener{openRole.run()};pressFeedback(roleHeading)
             previewHolder.contentDescription="Character reference";previewHolder.isFocusable=true;previewHolder.setOnClickListener{openRole.run()}
-            add(detail,roleHeading,-1,48,0)
+            add(detail,roleHeading,-2,48,0)
             val believes=text("",12f,GOLD,false);add(detail,believes,-1,-2,2)
             val ability=text("",13f,TEXT,false);ability.maxLines=if(shortPlayer)2 else 4;ability.ellipsize=TextUtils.TruncateAt.END
             add(detail,ability,-1,-2,2)
@@ -280,10 +317,19 @@ class PlayerPanelController(private val h:MainActivity){
                 hs.post{hs.scrollTo(old,0)}
             }
             val addReminder=managerAction("plus","Reminder","Add reminder",Runnable{reminderPicker(index,refreshReminders)})
-            reminderBar.addView(addReminder,LinearLayout.LayoutParams(dp(70f),maxOf(dp(62f),touchSize())))
-            val hsP=LinearLayout.LayoutParams(0,dp(62f),1f);hsP.leftMargin=dp(6f)
             hs.background=bg(SURFACE,LINE,10f);hs.setPadding(dp(4f),dp(2f),dp(4f),dp(2f));hs.isFillViewport=true
-            reminderBar.addView(hs,hsP);refreshReminders.run();add(list,reminderBar,-1,64,5);groups["reminders"]=listOf(reminderBar)
+            val placeReminderButton=Runnable{
+                val oldScroll=hs.scrollX;reminderBar.removeAllViews()
+                val addP=LinearLayout.LayoutParams(dp(70f),maxOf(dp(62f),touchSize()))
+                val hsP=LinearLayout.LayoutParams(0,dp(62f),1f)
+                if(uiPersonalization.reminderAddRight()){
+                    hsP.rightMargin=dp(6f);reminderBar.addView(hs,hsP);reminderBar.addView(addReminder,addP)
+                }else{
+                    hsP.leftMargin=dp(6f);reminderBar.addView(addReminder,addP);reminderBar.addView(hs,hsP)
+                }
+                hs.post{hs.scrollTo(oldScroll,0)}
+            }
+            placeReminderButton.run();refreshReminders.run();add(list,reminderBar,-1,64,5);groups["reminders"]=listOf(reminderBar)
             val refreshAll=Runnable{
                 if(index !in data.players.indices||data.players[index]!==p)return@Runnable
                 refreshHero.run();refreshStatus.run();refreshReminders.run()
@@ -337,8 +383,8 @@ class PlayerPanelController(private val h:MainActivity){
             IconGlyph.apply(removePlayer,"trash-2",RED,19,true);add(list,removePlayer,-1,48,9);groups["remove"]=listOf(divider,removePlayer)
             val customize=pill("Edit panel",false,Runnable{editLayout(null)});customize.setSingleLine(true);customize.setPadding(dp(3f),0,dp(3f),0)
             fitLine(customize,10f,13f);IconGlyph.apply(customize,"sliders-horizontal",TEXT,16,true)
-            val editBar=row();editBar.gravity=Gravity.END;editBar.addView(customize,lp(132,48));add(list,editBar,-1,60,0);groups["edit_panel"]=listOf(editBar)
-            val applyLayout=layout(list,groups);applyLayout.run();customize.setOnClickListener{editLayout(Runnable{applyLayout.run();refreshReminders.run()})}
+            val editBar=row();editBar.gravity=Gravity.CENTER;editBar.addView(customize,lp(132,48));add(list,editBar,-1,60,0);groups["edit_panel"]=listOf(editBar)
+            val applyLayout=layout(list,groups);applyLayout.run();customize.setOnClickListener{editLayout(Runnable{placeReminderButton.run();applyLayout.run();refreshReminders.run()})}
             l.addView(scroll(list),LinearLayout.LayoutParams(-1,0,1f));list.isFocusableInTouchMode=true;list.requestFocus()
         })
     }
@@ -384,5 +430,5 @@ class PlayerPanelController(private val h:MainActivity){
         if(p.reminders.none{it.text==label&&it.roleId==actual.id})
             p.reminders.add(GrimoireData.Reminder(label,actual.id,0xffd9c89b.toInt()).apply{autoDisguise=true})
     }
-    fun present(p:GrimoireData.Player){if(h.data.displayRole(p)!=null)TokenStudio.showPlayer(h,h.data,p)}
+    fun present(p:GrimoireData.Player){if(h.data.displayRole(p)!=null)h.presentPanelPlayer(p)}
 }

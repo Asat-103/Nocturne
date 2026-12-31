@@ -205,8 +205,7 @@ class PreferencesSnapshot private constructor(
         @JvmStatic fun normalizedUiScale(n:Int):Int = Math.round(n/10f).times(10).coerceIn(80,140)
         @JvmStatic fun migrateFont(font:String?):String? = if(font=="Goudy") "Literata" else font
         @JvmStatic fun normalizeHomeTabs(input:List<String>?):MutableList<String> {
-            val allowed = listOf("1","2","6","5","8","7")
-            return ((input ?: emptyList()).filter { it in allowed } + allowed).distinct().toMutableList()
+            return HomeNavigationPolicy.anchored(input)
         }
         @JvmStatic fun migrateHomeTabs(o:JSONObject):MutableList<String> {
             val old=strings(o.optJSONArray("homeTabOrder"))

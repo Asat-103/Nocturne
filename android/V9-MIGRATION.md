@@ -80,3 +80,16 @@ Verified vertical migrations currently integrated:
 - Packed optical profile dataset: 90,770 uncompressed derived bytes and 150 exact deterministic title plans; no alteration to the underlying font or artwork.
 
 Additional verified vertical slices: actual player arrangement/status/reminders, night-order checklist and pane; native BrowserGameHost and NearbyTownPort. Localhost comparison completed three rounds in two towns per implementation with 996 HTTP and 22 TLS assertions each. Final user visual corrections: original subtle Pocket Grimoire leaf pattern restored as the sole cover, extra artwork and picker removed; wrong elevation shadows removed from clipping-only Grimoire surfaces; sticky compact Almanac lead and rounded deduplicated source tables.
+
+
+## Alpha 07: shared navigation and independent Kotlin slices
+
+- 150 exact logo layouts including raw optical score bits and 90,770 profile bytes unchanged.
+- Exact standalone Wiki semantic hashes for 181 official references (6,912 blocks, 1,412 cells and 5,439 rich spans).
+- 50,000 exact rail-packing cases and 43,200 absolute/automatic geometry measurements.
+- Retained Setup/character sheet state, shared native panel routes, Home grid and navigation preferences.
+- NearbyLink/TLS pinning and NearbyRadio migrated; 22 actual localhost assertions per baseline/candidate. Physical radio tests are separate.
+- Native artwork queues and NocturneWordmark renderers now Kotlin. Persistent low-contrast logo sheen never changes exported artwork.
+- Version 8 portable layout adds Home column count, reminder-side and automatic token-scale preferences, while the default schema remains backwards-compatible.
+
+The source-byte share excluding generated logo data is approximately 64% rather than the desired 80%, even though Kotlin is over 80% of source lines. Do not conflate these. Further Activity, service and legacy catalogue responsibilities remain.

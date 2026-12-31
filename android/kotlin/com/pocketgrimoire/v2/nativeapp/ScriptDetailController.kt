@@ -30,7 +30,7 @@ internal object ScriptDetailController {
             val group=ArrayList<GrimoireData.Role>();for(line in lines)if(line.team==TEAMS[k])group.add(publicRole(h.data,line))
             if(group.isEmpty())continue
             add(parent,sectionHeading(h,LABELS[k],if(k>=5)"sparkles" else "users",group.size.toString(),MainActivity.GOLD),if(shortLandscape(h))3 else 12)
-            viewer.rows(parent,group,true,viewer.abilities,{r->CharacterPanel.showInWindow(h,r,null,null)},null,null)
+            viewer.rows(parent,group,true,viewer.abilities,{r->CharacterPanel.show(h,r)},null,null)
         }
     }
     @JvmStatic fun showCharacterReference(a:Activity,lines:List<RoleLine>){
@@ -62,13 +62,44 @@ internal object ScriptDetailController {
         val name=t(a,role.name,11,color,true).apply{includeFontPadding=false;setLineSpacing(0f,1f)};add(text,name,0)
         val ability=t(a,role.ability,10,MainActivity.TEXT,false).apply{includeFontPadding=false;setLineSpacing(0f,1f)}
         if(abilities)add(text,ability,0);row.addView(text,LinearLayout.LayoutParams(0,-2,1f))
-        if(a is MainActivity){row.isFocusable=true;row.isClickable=true;row.contentDescription="Read ${role.name} character";row.setOnClickListener{CharacterPanel.showInWindow(a,publicRole(a.data,role),null,null)}}
+        if(a is MainActivity){row.isFocusable=true;row.isClickable=true;row.contentDescription="Read ${role.name} character";row.setOnClickListener{CharacterPanel.show(a,publicRole(a.data,role))}}
         return row
     }
 
+    /** Same MainActivity sheet used by glossary references; the body owns its real scroll and footer. */
+    private class DetailSurface(val root:LinearLayout,val body:LinearLayout,val scroll:ScrollView,val native:Boolean,
+                                private val visible:()->Boolean,private val close:()->Unit,private val dismissed:(Runnable)->Unit){
+        fun showing()=visible()
+        fun dismiss()=close()
+        fun onDismiss(action:Runnable)=dismissed(action)
+    }
+    private fun nativeSurface(host:MainActivity,container:LinearLayout):DetailSurface{
+        val body=host.vertical()
+        val scroll=host.scroll(body).apply{isFillViewport=false}
+        container.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        var detached=false
+        container.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{
+            override fun onViewAttachedToWindow(v:View){}
+            override fun onViewDetachedFromWindow(v:View){detached=true;container.removeOnAttachStateChangeListener(this)}
+        })
+        return DetailSurface(container,body,scroll,true,{!detached},{host.dismissUserSheet()},{action->
+            container.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{
+                override fun onViewAttachedToWindow(v:View){}
+                override fun onViewDetachedFromWindow(v:View){container.removeOnAttachStateChangeListener(this);action.run()}
+            })
+        })
+    }
+    private fun windowSurface(win:Window)=DetailSurface(win.root,win.body,win.scroll,false,win::showing,win::dismiss,win::onDismiss)
     @JvmStatic fun detail(a:Activity,data:GrimoireData,item:JSONObject,result:JSONArray,edition:String?,use:Consumer<JSONArray>,save:Consumer<JSONArray>,refresh:Runnable?,onUse:Runnable?,pane:AdaptiveCataloguePane?,paneKey:String){
+        if(pane==null&&a is MainActivity){
+            a.openBottom("Script",836){container->renderDetail(a,data,item,result,edition,use,save,refresh,onUse,null,paneKey,nativeSurface(a,container))}
+        }else{
+            val win=if(pane!=null&&a is MainActivity)Window(a,"Script reference",pane,paneKey)else Window(a,"Script")
+            renderDetail(a,data,item,result,edition,use,save,refresh,onUse,pane,paneKey,windowSurface(win))
+        }
+    }
+    private fun renderDetail(a:Activity,data:GrimoireData,item:JSONObject,result:JSONArray,edition:String?,use:Consumer<JSONArray>,save:Consumer<JSONArray>,refresh:Runnable?,onUse:Runnable?,pane:AdaptiveCataloguePane?,paneKey:String,p:DetailSurface){
         val metadata=meta(result);val name=metadata.optString("name",item.optString("name","Script"))
-        val p=if(pane!=null&&a is MainActivity)Window(a,"Script reference",pane,paneKey)else Window(a,"Script")
         if(pane==null&&a is MainActivity){
             val channel=if(a.scriptsSaved)"scripts:saved" else if(a.scriptsHomebrew)"scripts:homebrew" else "scripts:discover"
             val ticket=AdaptiveCataloguePane.compactTicket(a,channel,paneKey)
@@ -198,13 +229,17 @@ internal object ScriptDetailController {
         for(action in listOf(saveIcon(a,data,result,save,refresh),iconAction(a,"material:share","Share script"){share(a,data,result)},iconAction(a,"material:open_in_new","Open script"){openScript(a,data,result)})){
             actions.addView(action,(if(pane!=null)LinearLayout.LayoutParams(touch(a),touch(a))else LinearLayout.LayoutParams(0,touch(a),1f)).apply{leftMargin=space(a,8f)})
         }
-        p.root.addView(footer,LinearLayout.LayoutParams(-1,-2).apply{setMargins(dp(a,12f),if(shortLandscape(a))dp(a,2f) else dp(a,5f),dp(a,12f),if(shortLandscape(a))dp(a,3f) else dp(a,9f))})
+        p.root.addView(footer,LinearLayout.LayoutParams(-1,-2).apply{setMargins(if(p.native)0 else dp(a,12f),if(shortLandscape(a))dp(a,2f) else dp(a,5f),if(p.native)0 else dp(a,12f),if(shortLandscape(a))dp(a,3f) else dp(a,9f))})
     }
 
     @JvmStatic fun showComments(a:Activity,source:String,version:String,cached:BotcPublicDetails?,inline:JSONArray?){
-        val w=Window(a,"Comments",true);val status=t(a,"Loading public comments…",13,MainActivity.MUTED,false);add(w.body,status,2)
+        if(a is MainActivity)a.openBottom("Comments",620){container->renderComments(a,source,version,cached,inline,nativeSurface(a,container))}
+        else renderComments(a,source,version,cached,inline,windowSurface(Window(a,"Comments",true)))
+    }
+    private fun renderComments(a:Activity,source:String,version:String,cached:BotcPublicDetails?,inline:JSONArray?,w:DetailSurface){
+        val status=t(a,"Loading public comments…",13,MainActivity.MUTED,false);add(w.body,status,2)
         val show=Consumer<List<BotcPublicDetails.Comment>>{messages->
-            if(w.d.isShowing){
+            if(w.showing()){
                 w.body.removeAllViews()
                 if(messages.isEmpty())add(w.body,t(a,"No public comments for this version.",15,MainActivity.MUTED,false),6)
                 else for(message in messages){
@@ -232,7 +267,7 @@ internal object ScriptDetailController {
             IO.execute{
                 try{val page=BotcPublicDetails.fetch(source,version);a.runOnUiThread{show.accept(page.entries)}}
                 catch(_:Exception){a.runOnUiThread{
-                    if(w.d.isShowing){
+                    if(w.showing()){
                         if(localComments.isNotEmpty()){show.accept(localComments);add(w.body,t(a,"Showing available comments · Live refresh unavailable",12,MainActivity.MUTED,false),6)}
                         else{w.body.removeAllViews();add(w.body,t(a,"Public comments are unavailable. Check your connection and retry.",14,MainActivity.MUTED,false),6);add(w.body,button(a,"Retry",false){w.body.removeAllViews();add(w.body,status,2);task.run()},10)}
                     }

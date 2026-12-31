@@ -1,0 +1,73 @@
+package com.pocketgrimoire.v2.nativeapp;
+
+import android.app.*;
+import android.content.*;
+import android.graphics.*;
+import android.net.Uri;
+import android.os.*;
+import android.view.*;
+import android.widget.*;
+import org.json.*;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.*;
+import java.io.*;
+import java.time.Duration;
+import java.util.*;
+import java.util.function.BooleanSupplier;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=34,qualifiers="w411dp-h820dp-hdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@LooperMode(LooperMode.Mode.PAUSED)
+public class SetupShare07 {
+  void idle(int ms){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));}
+  MainActivity app(){
+    Context c=RuntimeEnvironment.getApplication();for(String k:Arrays.asList("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))c.getSharedPreferences(k,0).edit().clear().commit();new GrimoireData(c);
+    c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+    MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;a.data.resetGame();a.showBoard();idle(150);surface(a);return a;
+  }
+  View surface(MainActivity a){
+    Dialog d=a.sheet!=null&&a.sheet.isShowing()?a.sheet:null;View v=d==null?a.getWindow().getDecorView():d.getWindow().getDecorView();
+    int w=a.getResources().getDisplayMetrics().widthPixels,h=a.getResources().getDisplayMetrics().heightPixels;
+    if(d!=null){WindowManager.LayoutParams p=d.getWindow().getAttributes();if(p.width>0)w=p.width;if(p.height>0)h=p.height;}
+    v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));v.layout(0,0,w,h);idle(60);return v;
+  }
+  View tag(MainActivity a,String name){View result=surface(a).findViewWithTag(name);Assert.assertNotNull(name,result);return result;}
+  void snap(MainActivity a,String name)throws Exception{View v=surface(a);Bitmap b=Bitmap.createBitmap(v.getWidth(),v.getHeight(),Bitmap.Config.ARGB_8888);v.draw(new Canvas(b));File dir=new File(System.getProperty("probe.output"));dir.mkdirs();try(FileOutputStream f=new FileOutputStream(new File(dir,name+".png"))){b.compress(Bitmap.CompressFormat.PNG,100,f);}b.recycle();}
+  void waitFor(MainActivity a,BooleanSupplier cond,String what)throws Exception{long deadline=System.nanoTime()+30_000_000_000L;while(!cond.getAsBoolean()&&System.nanoTime()<deadline){idle(60);Thread.sleep(30);}Assert.assertTrue(what,cond.getAsBoolean());}
+  @Test public void retainedEditionSelection()throws Exception{
+    MainActivity a=app();a.emptyBoardAction.performClick();idle(140);
+    View tray=tag(a,"setup-public-actions"),pages=tag(a,"setup-pages"),grid=tag(a,"setup-editions-grid");View initial=tag(a,"setup-edition-tb");
+    String first=a.data.edition;String next=first.equals("bmr")?"snv":"bmr";
+    int oneRow=SetupEditions.height(a);
+    tag(a,"setup-edition-"+next).performClick();idle(180);
+    Assert.assertEquals(next,a.data.edition);Assert.assertSame(tray,tag(a,"setup-public-actions"));Assert.assertSame(pages,tag(a,"setup-pages"));Assert.assertSame(grid,tag(a,"setup-editions-grid"));Assert.assertSame(initial,tag(a,"setup-edition-tb"));Assert.assertTrue(tag(a,"setup-edition-"+next).isSelected());
+    Assert.assertEquals("Selected script: "+a.data.scriptName,tag(a,"setup-edition-title").getContentDescription());Rect tileBounds=new Rect();View selectedTile=tag(a,"setup-edition-"+next);Assert.assertTrue(selectedTile.getGlobalVisibleRect(tileBounds));Assert.assertEquals("Entire selected tile border visible",selectedTile.getHeight(),tileBounds.height());snap(a,"setup-retained");
+    a.showSetup(1);idle(150);Assert.assertSame(tray,tag(a,"setup-public-actions"));a.showSetup(0);idle(150);Assert.assertSame(grid,tag(a,"setup-editions-grid"));
+    for(int i=0;i<7;i++){JSONArray s=ScriptTools.officialScript(a.data,"tb");ScriptTools.meta(s).put("name","Fixture "+i);a.data.library.put(s);}
+    Assert.assertTrue("Larger library increases desired height",SetupEditions.height(a)>oneRow);a.closeSheet();a.finish();
+  }
+  @Test public void printImagesMultiShare()throws Exception{
+    MainActivity a=app();JSONArray source=ScriptTools.officialScript(a.data,"tb");
+    List<Uri> pages=ScriptImageExport.INSTANCE.prepare(a,ScriptTools.roleLines(a.data,source),ScriptTools.meta(source),new PdfExportOptions.Selection("dark","simple","print"),"Trouble Brewing");
+    Assert.assertTrue(pages.size()>=2);Assert.assertEquals(0,pages.size()%2);Assert.assertEquals(pages.size(),new HashSet<>(pages).size());
+    ShareProvider.shareUris(a,"image/png",pages,"Share script images");
+    Intent chosen=Shadows.shadowOf(a).getNextStartedActivity();Assert.assertEquals(Intent.ACTION_CHOOSER,chosen.getAction());
+    Intent send=chosen.getParcelableExtra(Intent.EXTRA_INTENT);Assert.assertEquals(Intent.ACTION_SEND_MULTIPLE,send.getAction());Assert.assertEquals(pages.size(),send.getClipData().getItemCount());Assert.assertEquals(pages,send.getParcelableArrayListExtra(Intent.EXTRA_STREAM));Assert.assertEquals("image/png",send.getType());
+    for(Uri uri:pages)Assert.assertTrue(uri.getLastPathSegment().endsWith(".png"));
+    a.finish();
+  }
+  @Test public void sharePdfQrAndPng()throws Exception{
+    MainActivity a=app();a.emptyBoardAction.performClick();idle(150);View tray=tag(a,"setup-public-actions");tray.findViewWithTag("setup-public-share").performClick();idle(160);
+    TextView pdf=(TextView)tag(a,"share-pdf-action");Assert.assertTrue(pdf.getText().toString().contains("Share PDF"));
+    View qr=tag(a,"share-qr");qr.performClick();idle(120);Assert.assertEquals(View.VISIBLE,tag(a,"share-inline-qr").getVisibility());Assert.assertTrue(((ViewGroup)tag(a,"share-inline-qr")).getChildAt(0) instanceof ImageView);snap(a,"share-inline-qr");qr.performClick();idle(120);Assert.assertEquals(View.GONE,tag(a,"share-inline-qr").getVisibility());
+    View image=tag(a,"share-image-action");image.performClick();final Intent[] chooser={null};waitFor(a,()->{Intent i=Shadows.shadowOf(a).getNextStartedActivity();if(i!=null&&Intent.ACTION_CHOOSER.equals(i.getAction()))chooser[0]=i;return chooser[0]!=null;},"Real PNG share chooser");
+    Intent send=chooser[0].getParcelableExtra(Intent.EXTRA_INTENT);Assert.assertEquals("image/png",send.getType());Assert.assertTrue((send.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION)!=0);Assert.assertNotNull(send.getClipData());
+    ArrayList<Uri> uris=new ArrayList<>();if(Intent.ACTION_SEND_MULTIPLE.equals(send.getAction())){uris.addAll(send.getParcelableArrayListExtra(Intent.EXTRA_STREAM));}else uris.add(send.getParcelableExtra(Intent.EXTRA_STREAM));
+    Assert.assertFalse(uris.isEmpty());for(Uri uri:uris){Assert.assertEquals(ShareProvider.AUTHORITY,uri.getAuthority());File f=new File(new File(new File(a.getCacheDir(),"script_share"),uri.getPathSegments().get(0)),uri.getPathSegments().get(1));Bitmap b=BitmapFactory.decodeFile(f.getPath());Assert.assertNotNull("Real decoded PNG",b);Assert.assertEquals(ScriptImageExport.WIDTH,b.getWidth());Assert.assertEquals(ScriptImageExport.HEIGHT,b.getHeight());b.recycle();}
+    try{ShareProvider.create(a,"image/png","bad.png",new byte[]{1,2,3,4});Assert.fail("Invalid PNG accepted");}catch(IOException expected){}
+    Assert.assertEquals("digital",a.data.pdfOutput);a.dismissUserSheet();idle(180);Assert.assertSame(tray,tag(a,"setup-public-actions"));a.closeSheet();a.finish();
+  }
+}

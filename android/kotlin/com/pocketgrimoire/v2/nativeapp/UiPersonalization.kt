@@ -29,9 +29,15 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
     }
     fun controlOrder():List<String> = immutable(config.controls)
     fun controlSize(id:String?):Int=config.controlSizes[id]?:defaultControlSize(id)
-    fun applyControls(order:List<String>?,sizes:Map<String,Int?>?){
-        val c=current();c.controls=validatedControlOrder(order);c.controlSizes=validatedControlSizes(sizes);commit(c,true)
+    fun applyControls(order:List<String>?,sizes:Map<String,Int?>?)=applyControls(order,sizes,config.reminderAddRight)
+    fun applyControls(order:List<String>?,sizes:Map<String,Int?>?,reminderAddRight:Boolean){
+        val c=current();c.controls=validatedControlOrder(order);c.controlSizes=validatedControlSizes(sizes)
+        require(c.controls.containsAll(c.controlSizes.keys)){"Unknown layout size"}
+        c.reminderAddRight=reminderAddRight;commit(c,true)
     }
+    fun reminderAddRight()=config.reminderAddRight
+    fun automaticTokenScale()=config.automaticTokenScale
+    fun setAutomaticTokenScale(enabled:Boolean){val c=current();c.automaticTokenScale=enabled;commit(c,true)}
     fun playerOrder():List<String> = immutable(config.player)
     fun pullOrder():List<String> = immutable(config.pull)
     fun pullPositions():Map<String,Int> = immutableMap(config.pullPositions)
@@ -59,6 +65,11 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
     fun scriptSizes():Map<String,Int> = immutableMap(config.scriptSizes)
     fun applyScriptSizes(sizes:Map<String,Int?>?){val c=current();c.scriptSizes=validatedSizes(sizes);commit(c,true)}
     fun resetScriptSizes(){val c=current();c.scriptSizes.clear();commit(c,true)}
+    fun homeColumns():Int=config.homeColumns
+    fun setHomeColumns(columns:Int){require(columns==0||columns in 2..5){"Invalid Home columns"};val c=current();c.homeColumns=columns;commit(c,true)}
+    fun applyHomeLayout(sizes:Map<String,Int?>?,columns:Int){
+        require(columns==0||columns in 2..5){"Invalid Home columns"};val c=current();c.scriptSizes=validatedSizes(sizes);c.homeColumns=columns;commit(c,true)
+    }
     fun needsBackup()=dirty
     fun markExported(){if(!prefs.edit().putBoolean("backup_needed",false).commit())throw IllegalStateException("Cannot save backup status");dirty=false}
     fun setPlayerOrder(values:List<String>?){val c=current();c.player=validated(values,PLAYER,true);migrateControls(c);migrateDefaultSpacing(c);commit(c,true)}
@@ -97,9 +108,12 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
         var scale:MutableMap<String,Int> = LinkedHashMap<String,Int>().apply{for(id in SCALABLE)put(id,2)},
         var scriptSizes:MutableMap<String,Int> = LinkedHashMap(),
         var pullPositions:MutableMap<String,Int> = LinkedHashMap(),
-        var pullExplicit:Boolean=false
+        var pullExplicit:Boolean=false,
+        var reminderAddRight:Boolean=false,
+        var automaticTokenScale:Boolean=true,
+        var homeColumns:Int=0
     ){
-        fun detached()=Config(ArrayList(controls),LinkedHashMap(controlSizes),ArrayList(infoOrder),LinkedHashMap(infoSizes),ArrayList(player),ArrayList(pull),LinkedHashMap(scale),LinkedHashMap(scriptSizes),LinkedHashMap(pullPositions),pullExplicit)
+        fun detached()=Config(ArrayList(controls),LinkedHashMap(controlSizes),ArrayList(infoOrder),LinkedHashMap(infoSizes),ArrayList(player),ArrayList(pull),LinkedHashMap(scale),LinkedHashMap(scriptSizes),LinkedHashMap(pullPositions),pullExplicit,reminderAddRight,automaticTokenScale,homeColumns)
     }
 
     companion object {
@@ -113,7 +127,7 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
         private val INFO_ACTIONS=immutable(listOf("attach","custom","character","show"))
         private const val FORMAT="nocturne-ui-layout"
         private const val KEY="configuration"
-        private val DIVIDER=Regex("divider:[1-6]")
+        private val DIVIDER=Regex("divider(?:-v)?:[1-6]")
         private val LOCAL=Regex("saved:local:[a-f0-9]{64}")
         private val CATALOGUE=Regex("saved:catalogue:[1-9][0-9]{0,9}:[A-Za-z0-9._-]{1,64}")
         private fun <T> immutable(v:List<T>):List<T> = Collections.unmodifiableList(ArrayList(v))
@@ -140,8 +154,9 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
         }catch(_:Exception){false}
         @JvmStatic fun defaultControls()=DEFAULT_CONTROLS
         @JvmStatic fun divider(id:String?)=id?.matches(DIVIDER)==true
-        @JvmStatic fun fixedWidthControl(id:String?)=divider(id)||id in listOf("name","reminders","notes")
-        @JvmStatic fun defaultControlSize(id:String?)=if(fixedWidthControl(id)||id=="show")4 else 1
+        @JvmStatic fun verticalDivider(id:String?)=divider(id)&&id!!.startsWith("divider-v:")
+        @JvmStatic fun fixedWidthControl(id:String?)=id in listOf("name","reminders","notes")
+        @JvmStatic fun defaultControlSize(id:String?)=if(verticalDivider(id))5 else if(divider(id)||fixedWidthControl(id)||id=="show")4 else 1
         @JvmStatic fun validScriptKey(k:String?)=k!=null&&(k in listOf("tb","bmr","snv")||k.matches(LOCAL)||k.matches(CATALOGUE))
         @JvmStatic fun validateJson(json:String?){parse(json)}
 
@@ -156,8 +171,8 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
             return out
         }
         private fun validatedControlSizes(value:Map<String,Int?>?):MutableMap<String,Int>{
-            require(value!=null&&CONTROLS.containsAll(value.keys)){"Invalid individual controls"};val out=LinkedHashMap<String,Int>()
-            for((k,maybe) in value){val n=maybe!!;require(n in 1..6&&(!fixedWidthControl(k)||n==4)){"Invalid individual span"};if(n!=defaultControlSize(k))out[k]=n}
+            require(value!=null&&value.keys.all{it in CONTROLS||divider(it)}){"Invalid individual controls"};val out=LinkedHashMap<String,Int>()
+            for((k,maybe) in value){val n=maybe!!;require(n in 1..6&&(!fixedWidthControl(k)||n==4)&&(!verticalDivider(k)||n==1||n==5)){"Invalid individual span"};if(n!=defaultControlSize(k))out[k]=n}
             return out
         }
         private fun validatedControlOrder(order:List<String>?):MutableList<String>{
@@ -219,7 +234,7 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
                 val t=JSONTokener(src);val raw=t.nextValue()
                 if(raw !is JSONObject||t.nextClean().code!=0)throw JSONException("Invalid layout file")
                 val o=raw;if(o.get("format")!=FORMAT||o.get("version") !is Int)throw JSONException("Unsupported layout format")
-                val version=o.getInt("version");if(version !in 1..7||o.length()!=when(version){1->5;2->6;3->8;in 4..6->10;else->12})throw JSONException("Unsupported layout format")
+                val version=o.getInt("version");if(version !in 1..8||o.length()!=when(version){1->5;2->6;3->8;in 4..6->10;7->12;else->15})throw JSONException("Unsupported layout format")
                 val c=Config()
                 c.player=validated(strings(o.getJSONArray("playerOrder")),PLAYER,true)
                 c.pull=if(version<3)validated(strings(o.getJSONArray("pullOrder")),PULL,false)else validatedPull(strings(o.getJSONArray("pullOrder")))
@@ -246,7 +261,7 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
                     c.controls=if(version>=5)validatedControlOrder(strings(o.getJSONArray("controlOrder")))else validated(strings(o.getJSONArray("controlOrder")),CONTROLS,false)
                     val individual=o.getJSONObject("controlSizes");val spans=LinkedHashMap<String,Int>();val keys=individual.keys()
                     while(keys.hasNext()){val key=keys.next();val n=individual.get(key);if(n !is Int)throw JSONException("Invalid individual span");spans[key]=n}
-                    c.controlSizes=validatedControlSizes(spans)
+                    c.controlSizes=validatedControlSizes(spans);if(!c.controls.containsAll(c.controlSizes.keys))throw JSONException("Unknown layout size")
                 }else migrateControls(c)
                 if(version<6)migrateDefaultSpacing(c)
                 if(version>=7){
@@ -255,16 +270,23 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
                     while(ids.hasNext()){val k=ids.next();val n=rawInfo.get(k);if(n !is Int)throw JSONException("Invalid information size");info[k]=n}
                     c.infoSizes=validatedInfoSizes(info);if(!infoLayoutFits(c.infoOrder,c.infoSizes))throw JSONException("Information actions need at most three rows")
                 }
+                if(version>=8){
+                    if(o.opt("reminderAddRight") !is Boolean||o.opt("automaticTokenScale") !is Boolean)throw JSONException("Invalid layout options")
+                    c.reminderAddRight=o.getBoolean("reminderAddRight");c.automaticTokenScale=o.getBoolean("automaticTokenScale")
+                    val columns=o.get("homeColumns");if(columns !is Int||columns!=0&&columns !in 2..5)throw JSONException("Invalid Home columns");c.homeColumns=columns
+                }
                 return c
             }catch(e:Exception){throw IllegalArgumentException("Invalid Nocturne UI layout",e)}
         }
         private fun encode(c:Config):String=try{
-            val o=JSONObject().put("format",FORMAT).put("version",7).put("playerOrder",JSONArray(c.player)).put("pullOrder",JSONArray(c.pull))
+            val extended=c.homeColumns!=0||c.reminderAddRight||!c.automaticTokenScale||c.controls.any(::verticalDivider)||c.controlSizes.keys.any(::divider)
+            val o=JSONObject().put("format",FORMAT).put("version",if(extended)8 else 7).put("playerOrder",JSONArray(c.player)).put("pullOrder",JSONArray(c.pull))
             val s=JSONObject();for(id in SCALABLE)s.put(id,c.scale[id]);o.put("playerScale",s)
             val scripts=JSONObject();for(key in c.scriptSizes.keys.sorted())scripts.put(key,c.scriptSizes[key]);o.put("scriptSizes",scripts)
             val positions=JSONObject();for(id in PULL_ALLOWED)if(c.pullPositions.containsKey(id))positions.put(id,c.pullPositions[id]);o.put("pullPositions",positions);o.put("pullExplicit",c.pullExplicit)
-            o.put("controlOrder",JSONArray(c.controls));val cs=JSONObject();for(id in CONTROLS)if(c.controlSizes.containsKey(id))cs.put(id,c.controlSizes[id]);o.put("controlSizes",cs)
+            o.put("controlOrder",JSONArray(c.controls));val cs=JSONObject();for(id in CONTROLS+c.controlSizes.keys.filter(::divider).sorted())if(c.controlSizes.containsKey(id))cs.put(id,c.controlSizes[id]);o.put("controlSizes",cs)
             o.put("infoOrder",JSONArray(c.infoOrder));val info=JSONObject();for(id in defaultInfoOrder())if(c.infoSizes.containsKey(id))info.put(id,c.infoSizes[id]);o.put("infoSizes",info)
+            if(extended){o.put("reminderAddRight",c.reminderAddRight);o.put("automaticTokenScale",c.automaticTokenScale);o.put("homeColumns",c.homeColumns)}
             o.toString()
         }catch(e:JSONException){throw AssertionError(e)}
     }

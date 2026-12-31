@@ -84,13 +84,13 @@ class NearbyTownPort private constructor(
             override fun onPeer(peer:UUID,online:Boolean){post{hostPeer(peer,online);null}}
             override fun onFrame(peer:UUID,frame:ByteArray){val copy=frame.clone();post{hostFrame(peer,copy);null}}
         }
-        val table=if(boundServer==null)NearbyLink.Host.start(endpoint,identity,listener)else NearbyLink.Host.start(endpoint,boundServer,identity,listener)
+        val table=if(boundServer==null)NearbyLink.Host.start(endpoint,identity!!,listener)else NearbyLink.Host.start(endpoint,boundServer,identity!!,listener)
         host=table;session=table.sessionId();own=table.hostPeerId();hostId=own;unique(own)
         roster[own!!]=Peer(own!!,displayName!!,true);live=true;emit("nearby-host","Nearby table open");notifyRoster();group()
     }
     override fun createJoinInvite(gid:Long):CompletableFuture<String> = call{
         requireGroup(gid);if(!isHost()||!live)throw IllegalStateException("Only nearby Storyteller may admit a player")
-        host!!.invite(radioHint).use{it.encode()}
+        host!!.invite(radioHint!!).use{it.encode()}
     }
     override fun joinInvite(link:String?):CompletableFuture<Void?>{
         val result=CompletableFuture<Void?>()
@@ -187,7 +187,7 @@ class NearbyTownPort private constructor(
     }
     private fun forwardGroup(sender:Peer,text:String):CompletableFuture<Void?>{
         val raw=encode(GROUP_FROM_HOST){o->id(o,sender.id);string(o,text,MAX_TEXT)}
-        val futures=ArrayList<CompletableFuture<Void>>()
+        val futures=ArrayList<CompletableFuture<Void?>>()
         for(p in connected)if(roster.containsKey(p)&&p!=sender.id)futures.add(host!!.sendPrivate(p,raw))
         return CompletableFuture.allOf(*futures.toTypedArray())
     }
@@ -208,7 +208,7 @@ class NearbyTownPort private constructor(
         requireGroup(gid);val peer=UUID.fromString(member);if(!routed(peer))throw IOException("Private nearby route not ready");null
     }
     override fun resume():CompletableFuture<Void?> = call{
-        requireReady();val guest=client;if(guest!=null&&!live){guest.reconnect(connector);emit("nearby-reconnecting","Rejoining nearby Storyteller")};null
+        requireReady();val guest=client;if(guest!=null&&!live){guest.reconnect(connector!!);emit("nearby-reconnecting","Rejoining nearby Storyteller")};null
     }
     override fun diagnostics():String=if(live)"Local authenticated game socket ready" else "Nearby game socket not connected"
     override fun close(){

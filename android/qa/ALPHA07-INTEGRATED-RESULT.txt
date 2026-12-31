@@ -1,0 +1,18 @@
+Alpha07 final native verification — 2026-12-31
+Package com.pocketgrimoire.nativegrimoire / version code 80124 / version 9.0.0-alpha07
+Final APK 27,499,861 bytes SHA256 bf908ef9106c7353c99d882b086694fb9acadb47f11cca6f730ffa9e74b1ff2f
+APK signing: original signer matched, v2 and v3 verified; zip alignment passed; 641 exact assets, 1 DEX.
+
+Full Kotlin + Java compile, D8, sign passed.
+Integrated Robolectric 4.14.1 Android14 native Skia:
+- Startup07, LogoShimmerSpec, GrimCoverSpec: 8/8.
+- SetupShare07 and CatalogueExplorerParity06: 6/6; retained Setup identity; complete tile bounds; real 1488x2105 PNG; print multi-image URI grant flow; QR; exact author; browse/search/offline.
+- GrimLayout07, LayoutBackupParity, GrimControls03: 8/8 after corrected icon-span-aware fixture; no runtime changes. Phone 132→158px; other test form factors 88→106px at 100→120 percent. Reminder Add side, adjacent info, centered editor, center drag removal, More reference and backup verified.
+- HomeNavigationAlpha07Spec: 5/5 after actual scroll-driven fixture; no runtime changes. 1000 mixed grids, 57585 occupied cells; connected outline; stable Home columns; settings logical direction; retained glossary anchor within 3px with Homebrew off/on.
+- CharacterPanelUnifiedSpec and ArticleSemanticParitySpec: 5/5 after smooth scrolling/dismiss animation fixture corrections; no runtime changes. Same script/glossary native sheet, correct contextual actions, sticky tabs, exact parent stack, measured Overview 1080px, Token 936px, Almanac 1080px, parent scroll 925px, all 181 semantic hashes identical.
+Total: 32/32 final integrated assertions/tests across above groups. Three initially failed fixtures were corrected without changing production code; the same signed APK passed reruns.
+Additional native NearbyRadioMigrationSpec 4/4 against transport slice.
+Pure JVM: 43,200 absolute/automatic scale measurements; 50,000 exact old/new FourEdgePacking/PullTabPacking fixtures (SHA256 5ee455a397012e00caf06040e3ab5abed2751c1935a89a1964a2cfa62a26bb25). 150 exact optical plans + raw score bits; 90,770 profile bytes unchanged; full score parity SHA256 98e16334786241f138ad424f07cb9dcc015a9e988843cab8bee8a01f0616acf6.
+Core check parity SHA256 8d3b75e0b4c51306c56535fd7b57b477d5ef5fb7eee418cde73172b300db1423, 174777 invariants, 8640 table configs, 25920 painted board configs.
+Final actual localhost HTTP: 3 completed rounds / 2 independent towns, 996 checks. Final actual local TLS: 22 checks. No physical RF/browser, Moto G34 startup/frame timing, physical foldable or camera claim.
+123 handwritten/generated Kotlin production files, 50 Java; 1,607,437 Kotlin B and 875,362 Java B. Excluding compact 66,132 B generated profile payload: 63.78% Kotlin by bytes / 80.19% by lines.

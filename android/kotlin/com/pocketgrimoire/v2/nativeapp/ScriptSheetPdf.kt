@@ -26,7 +26,8 @@ internal class ScriptSheetPdf private constructor(
     pdf: Boolean,
     theme: String,
     style: String,
-    private val print: Boolean
+    private val print: Boolean,
+    private val fullArt: Boolean = false
 ) {
     companion object {
         const val W = 595
@@ -73,6 +74,14 @@ internal class ScriptSheetPdf private constructor(
         @JvmStatic
         fun preview(a: Activity, roles: List<ScriptTools.RoleLine>, meta: JSONObject, theme: String, style: String, print: Boolean): List<Picture> {
             val renderer = ScriptSheetPdf(a, roles, meta, false, theme, style, print)
+            renderer.drawAll(meta)
+            return Collections.unmodifiableList(renderer.previewPages)
+        }
+
+        /** High-quality recorded pages for lossless image export, using full-resolution source icons. */
+        @JvmStatic
+        fun imagePages(a: Activity, roles: List<ScriptTools.RoleLine>, meta: JSONObject, theme: String, style: String, print: Boolean): List<Picture> {
+            val renderer = ScriptSheetPdf(a, roles, meta, false, theme, style, print, true)
             renderer.drawAll(meta)
             return Collections.unmodifiableList(renderer.previewPages)
         }
@@ -256,7 +265,7 @@ internal class ScriptSheetPdf private constructor(
             val bitmap = a.assets.open("characters/" + role.id + suffix).use { input ->
                 val opts = BitmapFactory.Options().apply {
                     inScaled = false
-                    if (doc == null) inSampleSize = 2
+                    if (doc == null && !fullArt) inSampleSize = 2
                 }
                 BitmapFactory.decodeStream(input, null, opts)
             } ?: continue

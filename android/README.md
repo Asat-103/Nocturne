@@ -1,6 +1,6 @@
 # Nocturne for Android
 
-**9.0.0 Alpha 06** · version code 80123 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
+**9.0.0 Alpha 07** · version code 80124 · Android 8.0 or later · `com.pocketgrimoire.nativegrimoire`
 
 ## Build locally
 
@@ -73,3 +73,10 @@ Complete Kotlin GrimoireData, Role/Player/Reminder, setup/catalogue/repository, 
 ## Alpha 06 Kotlin-first implementation
 
 99 Kotlin production files, 63 Java production files (before final integrated verification): 1,320,306 Kotlin bytes versus 1,125,010 Java bytes, 53.99% Kotlin, or 52.71% with the 66,132-byte generated logo data pack excluded. Kotlin source now includes native board/player/night/info, catalogue/creator/articles/Settings/window, scoped visual controls, and local Town browser/TLS adapters. All old experimental cover preferences migrate to the sole Original subtle Pocket Grimoire leaf pattern; the other art and picker are removed. Provenance in ASSET-PROVENANCE.md.
+
+
+## Alpha 07
+
+The production source now consists of 80.19% Kotlin by lines and 63.78% by bytes after excluding the compact generated logo profile payload (source counts before final build corrections). This is a real migration of optical title geometry, Wiki parsing, local authenticated TLS and Android Wi-Fi lifecycle, shared Home grid/navigation, and grimoire controls. The remaining Java Activity and catalogue/controller responsibilities are not counted as migrated. The new launch and UI flows preserve the package, offline assets, physical-game behavior and older backups.
+
+See Alpha07 regression fixtures in qa. Actual Android physical startup and motion still require handset measurement.

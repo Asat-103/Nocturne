@@ -206,7 +206,7 @@ internal class NativeChrome(private val h: MainActivity) {
         val quiet=!filled&&(key=="cancel"||key=="back"||key=="done"||key=="discard"||key=="close")
         val danger=!filled&&(key=="delete"||key=="end without saving"||key.startsWith("remove player")||key.startsWith("clear "))
         val ink=when{filled->MainActivity.ON_ACCENT;danger->MainActivity.RED;quiet->MainActivity.GOLD;else->MainActivity.TEXT}
-        val t=text(s,14f,ink,false).apply{gravity=Gravity.CENTER;typeface=AppTypography.bold(h,data.bodyFont);setPadding(dp(10),dp(6),dp(10),dp(6));minHeight=maxOf(dp(48),h.touchSize())}
+        val t=text(s,14f,ink,false).apply{gravity=Gravity.CENTER;typeface=if(filled)AppTypography.bold(h,data.bodyFont) else AppTypography.body(h,data.bodyFont);setPadding(dp(10),dp(6),dp(10),dp(6));minHeight=maxOf(dp(48),h.touchSize())}
         t.background=when{filled->RippleDrawable(ColorStateList.valueOf((MainActivity.ON_ACCENT and 0xffffff) or 0x2c000000),tactileButton(),null);quiet->actionSurface(Color.TRANSPARENT,0,10f,ink);danger->actionSurface(MainActivity.SURFACE,MainActivity.RED,10f,ink);else->actionSurface(MainActivity.RAISED,0,10f,ink)}
         t.isClickable=true;t.isFocusable=true;IconGlyph.buttonIcon(s)?.let{IconGlyph.apply(t,it,ink,18,true)}
         t.setOnClickListener{h.haptic();action.run()};pressFeedback(t);return t

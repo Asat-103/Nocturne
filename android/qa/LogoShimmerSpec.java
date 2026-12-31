@@ -21,7 +21,7 @@ public class LogoShimmerSpec {
      if(x.getPhase()<0) idle++; else {visible++;Assert.assertEquals(42,x.getDelay());}
      if(Math.abs(x.getPhase()-y.getPhase())>.05f)distinct++;
    }
-   Assert.assertTrue(visible>250&&idle>300&&distinct>650);
+   Assert.assertTrue("continuous shimmer, no idle frames",visible>1400&&idle==0&&distinct>650);
  }
  @Test public void nativeAlphaMaskAndMotionToggle(){
    MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();

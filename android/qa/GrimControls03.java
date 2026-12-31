@@ -27,7 +27,7 @@ public class GrimControls03 {
   new GrimoireData(RuntimeEnvironment.getApplication());
   RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
   MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.theme=theme;a.data.uiScale=scale;a.data.reduceMotion=true;a.applyTheme();
-  a.data.resetGame();for(String id:Arrays.asList("chef","imp","empath","washerwoman","monk","spy","mayor"))a.data.players.add(new GrimoireData.Player(id,id,id,false));a.data.tokenSize=100;
+  a.data.resetGame();for(String id:Arrays.asList("chef","imp","empath","washerwoman","monk","spy","mayor"))a.data.players.add(new GrimoireData.Player(id,id,id,false));a.data.tokenSize=100;a.uiPersonalization.setAutomaticTokenScale(false);
   a.showBoard();layout(a,false);layout(a,false);Assert.assertNotNull(a.board);
   int original=face(a);Assert.assertTrue(original>0);
   int[] bp=new int[2],dp=new int[2],sp=new int[2];a.board.getLocationOnScreen(bp);a.dockTabs.getLocationOnScreen(dp);a.boardStatus.getLocationOnScreen(sp);
@@ -41,8 +41,8 @@ public class GrimControls03 {
   if(wide)Assert.assertTrue("add emerges behind side tab",p[0]+strip.getWidth()>q[0]);else Assert.assertTrue("drop-up overlaps add tab",p[1]+strip.getHeight()>q[1]);
   Assert.assertTrue("add remains behind nav",strip.getZ()<a.dockTabs.getZ());snap(a,key+"-add",false);add.performClick();layout(a,false);
   a.moreMenu();View panel=layout(a,true);Assert.assertNotNull(byDesc(panel,"Script reference"));Assert.assertNotNull(byText(panel,"Edit tabs"));View end=byDesc(panel,"End game");Assert.assertTrue(end instanceof ViewGroup);Assert.assertEquals(MainActivity.RED,((TextView)((ViewGroup)end).getChildAt(1)).getCurrentTextColor());
-  SeekBar slider=panel.findViewWithTag("grim-token-scale");Assert.assertNotNull(slider);Assert.assertEquals(8,slider.getMax());
-  slider.setProgress(6);Assert.assertEquals(120,a.data.tokenSize);layout(a,false);Assert.assertTrue(face(a)>=original);
+  SeekBar slider=panel.findViewWithTag("grim-token-scale");Assert.assertNotNull(slider);Assert.assertEquals(14,slider.getMax());
+  slider.setProgress(10);Assert.assertEquals(120,a.data.tokenSize);layout(a,false);Assert.assertTrue(face(a)>=original);
   boolean[] prior={a.data.showNames,a.data.showSeats,a.data.showFirst,a.data.showOther};
   for(int i=0;i<4;i++){View toggle=panel.findViewWithTag("grim-display-"+i);Assert.assertNotNull(toggle);toggle.performClick();Assert.assertEquals(!prior[i],toggle.isSelected());}
   Assert.assertEquals(!prior[0],a.data.showNames);Assert.assertEquals(!prior[1],a.data.showSeats);Assert.assertEquals(!prior[2],a.data.showFirst);Assert.assertEquals(!prior[3],a.data.showOther);

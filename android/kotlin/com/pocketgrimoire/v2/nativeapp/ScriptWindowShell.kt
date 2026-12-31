@@ -90,7 +90,7 @@ internal class ScriptWindowShell(
             val d=Dialog(a,android.R.style.Theme_Material_NoActionBar);dialog=d
             rootLayout.background=if(a is MainActivity)a.gradFelt()else ColorDrawable(MainActivity.BG)
             val handle=dragHandle(a)
-            rootLayout.addView(handle,LinearLayout.LayoutParams(dp(a,64f),if(shortLandscape(a))Math.round(12*a.resources.displayMetrics.density)else dp(a,24f)).apply{gravity=Gravity.CENTER_HORIZONTAL})
+            if(sheet)rootLayout.addView(handle,LinearLayout.LayoutParams(dp(a,64f),if(shortLandscape(a))Math.round(12*a.resources.displayMetrics.density)else dp(a,24f)).apply{gravity=Gravity.CENTER_HORIZONTAL})
             headerLayout.setPadding(dp(a,14f),if(shortLandscape(a))0 else dp(a,3f),dp(a,14f),if(shortLandscape(a))0 else dp(a,9f));headerLayout.background=shape(a,MainActivity.SURFACE,0,0)
             val text=column(a)
             titleView=t(a,heading,24,MainActivity.GOLD,true);if(a is MainActivity)titleView.typeface=AppTypography.secondary(a,a.data.secondaryFont);titleView.setPadding(0,dp(a,3f),0,0);text.addView(titleView)
@@ -108,7 +108,8 @@ internal class ScriptWindowShell(
                     AdaptiveCataloguePane.hint(bodyLayout,a.adaptiveDialogWidthPx()-dp(a,32f))
                 }
             }
-            ScriptWindows.bindGesture(a,d,rootLayout,handle,Build.VERSION.SDK_INT<34)
+            if(sheet)ScriptWindows.bindGesture(a,d,rootLayout,handle,Build.VERSION.SDK_INT<34)
+            else if(Build.VERSION.SDK_INT<34&&a is MainActivity&&w!=null)a.registerBack(w,{rootLayout},{false},d::dismiss)
             if(Build.VERSION.SDK_INT>=34&&w!=null){
                 val cb=object:OnBackAnimationCallback{
                     private var direction=1

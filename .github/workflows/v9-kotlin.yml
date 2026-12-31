@@ -65,6 +65,7 @@ jobs:
             "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           fi
           export KOTLINC="$PWD/kotlinc/bin/kotlinc"
+          export JAVA_OPTS="-Xmx2500m -Xms128m"
           export GRIMOIRE_SIGNING_KEY="$RUNNER_TEMP/nocturne-ci-dev.jks"
           export GRIMOIRE_KS_PASS="$(openssl rand -hex 24)"
           export GRIMOIRE_KEY_PASS="$GRIMOIRE_KS_PASS"

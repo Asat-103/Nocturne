@@ -523,7 +523,7 @@ internal object TokenStudio {
             actionGrid.tag="info-action-grid"
             val actionOrder=ArrayList(h.uiPersonalization.infoOrder().subList(2,6))
             if(shortWindow||narrow){actionOrder.remove("attach");actionOrder.add(0,"attach")}
-            for(id in actionOrder)actionGrid.addTile(id,liveActions[id],null,false,
+            for(id in actionOrder)actionGrid.addTile(id,liveActions[id]?:continue,null,false,
                 if(micro)1 else if(narrow)if(id=="attach")2 else 1 else if(shortWindow)if(id=="attach")4 else 1 else h.uiPersonalization.infoSize(id))
             h.add(footer,actionGrid,-1,-2,0)
             val editFooter=h.row();editFooter.gravity=Gravity.END;editLayout.tooltipText="Customize info layout"

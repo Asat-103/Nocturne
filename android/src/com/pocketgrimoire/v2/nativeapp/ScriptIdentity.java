@@ -111,6 +111,8 @@ public final class ScriptIdentity {
   }
  }
  public static View logo(Context c,String title){return new Logo(c,title,false,false,0);}
+ /** Non-blocking, exact native artwork for the immediately reachable Home grid. */
+ public static View homeTileLogo(Context c,String title){MainActivity h=c instanceof MainActivity?(MainActivity)c:null;AsyncCatalogueLogo tile=new AsyncCatalogueLogo(c,title,false,false,h!=null&&h.data.reduceMotion,0);tile.markHomeTile();return tile;}
  public static View logo(Context c,String title,boolean compact){return new Logo(c,title,compact,false,0);}
  public static View logo(Context c,String title,boolean compact,int textColorOverride){return new Logo(c,title,compact,false,textColorOverride);}
  public static View logoForTheme(Context c,String title,boolean light){return new Logo(c,title,false,false,0,light);}

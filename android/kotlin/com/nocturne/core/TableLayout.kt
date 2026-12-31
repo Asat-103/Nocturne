@@ -15,13 +15,15 @@ import kotlin.math.sin
 class TableLayout {
     private data class Bounds(val width: Int, val height: Int, val inset: Int,
                               val density: Float, val count: Int, val arrangement: String?,
-                              val physical: Boolean, val names: Boolean)
-    private var bounds = Bounds(0, 0, 0, 1f, 0, null, false, true)
+                              val physical: Boolean, val names: Boolean, val absolute:Boolean)
+    private var bounds = Bounds(0, 0, 0, 1f, 0, null, false, true,false)
     private var initialized = false
     private var zoom = Int.MIN_VALUE
     private var baseline = 0
     private var unit = 0
     private var face = 0
+    private var recommended=100
+    private var effective=100
     private var nodeW = 0
     private var nodeH = 0
     private var columns = 1
@@ -38,6 +40,8 @@ class TableLayout {
     private val count get() = bounds.count
     private fun dp(size: Int) = Math.round(size * density)
     fun face(): Int = face
+    fun suggestedPercent():Int=recommended
+    fun effectivePercent():Int=effective
     fun seatWidth(): Int = nodeW
     fun seatHeight(): Int = nodeH
     fun x(i: Int): Float = points[2 * i]
@@ -45,17 +49,21 @@ class TableLayout {
 
     /** Legacy deterministic fixture entry point remains unchanged. */
     fun measure(w: Int, h: Int, edge: Int, scale: Float, n: Int, arrangement: String?, percent: Int) =
-        measureInternal(w,h,edge,scale,n,arrangement,percent,false,true)
+        measureInternal(w,h,edge,scale,n,arrangement,percent,false,true,false,false)
 
     /** The physical canvas fits circular token faces and their label strips,
      * not unused rectangular touch corners, at its true 100% scale. */
     fun measureBoard(w: Int, h: Int, edge: Int, scale: Float, n: Int, arrangement: String?, percent: Int, names: Boolean) =
-        measureInternal(w,h,edge,scale,n,arrangement,percent,true,names)
+        measureInternal(w,h,edge,scale,n,arrangement,percent,true,names,false,false)
 
-    private fun measureInternal(w: Int, h: Int, edge: Int, scale: Float, n: Int, arrangement: String?, percent: Int, physical: Boolean, names: Boolean) {
-        val p = percent.coerceIn(60, 140)
+    /** Absolute board zoom: 100% is always the same 88dp token diameter.
+     * Auto-fit is a suggestion from the collision-free baseline, not the meaning of 100%.
+     * Manual zoom remains user's choice, limited only by the physical canvas. */
+    fun measureBoardAbsolute(w:Int,h:Int,edge:Int,scale:Float,n:Int,arrangement:String?,percent:Int,names:Boolean,auto:Boolean)=
+        measureInternal(w,h,edge,scale,n,arrangement,percent,true,names,true,auto)
+    private fun measureInternal(w: Int, h: Int, edge: Int, scale: Float, n: Int, arrangement: String?, percent: Int, physical: Boolean, names: Boolean,absolute:Boolean,auto:Boolean) {
         val changed = !initialized || width != w || height != h || inset != edge ||
-            density != scale || count != n || bounds.arrangement != arrangement || bounds.physical != physical || bounds.names != names
+            density != scale || count != n || bounds.arrangement != arrangement || bounds.physical != physical || bounds.names != names || bounds.absolute != absolute
         if (changed) {
             if (points.size != n * 2) {
                 points = FloatArray(n * 2)
@@ -63,7 +71,7 @@ class TableLayout {
                 cosine = FloatArray(n)
                 sine = FloatArray(n)
             }
-            bounds = Bounds(w, h, edge, scale, n, arrangement, physical, names)
+            bounds = Bounds(w, h, edge, scale, n, arrangement, physical, names,absolute)
             initialized = true
             // Trig depends on seat order, not the candidate token size.
             if (n > 1) for (i in 0 until n) {
@@ -74,10 +82,13 @@ class TableLayout {
                 sine[i] = sin(angle).toFloat()
             }
             chooseBaseline()
+            recommended=if(absolute) ((baseline*100f / max(1,dp(88)) / 10f).toInt()*10).coerceIn(20,160) else 100
         }
+        val p=if(absolute){if(auto)recommended else percent.coerceIn(20,160)}else percent.coerceIn(60,140)
+        effective=p
         if (changed || p != zoom) {
             val fit = min(width-dp(10), height-dp(labelHeight())) - 2*inset
-            face = max(1,min(fit,Math.round(baseline*p/100f)))
+            face = max(1,min(fit,Math.round((if(absolute)dp(88) else baseline)*p/100f)))
             nodeW = max(1,min(width-2*inset,max(unit,face+dp(10))))
             nodeH = max(1,min(height-2*inset,max(unit,face+dp(labelHeight()))))
             position(nodeW,nodeH)

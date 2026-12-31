@@ -84,11 +84,55 @@ internal object ScriptExportController {
                     if (index > 0) leftMargin = host.dp(6f)
                 })
             }
-            ScriptTools.add(body, secondary, 8)
+            ScriptTools.add(body, secondary, 6)
+
+            val qrSection = host.vertical().apply {
+                tag = "share-inline-qr"
+                visibility = View.GONE
+                gravity = Gravity.CENTER_HORIZONTAL
+                background = host.bg(MainActivity.PANEL, MainActivity.LINE, 12f)
+                setPadding(host.dp(8f), host.dp(8f), host.dp(8f), host.dp(8f))
+            }
+            val qrButton = host.pill("QR", false, Runnable {}).apply {
+                tag = "share-qr"
+                contentDescription = "Show public script QR"
+                IconGlyph.apply(this, "scan-qr", MainActivity.TEXT, 18, true)
+            }
+            val imageAction = host.pill("Share image", false, Runnable {}).apply {
+                tag = "share-image-action"
+                contentDescription = "Share script as PNG image"
+                IconGlyph.apply(this, "image", MainActivity.TEXT, 18, true)
+            }
+            val mediaActions = host.row()
+            listOf(qrButton, imageAction).forEachIndexed { index, action ->
+                action.setPadding(host.dp(7f), 0, host.dp(7f), 0)
+                host.fitLine(action, 10f, 13f)
+                mediaActions.addView(action, LayoutParams(0, ScriptTools.touch(activity), 1f).apply { if(index>0)leftMargin=host.dp(6f) })
+            }
+            ScriptTools.add(body, mediaActions, 6)
+            ScriptTools.add(body, qrSection, 5)
+            qrButton.setOnClickListener {
+                host.haptic()
+                val expand = qrSection.visibility != View.VISIBLE
+                if(expand && qrSection.childCount == 0) {
+                    val plan=ScriptExportCodec.qrPlan(script,data.official.entries.filter{it.value!=null}.map{it.key}.toSet())
+                    val code=if(plan.eligible)try{ThemedQr.image(host,PublicSheetQR.url(name,plan.ids),720,"Public script QR")}catch(_:Exception){null}else null
+                    if(code!=null) {
+                        val side=minOf(host.dp(220f),host.dp(maxOf(150,host.sheetWidthEstimateDp()-52).toFloat()))
+                        qrSection.addView(code,LayoutParams(side,side).apply{gravity=Gravity.CENTER_HORIZONTAL})
+                        host.add(qrSection,host.text("${plan.ids.size} characters · Scan to open script",12f,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER},-1,-2,4)
+                    }else host.add(qrSection,host.text("Custom characters or rules need JSON, PDF or image sharing.",13f,MainActivity.MUTED,false),-1,-2,0)
+                }
+                qrSection.visibility=if(expand)View.VISIBLE else View.GONE
+                qrButton.isSelected=expand
+                qrButton.contentDescription=if(expand)"Hide public script QR" else "Show public script QR"
+                host.refitActiveSheet(body)
+                if(expand)qrSection.post{scroll.smoothScrollTo(0,qrSection.top)}
+            }
             val status = ScriptTools.t(activity, "", 13, MainActivity.MUTED, false).apply { visibility = View.GONE }
             ScriptTools.add(body, status, 4)
 
-            val pdf = host.pill("Share", true, Runnable {}).apply {
+            val pdf = host.pill("Share PDF", true, Runnable {}).apply {
                 tag = "share-pdf-action"
                 contentDescription = "Share PDF"
                 IconGlyph.apply(this, "share-2", MainActivity.ON_ACCENT, 20, true)
@@ -98,6 +142,7 @@ internal object ScriptExportController {
                 host.haptic()
                 val selected = options.selection()
                 pdf.isEnabled = false
+                imageAction.isEnabled = false
                 status.visibility = View.VISIBLE
                 host.refitActiveSheet(body)
                 status.text = if (selected.print()) "Preparing duplex print sheet…" else "Preparing PDF…"
@@ -111,6 +156,7 @@ internal object ScriptExportController {
                         activity.runOnUiThread {
                             if (container.isAttachedToWindow) {
                                 pdf.isEnabled = true
+                                imageAction.isEnabled = true
                                 status.text = "PDF ready"
                                 ShareProvider.share(activity, "application/pdf", output, bytes)
                             }
@@ -119,10 +165,32 @@ internal object ScriptExportController {
                         activity.runOnUiThread {
                             if (container.isAttachedToWindow) {
                                 pdf.isEnabled = true
+                                imageAction.isEnabled = true
                                 status.text = "Could not generate PDF."
                             }
                         }
                     }
+                }
+            }
+
+            imageAction.setOnClickListener {
+                host.haptic()
+                val selected=options.selection()
+                imageAction.isEnabled=false;pdf.isEnabled=false
+                status.visibility=View.VISIBLE;status.text="Preparing PNG pages…";host.refitActiveSheet(body)
+                val roles=ScriptExportCodec.roleLines(data,script)
+                val metadata=GrimoireData.cloneObj(ScriptExportCodec.meta(script))
+                ScriptTools.IO.execute {
+                    try {
+                        val uris=ScriptImageExport.prepare(activity,roles,metadata,selected,filename)
+                        activity.runOnUiThread {
+                            if(container.isAttachedToWindow) {
+                                imageAction.isEnabled=true;pdf.isEnabled=true
+                                status.text=if(uris.size==1)"Image ready" else "${uris.size} images ready"
+                                try{ShareProvider.shareUris(activity,"image/png",uris,"Share script image")}catch(_:Exception){status.text="Could not open image sharing."}
+                            }
+                        }
+                    }catch(_:Exception){activity.runOnUiThread{if(container.isAttachedToWindow){imageAction.isEnabled=true;pdf.isEnabled=true;status.text="Could not generate script image."}}}
                 }
             }
 
@@ -241,14 +309,14 @@ internal object ScriptExportController {
                 ScriptTools.button(activity, "Next", false) { if (current + 1 < count) { current++; redraw.run() } }
             )
             ScriptTools.add(view.body, navigation, 6)
-            ScriptTools.add(view.body, ScriptTools.button(activity, "Share script", false) {
+            ScriptTools.add(view.body, ScriptTools.button(activity, "Share PDF", false) {
                 ShareProvider.share(activity, "application/pdf", "$filename.pdf", bytes)
             }, 8)
             view.d.setOnDismissListener { renderer.close() }
             redraw.run()
         } catch (_: Exception) {
             ScriptTools.add(view.body, ScriptTools.t(activity, "No PDF reader installed. You may still share the script.", 14, MainActivity.TEXT, false), 0)
-            ScriptTools.add(view.body, ScriptTools.button(activity, "Share script", true) {
+            ScriptTools.add(view.body, ScriptTools.button(activity, "Share PDF", true) {
                 ShareProvider.share(activity, "application/pdf", "$filename.pdf", bytes)
             }, 8)
         }
