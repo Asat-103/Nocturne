@@ -27,7 +27,7 @@ Automatically illustrated script identities with adaptive lettering, artwork, co
 <img src="android/screens/responsive-logo-showcase.png" alt="Social Strings in three automatically composed sizes" width="100%">
 </details>
 
-## Built for the table
+## Built for the room.
 
 <p align="center">
 <img src="android/screens/alpha15-tablet-board.jpg" alt="Tablet grimoire and Storyteller tools" width="68%">
