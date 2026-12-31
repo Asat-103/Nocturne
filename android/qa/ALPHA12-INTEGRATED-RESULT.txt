@@ -1,0 +1,34 @@
+Alpha12 integrated release verification, 2027-01-01 IST.
+First integrated native runs: 38 tests (36 passed, 2 fixture failures) and
+43 tests (42 passed, 1 short-landscape token-reference failure). Fixed invalid
+Robolectric qualifier order and invoke the fitted-content observer in the
+synthetic resize fixture. Fixed short landscape modal vertical budget (no
+decorative vertical margin on windows shorter than 480dp).
+Final signed rebuild: 11/11 targeted tests passed, including all 3 previously
+failing cases. 81 distinct integrated test cases passed across the two
+candidate runs; unaffected tests were not all repeated after the final fix.
+Reactive token on 640x360dp now 194x194px, viewport 870x219px, no vertical
+scroll; touch gesture and reminder visibility assertions pass.
+Adaptive geometry 1344 cases (7 widths, 4 heights, 4 densities, flat and
+synthetic vertical/horizontal hinges, span/single). Rendered native phone
+411x820, landscape 960x600 and 1280x800, portrait 800x1200 and 840x1200,
+folded 650dp, synthetic book/tabletop hinges; 125% and 130% UI scale and
+light/parchment/dark profiles. Board/roster, setup columns, Saved/Discover,
+Glossary, settings, onboarding, Towns, token gestures, cover and selection
+regression probes pass. Native screenshots are under ignored out/native-tests.
+Actual Android API37 emulator: installed signed candidate over prior build;
+1080x2400/420dpi phone -> 1920x1200/320dpi temporary display override;
+Home, Grimoire, Scripts, Glossary, Towns captured. Existing seven-seat
+game survived window change. Restored physical size/density, installed final
+signed APK successfully. Separate Small Tablet AVD startup was interrupted
+due to resource contention; no hardware foldable, physical IME, radio,
+camera, touch latency or physical tablet claims.
+Edge CDP browser fixture: 411x820, 960x600, 800x1200, 1280x800, 820x390;
+five viewport checks pass; CSS viewport segments unavailable in emulator.
+Final APK: com.pocketgrimoire.nativegrimoire, versionCode 80129,
+versionName 9.0.0-alpha12, 28,214,456 bytes, ZIP CRC/zipalign pass,
+666 assets, 181 bundled almanacs, browser assets retained, DEX present.
+SHA256 95e3ac7328f56bae87ca67838becc00c4c20e7f159bfdf525d4f2ba259eadcbb.
+Original signer SHA256 ec53113257be0cdfaea89f3ef10d172776bf6021274d4e0c103b9bf63930dd94.
+Portable resource linker stalled; compatible installed SDK 36 aapt2 linked
+against API35; normal Kotlin 1.9.24 / Java17 / D8 and original signer.

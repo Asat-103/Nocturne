@@ -50,9 +50,15 @@ class AdaptiveWindow private constructor(w:Int,h:Int,d:Float,separating:Rect?,sp
     }
 
     private fun px(n:Int)=Math.round(n*density)
+    /** Physical chrome dimensions, separate from the user's text/UI scale.
+     * Touch targets remain at least 48dp; large displays gain content instead
+     * of enlarged navigation. Gutter is reserved in pane composition. */
+    fun gutterPx()=px(if(size==Size.COMPACT)12 else 16)
+    fun touchTargetPx()=px(48)
+    fun railReservationPx()=px(76)
     fun workspace()=heightDp>=480&&(widthDp>=720||hinge!=null||widthDp>=600&&heightDp>=760)
     fun rail()=home&&area.height()==full.height()&&((heightDp>=480&&widthDp>=840&&widthDp>heightDp)||(heightDp<480&&widthDp>=600))&&(hinge==null||leftPanePx()>=px(400))
-    fun railWidthPx()=if(rail())px(94)else 0
+    fun railWidthPx()=if(rail())railReservationPx()else 0
     fun contentWidthPx()=max(1,widthPx-railWidthPx())
     fun contentWidthDp()=Math.round(contentWidthPx()/density)
     fun cataloguePane()=workspace()&&((hinge==null&&contentWidthDp()>=(if(heightDp>widthDp)900 else 720))||(hinge!=null&&leftPanePx()-railWidthPx()>=px(300)&&rightPanePx()>=px(280)))

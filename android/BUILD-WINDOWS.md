@@ -3,7 +3,7 @@
 Use Python 3.11+ from PowerShell:
 
     python android/build-windows.py --preflight
-    python android/build-windows.py "F:\BotC\Nocturne\Releases\Nocturne-9.0.0-Alpha11.apk"
+    python android/build-windows.py "F:\BotC\Nocturne\Releases\Nocturne-9.0.0-Alpha12.apk"
 
 The script defaults to the portable Android SDK 35.0.0 and Kotlin 1.9.24 in the sibling Development Tools directory, and the installed JDK 22. Paths can be overridden with --sdk, --kotlin, --jdk, and --private-signing. SDK/API and Kotlin compiler versions match the existing Linux build entrypoint. Packs must pass their repository SHA256 manifest before extraction; unpacked assets, build intermediates and APKs are not source files.
 
@@ -19,3 +19,5 @@ After compiling, run from the repository root:
 The signed build is not changed. The pinned Maven runtime is cached in the sibling Development Tools directory. Checksums are verified; screenshots and logs remain under ignored android/out/native-tests. Real-device animation and radio testing remain separate.
 
 For isolated native UI edits, the runner also accepts --overlay android/out/<compiled-classes> before the test names. Overlay classes take precedence over the baseline build; use a complete signed rebuild for release verification.
+
+If the portable resource linker stalls, use --aapt2 with the absolute path to an installed compatible Android SDK aapt2. The verified --resume-linked recovery mode accepts only a resource-only linked APK whose version and asset inventory match the current build; it runs the normal compiler, DEX and original signing steps.

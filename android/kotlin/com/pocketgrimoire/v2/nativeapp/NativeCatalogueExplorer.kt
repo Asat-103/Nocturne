@@ -95,7 +95,9 @@ internal open class NativeCatalogueExplorer(
         val typeSelector=AnimatedSegments(a,arrayOf("All","Full","Teensy"),null,typeIndex){i->typeIndex=i;scheduleSearch()}
         val touch=touch(a);val physical=Math.round(a.resources.configuration.screenWidthDp*a.resources.displayMetrics.density)
         var available=physical-dp(a,if(host==null)36f else 28f)
-        if(a is MainActivity&&host!=null&&AdaptiveWindow.of(a).widthDp>=600)available=AdaptiveCataloguePane.width(host,a,AdaptiveWindow.of(a).contentWidthPx()-dp(a,28f))
+        if(a is MainActivity&&AdaptiveWindow.of(a).widthDp>=600)available=AdaptiveCataloguePane.width(body,a,if(host==null)a.adaptiveDialogWidthPx()-dp(a,24f) else AdaptiveWindow.of(a).contentWidthPx()-dp(a,28f))
+        val pane=AdaptiveCataloguePane.of(host)
+        val adaptive=pane!=null||(host==null&&a is MainActivity&&AdaptiveWindow.of(a).widthDp>=600)
         val oneLine=available>=6*touch+dp(a,32f)
         val toolbar=row(a);toolbar.gravity=Gravity.END or Gravity.CENTER_VERTICAL;toolbar.setPadding(0,dp(a,3f),0,dp(a,3f))
         val grouped=row(a);grouped.setPadding(dp(a,2f),dp(a,2f),dp(a,2f),dp(a,2f));grouped.background=shape(a,MainActivity.SURFACE,MainActivity.LINE,12)
@@ -118,7 +120,7 @@ internal open class NativeCatalogueExplorer(
         catalogueScroll=HeroScrollView.catalogue(a,host!=null,false);PanelScrollbars.style(catalogueScroll);catalogueScroll.isFillViewport=false;catalogueScroll.clipToPadding=false
         val content=column(a);content.setPadding(0,dp(a,5f),0,dp(a,10f));catalogueScroll.addView(content,FrameLayout.LayoutParams(-1,-2));body.addView(catalogueScroll,LinearLayout.LayoutParams(-1,0,1f))
         val searchRow=row(a);searchRow.setPadding(0,space(a,4f),0,space(a,4f))
-        search=field(a,"Search for Scripts or @Author").apply{minHeight=0;minimumHeight=0;setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(a,13f).toFloat());setPadding(dp(a,10f),dp(a,5f),dp(a,10f),dp(a,5f));gravity=Gravity.CENTER_VERTICAL;background=shape(a,MainActivity.PANEL,MainActivity.GOLD,12)}
+        search=field(a,if(adaptive)"Scripts / @Author" else "Search for Scripts or @Author").apply{minHeight=0;minimumHeight=0;setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(a,13f).toFloat());setPadding(dp(a,10f),dp(a,5f),dp(a,10f),dp(a,5f));gravity=Gravity.CENTER_VERTICAL;background=shape(a,MainActivity.PANEL,MainActivity.GOLD,12)}
         search.setCompoundDrawables(IconGlyph.drawable(a,"search",MainActivity.MUTED,19),null,null,null)
         search.compoundDrawablePadding=dp(a,7f)
         search.contentDescription="Search for Scripts or @Author"
@@ -130,8 +132,9 @@ internal open class NativeCatalogueExplorer(
             IconGlyph.apply(this,"file-up",MainActivity.TEXT,17,true)
             setAutoSizeTextTypeUniformWithConfiguration(maxOf(1,dp(a,9f)),maxOf(dp(a,9f)+1,dp(a,13f)),1,TypedValue.COMPLEX_UNIT_PX)
         }
-        val importWidth=maxOf(touch,minOf(dp(a,104f),available/3))
-        searchRow.addView(importButton,LinearLayout.LayoutParams(importWidth,touch).apply{leftMargin=space(a,6f)});add(body,searchRow,5)
+        val importWidth=maxOf(touch,minOf(dp(a,if(adaptive)86f else 104f),available/3))
+        searchRow.addView(importButton,LinearLayout.LayoutParams(importWidth,touch).apply{leftMargin=space(a,6f)});
+        if(adaptive)body.addView(searchRow,0,LinearLayout.LayoutParams(-1,-2))else add(body,searchRow,5)
         search.setOnEditorActionListener{_,_,_->(a.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(search.windowToken,0);runSearch();true}
         catalogueScroll.setOnTouchListener{_,event->if(event.actionMasked==MotionEvent.ACTION_DOWN||event.actionMasked==MotionEvent.ACTION_MOVE)touchedDuringLoad=true;false}
         catalogueScroll.setOnScrollChangeListener{_,_,y,_,_->scheduleVisibleBinding();releaseReadyRows();if(a is MainActivity&&host!=null)a.scriptsScrollOffset(y)}
@@ -240,8 +243,8 @@ internal open class NativeCatalogueExplorer(
     private var bindAnchor=-1
     private val visibleBinder=Runnable{visibleBindScheduled=false;bindVisible()}
     private fun localLogicalWidth():Int{
-        if(a is MainActivity&&host!=null&&AdaptiveWindow.of(a).widthDp>=600){
-            val px=AdaptiveCataloguePane.width(host,a,AdaptiveWindow.of(a).contentWidthPx()-dp(a,28f))
+        if(a is MainActivity&&AdaptiveWindow.of(a).widthDp>=600){
+            val px=AdaptiveCataloguePane.width(body,a,if(host==null)a.adaptiveDialogWidthPx()-dp(a,24f) else AdaptiveWindow.of(a).contentWidthPx()-dp(a,28f))
             return Math.max(180,Math.round(px*100f/Math.max(1,dp(a,100f))))
         }
         return -1
@@ -249,7 +252,12 @@ internal open class NativeCatalogueExplorer(
     fun columns():Int=if(data.exploreView!=0)1 else when(val width=localLogicalWidth()){in 810..Int.MAX_VALUE->4;in 570..809->3;else->2}
     private fun plannedLogo():Int{
         val width=localLogicalWidth()
-        return if(width<0)0 else logoHeightForWidth(data.exploreView,Math.max(100,(width-(columns()-1)*7)/columns()))
+        return if(width<0)0 else {
+            val cell=Math.max(100,(width-(columns()-1)*7)/columns())
+            val standard=logoHeightForWidth(data.exploreView,cell)
+            // Keep card metadata and multiple rows visible; full artwork remains in details.
+            if(AdaptiveCataloguePane.of(host)!=null)when(data.exploreView){0->standard.coerceAtMost(108);1->standard.coerceAtMost(76);else->standard.coerceAtMost(160)}else standard.coerceAtMost(if(data.exploreView==0)132 else 200)
+        }
     }
     fun slotHeight():Int{
         val logo=plannedLogo()

@@ -32,7 +32,8 @@ internal object TokenReveal {
 
     private fun tokenSize(h: MainActivity): Int {
         val m=h.resources.displayMetrics
-        return singleTokenTarget(m.xdpi,m.ydpi,m.density,m.widthPixels,m.heightPixels)
+        val pane=AdaptiveTransient.pane(AdaptiveWindow.of(h))
+        return singleTokenTarget(m.xdpi,m.ydpi,m.density,pane.width(),pane.height())
     }
     private fun attachedTokenSize(h: MainActivity,count:Int,room:Int): Int {
         val available=max(px(h,72),room)
@@ -64,7 +65,10 @@ internal object TokenReveal {
             val base=h.vertical()
             base.setPadding(px(h,8),px(h,4),px(h,8),px(h,8))
             base.setOnClickListener { close.run() }
-            overlay.addView(base,FrameLayout.LayoutParams(-1,-1))
+            val window=AdaptiveWindow.of(h)
+            val pane=AdaptiveTransient.pane(window)
+            if(pane==window.fullBounds())overlay.addView(base,FrameLayout.LayoutParams(-1,-1))
+            else overlay.addView(base,FrameLayout.LayoutParams(pane.width(),pane.height(),Gravity.TOP or Gravity.LEFT).apply{leftMargin=pane.left;topMargin=pane.top})
             fill(base,close)
         }
     }
@@ -151,8 +155,9 @@ internal object TokenReveal {
             var flipping=false
             var face:LinearLayout?=null
             var update:()->Unit={}
-            val side=h.landscape()&&roles.isNotEmpty()&&(front.isNotEmpty()||back.isNotEmpty())
-            val available=h.resources.displayMetrics.widthPixels-px(h,32)
+            val safe=AdaptiveTransient.pane(AdaptiveWindow.of(h))
+            val available=max(1,safe.width()-px(h,32))
+            val side=safe.width()>=px(h,500)&&safe.width()>safe.height()&&roles.isNotEmpty()&&(front.isNotEmpty()||back.isNotEmpty())
             val cardSide=if(side)min(px(h,300),(available*.44f).toInt()) else 0
             val composition=if(side)h.row() else panel
             if(side){
@@ -163,7 +168,7 @@ internal object TokenReveal {
             if(front.isNotEmpty()||back.isNotEmpty()){
                 val only=roles.isEmpty()
                 val landscape=h.resources.configuration.orientation==Configuration.ORIENTATION_LANDSCAPE
-                val cardW=if(side)cardSide else max(px(h,100),min(h.resources.displayMetrics.widthPixels-px(h,26),px(h,if(only)if(landscape)340 else 274 else 410)))
+                val cardW=if(side)cardSide else max(px(h,100),min(safe.width()-px(h,26),px(h,if(only)if(landscape)340 else 274 else 410)))
                 val horizontal=px(h,if(only)18 else 16)
                 val top=px(h,if(only)16 else 10)
                 val bottom=px(h,if(only)26 else 14)

@@ -164,9 +164,9 @@ internal object HomeNavigationUi {
         importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
     @JvmStatic fun mountRail(h:MainActivity,routes:ArrayList<Int>,inGame:Boolean){
-        val aw=AdaptiveWindow.of(h);val d=aw.density;val side=Math.round(7*d);val pad=Math.round(5*d)
-        val width=aw.railWidthPx()-2*side
-        val short=aw.heightDp<480||aw.heightDp<routes.size*73+76
+        val aw=AdaptiveWindow.of(h);val d=aw.density;val side=Math.round(4*d);val pad=Math.round(3*d)
+        val width=maxOf(Math.round(56*d),aw.railWidthPx()-2*side)
+        val short=aw.heightDp<routes.size*62+70
         val plate=FrameLayout(h).apply{tag="home-nav-tabs";background=h.bg(PANEL,LINE,15f);clipChildren=false;setPadding(pad,pad,pad,pad)}
         val column=h.vertical().apply{gravity=Gravity.CENTER_HORIZONTAL}
         val sc=PanelScrollbars.create(h).apply{isFillViewport=true;isVerticalScrollBarEnabled=false;clipToPadding=false}
@@ -174,20 +174,28 @@ internal object HomeNavigationUi {
         if(!short){
             val mark=ImageView(h);val icon=h.resources.getIdentifier("icon_foreground","mipmap",h.packageName)
             if(icon!=0)mark.setImageResource(icon);mark.scaleType=ImageView.ScaleType.FIT_CENTER;mark.contentDescription="Nocturne";mark.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            h.add(column,mark,-1,Math.round(54*d),8)
+            column.addView(mark,LinearLayout.LayoutParams(-1,Math.round(44*d)).apply{bottomMargin=Math.round(8*d)})
         }
-        column.addView(View(h),LinearLayout.LayoutParams(-1,0,1f))
-        val cellHeight=Math.round((if(short)54 else 70)*d)
+        val cellHeight=maxOf(Math.round(48*d),Math.round((if(short)56 else 64)*d))
         for(n in routes){
+            if(n!=routes.first())column.addView(View(h),LinearLayout.LayoutParams(-1,0,1f))
             val name=h.homeTabLabel(n);val selected=n==h.currentHomeTab;val active=n==8&&inGame
             val cell=h.vertical().apply{gravity=Gravity.CENTER;tag="route-$n";contentDescription=if(active)"Grimoire, in game" else name;isSelected=selected;isFocusable=true}
             val color=if(selected)GOLD else MUTED;cell.background=h.innerBg(if(selected)RAISED else Color.TRANSPARENT,if(active)GOLD else 0,13f,4f)
-            val icon=ImageView(h);icon.setImageDrawable(IconGlyph.drawable(h,h.homeTabIcon(n),color,if(short)20 else 24))
-            val size=Math.round((if(short)20 else 24)*d);cell.addView(icon,LinearLayout.LayoutParams(size,size))
-            val label=h.text(name,11f,color,false);label.setSingleLine(true);label.ellipsize=null;label.gravity=Gravity.CENTER;label.includeFontPadding=false
+            val icon=ImageView(h);val glyph=if(short)20 else 24;icon.setImageDrawable(IconGlyph.drawable(h,h.homeTabIcon(n),color,glyph))
+            val size=Math.round(glyph*d);cell.addView(icon,LinearLayout.LayoutParams(size,size))
+            val label=h.text(name,10.5f,color,false);label.setSingleLine(true);label.ellipsize=null;label.gravity=Gravity.CENTER;label.includeFontPadding=false
             label.setAutoSizeTextTypeUniformWithConfiguration(Math.round(8*d),Math.round(12*d),1,TypedValue.COMPLEX_UNIT_PX)
             cell.addView(label,LinearLayout.LayoutParams(-1,-2))
-            if(active)cell.addView(statusChip(h),LinearLayout.LayoutParams(-2,-2).apply{topMargin=h.dp(2f)})
+            if(active){
+                val chip=statusChip(h).apply{
+                    setPadding(Math.round(2*d),0,Math.round(2*d),0)
+                    setAutoSizeTextTypeUniformWithConfiguration(Math.round(7*d),Math.round(10*d),1,TypedValue.COMPLEX_UNIT_PX)
+                }
+                cell.addView(chip,LinearLayout.LayoutParams(-1,Math.round(13*d)).apply{
+                    topMargin=Math.round(d);leftMargin=Math.round(3*d);rightMargin=Math.round(3*d)
+                })
+            }
             cell.setOnClickListener{h.haptic();h.navigateHomeTab(n)};h.pressFeedback(cell)
             column.addView(cell,LinearLayout.LayoutParams(-1,cellHeight).apply{topMargin=Math.round(3*d)})
         }

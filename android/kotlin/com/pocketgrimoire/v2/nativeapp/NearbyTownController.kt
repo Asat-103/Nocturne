@@ -126,26 +126,33 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
 
     /** Handcrafted wide and short-wide layouts; no separate remote-chat dependency. */
     protected fun renderAdaptiveTownLanding():Boolean {
-        val w=AdaptiveWindow.of(h);if(w.separatingHinge()!=null)return false
-        val short=w.heightDp<480&&w.contentWidthDp()>=460
-        if(!short&&(w.contentWidthDp()<680||w.heightDp<480))return false
+        val w=AdaptiveWindow.of(h)
+        val available=w.contentWidthDp()
+        if(available<560 && !(available>=460 && w.heightDp<480))return false // narrow phone/fold pane retains its familiar layout
         val list=townList?:return false
-        (list.parent as? ScrollView)?.isFillViewport=true;list.gravity=Gravity.CENTER
-        if(short){
-            val lane=h.row();lane.tag="adaptive-towns-landing";lane.gravity=Gravity.CENTER_VERTICAL;lane.setPadding(h.dp(4f),0,h.dp(4f),h.dp(4f))
-            val story=col();add(story,TownMeetupMark(h,MainActivity.GOLD),44,1);add(story,townsFeatures(true),-2,1)
-            lane.addView(story,LinearLayout.LayoutParams(0,-2,46f))
-            val actions=nearbyActions(false);actions.tag="adaptive-towns-controls"
-            lane.addView(actions,LinearLayout.LayoutParams(0,-2,54f).apply{leftMargin=h.dp(5f)})
-            list.addView(lane,LinearLayout.LayoutParams(-1,-2));return true
-        }
-        val room=h.row();room.tag="adaptive-towns-landing";room.gravity=Gravity.CENTER_VERTICAL;room.setPadding(h.dp(16f),h.dp(16f),h.dp(16f),h.dp(16f))
-        val story=col();story.gravity=Gravity.CENTER;story.setPadding(h.dp(16f),h.dp(16f),h.dp(16f),h.dp(16f))
-        add(story,TownMeetupMark(h,MainActivity.GOLD),164,12);add(story,townsFeatures(false),-2,0)
-        room.addView(story,LinearLayout.LayoutParams(0,-2,43f))
+        (list.parent as? ScrollView)?.isFillViewport=true
+        list.gravity=Gravity.CENTER
+        val landscape=available>=680 && available>w.heightDp
+        val short=w.heightDp<480
+        val room=if(landscape||short)h.row()else col()
+        room.tag="adaptive-towns-landing"
+        room.gravity=Gravity.CENTER
+        val inset=if(short)8f else 20f
+        room.setPadding(h.dp(inset),h.dp(inset),h.dp(inset),h.dp(inset))
+        val story=col();story.gravity=Gravity.CENTER
+        val markHeight=if(short){if(w.heightDp<400)44 else 62} else if(landscape)180 else 210
+        add(story,TownMeetupMark(h,MainActivity.GOLD),markHeight,if(short)4 else 16)
+        add(story,townsFeatures(short),-2,0)
         val controls=nearbyActions();controls.tag="adaptive-towns-controls"
-        room.addView(controls,LinearLayout.LayoutParams(0,-2,57f).apply{leftMargin=h.dp(24f)})
-        list.addView(room,LinearLayout.LayoutParams(minOf(Math.round(860*w.density),w.contentWidthPx()-h.dp(48f)),-2).apply{gravity=Gravity.CENTER})
+        if(room.orientation==LinearLayout.HORIZONTAL){
+            room.addView(story,LinearLayout.LayoutParams(0,-2,1.1f))
+            room.addView(controls,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=h.dp(if(short)10f else 32f)})
+        }else{
+            room.addView(story,LinearLayout.LayoutParams(-1,-2))
+            room.addView(controls,LinearLayout.LayoutParams(-1,-2).apply{topMargin=h.dp(22f)})
+        }
+        val width=minOf(h.dp(if(room.orientation==LinearLayout.HORIZONTAL)920f else 490f),w.contentWidthPx()-h.dp(24f))
+        list.addView(room,LinearLayout.LayoutParams(width,-2).apply{gravity=Gravity.CENTER})
         return true
     }
     protected fun nearbyActions():LinearLayout=nearbyActions(false)
@@ -410,8 +417,10 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
                 override fun run(){
                     body.removeAllViews()
                     try{
-                        val cfg=h.resources.configuration;val wide=cfg.screenWidthDp>=550&&cfg.screenHeightDp/h.layoutScale()<520
-                        val qrSize=maxOf(120,minOf(h.dp(270f),minOf(h.dp((h.sheetWidthEstimateDp()-32).toFloat()),Math.round(h.resources.displayMetrics.heightPixels*(if(wide).55f else .40f)))))
+                        val window=AdaptiveWindow.of(h)
+                        val sheetWidth=h.sheetWidthEstimateDp()
+                        val wide=sheetWidth>=500 && window.contentWidthDp()>=560
+                        val qrSize=maxOf(h.dp(120f),minOf(h.dp(if(wide)230f else 270f),h.dp((sheetWidth-32).toFloat()),h.dp(window.heightDp*(if(wide).58f else .42f))))
                         val instructions=col();val joinRow=if(wide)h.row()else body
                         if(wide){joinRow.gravity=Gravity.CENTER_VERTICAL;body.addView(joinRow,LinearLayout.LayoutParams(-1,-2))}
                         val instruction=label(if(networkStep)"1 / 2 · Scan this QR with the phone camera, then join the hotspot." else if(hotspot)"2 / 2 · Scan this QR to open the game. Keep the same browser and hotspot to reconnect." else "Scan this QR with the phone camera to join. Stay on the same Wi-Fi. Reopening the same browser reconnects while this table is open.",16,MainActivity.TEXT)

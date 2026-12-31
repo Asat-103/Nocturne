@@ -32,11 +32,12 @@ internal class AdaptiveCataloguePane private constructor(
         @JvmStatic fun mount(a:MainActivity,parent:LinearLayout,channel:String,placeholder:String):AdaptiveCataloguePane?{
             val window=AdaptiveWindow.of(a)
             if(!window.cataloguePane())return null
-            val width=maxOf(0,window.contentWidthPx()-a.dp(28f))
-            var gap=a.dp(14f);val minList=a.dp(276f);val minDetail=a.dp(340f)
+            fun physical(dp:Int)=Math.round(dp*window.density)
+            val width=maxOf(0,window.contentWidthPx()-physical(28))
+            var gap=physical(14);val minList=physical(276);val minDetail=physical(340)
             if(window.separatingHinge()!=null){
                 val safety=maxOf(4,Math.round(window.density*8))
-                val left=window.leftPanePx()-window.railWidthPx()-a.dp(14f)-safety
+                val left=window.leftPanePx()-window.railWidthPx()-physical(14)-safety
                 gap=window.hingeGapPx()+2*safety
                 return AdaptiveCataloguePane(a,parent,channel,placeholder,width,gap,maxOf(1,left),1,left)
             }
@@ -120,7 +121,7 @@ internal class AdaptiveCataloguePane private constructor(
     init{
         compactActive.getOrPut(a){HashMap()}.remove(channel)
         root.gravity=Gravity.TOP;root.tag=this;root.clipChildren=false
-        val estimate=maxOf(minList,minOf(a.dp(440f),Math.round(width*.39f)))
+        val estimate=maxOf(minList,minOf(Math.round(416*a.resources.displayMetrics.density),Math.round(width*.43f)))
         listWidth=if(hingeLeft>0)hingeLeft else maxOf(minList,minOf(estimate,width-gap-minDetail))
         detailWidth=maxOf(minDetail,width-listWidth-gap)
         list.tag=this;list.clipChildren=false;root.addView(list,LinearLayout.LayoutParams(listWidth,-1))
@@ -182,7 +183,7 @@ internal class AdaptiveCataloguePane private constructor(
     }
     fun page(key:String,title:String,builder:Consumer<LinearLayout>){
         val root=a.vertical();val head=a.row().apply{setPadding(a.dp(12f),a.dp(5f),a.dp(8f),a.dp(5f))}
-        val caption=a.title(title,21f).apply{maxLines=2};head.addView(caption,LinearLayout.LayoutParams(0,-2,1f))
+        val caption=a.title(title,18f).apply{maxLines=2};head.addView(caption,LinearLayout.LayoutParams(0,-2,1f))
         head.addView(a.vectorButton("x","Close detail",::clear),LinearLayout.LayoutParams(a.dp(48f),a.dp(48f)))
         a.add(root,head,-1,-2,3);val body=a.vertical().apply{setPadding(a.dp(12f),0,a.dp(12f),a.dp(10f))}
         root.addView(body,LinearLayout.LayoutParams(-1,0,1f));attach(key,root,null);builder.accept(body)

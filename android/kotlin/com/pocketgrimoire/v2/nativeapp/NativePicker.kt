@@ -40,7 +40,7 @@ internal object NativePicker {
         rows(h, parent, roles, abilities, false, action, hook)
     @JvmStatic fun rows(h: MainActivity, parent: LinearLayout, roles: List<GrimoireData.Role>, abilities: Boolean, bareIcon: Boolean, action: Consumer<GrimoireData.Role>, hook: BiConsumer<GrimoireData.Role, Tile>?) {
         val v = viewer(h)
-        val cols = columns(h, v, bareIcon)
+        val cols = if(parent.tag=="setup-split-picker") v.columns(maxOf(h.dp(180f),h.dp((h.sheetWidthEstimateDp()-380).toFloat())),bareIcon) else columns(h, v, bareIcon)
         for (start in roles.indices step cols) {
             val row = h.row().apply { gravity = Gravity.TOP }
             for (j in 0 until cols) {

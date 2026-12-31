@@ -112,7 +112,9 @@ internal object SetupCharacterPage {
         val data=h.data
         if(data.count>data.maxSetupPlayers()){data.count=data.maxSetupPlayers();while(data.bag.size>data.count)data.bag.removeAt(data.bag.lastIndex);data.save()}
         data.ensureSeats();val short=h.compactSetup();val all=h.vertical().apply{isFocusableInTouchMode=true}
-        if(!short)h.add(all,h.splitControl{rows(h)},-1,-2,6)
+        val wide=AdaptiveTransient.splitSetup(h.sheetWidthEstimateDp(), AdaptiveWindow.of(h).heightDp)
+        val details=if(wide)h.vertical() else all
+        if(!short)h.add(details,h.splitControl{rows(h)},-1,-2,6)
         val warnings=h.vertical();h.setupWarnings=warnings
         val searchRow=h.row();val search=h.edit("Characters",h.filter);searchRow.addView(search,LinearLayout.LayoutParams(0,h.setupTouch(48),1f))
         searchRow.addView(NativePicker.viewButton(h){
@@ -132,8 +134,15 @@ internal object SetupCharacterPage {
             h.bagCount=null;searchRow.addView(options,LinearLayout.LayoutParams(h.setupTouch(48),h.setupTouch(48)).apply{leftMargin=h.dp(4f)})
         }
         h.setupAction(all,searchRow,48,3)
-        val controls=h.row();controls.addView(duplicates(h),LinearLayout.LayoutParams(0,h.setupTouch(48),1f));if(!short)h.setupAction(all,controls,48,4)
-        h.roleRows=h.vertical();h.add(all,h.roleRows,-1,-2,0);h.roleScroll=h.scroll(all);l.addView(h.roleScroll,LinearLayout.LayoutParams(-1,0,1f))
+        val controls=h.row();controls.addView(duplicates(h),LinearLayout.LayoutParams(0,h.setupTouch(48),1f));if(!short)h.setupAction(details,controls,48,4)
+        h.roleRows=h.vertical().apply{if(wide)tag="setup-split-picker"};h.add(all,h.roleRows,-1,-2,0);h.roleScroll=h.scroll(all)
+        if(wide){
+            val workspace=h.row()
+            val splitScroll=h.scroll(details);splitScroll.isFillViewport=false
+            workspace.addView(splitScroll,LinearLayout.LayoutParams(h.dp(340f),-1).apply{rightMargin=h.dp(12f)})
+            workspace.addView(h.roleScroll,LinearLayout.LayoutParams(0,-1,1f))
+            l.addView(workspace,LinearLayout.LayoutParams(-1,0,1f))
+        }else l.addView(h.roleScroll,LinearLayout.LayoutParams(-1,0,1f))
         if(!short)h.add(l,warnings,-1,-2,3)
         val counts=h.row()
         lateinit var random:TextView

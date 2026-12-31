@@ -18,7 +18,7 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
         private val choices=intArrayOf(0,2,3,4,5)
         @JvmStatic fun columnsLabel(n:Int)=if(n==0)"Auto" else "$n columns"
         @JvmStatic fun columns(preference:Int,availableDp:Int,windowDp:Int,wide:Boolean,scriptCount:Int):Int=
-            if(preference in 2..5) preference else if(wide && availableDp>=660) 4 else 3
+            if(preference in 2..5) preference else if(!wide && windowDp>=600 && scriptCount<=3) 2 else if((wide || windowDp>=600) && availableDp>=820) 5 else if((wide || windowDp>=600) && availableDp>=500) 4 else if(wide && (availableDp<350 || scriptCount<=3 && availableDp<470)) 2 else 3
         @JvmStatic fun chooseColumns(h:MainActivity,current:Int,changed:IntConsumer){
             h.openBottom("Home script columns",390){ panel ->
                 val list=h.vertical().apply{background=h.bg(SURFACE,LINE,13f);clipToOutline=true}
@@ -83,7 +83,10 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
         h.add(base,holder,-1,-2,0)
         val cc=h.image("branding/community-dark.png",192);cc.adjustViewBounds=true;cc.contentDescription="Community created content"
         IconGlyph.apply(editTiles,"sliders-horizontal",TEXT,18,true);h.fitLine(editTiles,11f,14f)
-        addAction(tools,editTiles,124,48,14);h.add(tools,cc,if(h.sheetWidthEstimateDp()>=400)176 else 160,60,6);h.add(base,tools,-1,-2,9)
+        val tablet=AdaptiveWindow.of(h).workspace()
+        addAction(tools,editTiles,124,48,if(tablet)10 else 14)
+        h.add(tools,cc,if(tablet)136 else if(h.sheetWidthEstimateDp()>=400)176 else 160,if(tablet)52 else 60,6)
+        h.add(base,tools,-1,-2,9)
         overlay.tag="home-edit-floating";overlay.visibility=View.GONE;overlay.elevation=dp(16).toFloat()
         val buttons=h.row().apply{setPadding(dp(5),dp(4),dp(5),dp(4));background=h.bg(PANEL,GOLD,13f)}
         val discard=h.pill("Discard",false,Runnable(::finish))
@@ -100,6 +103,10 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
             val rightRegion=h.adaptiveHomeRightRegion(w);val gridWidth=h.adaptiveHomeScriptPaneWidth(w)
             editLeft=w.widthPx-rightRegion+(rightRegion-gridWidth)/2+dp(14)
             editRight=(rightRegion-gridWidth)/2+dp(14)
+        }
+        else if(w.workspace()){
+            val centered=(w.contentWidthPx()-minOf(w.contentWidthPx(),Math.round(680*w.density)))/2
+            editLeft=centered+dp(20);editRight=centered+dp(20)
         }
         floating.setMargins(editLeft,0,editRight,if(w.rail())dp(14) else dp(101))
         h.root.addView(overlay,floating)
@@ -132,9 +139,9 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
         val keys=if(editing)ArrayList(draftOrder) else h.homeScriptKeys().apply{add("@manage")}
         val w=AdaptiveWindow.of(h)
         val wide=h.adaptiveHomeDesk(w)
-        val effectiveWidth=Math.round((if(wide)h.adaptiveHomeScriptPaneWidth(w)else w.widthPx)/(w.density*h.layoutScale()))
+        val effectiveWidth=Math.round((if(wide)h.adaptiveHomeScriptPaneWidth(w)else if(w.workspace())minOf(w.contentWidthPx(),Math.round(680*w.density)) else w.widthPx)/(w.density*h.layoutScale()))
         val columns=columns(if(editing)draftColumns else h.uiPersonalization.homeColumns(),effectiveWidth,w.widthDp,wide,h.homeScriptKeys().size)
-        val cell=maxOf(if(w.heightDp<480&&wide)50 else 76,minOf(156,(effectiveWidth-40)/columns))
+        val cell=maxOf(if(w.heightDp<480&&wide)50 else 76,minOf(if(w.workspace()&&!wide)300 else if(w.separatingHinge()!=null)220 else if(w.workspace())138 else 156,(effectiveWidth-40)/columns))
         val grid=HomeScriptGrid(h,columns,cell){order->if(editing){draftOrder.clear();draftOrder.addAll(order)}}.apply{
             tag="home-script-grid"
             contentDescription="Home scripts, $columns columns"

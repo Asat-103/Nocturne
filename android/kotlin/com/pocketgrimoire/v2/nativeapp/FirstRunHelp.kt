@@ -51,6 +51,7 @@ internal object FirstRunHelp {
     @JvmStatic fun boardReady(h:MainActivity){}
 
     private class Draft(data:GrimoireData){
+        var step=0
         var mode=data.theme
         var accent=data.accent
         var background=data.backgroundPalette
@@ -79,7 +80,11 @@ internal object FirstRunHelp {
         val body=h.vertical()
         val footer=h.row().apply{gravity=Gravity.CENTER_VERTICAL}
         val target=max(h.touchSize(),h.dp(48f))
-        var step=0
+        var step:Int
+            get()=draft.step
+            set(value){draft.step=value}
+        private fun usable():Int=min(h.sheetWidthEstimateDp(),AdaptiveWindow.of(h).contentWidthDp())
+        private fun wide()=usable()/max(1f,h.uiScale())>=590
         fun mount(){
             scroll.removeAllViews()
             scroll.isVerticalScrollBarEnabled=false
@@ -88,7 +93,7 @@ internal object FirstRunHelp {
             h.add(parent,indicator,-1,30,6)
             parent.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
             h.add(parent,footer,-1,SettingsHub.touchDp(h),0)
-            showStep(0,false)
+            showStep(step,false)
         }
         fun showStep(next:Int,animate:Boolean=true){
             val direction=if(next>=step)1 else -1
@@ -141,8 +146,16 @@ internal object FirstRunHelp {
         fun appearance(){
             heading("Appearance","Choose a theme. Make it your own later in Settings.")
             val preview=Preview(h,draft)
-            h.add(body,preview,-1,80,11)
-            ThemePresets.mount(h,body,h.sheetWidthEstimateDp(),
+            val presets=h.vertical()
+            if(wide()){
+                val row=h.row().apply{gravity=Gravity.CENTER_VERTICAL}
+                row.addView(preview,LinearLayout.LayoutParams(0,h.dp(132f),1f))
+                row.addView(presets,LinearLayout.LayoutParams(0,-2,2f).apply{leftMargin=h.dp(14f)})
+                h.add(body,row,-1,-2,10)
+            }else{
+                h.add(body,preview,-1,80,11);h.add(body,presets,-1,-2,0)
+            }
+            ThemePresets.mount(h,presets,if(wide())(usable()*2/3)-14 else usable(),
                 {ThemePresets.index(draft.mode,draft.accent,draft.background)}){preset->
                 draft.mode=preset.mode;draft.accent=preset.accent;draft.background=preset.background
                 preview.invalidate()
@@ -155,18 +168,22 @@ internal object FirstRunHelp {
             val hb=AnimatedSegments(h,arrayOf("Official only","Show homebrew"),null,if(draft.homebrew)1 else 0){i->draft.homebrew=i==1}
             h.add(community,hb,-1,SettingsHub.touchDp(h),6)
             h.add(community,h.text("Browse community characters and scripts. Imported scripts always work.",13f,MainActivity.MUTED,false),-1,-2,0)
-            h.add(body,community,-1,-2,10)
             val privacy=h.card()
             h.sectionSubheading(privacy,"Privacy")
             SettingsHub.tactileToggle(h,privacy,"Protect screenshots & Recents",draft.privacy){draft.privacy=it}
             h.add(privacy,h.text("Optional hiding of game information in screenshots and recent-app previews.",13f,MainActivity.MUTED,false),-1,-2,0)
-            h.add(body,privacy,-1,-2,10)
+            if(wide()){
+                val pair=h.row().apply{gravity=Gravity.TOP}
+                pair.addView(community,LinearLayout.LayoutParams(0,-2,1f))
+                pair.addView(privacy,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=h.dp(12f)})
+                h.add(body,pair,-1,-2,10)
+            }else{h.add(body,community,-1,-2,10);h.add(body,privacy,-1,-2,10)}
         }
         fun navigation(){
             heading("Navigation","Choose the tabs you want to see.")
             val ids=arrayOf("1","6","5","7")
             val labels=arrayOf("Scripts","Glossary","Towns","Wiki")
-            val cols=2
+            val cols=if(wide())4 else 2
             for(i in ids.indices step cols){
                 val line=h.row()
                 for(j in i until min(i+cols,ids.size)){
@@ -207,6 +224,7 @@ internal object FirstRunHelp {
             p.color=roles[2];c.drawRoundRect(inset,inset,w-inset,ht-inset,max(0f,r-inset),max(0f,r-inset),p)
             p.color=gold;c.drawRoundRect(2*inset,2*inset,w*.28f,ht-2*inset,h.dp(7f).toFloat(),h.dp(7f).toFloat(),p)
             p.typeface=AppTypography.secondary(h,h.data.secondaryFont);p.textSize=h.dp(19f).toFloat();p.color=gold
+            val ink=p.measureText("Nocturne"); if(ink>w*.60f)p.textSize*=w*.60f/ink
             c.drawText("Nocturne",w*.34f,ht*.43f,p)
             p.color=roles[4];p.strokeWidth=h.dp(3f).toFloat();p.strokeCap=Paint.Cap.ROUND
             c.drawLine(w*.34f,ht*.66f,w*.88f,ht*.66f,p)

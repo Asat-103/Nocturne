@@ -344,7 +344,7 @@ internal object CharacterPanel {
         val estimated=h.sheetWidthEstimateDp()
         val compact=estimated<340
         val config=h.resources.configuration
-        val inlineHorizontal=inline&&AdaptiveCataloguePane.width(page,h,h.dp(440))>=h.dp(390)
+        val inlineHorizontal=(inline&&AdaptiveCataloguePane.width(page,h,h.dp(440))>=h.dp(390))||(!inline&&estimated>=520)
         val shortLandscape=inlineHorizontal||(config.orientation==Configuration.ORIENTATION_LANDSCAPE&&config.screenHeightDp<500)
         val editorialShort=editorial&&config.screenHeightDp<500
         val referenceWidth=AdaptiveCataloguePane.width(page,h,h.dp(estimated))

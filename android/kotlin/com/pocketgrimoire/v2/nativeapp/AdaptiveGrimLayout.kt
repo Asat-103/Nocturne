@@ -42,7 +42,7 @@ object AdaptiveGrimLayout {
         val dockWidth=if(rail>0)rail else if(foldNav)w.rightPanePx()else w.widthPx
         val available=max(1,w.widthPx-rail)
         val stacked=horizontalFold||hinge==null&&w.heightDp>=w.widthDp*1.05f
-        val gap=if(hinge!=null&&!horizontalFold)w.hingeGapPx() else px(8)
+        val gap=if(hinge!=null&&!horizontalFold)w.hingeGapPx() else w.gutterPx()
         val boardWidth:Int
         val paneWidth:Int
         if(stacked){
@@ -52,19 +52,18 @@ object AdaptiveGrimLayout {
             boardWidth=max(1,w.leftPanePx()-rail)
             paneWidth=max(1,w.rightPanePx()-px(5))
         }else{
-            // Keep at least ~45% of a medium landscape screen for the active
-            // tool; expanded windows stop stretching text beyond 560dp.
-            paneWidth=min(px(560),max(px(288),Math.round(available*.43f))).coerceAtMost(max(px(220),available-gap-px(304)-px(5)))
-            boardWidth=max(1,available-gap-paneWidth-px(5))
+            // Keep the board primary while bounding inspector reading width.
+            paneWidth=min(px(410),max(px(302),Math.round(available*.34f))).coerceAtMost(max(px(220),available-gap-px(304)-px(8)))
+            boardWidth=max(1,available-gap-paneWidth-px(8))
         }
-        // A stacked workspace is deliberately balanced toward the content
-        // inspector. Footer and board-status are already paid for once.
-        val boardWeight=if(w.heightDp>=1000)1.03f else .89f
+        // Portrait favors the board while preserving useful reading space.
+        // The mounted divider can expand the inspector when required.
+        val boardWeight=if(w.heightDp>=1000)1.30f else 1.12f
         return Plan(external,rail,bottomReserve,dockWidth,dockBottom,if(topDock)footer else 0,foldNav,stacked,horizontalFold,boardWidth,paneWidth,gap,boardWeight)
     }
     @JvmStatic fun railCellHeight(w:AdaptiveWindow,count:Int):Int{
-        val short=w.heightDp<480||w.heightDp<count*73+76
-        return Math.round((if(short)54 else 70)*w.density)
+        val short=w.heightDp<480||w.heightDp<count*63+76
+        return Math.round((if(short)52 else 60)*w.density)
     }
     @JvmStatic fun rightNavCount(w:AdaptiveWindow,count:Int):Int{
         val margin=Math.round(8*w.density)

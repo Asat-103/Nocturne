@@ -71,13 +71,15 @@ def main():
     p.add_argument("--jdk", type=Path, default=Path(os.environ.get("JAVA_HOME", r"C:\Program Files\Java\jdk-22")))
     p.add_argument("--private-signing", type=Path, default=ROOT / "Dot Source Backup" / "PRIVATE Signing")
     p.add_argument("--preflight", action="store_true", help="verify toolchain, packs, key certificate without compiling")
+    p.add_argument("--aapt2", type=Path, help="explicit official Android build-tools aapt2 executable; API platform remains 35")
+    p.add_argument("--resume-linked", action="store_true", help="continue after a successful manual resource link; validates APK package/version, all asset bytes and empty compilation directories")
     a = p.parse_args()
     apk = a.apk.resolve()
     sdk = a.sdk.resolve()
     tools = sdk / "build-tools" / "35.0.0"
     android = sdk / "platforms" / "android-35" / "android.jar"
     java, javac, jar, keytool = [a.jdk / "bin" / (x + ".exe") for x in ("java", "javac", "jar", "keytool")]
-    aapt = tools / "aapt2.exe"
+    aapt = a.aapt2.resolve() if a.aapt2 else tools / "aapt2.exe"
     align = tools / "zipalign.exe"
     d8 = tools / "lib" / "d8.jar"
     signer = tools / "lib" / "apksigner.jar"
@@ -99,20 +101,49 @@ def main():
     work = HERE / "out" / "work-windows"
     if work.resolve() != work or not work.is_relative_to(HERE / "out"):
         raise RuntimeError("Unexpected build work directory")
-    if work.exists():
+    if not a.resume_linked and work.exists():
         shutil.rmtree(work)
     classes, dex, gen, assets = [work / x for x in ("classes", "dex","gen","assets")]
-    for directory in (classes,dex,gen):
-        directory.mkdir(parents=True)
-    shutil.copytree(HERE / "assets", assets)
+    if a.resume_linked:
+        if not all(x.is_dir() for x in (classes,dex,gen,assets)) or any(classes.iterdir()) or any(dex.iterdir()):
+            raise RuntimeError("Resume requires an unused linked workspace, never partial compiled classes")
+        if not any(gen.rglob("R.java")):
+            raise RuntimeError("Missing generated Android resource classes")
+    else:
+        for directory in (classes,dex,gen):
+            directory.mkdir(parents=True)
+        shutil.copytree(HERE / "assets", assets)
     allowed_web = {"towns-player/index.html", "towns-player/app.js", "towns-player/style.css", "towns-player/night-audio.js"}
     for f in assets.rglob("*"):
         if f.is_symlink() or (f.is_file() and f.suffix.lower() in {".html",".js",".wasm",".css"} and f.relative_to(assets).as_posix() not in allowed_web):
             raise RuntimeError("Native build cannot contain unexpected web asset: " + str(f))
     unsigned = work / "unsigned.apk"
     res = work / "res.zip"
-    run([aapt,"compile","--dir",HERE/"res","-o",res])
-    run([aapt,"link","-I",android,"--manifest",HERE/"AndroidManifest.xml","--extra-packages","androidx.core:androidx.window:androidx.lifecycle.runtime","-A",assets,"--java",gen,"-o",unsigned,res])
+    print("Resource packager:",run([aapt,"version"],capture=True).strip(),flush=True)
+    if a.resume_linked:
+        import xml.etree.ElementTree as ET
+        if not unsigned.is_file() or not res.is_file():
+            raise RuntimeError("Linked resource APK/archive missing")
+        manifest=ET.parse(HERE/"AndroidManifest.xml").getroot()
+        ns="{http://schemas.android.com/apk/res/android}"
+        badging=run([aapt,"dump","badging",unsigned],capture=True)
+        for attribute,expected in (("name",manifest.attrib["package"]),("versionCode",manifest.attrib[ns+"versionCode"]),("versionName",manifest.attrib[ns+"versionName"])):
+            if f"{attribute}='{expected}'" not in badging.splitlines()[0]:
+                raise RuntimeError("Linked manifest does not match source: "+attribute)
+        with zipfile.ZipFile(unsigned) as z:
+            if z.testzip() is not None or any(x.startswith("classes") and x.endswith(".dex") for x in z.namelist()):
+                raise RuntimeError("Linked APK corrupted or contains preexisting DEX")
+            expected_assets={f.relative_to(HERE/"assets").as_posix():f for f in (HERE/"assets").rglob("*") if f.is_file()}
+            actual_assets={n[len("assets/"):]:n for n in z.namelist() if n.startswith("assets/") and not n.endswith("/")}
+            if set(expected_assets)!=set(actual_assets):
+                raise RuntimeError("Linked asset inventory does not match source")
+            for name,f in expected_assets.items():
+                if z.read(actual_assets[name])!=f.read_bytes() or (assets/name).read_bytes()!=f.read_bytes():
+                    raise RuntimeError("Linked asset changed: "+name)
+        print(f"Reusing verified resource link: {len(expected_assets)} exact assets",flush=True)
+    else:
+        run([aapt,"compile","--dir",HERE/"res","-o",res])
+        run([aapt,"link","-I",android,"--manifest",HERE/"AndroidManifest.xml","--extra-packages","androidx.core:androidx.window:androidx.lifecycle.runtime","-A",assets,"--java",gen,"-o",unsigned,res])
     libs = sorted((HERE / "libs").glob("*.jar"))
     cp = os.pathsep.join(map(str,[android,*libs]))
     sources = sorted(f for base in [HERE/"kotlin",HERE/"src",gen] for f in base.rglob("*") if f.suffix in {".kt",".java"})

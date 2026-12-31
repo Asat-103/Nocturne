@@ -38,7 +38,7 @@ internal open class GlossaryCatalogue(
     private val localWidth=if(AdaptiveWindow.of(a).widthDp>=600&&!picking)
         AdaptiveCataloguePane.width(host,a,AdaptiveWindow.of(a).contentWidthPx()-dp(28)) else a.resources.displayMetrics.widthPixels
     private val wideSingle=!picking&&ui.pane==null&&AdaptiveWindow.of(a).widthDp>=600&&localWidth>=dp(480)
-    @JvmField val viewer=CharacterViewer(a,if(picking)"creator" else if(wideSingle)"glossary-tablet-gallery" else "glossary",CharacterViewer.SINGLE,false)
+    @JvmField val viewer=CharacterViewer(a,if(picking)"creator" else if(wideSingle)"glossary-tablet-gallery" else "glossary",if(wideSingle)CharacterViewer.DOUBLE else CharacterViewer.SINGLE,false)
     @JvmField val compactControls=localWidth.toFloat()/maxOf(1,dp(100))*100<365
     @JvmField val compactToolbar=localWidth.toFloat()/maxOf(1,dp(100))*100<460
     @JvmField val search:EditText
@@ -94,7 +94,10 @@ internal open class GlossaryCatalogue(
             draftButton=create
             create.setPadding(dp(2),0,dp(2),0);create.setSingleLine(true)
             create.setAutoSizeTextTypeUniformWithConfiguration(9,14,1,TypedValue.COMPLEX_UNIT_SP)
-            toolbar.addView(create,LinearLayout.LayoutParams(0,touch(),1f).apply{rightMargin=dp(6)})
+            if(wideSingle){
+                toolbar.addView(create,LinearLayout.LayoutParams(dp(200),touch()).apply{rightMargin=dp(6)})
+                toolbar.addView(View(a),LinearLayout.LayoutParams(0,1,1f))
+            }else toolbar.addView(create,LinearLayout.LayoutParams(0,touch(),1f).apply{rightMargin=dp(6)})
         }
         count=text("",11,MainActivity.MUTED,false).apply{setPadding(dp(2),0,dp(2),0);maxLines=1;ellipsize=TextUtils.TruncateAt.END}
         val group=row().apply{gravity=Gravity.CENTER_VERTICAL;background=a.bg(MainActivity.SURFACE,MainActivity.LINE,12f);setPadding(dp(3),dp(3),dp(3),dp(3))}
@@ -134,7 +137,7 @@ internal open class GlossaryCatalogue(
                 if(total>0){options.first=first;options.offset=list.getChildAt(0)?.top?:0;if(!picking)ui.catalogueScrollOffset(list,first,options.offset)}
             }
         })
-        add(host,searchRow,-2,4)
+        if(ui.pane!=null)host.addView(searchRow,0,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(4)})else add(host,searchRow,-2,4)
         if(picking)add(host,action("Done","check",true,Runnable{ui.hideKeyboard(search);a.dismissUserSheet();changed?.run()}),touch(),6)
         refresh(true)
         if(picking){host.isFocusableInTouchMode=true;host.requestFocus()}

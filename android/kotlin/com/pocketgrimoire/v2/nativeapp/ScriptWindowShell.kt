@@ -81,10 +81,10 @@ internal class ScriptWindowShell(
         if(pane!=null&&a is MainActivity){
             dialog=null
             rootLayout.background=a.bg(MainActivity.SURFACE,0,16f)
-            headerLayout.setPadding(dp(a,14f),dp(a,7f),dp(a,10f),dp(a,7f));headerLayout.background=shape(a,MainActivity.SURFACE,0,0)
-            titleView=t(a,heading,23,MainActivity.GOLD,true);titleView.typeface=AppTypography.secondary(a,a.data.secondaryFont);titleView.maxLines=2
+            headerLayout.setPadding(dp(a,12f),dp(a,3f),dp(a,8f),dp(a,3f));headerLayout.background=shape(a,MainActivity.SURFACE,0,0)
+            titleView=t(a,heading,18,MainActivity.GOLD,true);titleView.typeface=AppTypography.secondary(a,a.data.secondaryFont);titleView.maxLines=2
             headerLayout.addView(titleView,LinearLayout.LayoutParams(0,-2,1f));placeIcon(headerLayout,iconAction(a,"x","Close detail",pane::clear));rootLayout.addView(headerLayout)
-            bodyLayout.setPadding(dp(a,14f),dp(a,7f),dp(a,14f),dp(a,12f));scrollView.addView(bodyLayout);rootLayout.addView(scrollView,LinearLayout.LayoutParams(-1,0,1f))
+            bodyLayout.setPadding(dp(a,12f),dp(a,4f),dp(a,12f),dp(a,10f));scrollView.addView(bodyLayout);rootLayout.addView(scrollView,LinearLayout.LayoutParams(-1,0,1f))
             pane.attach(paneKey ?: "",rootLayout){inlineDismiss?.run()}
         }else{
             val d=Dialog(a,android.R.style.Theme_Material_NoActionBar);dialog=d

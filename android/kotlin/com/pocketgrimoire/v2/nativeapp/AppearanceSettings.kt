@@ -34,8 +34,9 @@ internal object AppearanceSettings {
     private fun dp(h:MainActivity,n:Int)=h.dp(n.toFloat())
     @JvmStatic fun colours(h:MainActivity,target:LinearLayout)=colours(h,target,0)
     @JvmStatic fun colours(h:MainActivity,target:LinearLayout,usable:Int){
-        val live=PaletteMock(h);h.add(target,live,-1,84,12)
-        if(usable/maxOf(1f,h.uiScale())>=600){
+        val live=PaletteMock(h)
+        target.addView(live,LinearLayout.LayoutParams(if(usable>=500)dp(h,360) else -1,dp(h,84)).apply{gravity=Gravity.CENTER_HORIZONTAL;topMargin=dp(h,8);bottomMargin=dp(h,12)})
+        if(usable/maxOf(1f,h.uiScale())>=550){
             val pair=h.row().apply{tag="adaptive-colour-pair"}
             val left=h.vertical().apply{tag="accent-colour-bank";setPadding(0,0,dp(h,9),0)}
             val right=h.vertical().apply{tag="background-colour-bank";setPadding(dp(h,9),0,0,0)}
@@ -207,7 +208,9 @@ internal object AppearanceSettings {
                 val fillX=if(rtl)swatch.right-swatch.width()*intensity/100f else swatch.left+swatch.width()*intensity/100f;p.color=(MainActivity.GOLD and 0xffffff) or 0x30000000
                 c.drawRect(if(rtl)fillX else swatch.left,swatch.top,if(rtl)swatch.right else fillX,swatch.bottom,p);p.color=MainActivity.GOLD;p.strokeWidth=dp(h,2).toFloat();c.drawLine(fillX,swatch.top,fillX,swatch.bottom,p);c.restore()
             }
-            p.typeface=AppTypography.bold(h,h.data.bodyFont);p.textAlign=Paint.Align.CENTER;p.textSize=dp(h,13).toFloat();p.color=if(selected())MainActivity.GOLD else MainActivity.TEXT;c.drawText(name,w/2,ht-dp(h,19),p)
+            p.typeface=AppTypography.bold(h,h.data.bodyFont);p.textAlign=Paint.Align.CENTER;p.textSize=dp(h,13).toFloat()
+            if(p.measureText(name)>w-2*pad)p.textSize*=maxOf(0.7f,(w-2*pad)/p.measureText(name))
+            p.color=if(selected())MainActivity.GOLD else MainActivity.TEXT;c.drawText(name,w/2,ht-dp(h,19),p)
             if(!smooth()){p.typeface=AppTypography.body(h,h.data.bodyFont);p.textSize=dp(h,11).toFloat();p.color=MainActivity.MUTED;c.drawText("$intensity%",w/2,ht-dp(h,6),p)}
         }
     }

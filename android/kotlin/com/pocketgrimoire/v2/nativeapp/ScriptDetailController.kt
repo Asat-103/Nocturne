@@ -107,9 +107,9 @@ internal object ScriptDetailController {
         }
         val lines=roleLines(data,result)
         val primaryLogo=scriptLogo(a,name,edition);primaryLogo.contentDescription=name
-        var heroH=Math.min(detailHeroHeight(a,primaryLogo,p.body),dp(a,if(pane!=null)122f else Math.min(175f,Math.max(128f,a.resources.configuration.screenHeightDp*.20f))))
+        var heroH=Math.min(detailHeroHeight(a,primaryLogo,p.body),dp(a,if(pane!=null)92f else Math.min(175f,Math.max(128f,a.resources.configuration.screenHeightDp*.20f))))
         if(shortLandscape(a))heroH=Math.min(heroH,Math.round(64*a.resources.displayMetrics.density))
-        if(!shortLandscape(a))p.body.addView(primaryLogo,LinearLayout.LayoutParams(-1,heroH))
+        if(!shortLandscape(a)&&pane==null)p.body.addView(primaryLogo,LinearLayout.LayoutParams(-1,heroH))
         var author=item.optString("author",metadata.optString("author",""))
         if(author.trim().isEmpty()&&!edition.isNullOrEmpty())author="The Pandemonium Institute"
         val version=metadata.optString("catalogue_version")
@@ -131,10 +131,17 @@ internal object ScriptDetailController {
             viewerHeader.addView(controls,LinearLayout.LayoutParams(CharacterViewer.compactWidth(a),touch(a)).apply{leftMargin=dp(a,6f)})
             redraw.run()
         }else{val overview=RosterOverview(a,lines,initialCap);add(viewerBody,overview,0)}
-        if(shortLandscape(a)){
+        if(shortLandscape(a)||pane!=null){
             val heroStrip=row(a);heroStrip.gravity=Gravity.CENTER_VERTICAL
             heroStrip.addView(primaryLogo,LinearLayout.LayoutParams(0,heroH,1.05f))
-            heroStrip.addView(viewerHeader,LinearLayout.LayoutParams(0,-2,1.6f).apply{leftMargin=dp(a,6f)});add(p.body,heroStrip,0)
+            if(pane!=null){
+                // Separate metadata and compact controls from artwork on a short inspector.
+                val metadataColumn=column(a);metadataColumn.gravity=Gravity.CENTER_VERTICAL
+                (details.parent as? LinearLayout)?.removeView(details);metadataColumn.addView(details,LinearLayout.LayoutParams(-1,-2))
+                viewerHeader.gravity=Gravity.CENTER;metadataColumn.addView(viewerHeader,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(a,4f)})
+                heroStrip.addView(metadataColumn,LinearLayout.LayoutParams(0,-2,1.3f).apply{leftMargin=dp(a,8f)})
+            }else heroStrip.addView(viewerHeader,LinearLayout.LayoutParams(0,-2,1.6f).apply{leftMargin=dp(a,6f)})
+            add(p.body,heroStrip,0)
         }else add(p.body,viewerHeader,2)
         add(p.body,viewerBody,if(shortLandscape(a))3 else 7)
         // The cap is based on the opened window, not the live height of the
@@ -211,17 +218,17 @@ internal object ScriptDetailController {
                 };loadNotes.run()
             }
         }
-        val narrowDetail=pane!=null&&pane.detailWidth<dp(a,350f)
-        val footer=if(narrowDetail)column(a)else row(a);footer.setPadding(dp(a,8f),dp(a,7f),dp(a,8f),dp(a,7f));footer.background=shape(a,MainActivity.SURFACE,MainActivity.LINE,16);footer.elevation=dp(a,8f).toFloat();if(pane!=null)footer.gravity=Gravity.END or Gravity.CENTER_VERTICAL
+        val narrowDetail=pane!=null&&pane.detailWidth<maxOf(dp(a,290f),3*touch(a)+dp(a,130f))
+        val footer=if(narrowDetail)column(a)else row(a);footer.setPadding(dp(a,8f),dp(a,if(pane!=null)4f else 7f),dp(a,8f),dp(a,if(pane!=null)4f else 7f));footer.background=shape(a,MainActivity.SURFACE,MainActivity.LINE,16);footer.elevation=dp(a,8f).toFloat();if(pane!=null)footer.gravity=Gravity.CENTER
         val useScript=button(a,"Use script",true){
             if(a !is MainActivity){p.dismiss();onUse?.run()}
             if(!edition.isNullOrEmpty()&&a is MainActivity)a.useOfficialEdition(edition)else use.accept(result)
         };useScript.setPadding(space(a,4f),0,space(a,4f),0)
-        footer.addView(useScript,if(narrowDetail)LinearLayout.LayoutParams(-1,touch(a))else if(pane!=null)LinearLayout.LayoutParams(dp(a,176f),touch(a))else LinearLayout.LayoutParams(0,touch(a),2f))
+        footer.addView(useScript,if(narrowDetail)LinearLayout.LayoutParams(-1,touch(a))else if(pane!=null)LinearLayout.LayoutParams(minOf(dp(a,220f),maxOf(dp(a,120f),pane.detailWidth-3*touch(a)-dp(a,60f))),touch(a))else LinearLayout.LayoutParams(0,touch(a),2f))
         val actions=if(narrowDetail)row(a)else footer
         if(narrowDetail){actions.gravity=Gravity.END;footer.addView(actions,LinearLayout.LayoutParams(-1,touch(a)).apply{topMargin=dp(a,4f)})}
         for(action in listOf(saveIcon(a,data,result,save,refresh),iconAction(a,"material:share","Share script"){share(a,data,result)},iconAction(a,"material:open_in_new","Open script"){openScript(a,data,result)})){
-            actions.addView(action,(if(pane!=null)LinearLayout.LayoutParams(touch(a),touch(a))else LinearLayout.LayoutParams(0,touch(a),1f)).apply{leftMargin=space(a,8f)})
+            actions.addView(action,(if(pane!=null)LinearLayout.LayoutParams(touch(a),touch(a))else LinearLayout.LayoutParams(0,touch(a),1f)).apply{leftMargin=space(a,if(pane!=null)5f else 8f)})
         }
         p.root.addView(footer,LinearLayout.LayoutParams(-1,-2).apply{setMargins(if(p.native)0 else dp(a,12f),if(shortLandscape(a))dp(a,2f) else dp(a,5f),if(p.native)0 else dp(a,12f),if(shortLandscape(a))dp(a,3f) else dp(a,9f))})
     }

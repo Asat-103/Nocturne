@@ -111,14 +111,15 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
             setPadding(dp(18f),dp(6f),dp(18f),dp(6f));gravity=Gravity.CENTER_VERTICAL
         }
         val word=NocturneWordmark(h).apply{tag="home-wordmark"}
-        header.addView(word,LinearLayout.LayoutParams(0,dp(68f),1f))
+        header.addView(word,LinearLayout.LayoutParams(0,dp(94f),1f))
         val settings=vectorButton("material:settings","Settings"){navigateHomeTab(4)}
         val size=maxOf(dp(48f),touchSize())
         header.addView(settings,LinearLayout.LayoutParams(size,size).apply{leftMargin=dp(12f)})
-        shell.addView(header,LinearLayout.LayoutParams(-1,maxOf(dp(82f),touchSize()+dp(12f))))
-        val base=vertical().apply{setPadding(dp(14f),dp(4f),dp(14f),dp(16f))}
+        shell.gravity=Gravity.CENTER_HORIZONTAL
+        shell.addView(header,LinearLayout.LayoutParams(minOf(geometry.contentWidthPx(),Math.round(680*geometry.density)),maxOf(dp(108f),touchSize()+dp(12f))))
+        val base=vertical().apply{setPadding(dp(20f),dp(8f),dp(20f),dp(20f))}
         val library=scroll(base).apply{tag="portrait-home-script-library";isFillViewport=false;isVerticalScrollBarEnabled=false}
-        shell.addView(library,LinearLayout.LayoutParams(-1,0,1f))
+        shell.addView(library,LinearLayout.LayoutParams(minOf(geometry.contentWidthPx(),Math.round(680*geometry.density)),0,1f))
         val station=vertical().apply{tag="portrait-home-game-actions";setPadding(dp(10f),dp(10f),dp(10f),dp(10f));background=bg(PANEL,LINE,18f)}
         if(session.active)addAction(station,homeResumeCard(),-1,84,7,false)
         val operations=row()
@@ -137,54 +138,53 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
     private fun wide(bounds:FrameLayout.LayoutParams)=with(h) {
         val w=geometry
         val tiny=w.heightDp<480
-        val short=w.heightDp<640
-        val stored=data.archives.length()>0&&!short
+        val quietDesk=!tiny && data.archives.length()==0 && homeScriptKeys().size<=3
         val desk=row().apply{tag="adaptive-home-workspace";gravity=Gravity.TOP}
         root.addView(desk,bounds)
         val stationShell=vertical().apply {
-            tag="adaptive-home-station";setPadding(dp(16f),dp(if(short)8f else 16f),dp(12f),dp(if(short)8f else 16f))
+            tag="adaptive-home-station"
+            setPadding(dp(12f),dp(12f),dp(4f),dp(12f))
         }
         desk.addView(stationShell,LinearLayout.LayoutParams(adaptiveHomeLeftPx(w),-1))
         val station=vertical().apply{
-            setPadding(dp(12f),dp(if(short)4f else 8f),dp(12f),dp(if(short)4f else 8f))
+            setPadding(dp(4f),0,dp(4f),dp(4f))
+            if(quietDesk)gravity=Gravity.CENTER_VERTICAL
         }
-        stationShell.addView(station,LinearLayout.LayoutParams(-1,-1))
-        val header=row()
-        val label=text("Storyteller",13f,MUTED,true).apply{gravity=Gravity.CENTER_VERTICAL}
+        val header=row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(dp(4f),0,dp(4f),0)}
+        val label=text("Storyteller",13f,MUTED,false)
         header.addView(label,LinearLayout.LayoutParams(0,-1,1f))
-        val buttonSize=maxOf(touchSize(),if(tiny)touchSize() else dp(48f))
+        val buttonSize=maxOf(touchSize(),dp(48f))
         header.addView(vectorButton("material:settings","Settings"){navigateHomeTab(4)},LinearLayout.LayoutParams(buttonSize,buttonSize))
-        addAction(station,header,-1,48,8,tiny)
-        val brand=vertical().apply{gravity=Gravity.CENTER}
-        val markHeight=when{
-            tiny->if(session.active)28 else 44
-            short->if(session.active)42 else 68
-            stored->92
-            else->116
+        addAction(stationShell,header,-1,48,12,tiny)
+        stationShell.addView(scroll(station).apply{isVerticalScrollBarEnabled=false;isFillViewport=quietDesk},LinearLayout.LayoutParams(-1,0,1f))
+        val brand=vertical().apply{
+            tag="adaptive-home-brand"
+            gravity=Gravity.CENTER;setPadding(dp(10f),dp(12f),dp(10f),dp(12f))
         }
-        val brandPad=if(short)0 else 10
-        brand.setPadding(dp(6f),dp(brandPad.toFloat()),dp(6f),dp(brandPad.toFloat()))
-        station.addView(brand,if(stored) LinearLayout.LayoutParams(-1,dp((markHeight+24+brandPad*2+18).toFloat())) else LinearLayout.LayoutParams(-1,0,1f))
         val mark=NocturneWordmark(h).apply{tag="home-wordmark"}
-        add(brand,mark,-1,markHeight,8)
-        val subtitle=text("An Unofficial Grimoire App",13f,MUTED,false).apply{gravity=Gravity.CENTER}
-        fitMeasuredHeading(subtitle,13f);subtitle.setHorizontallyScrolling(false)
-        if(!tiny&&(!short||!session.active)) add(brand,subtitle,-1,24,8)
+        add(brand,mark,-1,if(tiny)48 else 72,6)
+        val subtitle=text("An Unofficial Grimoire App",12f,MUTED,false).apply{gravity=Gravity.CENTER}
+        fitMeasuredHeading(subtitle,12f);subtitle.setHorizontallyScrolling(false)
+        if(!tiny)add(brand,subtitle,-1,-2,0)
+        add(station,brand,-1,-2,12)
 
-        val archiveArea=vertical().apply{setPadding(dp(12f),dp(12f),dp(12f),dp(12f))}
-        val archiveScroll=scroll(archiveArea).apply{isFillViewport=true}
         val operations=vertical().apply{
             tag="adaptive-home-game-actions"
-            setPadding(dp(12f),dp(if(short)8f else 12f),dp(12f),dp(if(short)8f else 12f))
-            background=bg(PANEL,LINE,20f)
+            setPadding(dp(10f),dp(10f),dp(10f),dp(10f));background=bg(PANEL,LINE,20f)
         }
-        if(stored) {
-            station.addView(archiveScroll,LinearLayout.LayoutParams(-1,0,1f))
-            archiveArea.gravity=Gravity.BOTTOM
-        }
-        station.addView(operations,LinearLayout.LayoutParams(-1,-2))
-        if(stored) {
-            sectionLine(archiveArea,"Recent games","folder-open",4)
+        add(station,operations,-1,-2,18)
+        if(session.active)addAction(operations,homeResumeCard(),-1,84,8,tiny)
+        val primary=pill(if(session.active)"Archive & start new" else "New game",true){startSetup()}
+        IconGlyph.apply(primary,if(session.active)"folder-open" else "plus",ON_ACCENT,18,true)
+        fitMeasuredHeading(primary,13f);primary.setHorizontallyScrolling(false)
+        addAction(operations,primary,-1,52,8,tiny)
+        val games=pill("Saved games"+if(data.archives.length()>0)" · ${data.archives.length()}" else "",false){navigateHomeTab(3)}
+        IconGlyph.apply(games,"folder-open",TEXT,18,true)
+        fitMeasuredHeading(games,13f);games.setHorizontallyScrolling(false)
+        addAction(operations,games,-1,48,0,tiny)
+
+        if(data.archives.length()>0) {
+            sectionLine(station,"Recent games","folder-open",8)
             for(i in 0 until minOf(2,data.archives.length())) {
                 val recent=data.archives.optJSONObject(i) ?: continue
                 val script=recent.optString("scriptName","Grimoire")
@@ -192,39 +192,24 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
                 val entry=card().apply{setPadding(dp(10f),dp(8f),dp(10f),dp(8f))}
                 val name=text(script,15f,GOLD,true)
                 fitLine(name,11f,15f);add(entry,name,-1,-2,3)
-                val meta=text("$seats"+(if(seats==1)" player Â· " else " players Â· ")+(if(GrimoireData.savedGameEnded(recent))"Ended" else "Snapshot"),12f,MUTED,false)
+                val meta=text("$seats"+(if(seats==1)" player · " else " players · ")+(if(GrimoireData.savedGameEnded(recent))"Ended" else "Snapshot"),12f,MUTED,false)
                 add(entry,meta,-1,-2,0)
-                entry.minimumHeight=touchSize();entry.isFocusable=true
+                entry.minimumHeight=maxOf(touchSize(),dp(48f));entry.isFocusable=true
                 entry.contentDescription="Saved game $script, open archive"
                 entry.setOnClickListener{navigateHomeTab(3)}
-                add(archiveArea,entry,-1,-2,6)
+                add(station,entry,-1,-2,6)
             }
         }
-        val games=pill("Saved games"+if(data.archives.length()>0)" Â· ${data.archives.length()}" else "",false){navigateHomeTab(3)}
-        IconGlyph.apply(games,"folder-open",TEXT,18,true)
-        if(tiny) {
-            games.text="Saved games";games.contentDescription="Saved games Â· ${data.archives.length()}"
-            fitMeasuredHeading(games,12f);games.setHorizontallyScrolling(false);games.setPadding(dp(3f),0,dp(3f),0)
-        }
-        addAction(operations,games,-1,48,8,tiny)
-        if(session.active)addAction(operations,homeResumeCard(),-1,if(tiny)72 else 84,8,tiny)
-        val primary=pill(if(session.active)"Archive & start new" else "New game",true){startSetup()}
-        if(tiny) {
-            primary.text=if(session.active)"Archive & new" else "New game"
-            primary.contentDescription=if(session.active)"Archive & start new" else "New game"
-            fitMeasuredHeading(primary,12f);primary.setHorizontallyScrolling(false);primary.setPadding(dp(3f),0,dp(3f),0)
-        }
-        addAction(operations,primary,-1,if(short)48 else 56,0,tiny)
         val hinge=w.separatingHinge()
         desk.addView(View(h),LinearLayout.LayoutParams(if(hinge!=null)w.hingeGapPx() else dp(16f),-1))
         val library=FrameLayout(h).apply{tag="adaptive-home-library"}
         desk.addView(library,LinearLayout.LayoutParams(0,-1,1f))
         val grid=vertical().apply{
             setPadding(dp(if(tiny)8f else 16f),dp(if(tiny)6f else 16f),dp(if(tiny)8f else 16f),dp(20f))
+            if(quietDesk)gravity=Gravity.CENTER_VERTICAL
         }
-        val list=scroll(grid).apply{isVerticalScrollBarEnabled=false}
-        val right=if(hinge!=null)w.rightPanePx() else w.contentWidthPx()-adaptiveHomeLeftPx(w)-dp(16f)
-        val pane=maxOf(1,minOf(maxOf(1,right),Math.round(900*w.density)))
+        val list=scroll(grid).apply{isVerticalScrollBarEnabled=false;isFillViewport=quietDesk}
+        val pane=adaptiveHomeScriptPaneWidth(w)
         library.addView(list,FrameLayout.LayoutParams(pane,-1,Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         sectionLine(grid,"Scripts","book-open",7);renderHomeScripts(grid)
         Unit
