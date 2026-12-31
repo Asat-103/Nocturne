@@ -35,6 +35,20 @@ public final class ArrangementAlpha10Spec {
        }
        cases++;
       }
+  double circleWorst=1;
+  int equalCircle=0;
+  for(int[] board:new int[][]{{360,630},{400,760},{640,360},{760,440},{580,580}})
+   for(int n=7;n<=14;n++)for(int[] shape:new int[][]{{100,100,100},{80,100,85},{100,80,85}}){
+    TableLayout t=new TableLayout();t.measureBoardCustomized(board[0],board[1],8,1,n,"circle",20,false,false,0,shape[0],shape[1],shape[2]);
+    double shortest=Double.MAX_VALUE,longest=0;
+    for(int i=0;i<n;i++){
+       int next=(i+1)%n;double d=Math.hypot(t.x(i)-t.x(next),t.y(i)-t.y(next));shortest=Math.min(shortest,d);longest=Math.max(longest,d);
+    }
+    circleWorst=Math.max(circleWorst,longest/shortest);
+    if(longest/shortest>1.45)throw new AssertionError("Uneven circle adjacent spacing: "+longest/shortest+" "+n+" "+board[0]+"x"+board[1]);
+    equalCircle++;
+   }
+  System.out.printf("%d elliptical equal-arc cases, worst adjacent chord ratio %.3f%n",equalCircle,circleWorst);
   int collisions=0;
   for(int w:new int[]{280,385,540,900})for(int h:new int[]{350,612,760,580})for(int n=5;n<=20;n++)for(String mode:new String[]{"circle","horseshoe","columns"})
    for(int[] shape:new int[][]{{100,100,100},{70,100,95},{100,75,90},{60,60,70}}){

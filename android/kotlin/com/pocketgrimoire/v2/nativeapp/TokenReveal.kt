@@ -129,7 +129,9 @@ internal object TokenReveal {
             }
         }
     }
-    @JvmStatic fun present(h:MainActivity,d:GrimoireData,front:String,back:String,ids:List<String>,customColor:Int) {
+    @JvmStatic fun present(h:MainActivity,d:GrimoireData,front:String,back:String,ids:List<String>,customColor:Int)=
+        present(h,d,front,back,ids,customColor,"auto","auto")
+    @JvmStatic fun present(h:MainActivity,d:GrimoireData,front:String,back:String,ids:List<String>,customColor:Int,frontArtwork:String,backArtwork:String) {
         val roles=ids.mapNotNull { d.role(it) }
         if(front.isEmpty()&&back.isEmpty()&&roles.size==1){
             role(h,d,roles[0],"Return to grimoire")
@@ -163,22 +165,26 @@ internal object TokenReveal {
                 val landscape=h.resources.configuration.orientation==Configuration.ORIENTATION_LANDSCAPE
                 val cardW=if(side)cardSide else max(px(h,100),min(h.resources.displayMetrics.widthPixels-px(h,26),px(h,if(only)if(landscape)340 else 274 else 410)))
                 val horizontal=px(h,if(only)18 else 16)
-                val top=px(h,if(only)if(landscape)68 else 142 else 20)
-                val bottom=px(h,if(only)26 else 20)
+                val top=px(h,if(only)16 else 10)
+                val bottom=px(h,if(only)26 else 14)
+                val artHeight=px(h,if(only)if(landscape)100 else 145 else if(side)90 else 85)
                 val card=h.vertical()
                 card.gravity=Gravity.CENTER
                 card.setPadding(horizontal,top,horizontal,bottom)
                 card.isClickable=true
                 face=card
+                val art=InfoArtworkView(h);art.tag="info-reveal-artwork"
+                card.addView(art,LinearLayout.LayoutParams(-1,artHeight).apply{bottomMargin=px(h,8)})
                 val text=h.text("",20f,IVORY,false)
                 text.gravity=Gravity.CENTER
                 text.typeface=TokenStudio.infoTypeface(h)
                 text.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 h.add(card,text,-1,-2,0)
-                val bind:(String)->Unit={phrase ->
+                val bind:(String,String)->Unit={phrase,symbol ->
                     var tint=if(customColor!=0)customColor else TokenStudio.infoColor(phrase)
                     if(tint==0)tint=0xff403346.toInt()
-                    card.background=TokenStudio.physicalCard(h,tint,false,phrase,true)
+                    card.background=TokenStudio.physicalCard(h,tint,false,phrase,true,"none")
+                    art.bind(phrase,symbol);art.visibility=if(symbol=="none")View.GONE else View.VISIBLE
                     card.contentDescription=phrase
                     val sp=when{
                         phrase.length<=26->if(only)35 else 30
@@ -190,18 +196,18 @@ internal object TokenReveal {
                     text.text=TokenStudio.infoWords(h,phrase,TokenStudio.UPSTREAM_MESSAGES.contains(phrase))
                 }
                 var required=px(h,if(only)if(landscape)214 else 320 else 104)
-                for(faceText in arrayOf(front,back))if(faceText.isNotEmpty()){
-                    bind(faceText)
+                for((faceText,symbol) in arrayOf(front to frontArtwork,back to backArtwork))if(faceText.isNotEmpty()){
+                    bind(faceText,symbol)
                     text.measure(View.MeasureSpec.makeMeasureSpec(max(1,cardW-horizontal*2),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
-                    required=max(required,text.measuredHeight+top+bottom)
+                    required=max(required,text.measuredHeight+top+bottom+if(symbol=="none")0 else artHeight+px(h,8))
                 }
                 card.minimumHeight=required
-                bind(front)
+                bind(front,frontArtwork)
                 val cp=LinearLayout.LayoutParams(cardW,-2)
                 cp.gravity=if(side)Gravity.CENTER_VERTICAL else Gravity.CENTER_HORIZONTAL
                 if(side)cp.rightMargin=px(h,8) else cp.bottomMargin=px(h,if(roles.isEmpty())5 else 12)
                 composition.addView(card,cp)
-                update={bind(if(reverse)back else front)}
+                update={bind(if(reverse)back else front,if(reverse)backArtwork else frontArtwork)}
             }
             val tokenHost=if(side)h.vertical() else panel
             if(side){

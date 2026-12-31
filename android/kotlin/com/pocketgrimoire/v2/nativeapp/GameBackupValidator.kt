@@ -23,6 +23,8 @@ object GameBackupValidator {
 
     private fun check(ok:Boolean,msg:String){if(!ok)throw IllegalArgumentException(msg)}
     private fun string(v:Any?,max:Int)=v is String&&v.length<=max
+    private val artworkId=Regex("[a-z0-9_-]{1,40}")
+    private fun infoArtworkId(v:Any?)=v is String&&artworkId.matches(v)
     private fun integer(v:Any?,min:Int,max:Int):Boolean {
         if(v !is Number)return false
         val n=v.toDouble()
@@ -100,8 +102,12 @@ object GameBackupValidator {
         for(i in 0 until library!!.length())data.normalizePublic(library.optJSONArray(i))
         for(i in 0 until info!!.length()){
             val token=info.optJSONArray(i)
-            check(token!=null&&(token.length()==2||(token.length()==3&&integer(token.opt(2),0,7)))&&
-                string(token.opt(0),500)&&string(token.opt(1),500),"Invalid information token")
+            // Legacy cards have 2 or 3 entries. New cards add stable, path-safe
+            // artwork IDs for both faces (unknown future IDs render as automatic).
+            val shape=token!=null&&(token.length()==2||
+                (token.length()==3&&integer(token.opt(2),0,7))||
+                (token.length()==5&&integer(token.opt(2),0,7)&&infoArtworkId(token.opt(3))&&infoArtworkId(token.opt(4))))
+            check(shape&&string(token!!.opt(0),500)&&string(token.opt(1),500),"Invalid information token")
         }
         for(i in 0 until reminders!!.length()){
             val r=reminders.optJSONObject(i)

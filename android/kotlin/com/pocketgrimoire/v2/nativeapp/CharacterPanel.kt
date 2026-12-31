@@ -8,6 +8,8 @@ import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.view.ViewParent
 import android.widget.*
 import java.util.Locale
 import java.util.function.BiConsumer
@@ -35,8 +37,7 @@ internal object CharacterPanel {
             })
             val surface = addPage(h,l,6)
             val page=surface.page
-            render(h,role,page,surface.tabs,changed,extras)
-            if(wiki)attachWiki(h,page,role,actionLabel)
+            render(h,role,page,surface.tabs,changed,extras,wiki=wiki,actionLabel=actionLabel)
             attachAction(h,l,actionLabel,action,Runnable(h::dismissUserSheet))
         }
     }
@@ -50,8 +51,7 @@ internal object CharacterPanel {
         if(role==null)return
         val surface=addPage(h,container,9)
         val page=surface.page
-        render(h,role,page,surface.tabs,changed,extras,true)
-        attachWiki(h,page,role,actionLabel,true)
+        render(h,role,page,surface.tabs,changed,extras,true,actionLabel=actionLabel)
         if(action!=null && actionLabel!=null){
             val footer=h.row().apply { gravity=Gravity.END or Gravity.CENTER_VERTICAL }
             val buttonBox=h.vertical()
@@ -71,12 +71,13 @@ internal object CharacterPanel {
         container.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         return ReferenceSurface(page,tabs)
     }
-    private fun attachWiki(h: MainActivity,page: LinearLayout,role: GrimoireData.Role,actionLabel: String?,inline: Boolean=false) {
-        val official=h.data.official[role.id] ?: return
-        if(actionLabel?.lowercase(Locale.ROOT)?.contains("wiki")==true)return
+    private fun attachWiki(h: MainActivity,page: LinearLayout,role: GrimoireData.Role,actionLabel: String?,inline: Boolean=false):View? {
+        val official=h.data.official[role.id] ?: return null
+        if(actionLabel?.lowercase(Locale.ROOT)?.contains("wiki")==true)return null
         val button=h.pill("Open in Wiki",false){WikiUi.open(h,official.name)}
         IconGlyph.apply(button,"book-open",TEXT,19,true)
         h.add(page,button,if(inline)minOf(h.dp(220),AdaptiveCataloguePane.width(page,h,h.dp(260))) else -1,48,10)
+        return button
     }
     private fun attachAction(h: MainActivity,container: LinearLayout,label: String?,action: Runnable?,close: Runnable) {
         if(action==null||label.isNullOrEmpty())return
@@ -86,7 +87,7 @@ internal object CharacterPanel {
         h.add(container,button,-1,52,8)
     }
     private fun render(h: MainActivity,role: GrimoireData.Role,page: LinearLayout,tabsHost:LinearLayout,changed: Runnable?,
-                       extras: BiConsumer<LinearLayout,ImageView>?,inline: Boolean=false) {
+                       extras: BiConsumer<LinearLayout,ImageView>?,inline: Boolean=false,wiki:Boolean=true,actionLabel:String?=null) {
         val official=h.data.official.containsKey(role.id)
         val overview=h.vertical();val tokenPage=h.vertical();val almanac=h.vertical()
         val overviewFlavour=h.vertical();val almanacFlavour=h.vertical();val almanacIndex=h.vertical()
@@ -97,6 +98,8 @@ internal object CharacterPanel {
         val labels=if(official)arrayOf("Overview","Almanac","Token")else arrayOf("Overview","Token")
         val pages=if(official)arrayOf(overview,almanac,tokenPage)else arrayOf(overview,tokenPage)
         var selected=0
+        var wikiButton:View?=null
+        val tokenIndex=pages.lastIndex
         var generation=0
         val offsets=IntArray(labels.size)
         val tabs=AnimatedSegments(h,labels,null,0){index ->
@@ -106,7 +109,8 @@ internal object CharacterPanel {
             val ticket=++generation
             for(i in labels.indices) pages[i].visibility=if(i==index)View.VISIBLE else View.GONE
             if(official&&index==1)openAlmanac?.run()
-            if(index==(if(official)2 else 1)&&tokenPage.childCount==0) addToken(h,role,tokenPage,facts.reminders)
+            wikiButton?.visibility=if(index==tokenIndex)View.GONE else View.VISIBLE
+            if(index==tokenIndex&&tokenPage.childCount==0) addToken(h,role,tokenPage,facts.reminders,inline)
             if(scroll!=null){
                 // Let the new visible page measure before restoring its own scroll offset.
                 scroll.post{if(ticket==generation&&scroll.isAttachedToWindow)scroll.scrollTo(0,offsets[index])}
@@ -116,6 +120,9 @@ internal object CharacterPanel {
         h.add(tabsHost,tabs,-1,52,2)
         for(i in labels.indices){pages[i].visibility=if(i==0)View.VISIBLE else View.GONE;h.add(page,pages[i],-1,-2,4)}
         renderReference(h,role,facts,overview,overview,changed,extras,inline,overviewFlavour,false,favouritePainters)
+        // The Wiki link remains available on reference tabs, but does not consume
+        // the dedicated tactile token surface.
+        if(wiki)wikiButton=attachWiki(h,page,role,actionLabel,inline)
         if(official){
             val quick=View(h).apply{visibility=View.GONE}
             val showArticle=OfficialAlmanacs.bind(h,role,almanacArticle,overviewFlavour,almanacFlavour,almanacIndex,quick)
@@ -129,51 +136,205 @@ internal object CharacterPanel {
             }
         }
     }
-    private fun addToken(h:MainActivity,role:GrimoireData.Role,page:LinearLayout,reminders:Map<String,Int>){
+    private fun addToken(h:MainActivity,role:GrimoireData.Role,page:LinearLayout,reminders:Map<String,Int>,inline:Boolean){
         val token=GrimoireBoard.TokenView(h,h.data,role,if(role.evil())"evil" else "good",false,false,0)
         token.contentDescription=role.name+". "+role.ability
         token.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES
-        val square=object:FrameLayout(h){
-            override fun onMeasure(widthSpec:Int,heightSpec:Int){
-                val side=minOf(MeasureSpec.getSize(widthSpec),minOf(h.dp(360),Math.round(resources.displayMetrics.heightPixels*(if(resources.configuration.screenHeightDp<480).41f else .68f))))
-                val exact=MeasureSpec.makeMeasureSpec(side,MeasureSpec.EXACTLY)
-                super.onMeasure(exact,exact)
+        val square=FrameLayout(h).apply { tag="character-token-hit";clipChildren=false;clipToPadding=false }
+        square.addView(token,FrameLayout.LayoutParams(-1,-1))
+        // The hit plate never tilts: coordinates stay stable even when the visual
+        // token rotates under the fingertip.
+        tactileToken(h,token,square)
+        val details=h.vertical()
+        val short=h.resources.configuration.orientation==Configuration.ORIENTATION_LANDSCAPE&&h.resources.configuration.screenHeightDp<500
+        h.add(details,h.text(role.ability,if(short)14 else 15,TEXT,false).apply{
+            gravity=Gravity.CENTER;setPadding(h.dp(8),h.dp(2),h.dp(8),h.dp(3))
+        },-1,-2,0)
+        if(reminders.isNotEmpty())compactTokenReminders(h,details,role,reminders,short)
+        page.addView(TokenFitLayout(h,square,details,inline),LinearLayout.LayoutParams(-1,-2))
+    }
+
+    /** Measure the text and reminder tiles before sizing the hero. Reserve actual
+     * surrounding chrome, rather than using a fixed fraction of screen height.
+     * Tablet/landscape displays can place the reference alongside the token.
+     * Very small sheets or exceptional reminder lists retain normal fallback scroll. */
+    private class TokenFitLayout(val h:MainActivity,val square:View,val details:View,val inline:Boolean):ViewGroup(h){
+        private var horizontal=false
+        private val gap get()=h.dp(7)
+        init{
+            tag="character-token-fit"
+            clipChildren=false;clipToPadding=false
+            addView(square,LayoutParams(-2,-2));addView(details,LayoutParams(-1,-2))
+        }
+        private fun exact(n:Int)=MeasureSpec.makeMeasureSpec(maxOf(0,n),MeasureSpec.EXACTLY)
+        private fun natural(v:View,width:Int){v.measure(exact(width),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED))}
+        private fun availableHeight():Int{
+            var overhead=0
+            var child:View=this
+            while(true){
+                val parent=child.parent as? ViewGroup ?: break
+                if(parent !is ScrollView&&parent !is LinearLayout)break
+                val margins=child.layoutParams as? MarginLayoutParams
+                overhead+=parent.paddingTop+parent.paddingBottom+(margins?.topMargin?:0)+(margins?.bottomMargin?:0)
+                if(parent is ScrollView&&(inline||h.adaptiveGrim()&&h.docked())&&parent.height>0)
+                    return maxOf(0,parent.height-overhead-h.dp(3))
+                if(parent is LinearLayout&&parent.orientation==LinearLayout.VERTICAL){
+                    for(i in 0 until parent.childCount){
+                        val sibling=parent.getChildAt(i)
+                        if(sibling===child||sibling.visibility==View.GONE)continue
+                        val lp=sibling.layoutParams as? MarginLayoutParams
+                        overhead+=maxOf(sibling.measuredHeight,maxOf(0,lp?.height?:0))+(lp?.topMargin?:0)+(lp?.bottomMargin?:0)
+                    }
+                }
+                child=parent
+            }
+            val cap=if(inline)h.resources.displayMetrics.heightPixels-h.dp(140)
+                else minOf(h.dp(720),h.maxSheetHeight(h.docked()))
+            // Allow for the sheet to complete its first measurement or resize
+            // animation; avoid chasing its current intermediate height.
+            return maxOf(0,cap-overhead-h.dp(9))
+        }
+        override fun onMeasure(widthSpec:Int,heightSpec:Int){
+            val w=if(MeasureSpec.getMode(widthSpec)==MeasureSpec.UNSPECIFIED)h.dp(320)else MeasureSpec.getSize(widthSpec)
+            val budget=availableHeight()
+            horizontal=w>=h.dp(520)||(w>=h.dp(340)&&h.resources.configuration.orientation==Configuration.ORIENTATION_LANDSCAPE&&h.resources.configuration.screenHeightDp<500)
+            val minSide=minOf(w,h.dp(if(horizontal)88 else 112))
+            val maxSide=minOf(w,h.dp(360))
+            val side=if(horizontal){
+                val left=minOf(maxSide,maxOf(minSide,(w*.42f).toInt()))
+                minOf(left,maxOf(minSide,budget))
+            }else{
+                natural(details,w)
+                minOf(maxSide,maxOf(minSide,budget-details.measuredHeight-gap))
+            }
+            square.measure(exact(side),exact(side))
+            natural(details,if(horizontal)maxOf(1,w-side-gap)else w)
+            setMeasuredDimension(w,if(horizontal)maxOf(side,details.measuredHeight)else side+gap+details.measuredHeight)
+        }
+        override fun onLayout(changed:Boolean,l:Int,t:Int,r:Int,b:Int){
+            val side=square.measuredWidth
+            if(horizontal){
+                val y=maxOf(0,(height-side)/2)
+                square.layout(0,y,side,y+side)
+                val dy=maxOf(0,(height-details.measuredHeight)/2)
+                details.layout(side+gap,dy,width,dy+details.measuredHeight)
+            }else{
+                val x=(width-side)/2
+                square.layout(x,0,x+side,side)
+                details.layout(0,side+gap,width,side+gap+details.measuredHeight)
             }
         }
-        tactileToken(h,token)
-        square.addView(token,FrameLayout.LayoutParams(-1,-1))
-        page.addView(square,LinearLayout.LayoutParams(-2,-2).apply{gravity=Gravity.CENTER_HORIZONTAL})
-        h.add(page,h.text(role.ability,15,TEXT,false).apply{gravity=Gravity.CENTER;setPadding(h.dp(9),0,h.dp(9),h.dp(3))},-1,-2,6)
-        reminderSection(h,page,role,126,reminders,true)
     }
-    /** Local fingertip response, not a gameplay action. Vertical scrolling still wins. */
-    private fun tactileToken(h:MainActivity,token:View){
+
+    private fun compactTokenReminders(h:MainActivity,host:LinearLayout,role:GrimoireData.Role,reminders:Map<String,Int>,short:Boolean){
+        val card=h.vertical().apply{
+            tag="character-section:Reminder tokens";background=h.bg(SURFACE,LINE,12)
+            setPadding(h.dp(7),h.dp(if(short)3 else 5),h.dp(7),h.dp(if(short)4 else 6))
+        }
+        val title=h.text("Reminder tokens",13,GOLD,true).apply{gravity=Gravity.CENTER;includeFontPadding=false}
+        h.add(card,title,-1,-2,0)
+        val grid=TokenReminderGrid(h)
+        reminders.forEach{(label,count)->
+            val tile=h.vertical().apply{gravity=Gravity.CENTER_HORIZONTAL}
+            val ref=GrimoireData.Reminder(label,role.id,0xffd9c89b.toInt())
+            val chip=GrimoireBoard.Chip(h,h.data,ref,-1,-1,role).apply{
+                isFocusable=false;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;tag="character-reminder-art"
+            }
+            val hit=FrameLayout(h).apply{clipChildren=false;clipToPadding=false}
+            hit.addView(chip,FrameLayout.LayoutParams(-1,-1));tactileToken(h,chip,hit)
+            val side=if(short)44 else 54
+            tile.addView(hit,h.lp(side,side).apply{gravity=Gravity.CENTER_HORIZONTAL})
+            h.add(tile,h.text(label+if(count>1)" x"+count else "",12,TEXT,false).apply{
+                gravity=Gravity.CENTER;isSingleLine=false;maxLines=Int.MAX_VALUE;includeFontPadding=false
+            },-1,-2,2)
+            grid.addView(tile,ViewGroup.LayoutParams(-2,-2))
+        }
+        h.add(card,grid,-1,-2,4);h.add(host,card,-1,-2,5)
+    }
+
+    /** Wrap based on the measured width, including split/tablet inspectors. */
+    private class TokenReminderGrid(val h:MainActivity):ViewGroup(h){
+        private var cols=1
+        private var tileWidth=1
+        private val rowHeights=ArrayList<Int>()
+        private val gap get()=h.dp(3)
+        override fun onMeasure(widthSpec:Int,heightSpec:Int){
+            val w=MeasureSpec.getSize(widthSpec)
+            cols=minOf(childCount.coerceAtLeast(1),maxOf(1,minOf(5,w/maxOf(1,h.dp(74)))))
+            tileWidth=maxOf(1,(w-(cols-1)*gap)/cols)
+            rowHeights.clear()
+            for(i in 0 until childCount){
+                val v=getChildAt(i)
+                v.measure(MeasureSpec.makeMeasureSpec(tileWidth,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED))
+                val row=i/cols
+                if(row==rowHeights.size)rowHeights.add(0)
+                rowHeights[row]=maxOf(rowHeights[row],v.measuredHeight)
+            }
+            setMeasuredDimension(w,rowHeights.sum()+maxOf(0,rowHeights.size-1)*gap)
+        }
+        override fun onLayout(changed:Boolean,l:Int,t:Int,r:Int,b:Int){
+            var y=0
+            rowHeights.forEachIndexed{row,rowHeight->
+                val count=minOf(cols,childCount-row*cols)
+                var x=(width-(count*tileWidth+(count-1)*gap))/2
+                for(i in 0 until count){
+                    val v=getChildAt(row*cols+i);v.layout(x,y,x+tileWidth,y+v.measuredHeight);x+=tileWidth+gap
+                }
+                y+=rowHeight+gap
+            }
+        }
+    }
+
+    /** Local fingertip response, never a gameplay action. A gesture beginning
+     * inside the stable hit plate is owned until UP/CANCEL, even in a scrollable
+     * sheet. Drags started elsewhere can still scroll the reference normally. */
+    private fun tactileToken(h:MainActivity,token:View,hit:View=token){
         token.cameraDistance=h.resources.displayMetrics.density*6000f
+        var gestureParent:ViewParent?=null
+        var activePointer=-1
+        fun release(){
+            gestureParent?.requestDisallowInterceptTouchEvent(false)
+            gestureParent=null;activePointer=-1
+        }
         fun rest(animate:Boolean){
             token.animate().cancel()
             if(animate)token.animate().rotationX(0f).rotationY(0f).scaleX(1f).scaleY(1f).setDuration(190)
                 .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
             else{token.rotationX=0f;token.rotationY=0f;token.scaleX=1f;token.scaleY=1f}
         }
-        fun tilt(event:MotionEvent,first:Boolean){
-            val x=(event.x/maxOf(1,token.width)-.5f).coerceIn(-.5f,.5f)
-            val y=(event.y/maxOf(1,token.height)-.5f).coerceIn(-.5f,.5f)
+        fun tilt(event:MotionEvent,index:Int,first:Boolean){
+            val x=(event.getX(index)/maxOf(1,hit.width)-.5f).coerceIn(-.5f,.5f)
+            val y=(event.getY(index)/maxOf(1,hit.height)-.5f).coerceIn(-.5f,.5f)
             token.animate().cancel()
             if(first)token.animate().rotationX(-y*18f).rotationY(x*18f).scaleX(.975f).scaleY(.975f).setDuration(85).start()
             else{token.rotationX=-y*18f;token.rotationY=x*18f;token.scaleX=.975f;token.scaleY=.975f}
         }
-        token.setOnTouchListener{_,e->
-            if(h.data.reduceMotion){rest(false);return@setOnTouchListener false}
+        hit.setOnTouchListener{_,e->
+            if(h.data.reduceMotion){release();rest(false);return@setOnTouchListener false}
             when(e.actionMasked){
-                MotionEvent.ACTION_DOWN->{tilt(e,true);true}
-                MotionEvent.ACTION_MOVE->{tilt(e,false);true}
-                MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{rest(true);true}
+                MotionEvent.ACTION_DOWN->{
+                    release();gestureParent=hit.parent;activePointer=e.getPointerId(0)
+                    gestureParent?.requestDisallowInterceptTouchEvent(true);tilt(e,0,true);true
+                }
+                MotionEvent.ACTION_MOVE->{
+                    val index=e.findPointerIndex(activePointer)
+                    if(index>=0)tilt(e,index,false)
+                    true
+                }
+                MotionEvent.ACTION_POINTER_UP->{
+                    if(e.getPointerId(e.actionIndex)==activePointer){
+                        val next=if(e.actionIndex==0)1 else 0
+                        if(next<e.pointerCount){activePointer=e.getPointerId(next);tilt(e,next,false)}
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{release();rest(true);true}
                 else->true
             }
         }
-        token.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{
+        hit.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{
             override fun onViewAttachedToWindow(v:View)=Unit
-            override fun onViewDetachedFromWindow(v:View){rest(false)}
+            override fun onViewDetachedFromWindow(v:View){release();rest(false)}
         })
     }
     private fun renderReference(h:MainActivity,role:GrimoireData.Role,facts:CharacterReferenceFacts,page:LinearLayout,details:LinearLayout,

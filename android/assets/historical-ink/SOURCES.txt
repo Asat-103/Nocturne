@@ -1,37 +1,85 @@
 Historical ink artwork in Nocturne
-All source scans listed below are expressly marked Public Domain / Public Domain
-Mark, and were chosen for authentic printed or engraved marks. These small
-lossless WebP plates use original source pixels, not recreated paths or AI art.
-We cropped source illustrations, removed the scanned paper by extracting ink
-luminance as alpha, resampled, and gently faded crop edges; Nocturne tints the
-transparent masks in the viewer. No endorsement by the collections is implied.
+Lossless WebP plates retain original artwork pixels, not recreated paths or AI
+art. Scans are cropped, resized, extracted to transparent ink, and occasionally
+edge-faded. Selected fine-line plates (thumbs, hands, gestures and horned
+heads) have a small alpha-mask line-weight increase for readability at
+mobile picker size. Nocturne tints the masks; no endorsement is implied.
 
-town.webp — Hartmann Schedel, Nuremberg Chronicle, view of Strasbourg,
-folio CXXXIX verso / CXL recto (1493). Public domain.
-https://commons.wikimedia.org/wiki/File:Strasbourg1493.png
-https://upload.wikimedia.org/wikipedia/commons/4/40/Strasbourg1493.png
-The town view is cropped to remove page captions / outer borders.
+town.webp - Johannes van Doetecum I, Country Village with Church Tower,
+from Multifariarum casularum ruriumque lineamenta curiose ad vivum expressa,
+after Master of the Small Landscapes, 16th century. Metropolitan Museum of
+Art object 415275; Open Access CC0. Crop of the village.
+https://www.metmuseum.org/art/collection/search/415275
+https://images.metmuseum.org/CRDImages/dp/web-large/DP825663.jpg
 
-eye.webp / eyes.webp — T. Milton, The human eye: ten figures, showing the eye
+eye.webp / eyes.webp - T. Milton, The human eye: ten figures, showing the eye
 open and closed (1809), engraving. Wellcome Collection. Public Domain Mark.
+Two separate front-view eye crops, one mirrored; tear ducts face inward.
 https://wellcomecollection.org/works/ujrhdw8w
 https://iiif.wellcomecollection.org/image/V0008055FA/full/full/0/default.jpg
-Two separate front-view eyes cropped from the engraving; one mirrored in pair.
 
-hands.webp — Bernard Picart, engraving with etching; hands showing lines and
-features to be interpreted by palmistry, from plate XXVIII (Wellcome 33482i).
-Wellcome Collection. Public Domain Mark.
+hands.webp - Bernard Picart, hands showing features interpreted by palmistry,
+plate XXVIII (Wellcome 33482i), engraving and etching. Public Domain Mark.
 https://wellcomecollection.org/works/wwyz85nm
 https://iiif.wellcomecollection.org/image/V0025817ER/full/full/0/default.jpg
 
-demon.webp — title-page demon ornament, Jacques Collin de Plancy,
-Dictionnaire infernal, 6th edition (1863). Public domain mechanical scan.
-https://commons.wikimedia.org/wiki/File:D%C3%A9mon-s%C3%A9parateur.png
-https://upload.wikimedia.org/wikipedia/commons/a/ad/D%C3%A9mon-s%C3%A9parateur.png
+demon.webp - Francois Chauveau, Satyr Mask with a Laurel Wreath Draped Over
+the Horns, Divers Masques, ca.1635-45. Met object 425532, Open Access CC0;
+crop isolating the head.
+https://www.metmuseum.org/art/collection/search/425532
+https://images.metmuseum.org/CRDImages/dp/web-large/DP837352.jpg
 
-compass.webp — Piri Reis, compass rose from the 1513 chart. Public domain.
+horns.webp - Francois Chauveau, Satyr Mask with Horns and a Twisted Beard
+Wearing an Ivy Wreath, Divers Masques, ca.1635-45. Met 425519, Open Access
+CC0; crop of horns.
+https://www.metmuseum.org/art/collection/search/425519
+https://images.metmuseum.org/CRDImages/dp/web-large/DP837339.jpg
+
+compass.webp - Piri Reis, compass rose from 1513 chart. Public domain.
 https://commons.wikimedia.org/wiki/File:Piri_Reis_map_compass_rose.png
 https://upload.wikimedia.org/wikipedia/commons/6/6a/Piri_Reis_map_compass_rose.png
 
-Public Domain Mark:
-https://creativecommons.org/publicdomain/mark/1.0/
+fist.webp / stop.webp / pray.webp - John Bulwer, p.151, 24 hand gestures
+from Chirologia (1644). Credit: Wellcome Collection, L0071892. CC BY 4.0
+(Wikimedia file). Individual gestures cropped and converted into ink masks.
+https://wellcomecollection.org/works/vupz3cvb
+https://commons.wikimedia.org/wiki/File:P._151,_24_hand_gestures,_from_Chirologia..._Wellcome_L0071892.jpg
+https://iiif.wellcomecollection.org/image/L0071892/full/full/0/default.jpg
+https://creativecommons.org/licenses/by/4.0/
+
+thumb-up.webp / thumb-down.webp - Balex, Thumbs Up (2011), Openclipart,
+CC0 public-domain dedication. Original dark linework; rotated 180 degrees
+for down. Modern illustration.
+https://openclipart.org/detail/148843/thumbs-up
+https://openclipart.org/image/800px/148843?disposition=attachment
+https://openclipart.org/faq/public-domain-release
+
+point.webp - Historic printed manicule from Extracts From Adam's Diary
+(Mark Twain); Wikimedia Commons, public domain. Resampled ink mask.
+https://commons.wikimedia.org/wiki/File:HandPointingRight.PNG
+
+danger.webp / hourglass.webp - Christoffel van Sichem (I), coat of arms
+depicting altar, coffin and skull and crossbones, woodcut. Wellcome Collection
+33856i, Public Domain Mark. Cropped skull-and-crossbones and upper hourglass.
+https://wellcomecollection.org/works/c952k8gg
+https://iiif.wellcomecollection.org/image/V0042073/full/full/0/default.jpg
+
+skull.webp - Albrecht Durer, Coat of Arms with a Skull. Met 391114;
+Open Access CC0. Cropped skull.
+https://www.metmuseum.org/art/collection/search/391114
+https://images.metmuseum.org/CRDImages/dp/web-large/DP815408.jpg
+
+sun.webp / moon.webp - Juan Llorens, Broadside with 48 allegorical figures
+pertaining to the sun and the moon. Met 359076; Open Access CC0.
+Individual sun/moon illustrations, cropped.
+https://www.metmuseum.org/art/collection/search/359076
+https://images.metmuseum.org/CRDImages/dp/web-large/DP875723.jpg
+
+question.webp / exclamation.webp / plus.webp / minus.webp / cross.webp /
+star.webp - Typographic glyphs rasterized from bundled Eczar Bold
+(fonts/Eczar-Bold.ttf). SIL Open Font License 1.1; full attribution
+and terms included in fonts/Eczar-OFL.txt. These are typeset glyphs.
+
+Met Open Access: https://www.metmuseum.org/policies/image-resources
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+Public Domain Mark: https://creativecommons.org/publicdomain/mark/1.0/

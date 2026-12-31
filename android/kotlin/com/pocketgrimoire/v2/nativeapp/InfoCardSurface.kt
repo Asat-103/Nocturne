@@ -2,6 +2,7 @@ package com.pocketgrimoire.v2.nativeapp
 
 import android.graphics.*
 import android.graphics.drawable.Drawable
+import android.view.View
 import java.util.Locale
 import java.util.Random
 import kotlin.math.min
@@ -16,7 +17,8 @@ internal class InfoCardSurface(
     private val tone: Int,
     private val selected: Boolean,
     phrase: String,
-    private val ornate: Boolean
+    private val ornate: Boolean,
+    private val symbol: String = "auto"
 ): Drawable() {
     private val phrase = phrase.lowercase(Locale.ROOT)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -73,7 +75,8 @@ internal class InfoCardSurface(
             c.save()
             c.translate(r.centerX(),r.top+if(ht>w*1.04f) min(ht*.30f,w*.32f) else ht*.31f)
             c.scale(motif,motif)
-            InfoEngraving.draw(c,paint,phrase,host)
+            if(symbol=="auto")InfoEngraving.draw(c,paint,phrase,host)
+            else if(symbol!="none")InfoEngraving.drawSelected(c,paint,symbol,host)
             c.restore()
             drawWear(c,r,unit,paint,phrase.hashCode() xor tone)
         }
@@ -185,5 +188,28 @@ internal class InfoCardSurface(
             c.drawPath(curl,p)
             p.style=Paint.Style.FILL
         }
+    }
+}
+
+/** Artwork occupies its own bounded region, independent of message length or
+ * attached character tokens. The same renderer supplies the editor swatches. */
+internal class InfoArtworkView(private val host:MainActivity):View(host){
+    private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private var phrase=""
+    private var symbol="auto"
+    init{importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO}
+    fun bind(message:String,id:String){
+        phrase=message;symbol=id;contentDescription="Artwork: "+id;invalidate()
+    }
+    override fun onDraw(c:Canvas){
+        if(symbol=="none")return
+        val box=RectF(paddingLeft.toFloat(),paddingTop.toFloat(),(width-paddingRight).toFloat(),(height-paddingBottom).toFloat())
+        if(box.isEmpty)return
+        if(symbol=="auto"){
+            val scale=min(box.width()*.5f,box.height()*.66f)
+            c.save();c.translate(box.centerX(),box.centerY());c.scale(scale,scale)
+            InfoEngraving.draw(c,paint,phrase,host)
+            c.restore()
+        }else InfoEngraving.drawSymbol(c,paint,host,symbol,box)
     }
 }

@@ -35,7 +35,7 @@ public class HomeNavigationAlpha07Spec {
         a.navigateHomeTab(0);Assert.assertEquals(3,grid(a).columns);
         a.uiPersonalization.setHomeColumns(0);JSONObject old=new JSONObject(a.uiPersonalization.toJson());Assert.assertEquals(7,old.getInt("version"));Assert.assertFalse(old.has("homeColumns"));UiPersonalization.validateJson(old.toString());
     }
-    @Test public void anchoredActualNavigationAndSeparatedActiveChip()throws Exception{
+    @Test public void anchoredActualNavigationAndAttachedActiveChip()throws Exception{
         MainActivity a=launch();a.data.homeTabOrder=new ArrayList<>(List.of("8","7","5","1","6","2"));a.data.hiddenHomeTabs.remove("7");a.showHome();layout(a);
         List<Integer> routes=a.visibleHomeRoutes();Assert.assertEquals(0,(int)routes.get(0));Assert.assertEquals(8,(int)routes.get(routes.size()-1));Assert.assertTrue(routes.contains(7));
         View nav=layout(a).findViewWithTag("home-nav-tabs");View home=nav.findViewWithTag("route-0"),grim=nav.findViewWithTag("route-8"),movable=nav.findViewWithTag("route-1");
@@ -45,7 +45,7 @@ public class HomeNavigationAlpha07Spec {
         View chip=surface.findViewWithTag("grimoire-in-game-chip"),outline=surface.findViewWithTag("grimoire-tab-outline"),tab=surface.findViewWithTag("route-8");
         Assert.assertNotNull(chip);Assert.assertNotNull(outline);Assert.assertEquals(tab.getWidth(),chip.getWidth());Assert.assertEquals(tab.getWidth(),outline.getWidth());
         Assert.assertEquals(tab.getHeight(),outline.getHeight());Assert.assertNotNull(chip.getBackground());Assert.assertNotNull(outline.getBackground());int[] c=new int[2],o=new int[2],t=new int[2];chip.getLocationOnScreen(c);outline.getLocationOnScreen(o);tab.getLocationOnScreen(t);
-        Assert.assertEquals(c[0],o[0]);Assert.assertEquals(t[0],o[0]);Assert.assertEquals(t[1],o[1]);Assert.assertTrue("Independent chip and tab have a visible gap",t[1]>c[1]+chip.getHeight());snap(a,"separate-status-chip");
+        Assert.assertEquals(c[0],o[0]);Assert.assertEquals(t[0],o[0]);Assert.assertEquals(t[1],o[1]);Assert.assertTrue("Separate chip overlaps behind tab outline",c[1]+chip.getHeight()>t[1]);Assert.assertTrue("Chip only overlaps a thin seam",c[1]+chip.getHeight()-t[1]<=a.dp(3));Assert.assertTrue("Chip drawn behind the tab outline",((ViewGroup)chip.getParent()).indexOfChild(chip)<((ViewGroup)outline.getParent()).indexOfChild(outline));snap(a,"attached-status-chip");
     }
     @Test public void homeScriptActionsBrowseWithoutOpeningImport()throws Exception{
         MainActivity a=launch();

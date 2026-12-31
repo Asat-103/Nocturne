@@ -50,6 +50,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tests",nargs="*",help="Java QA source base names")
     parser.add_argument("--sdk",type=int,choices=[34,35],default=34)
+    parser.add_argument("--overlay",type=Path,action="append",default=[],help="Optional freshly compiled classes under android/out; precede the baseline classes")
     parser.add_argument("--bootstrap",action="store_true",help="Resolve dependencies without executing a test")
     args=parser.parse_args()
     # Native package loading also consults Android 15 even for API 34 tests.
@@ -59,11 +60,14 @@ def main():
     if not args.tests:parser.error("Specify one or more QA test source names")
     build=APP/"out/work-windows"
     classes=build/"classes"
+    overlays=[p.resolve() for p in args.overlay]
+    if any(not p.is_dir() or not p.is_relative_to((APP/"out").resolve()) for p in overlays):
+        raise SystemExit("Class overlay must exist within android/out")
     apk=build/"aligned.apk"
     android=SDK/"platforms/android-35/android.jar"
     if not classes.is_dir() or not apk.is_file() or not android.is_file():
         raise SystemExit("Build app first using android/build-windows.py")
-    stamp=time.strftime("%Y%m%d-%H%M%S")
+    stamp=time.strftime("%Y%m%d-%H%M%S")+"-"+str(os.getpid())
     out=APP/"out"/"native-tests"/stamp
     test_classes=out/"classes"
     for d in (test_classes,out/"tmp",out/"screens"):d.mkdir(parents=True,exist_ok=True)
@@ -82,7 +86,7 @@ def main():
         sources.append(path)
         match=re.search(r"^package\s+([\w.]+);",path.read_text(encoding="utf8"),re.M)
         names.append((match.group(1)+"." if match else "")+path.stem)
-    run([JAVA/"javac.exe","-source","17","-target","17","-classpath",cp([android,classes,*deps,*lib]),"-d",test_classes,*sources])
+    run([JAVA/"javac.exe","-source","17","-target","17","-classpath",cp([android,*overlays,classes,*deps,*lib]),"-d",test_classes,*sources])
     config=test_classes/"com/android/tools/test_config.properties"
     config.parent.mkdir(parents=True,exist_ok=True)
     config.write_text("\n".join([
@@ -92,12 +96,12 @@ def main():
         "android_resource_apk="+apk.as_posix(),
         "android_custom_package=com.pocketgrimoire.nativegrimoire",""
     ]))
-    command=[JAVA/"java.exe","-Xmx1800m","-Xms128m",f"-Djava.io.tmpdir={out/'tmp'}","-Drobolectric.offline=true",f"-Drobolectric.dependency.dir={CACHE/'android-runtime'}","-Drobolectric.resourcesMode=binary",f"-Dprobe.output={out/'screens'}","-cp",cp([test_classes,classes,*deps,*lib,android_runtime]),"org.junit.runner.JUnitCore",*names]
+    command=[JAVA/"java.exe","-Xmx1800m","-Xms128m",f"-Djava.io.tmpdir={out/'tmp'}","-Drobolectric.offline=true",f"-Drobolectric.dependency.dir={CACHE/'android-runtime'}","-Drobolectric.resourcesMode=binary",f"-Dprobe.output={out/'screens'}","-cp",cp([test_classes,*overlays,classes,*deps,*lib,android_runtime]),"org.junit.runner.JUnitCore",*names]
     print(f"Evidence: {out}",flush=True)
     with (out/"result.log").open("w",encoding="utf8") as log:
         with subprocess.Popen([str(a) for a in command],cwd=APP,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding="utf8",errors="replace") as proc:
             for line in proc.stdout:
-                print(line,end="",flush=True);log.write(line)
+                print(line,end="",flush=True);log.write(line);log.flush()
             sys.exit(proc.wait())
 
 if __name__=="__main__":main()

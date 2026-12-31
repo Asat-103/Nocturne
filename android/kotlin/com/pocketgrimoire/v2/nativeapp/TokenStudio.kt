@@ -134,6 +134,7 @@ internal object TokenStudio {
     @JvmStatic fun showHub(h:MainActivity,data:GrimoireData)=quickHub(h,data)
     private fun physicalCard(h:MainActivity,color:Int,selected:Boolean)=InfoCardSurface(h,color,selected,"",false)
     @JvmStatic fun physicalCard(h:MainActivity,color:Int,selected:Boolean,phrase:String,ornate:Boolean):Drawable=InfoCardSurface(h,color,selected,phrase,ornate)
+    @JvmStatic fun physicalCard(h:MainActivity,color:Int,selected:Boolean,phrase:String,ornate:Boolean,symbol:String):Drawable=InfoCardSurface(h,color,selected,phrase,ornate,symbol)
     private fun emphasis(text:String):String {
         val q=text.lowercase(Locale.ROOT)
         return listOf("not in play","selected you","demon","minions","ability","nominate","vote","choice","player").firstOrNull{q.contains(it)}
@@ -161,7 +162,7 @@ internal object TokenStudio {
     @JvmField val INFO_SWATCHES=intArrayOf(0xff174e7a.toInt(),0xff225b43.toInt(),0xff674189.toInt(),0xff751f31.toInt(),0xff80431a.toInt(),0xff52662f.toInt(),0xff3c556b.toInt(),0xff403346.toInt())
     @JvmField val INFO_SWATCH_NAMES=arrayOf("Midnight blue","Forest green","Amethyst","Oxblood","Burnished copper","Olive","Slate blue","Charcoal plum")
     @JvmStatic fun swatchIndex(card:JSONArray?):Int =
-        if(card==null||card.length()!=3)-1 else card.optInt(2,0).coerceIn(0,INFO_SWATCHES.lastIndex)
+        if(card==null||card.length()<3)-1 else card.optInt(2,0).coerceIn(0,INFO_SWATCHES.lastIndex)
     @JvmStatic fun swatchColor(card:JSONArray?,fallbackPhrase:String):Int{
         val i=swatchIndex(card);if(i>=0)return INFO_SWATCHES[i]
         val inferred=infoColor(fallbackPhrase);return if(inferred==0)INFO_SWATCHES[0] else inferred
@@ -170,6 +171,46 @@ internal object TokenStudio {
         val i=swatchIndex(card);if(i>=0)return i
         val color=swatchColor(card,card?.optString(0)?:"")
         return INFO_SWATCHES.indexOf(color).coerceAtLeast(0)
+    }
+    /** Old two- and three-element cards default to automatic art on each side.
+     * Explicit face IDs travel in the same saved JSONArray and backup. */
+    @JvmStatic fun artworkId(card:JSONArray?,reverse:Boolean):String {
+        val id=card?.optString(if(reverse)4 else 3,"auto")?:"auto"
+        return if(InfoEngraving.choices().any{it.id==id})id else "auto"
+    }
+    private fun artworkLabel(id:String)=InfoEngraving.choices().firstOrNull{it.id==id}?.label?:"Automatic"
+    private fun chooseArtwork(h:MainActivity,phrase:String,face:String,current:String,onChoose:(String)->Unit){
+        h.openBottom("$face artwork",690){root->
+            val body=h.vertical();scrollBody(h,root,body)
+            val options=InfoEngraving.choices()
+            val width=h.sheetWidthEstimateDp()
+            val columns=if(width<270)3 else if(width>=510)5 else 4
+            var row:LinearLayout?=null
+            val size=if(h.resources.configuration.screenHeightDp<460)76 else 87
+            for((i,option) in options.withIndex()){
+                if(i%columns==0){row=h.row();h.add(body,row!!,-1,size,6)}
+                val selected=option.id==current
+                val tile=h.vertical();tile.gravity=Gravity.CENTER
+                tile.setPadding(px(h,3),px(h,4),px(h,3),px(h,4))
+                tile.background=h.bg(MainActivity.SURFACE,if(selected)MainActivity.GOLD else MainActivity.LINE,9f)
+                tile.isSelected=selected;tile.contentDescription="Choose artwork: "+option.label
+                tile.tag="info-art-option:"+option.id
+                val art=InfoArtworkView(h);art.bind(phrase,option.id)
+                if(option.id=="none"){
+                    val mark=h.text("—",25f,MainActivity.MUTED,false);mark.gravity=Gravity.CENTER
+                    h.add(tile,mark,-1,39,0)
+                }else h.add(tile,art,-1,39,0)
+                val name=h.text(option.label,11f,MainActivity.TEXT,false);name.gravity=Gravity.CENTER
+                name.maxLines=2;name.ellipsize=TextUtils.TruncateAt.END
+                h.add(tile,name,-1,-2,3)
+                val cp=LinearLayout.LayoutParams(0,-1,1f)
+                if(i%columns!=0)cp.leftMargin=px(h,5)
+                row!!.addView(tile,cp)
+                tile.isClickable=true;tile.setOnClickListener{h.haptic();onChoose(option.id);h.dismissUserSheet()}
+                if(i==options.lastIndex)for(x in (i%columns+1) until columns)row!!.addView(View(h),LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=px(h,5)})
+            }
+            h.add(root,h.pill("Cancel",false,Runnable{h.dismissUserSheet()}),-1,48,5)
+        }
     }
     class PigmentSlider(private val h:MainActivity,index:Int):SeekBar(h){
         init{
@@ -362,7 +403,8 @@ internal object TokenStudio {
             show=h.pill("Show",true,Runnable{
                 remember.run()
                 direct(h,d,draft.front,draft.back,ArrayList(draft.attachments),resume,
-                    if(draft.custom>=0)swatchColor(d.customInfo.optJSONArray(draft.custom),draft.front) else 0)
+                    if(draft.custom>=0)swatchColor(d.customInfo.optJSONArray(draft.custom),draft.front) else 0,
+                    artworkId(d.customInfo.optJSONArray(draft.custom),false),artworkId(d.customInfo.optJSONArray(draft.custom),true))
             })
         }
         private fun refresh(){
@@ -597,15 +639,56 @@ internal object TokenStudio {
             tint.gravity=Gravity.CENTER;h.add(palette,tint,-1,-2,4)
             val sliders=PigmentSlider(h,chosen)
             h.add(palette,sliders,-1,max(if(split)40 else 56,ceil(h.touchSize()/(h.resources.displayMetrics.density*h.layoutScale())).toInt()),5)
+            val icons= arrayOf(artworkId(a,false),artworkId(a,true))
+            var previewSide=0
+            val previewCard=h.vertical();previewCard.gravity=Gravity.CENTER
+            previewCard.setPadding(px(h,15),px(h,10),px(h,15),px(h,10))
+            previewCard.tag="info-custom-preview"
+            val artwork=InfoArtworkView(h);artwork.tag="info-custom-preview-art"
             val preview=h.text("",18f,IVORY,false);preview.gravity=Gravity.CENTER;preview.typeface=infoTypeface(h)
-            preview.setPadding(px(h,15),px(h,12),px(h,15),px(h,12))
+            h.add(previewCard,artwork,-1,if(split)64 else 92,0);h.add(previewCard,preview,-1,-2,5)
+            lateinit var sides:AnimatedSegments
+            val selectors=ArrayList<LinearLayout>()
+            val selectorLabels=ArrayList<TextView>()
+            val selectorArt=ArrayList<InfoArtworkView>()
             val update=Runnable{
-                val word=get(f,500).ifEmpty{"Your message"}
+                val word=if(previewSide==0)get(f,500).ifEmpty{"Your message"} else get(b,500).ifEmpty{"Reverse message"}
                 preview.text=infoWords(h,word,false)
-                preview.background=physicalCard(h,INFO_SWATCHES[chosen],false,word,true)
+                previewCard.background=physicalCard(h,INFO_SWATCHES[chosen],false,word,true,"none")
+                artwork.bind(word,icons[previewSide]);artwork.visibility=if(icons[previewSide]=="none")View.GONE else View.VISIBLE
+                for(i in selectors.indices){
+                    val active=i==previewSide
+                    val side=if(i==0)"Front" else "Reverse"
+                    val text=artworkLabel(icons[i])
+                    selectorLabels[i].text="$side · $text"
+                    selectorArt[i].bind(if(i==0)get(f,500) else get(b,500),icons[i])
+                    selectors[i].contentDescription="$side artwork: $text"
+                    selectors[i].background=h.bg(MainActivity.SURFACE,if(active)MainActivity.GOLD else MainActivity.LINE,9f)
+                    selectors[i].isSelected=active
+                }
             }
-            update.run();h.add(palette,preview,-1,-2,10);preview.minimumHeight=px(h,if(split)62 else 104)
-            h.watch(f){update.run()}
+            h.sectionLine(fields,"Artwork","image",7)
+            for(i in 0..1){
+                val button=h.row();button.gravity=Gravity.CENTER_VERTICAL
+                button.setPadding(px(h,8),px(h,2),px(h,8),px(h,2))
+                val icon=InfoArtworkView(h);button.addView(icon,h.lp(44,38))
+                val title=h.text("",13f,MainActivity.TEXT,false)
+                title.gravity=Gravity.CENTER_VERTICAL;title.maxLines=2
+                button.addView(title,LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=px(h,7)})
+                val arrow=ImageView(h);arrow.setImageDrawable(IconGlyph.drawable(h,"chevron-right",MainActivity.TEXT,18))
+                button.addView(arrow,h.lp(26,26));selectors.add(button);selectorLabels.add(title);selectorArt.add(icon)
+                button.tag=if(i==0)"info-front-artwork" else "info-reverse-artwork"
+                button.setOnClickListener{
+                    previewSide=i;sides.setSelectedIndex(i,!d.reduceMotion);update.run()
+                    val face=if(i==0)"Front" else "Reverse"
+                    chooseArtwork(h,if(i==0)get(f,500) else get(b,500),face,icons[i]){selected->icons[i]=selected;update.run()}
+                }
+                h.add(fields,button,-1,48,5)
+            }
+            sides=AnimatedSegments(h,arrayOf("Front","Reverse"),null,0){i->previewSide=i;update.run()}
+            h.add(palette,sides,-1,44,8)
+            update.run();h.add(palette,previewCard,-1,-2,8)
+            h.watch(f){update.run()};h.watch(b){update.run()}
             sliders.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
                 override fun onProgressChanged(seek:SeekBar,progress:Int,fromUser:Boolean){
                     chosen=progress;tint.text=INFO_SWATCH_NAMES[progress];sliders.updateThumb(progress);update.run()
@@ -617,7 +700,7 @@ internal object TokenStudio {
             val save=h.pill("Save",true,Runnable{
                 val front=get(f,500)
                 if(front.isEmpty()){h.toast("Enter a front message.");return@Runnable}
-                val card=JSONArray();card.put(front);card.put(get(b,500));card.put(chosen)
+                val card=JSONArray();card.put(front);card.put(get(b,500));card.put(chosen);card.put(icons[0]);card.put(icons[1])
                 d.checkpoint();replace(d.customInfo,index,card);d.save()
                 draft.front=front;draft.back=get(b,500);draft.custom=if(index<0)d.customInfo.length()-1 else index
                 draft.revealNew=index<0;resume.run()
@@ -697,7 +780,7 @@ internal object TokenStudio {
     @JvmStatic fun singleTokenTarget(xdpi:Float,ydpi:Float,density:Float,w:Int,ht:Int)=TokenReveal.singleTokenTarget(xdpi,ydpi,density,w,ht)
     @JvmStatic fun infoRows(heightDp:Int,landscape:Boolean)=TokenReveal.infoRows(heightDp,landscape)
     @JvmStatic private fun direct(h:MainActivity,d:GrimoireData,front:String,back:String,ids:List<String>,after:Runnable?){TokenReveal.present(h,d,front,back,ids,0)}
-    @JvmStatic private fun direct(h:MainActivity,d:GrimoireData,front:String,back:String,ids:List<String>,after:Runnable?,customColor:Int){TokenReveal.present(h,d,front,back,ids,customColor)}
+    @JvmStatic private fun direct(h:MainActivity,d:GrimoireData,front:String,back:String,ids:List<String>,after:Runnable?,customColor:Int,frontArtwork:String,backArtwork:String){TokenReveal.present(h,d,front,back,ids,customColor,frontArtwork,backArtwork)}
     private fun showCharacterFromInfo(h:MainActivity,d:GrimoireData,role:GrimoireData.Role){TokenReveal.role(h,d,role,"Return to information")}
     private fun revealRole(h:MainActivity,d:GrimoireData,role:GrimoireData.Role){TokenReveal.role(h,d,role,"Return to grimoire")}
     @JvmStatic fun infoColor(front:String):Int=when(front.lowercase(Locale.ROOT)){

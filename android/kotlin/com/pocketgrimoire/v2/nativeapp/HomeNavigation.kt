@@ -2,6 +2,12 @@ package com.pocketgrimoire.v2.nativeapp
 
 import android.content.ClipData
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.ColorFilter
+import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
 import android.text.TextPaint
 import android.util.TypedValue
 import android.view.DragEvent
@@ -127,6 +133,31 @@ internal class HomeNavigationDrag(private val h:MainActivity,private val root:Vi
 /** Compact native nav plate, using the exact existing width/overflow policy.
  * Rail/fold reuse the shared drag binder too. */
 internal object HomeNavigationUi {
+    /** Open-bottom inked chip: the independently outlined grimoire cell titles
+     * the lower seam. Draw behind that cell rather than connecting two outlines
+     * into one pill or adding a visible gap. */
+    private fun attachedChipBackground(h:MainActivity)=object:Drawable(){
+        private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
+        private val path=Path()
+        private var opacity=255
+        override fun draw(c:Canvas){
+            val w=bounds.width().toFloat();val height=bounds.height().toFloat()
+            if(w<=0f||height<=0f)return
+            val line=maxOf(1f,h.dp(1f).toFloat());val x=line*.5f
+            val radius=minOf(h.dp(8f).toFloat(),w*.5f-x,height*.6f).coerceAtLeast(0f)
+            c.save();c.translate(bounds.left.toFloat(),bounds.top.toFloat())
+            path.reset();path.moveTo(x,height);path.lineTo(x,x+radius)
+            path.quadTo(x,x,x+radius,x);path.lineTo(w-x-radius,x)
+            path.quadTo(w-x,x,w-x,x+radius);path.lineTo(w-x,height)
+            paint.style=Paint.Style.FILL;paint.color=PANEL;paint.alpha=opacity;c.drawPath(path,paint)
+            paint.style=Paint.Style.STROKE;paint.strokeCap=Paint.Cap.BUTT;paint.strokeWidth=line;paint.color=GOLD;paint.alpha=opacity
+            c.drawPath(path,paint);c.restore()
+        }
+        override fun setAlpha(alpha:Int){opacity=alpha.coerceIn(0,255);invalidateSelf()}
+        override fun setColorFilter(filter:ColorFilter?){paint.colorFilter=filter;invalidateSelf()}
+        @Suppress("DEPRECATION") override fun getOpacity()=PixelFormat.TRANSLUCENT
+    }
+
     private fun statusChip(h:MainActivity)=h.text("In game",9f,GOLD,false).apply{
         tag="grimoire-in-game-chip";gravity=Gravity.CENTER;includeFontPadding=false;setSingleLine(true)
         background=h.bg(PANEL,GOLD,8f);setPadding(h.dp(5f),h.dp(1f),h.dp(5f),h.dp(1f))
@@ -233,9 +264,9 @@ internal object HomeNavigationUi {
         frame.addView(tabs,FrameLayout.LayoutParams(-1,dp(70),Gravity.BOTTOM))
         val chip=if(inGame)h.text("In game",10f,GOLD,false).apply{
             tag="grimoire-in-game-chip";gravity=Gravity.CENTER;includeFontPadding=false;setPadding(0,0,0,0)
-            typeface=AppTypography.bold(h,h.data.bodyFont);background=h.bg(PANEL,GOLD,8f);setSingleLine(true);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            typeface=AppTypography.bold(h,h.data.bodyFont);background=attachedChipBackground(h);setSingleLine(true);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }else null
-        chip?.let{frame.addView(it,FrameLayout.LayoutParams(dp(58),dp(20),Gravity.TOP or Gravity.LEFT));tabs.bringToFront()}
+        chip?.let{frame.addView(it,1,FrameLayout.LayoutParams(dp(58),dp(20),Gravity.TOP or Gravity.LEFT));tabs.bringToFront()}
         val selectedRoute=h.currentHomeTab
         val update=Runnable{
             val n=routes.indexOf(selectedRoute).coerceAtLeast(0);val v=tabs.getChildAt(n)?:return@Runnable
@@ -257,7 +288,8 @@ internal object HomeNavigationUi {
                         view.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(hgt,View.MeasureSpec.EXACTLY))
                         view.layout(grim.left,top,grim.right,top+hgt)
                     }
-                    place(outline,tabTop,grim.height);place(chip,0,chipSpace)
+                    place(outline,tabTop,grim.height);place(chip,0,tabTop+dp(2))
+                    chip.setPadding(0,0,0,dp(2))
                     val max=dp(10).toFloat();val font=TextPaint(chip.paint);font.textSize=max
                     val needed=font.measureText("In game");chip.setTextSize(TypedValue.COMPLEX_UNIT_PX,minOf(max,max*maxOf(1,width-dp(6))/maxOf(1f,needed)))
                 }

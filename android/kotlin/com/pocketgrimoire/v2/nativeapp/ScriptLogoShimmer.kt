@@ -17,7 +17,10 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
 import android.graphics.Color
+import java.nio.ByteBuffer
 import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * A transient sheen on a finished, native-resolution logo raster. Never mutates
@@ -36,6 +39,9 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
     private val previousBounds = RectF()
     private var source: Bitmap? = null
     private var artShader: BitmapShader? = null
+    private var colorMask: Bitmap? = null
+    private var colorShader: BitmapShader? = null
+    private var composited: ComposeShader? = null
     private var gradient: LinearGradient? = null
     private var tracked = false
     private var waiting = false
@@ -67,6 +73,9 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
         stop()
         source = null
         artShader = null
+        colorMask = null
+        colorShader = null
+        composited = null
         gradient = null
     }
 
@@ -121,7 +130,37 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
         val strongest=bins.indices.maxByOrNull{bins[it]}?:0
         return if(bins[strongest]>.01f)(strongest*15f+7.5f)else 25f
     }
-    private fun sheen(alpha:Int,saturation:Float,value:Float)=Color.HSVToColor(alpha,floatArrayOf(tintHue,saturation,value))
+    /** One alpha byte per source pixel. Preserve white/bone and black ink with
+     * a soft chroma knee: nearly neutral pixels don't pick up a moving tint,
+     * strongly dyed details and title lettering get the full coloured sheen.
+     * The outer SRC_ATOP composition preserves the original raster's coverage. */
+    private fun colorMask(bitmap: Bitmap): Bitmap? = try {
+        val w=bitmap.width;val h=bitmap.height
+        val result=Bitmap.createBitmap(w,h,Bitmap.Config.ALPHA_8)
+        result.density=Bitmap.DENSITY_NONE
+        val weights=ByteBuffer.allocate(result.rowBytes*h)
+        val row=IntArray(w)
+        for(y in 0 until h){
+            bitmap.getPixels(row,0,w,0,y,w,1)
+            for(x in 0 until w){
+                val pixel=row[x]
+                val r=Color.red(pixel);val g=Color.green(pixel);val b=Color.blue(pixel)
+                val brightest=max(r,max(g,b));val chroma=brightest-min(r,min(g,b))
+                val saturation=chroma.toFloat()/max(1,brightest)
+                val strength=if(Color.alpha(pixel)==0)0f else
+                    ((saturation-.12f)/.36f).coerceIn(0f,1f)*
+                    ((chroma-12f)/40f).coerceIn(0f,1f)
+                weights.put((strength*255f).roundToInt().toByte())
+            }
+            repeat(result.rowBytes-w){weights.put(0.toByte())}
+        }
+        weights.flip()
+        result.copyPixelsFromBuffer(weights)
+        result
+    }catch(_:IllegalArgumentException){null}catch(_:IllegalStateException){null}catch(_:OutOfMemoryError){null}
+
+    private fun sheen(alpha:Int,saturation:Float,value:Float,offset:Float=0f)=
+        Color.HSVToColor(alpha,floatArrayOf((tintHue+offset+360f)%360f,saturation,value))
 
     fun drawBitmap(canvas: Canvas, bitmap: Bitmap, bounds: RectF, alpha: Int = 255) {
         bitmapPaint.alpha = alpha.coerceIn(0,255)
@@ -132,32 +171,46 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
             canvas.drawBitmap(bitmap, null, bounds, bitmapPaint)
             return
         }
-        if (source !== bitmap || previousBounds != bounds || gradient == null) {
-            if(source !== bitmap)tintHue=when(titleKey){
-                "trouble brewing"->28f
-                "sects & violets","sects and violets"->206f
+        if (source !== bitmap) {
+            tintHue=when(titleKey){
+                "trouble brewing"->30f
+                "sects & violets","sects and violets"->209f
                 "bad moon rising"->44f
                 else->(deriveDominantHue(bitmap)+12f)%360f
             }
-            source = bitmap
+            source=bitmap
+            colorMask=colorMask(bitmap)
+            composited=null
+        }
+        if(colorMask==null){
+            canvas.drawBitmap(bitmap,null,bounds,bitmapPaint)
+            return
+        }
+        if (composited==null || previousBounds != bounds || gradient == null) {
             previousBounds.set(bounds)
+            artMatrix.reset()
+            artMatrix.setScale(bounds.width()/bitmap.width,bounds.height()/bitmap.height)
+            artMatrix.postTranslate(bounds.left,bounds.top)
             artShader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).also {
-                artMatrix.reset()
-                artMatrix.setScale(bounds.width()/bitmap.width,bounds.height()/bitmap.height)
-                artMatrix.postTranslate(bounds.left,bounds.top)
+                it.setLocalMatrix(artMatrix)
+            }
+            colorShader = BitmapShader(colorMask!!, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).also {
                 it.setLocalMatrix(artMatrix)
             }
             val band = max(1f,bounds.width()*.78f)
             gradient = LinearGradient(0f,0f,band,band*.35f,
-                intArrayOf(sheen(0x07,.50f,.65f),sheen(0x18,.48f,.96f),sheen(0x56,.46f,1f),sheen(0x18,.48f,.96f),sheen(0x07,.50f,.65f)),
+                intArrayOf(sheen(0x03,.75f,.74f,-18f),sheen(0x25,.72f,.96f,-12f),
+                    sheen(0x65,.78f,1f,7f),sheen(0x28,.68f,.98f,18f),sheen(0x03,.75f,.74f,-18f)),
                 floatArrayOf(0f,.30f,.50f,.70f,1f), Shader.TileMode.REPEAT)
+            val tintedInk=ComposeShader(colorShader!!,gradient!!,PorterDuff.Mode.SRC_IN)
+            composited=ComposeShader(artShader!!,tintedInk,PorterDuff.Mode.SRC_ATOP)
         }
         val band = max(1f,bounds.width()*.78f)
         // Move along the FULL gradient vector, including y, so the modulo seam
         // really is a whole period in the shader's projected coordinates.
         gradientMatrix.setTranslate(bounds.left+band*frame.phase,bounds.top+band*.35f*frame.phase)
         gradient!!.setLocalMatrix(gradientMatrix)
-        sheenPaint.shader = ComposeShader(artShader!!, gradient!!, PorterDuff.Mode.SRC_ATOP)
+        sheenPaint.shader = composited
         canvas.drawRect(bounds,sheenPaint)
         sheenPaint.shader = null
     }
@@ -173,7 +226,7 @@ internal class ScriptLogoShimmer(private val view: View, title: String) {
         /** Stable timing from content, not creation order or a global synchronized loop. */
         @JvmStatic fun frameAt(seed: Long, elapsed: Long): Frame {
             val hash = mix(seed)
-            val period = 3000L + hash % 2100L
+            val period = 4600L + hash % 2200L
             val shifted = elapsed + mix(hash+71) % period
             val within = Math.floorMod(shifted,period)
             return Frame(within.toFloat()/period,42L)

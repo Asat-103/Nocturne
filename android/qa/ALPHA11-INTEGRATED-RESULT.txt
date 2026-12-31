@@ -1,0 +1,14 @@
+NOCTURNE 9.0.0 ALPHA11 - Windows integrated validation
+Date: 2027-01-01 IST
+Application ID: com.pocketgrimoire.nativegrimoire
+Version code: 80128
+Original signing certificate SHA-256: ec53113257be0cdfaea89f3ef10d172776bf6021274d4e0c103b9bf63930dd94
+Final APK SHA-256: ae64e891535424fcf20f1aba4c207788f3e90c3ab550daab84bbe84c175bec60
+Final APK size: 28,202,168 bytes
+Final and pre-mask-refinement DEX SHA256: 36a7d6bb1f545a619fc22c26dbeea1cec1a9f288188a76255a00ffe87003be33
+Final and pre-mask-refinement binary manifest SHA256: 3121353b684c3f2011320645674edd909770202de229aa3679d01ab35148a38e
+
+Windows compile: Kotlin 1.9.24, Java 22/JVM 17, Android SDK35. APK ZIP integrity, Android package/version, zipalign, v2/v3 signature and original key verified. One DEX, 181 official almanac files, 377 character art files and four Towns web files. 24 exact ink WebP masks and source notice. 23 offline artwork selections plus Automatic / No artwork.
+Native UI: 45 distinct integrated native Robolectric tests passed. After thumbnail review, only the ink alpha masks and source notice were adjusted; DEX/manifest byte identity verified, six affected artwork/token regression tests rerun on the final compiled resources, all passed.
+Suites: HomeNavigationAlpha07Spec, ReactiveTokenAlpha11Spec, ArrangementInteraction11Spec, InfoArtworkAlpha11Spec, LogoShimmerSpec, TokenStudioParity, TokenRendererParity, GrimGameplay08, PlayerControls08Spec, AlmanacVisualSpec, SetupDetail08, SettingsOnboardingAlpha08Spec. 86 token pixel fixtures. Actual draw/touch checks for ring gestures on regular phone/short landscape without scroll and compact fallback with scroll; parent intercept prevented during gesture. Art front/reverse selection, persistence, attachment reveal sizes, all 23 offline images and actual Towns landing draw verified. Representative screenshots visually inspected; final picker thin linework improved.
+Core geometry: legacy exact parity 174,777 invariants; 8,640 table, 25,920 board, 3,840 custom, 3,072 compressed no-overlap and 120 new elliptical equal-arc cases. Baseline repeated adjustment did NOT reproduce the exact reported device crash. Risky board teardown removed, pointer validity guarded; three actual native interaction tests passed on candidate and integrated build. Physical handset rotation, IME/FPS, radio/browser, and precise original crash require real-device follow-up.

@@ -18,7 +18,7 @@ class TableLayout {
     private data class Bounds(val width: Int, val height: Int, val inset: Int,
                               val density: Float, val count: Int, val arrangement: String?,
                               val physical: Boolean, val names: Boolean, val absolute:Boolean,
-                              val first:Int=0,val stretchX:Int=100,val stretchY:Int=100,val spacing:Int=100)
+                              val first:Int=0,val stretchX:Int=100,val stretchY:Int=100,val spacing:Int=100,val customized:Boolean=false)
     private var bounds = Bounds(0, 0, 0, 1f, 0, null, false, true,false)
     private var initialized = false
     private var zoom = Int.MIN_VALUE
@@ -68,12 +68,12 @@ class TableLayout {
      * Percentages shrink the shape around its center, never beyond the board bounds. */
     fun measureBoardCustomized(w:Int,h:Int,edge:Int,scale:Float,n:Int,arrangement:String?,percent:Int,names:Boolean,auto:Boolean,
                                first:Int,stretchX:Int,stretchY:Int,spacing:Int)=
-        measureInternal(w,h,edge,scale,n,arrangement,percent,true,names,true,auto,first,stretchX,stretchY,spacing)
-    private fun measureInternal(w: Int, h: Int, edge: Int, scale: Float, n: Int, arrangement: String?, percent: Int, physical: Boolean, names: Boolean,absolute:Boolean,auto:Boolean,first:Int=0,stretchX:Int=100,stretchY:Int=100,spacing:Int=100) {
+        measureInternal(w,h,edge,scale,n,arrangement,percent,true,names,true,auto,first,stretchX,stretchY,spacing,true)
+    private fun measureInternal(w: Int, h: Int, edge: Int, scale: Float, n: Int, arrangement: String?, percent: Int, physical: Boolean, names: Boolean,absolute:Boolean,auto:Boolean,first:Int=0,stretchX:Int=100,stretchY:Int=100,spacing:Int=100,customized:Boolean=false) {
         val start=if(n==0)0 else Math.floorMod(first,n)
         val sx=stretchX.coerceIn(60,100);val sy=stretchY.coerceIn(60,100);val space=spacing.coerceIn(70,100)
         val changed = !initialized || width != w || height != h || inset != edge ||
-            density != scale || count != n || bounds.arrangement != arrangement || bounds.physical != physical || bounds.names != names || bounds.absolute != absolute || bounds.first != start || bounds.stretchX != sx || bounds.stretchY != sy || bounds.spacing != space
+            density != scale || count != n || bounds.arrangement != arrangement || bounds.physical != physical || bounds.names != names || bounds.absolute != absolute || bounds.first != start || bounds.stretchX != sx || bounds.stretchY != sy || bounds.spacing != space || bounds.customized != customized
         if (changed) {
             if (points.size != n * 2) {
                 points = FloatArray(n * 2)
@@ -81,7 +81,7 @@ class TableLayout {
                 cosine = FloatArray(n)
                 sine = FloatArray(n)
             }
-            bounds = Bounds(w, h, edge, scale, n, arrangement, physical, names,absolute,start,sx,sy,space)
+            bounds = Bounds(w, h, edge, scale, n, arrangement, physical, names,absolute,start,sx,sy,space,customized)
             initialized = true
             // Trig depends on seat order, not the candidate token size.
             if (n > 1) for (i in 0 until n) {
@@ -223,11 +223,33 @@ class TableLayout {
         return result
     }
 
+    /** Sample equal arc distances around the physical ellipse from the top.
+     * Uniform angles crowd its short-axis ends on tall/wide screens. The
+     * legacy measure APIs are deliberately unchanged for exact fixture parity. */
+    private fun circle(rx:Float,ry:Float):FloatArray {
+        val samples=128
+        val xs=FloatArray(samples+1);val ys=FloatArray(samples+1);val lengths=FloatArray(samples+1)
+        for(i in 0..samples){
+            val theta=2.0*Math.PI*i/samples-Math.PI/2
+            xs[i]=(cos(theta)*rx).toFloat();ys[i]=(sin(theta)*ry).toFloat()
+            if(i>0)lengths[i]=lengths[i-1]+hypot((xs[i]-xs[i-1]).toDouble(),(ys[i]-ys[i-1]).toDouble()).toFloat()
+        }
+        var k=1
+        val result=FloatArray(count*2)
+        for(i in 0 until count){
+            val wanted=lengths[samples]*i/count
+            while(k<samples&&lengths[k]<wanted)k++
+            val progress=((wanted-lengths[k-1])/max(.001f,lengths[k]-lengths[k-1])).coerceIn(0f,1f)
+            result[i*2]=xs[k-1]+(xs[k]-xs[k-1])*progress
+            result[i*2+1]=ys[k-1]+(ys[k]-ys[k-1])*progress
+        }
+        return result
+    }
     private fun position(w: Int, h: Int) {
         val cx=width*.5f; val cy=height*.5f
         val rx=max(0f,cx-inset-w*.5f)*(bounds.stretchX/100f)*(bounds.spacing/100f)
         val ry=max(0f,cy-inset-h*.5f)*(bounds.stretchY/100f)*(bounds.spacing/100f)
-        val arc=if(!grid&&bounds.absolute&&bounds.arrangement=="horseshoe"&&count>1)horseshoe(rx,ry) else null
+        val arc=if(!grid&&bounds.absolute&&count>1)when {bounds.arrangement=="horseshoe"->horseshoe(rx,ry);bounds.customized&&bounds.arrangement=="circle"->circle(rx,ry);else->null} else null
         for (i in 0 until count) {
             var px=cx; var py=cy
             if (grid) {

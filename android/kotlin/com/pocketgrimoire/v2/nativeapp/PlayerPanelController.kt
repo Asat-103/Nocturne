@@ -6,6 +6,8 @@ import android.os.Build
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.Window
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
@@ -47,7 +49,7 @@ class PlayerPanelController(private val h:MainActivity){
         lateinit var syncScale:Runnable
         lateinit var fineTune:ArrangementCustomization
         val placement=AnimatedSegments(this,arrayOf("","",""),arrayOf("circle-dot","moon","columns-2"),maxOf(0,modes.indexOf(data.arrangeMode)),IntConsumer{i->
-            data.resetPositions();data.arrangeMode=modes[i];data.save();board?.reload();fineTune.refresh();board?.post{syncScale.run()}
+            data.resetPositions();data.arrangeMode=modes[i];data.save();board?.let{it.requestLayout();it.invalidate()};fineTune.refresh();board?.post{syncScale.run();statusChanged()}
         }).setContentDescriptions(arrayOf("Arrange circle","Arrange horseshoe","Arrange columns"))
         placement.setTrackRadius(innerRadius(20f,12f));add(arrange,placement,-1,48,6)
         fineTune=ArrangementCustomization(h,Runnable{board?.post{syncScale.run()}})
@@ -77,8 +79,11 @@ class PlayerPanelController(private val h:MainActivity){
             board?.let{data.tokenSize=it.suggestedTokenScale();it.requestLayout()}
             data.save();syncScale.run();haptic()
         }
+        val peek=ScalePanelPeek(h,scale)
+        scale.setOnTouchListener{_,event-> when(event.actionMasked){MotionEvent.ACTION_DOWN->peek.begin();MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->peek.finish()};false}
+        scale.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{override fun onViewAttachedToWindow(v:View){};override fun onViewDetachedFromWindow(v:View){peek.finish()}})
         scale.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
-            override fun onStartTrackingTouch(b:SeekBar){if(uiPersonalization.automaticTokenScale()){uiPersonalization.setAutomaticTokenScale(false);syncScale.run()}}
+            override fun onStartTrackingTouch(b:SeekBar){peek.begin();if(uiPersonalization.automaticTokenScale()){uiPersonalization.setAutomaticTokenScale(false);syncScale.run()}}
             override fun onProgressChanged(b:SeekBar,n:Int,u:Boolean){
                 if(syncing)return
                 val target=20+n*10
@@ -86,7 +91,7 @@ class PlayerPanelController(private val h:MainActivity){
                 if(target!=data.tokenSize){data.tokenSize=target;if(u)haptic();data.save()}
                 syncScale.run();board?.requestLayout()
             }
-            override fun onStopTrackingTouch(b:SeekBar){data.save()}
+            override fun onStopTrackingTouch(b:SeekBar){peek.finish();data.save()}
         })
         syncScale.run()
         // Layout width/arrangement changes derive a new auto-fit; the slider mirrors the actual scale.
@@ -105,6 +110,36 @@ class PlayerPanelController(private val h:MainActivity){
         add(arrange,displayToggles(arrayOf("Player names","Seat numbers"),intArrayOf(0,1)),-1,48,5)
         add(arrange,displayToggles(arrayOf("First night numbers","Other night numbers"),intArrayOf(2,3)),-1,48,0)
         arrange
+    }
+    /** Only the arrangement sheet owning this slider is faded; on a modal
+     * release the window's normal dim amount is restored even on cancellation. */
+    private class ScalePanelPeek(private val h:MainActivity,private val scale:View){
+        private var surface:View?=null
+        private var window:Window?=null
+        private var originalAlpha=1f
+        private var originalDim=0f
+        fun begin(){
+            if(surface!=null)return
+            fun contains(parent:View?):Boolean{
+                if(parent==null)return false
+                var node:View?=scale
+                while(node!=null){if(node===parent)return true;node=node.parent as? View}
+                return false
+            }
+            val modal=h.sheet?.window?.takeIf{contains(it.decorView)}
+            val dock=h.dockSurface?.takeIf{contains(it)}
+            val target=modal?.decorView?:dock?:return
+            surface=target;window=modal;originalAlpha=target.alpha
+            originalDim=modal?.attributes?.dimAmount?:0f
+            modal?.setDimAmount(0f)
+            target.alpha=.20f
+        }
+        fun finish(){
+            val target=surface?:return
+            target.alpha=originalAlpha
+            window?.setDimAmount(originalDim)
+            surface=null;window=null
+        }
     }
     private fun displayOn(key:Int)=when(key){0->h.data.showNames;1->h.data.showSeats;2->h.data.showFirst;else->h.data.showOther}
     private fun displayToggles(labels:Array<String>,keys:IntArray):LinearLayout=with(h){
