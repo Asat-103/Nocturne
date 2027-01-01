@@ -377,7 +377,7 @@ internal class PullPanelSurface(private val h:MainActivity) {
                 setMeasuredDimension(w,height);logo.measure(MeasureSpec.makeMeasureSpec(w,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(mh,MeasureSpec.EXACTLY));caption.measure(MeasureSpec.makeMeasureSpec(w,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(ch,MeasureSpec.EXACTLY))
             }
             override fun onLayout(changed:Boolean,l:Int,t:Int,r:Int,b:Int) {
-                val w=r-l;val height=b-t;val lt=(height-logo.measuredHeight)/2
+                val w=r-l;val height=b-t;val lt=maxOf(0,(height-logo.measuredHeight-caption.measuredHeight-dp(4))/2)
                 logo.layout(0,lt,w,lt+logo.measuredHeight);val ct=logo.bottom+dp(4);caption.layout(0,ct,w,ct+caption.measuredHeight)
             }
         }

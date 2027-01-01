@@ -266,7 +266,7 @@ internal class NightPanelController(private val h:MainActivity){
             if(selected!=0&&owner<0){toast("That seat is no longer available");dismissUserSheet();return@chooseSheet}
             data.checkpoint()
             val reminder=GrimoireData.Reminder(label,role.id,0xffd9c89b.toInt())
-            reminder.inGutter=owner<0&&uiPersonalization.reminderGutterMode()!="off"&&uiPersonalization.reminderGutterOpen()
+            reminder.inGutter=false
             reminderList(owner).add(reminder);ReminderCatalog.remember(data,reminder);data.save()
             board?.let{it.reload();if(reminder.inGutter)it.goToLatestGutterPage();if(owner>=0)it.burstForPlayer(owner)}
             dismissUserSheet();haptic();toast("Reminder added")

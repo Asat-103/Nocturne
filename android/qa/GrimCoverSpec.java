@@ -65,7 +65,8 @@ public class GrimCoverSpec {
             // The current tablet design covers only the physical board, not the independent inspector.
             View mark=a.coverDrawer.findViewWithTag("cover-wordmark");Assert.assertNotNull(mark);Assert.assertTrue(mark.isShown());
             int[] markAt=new int[2],coverAt=new int[2];mark.getLocationOnScreen(markAt);a.coverDrawer.getLocationOnScreen(coverAt);
-            Assert.assertEquals("Wordmark vertically centered on the actual visible cover",coverAt[1]+a.coverDrawer.getHeight()/2f,markAt[1]+mark.getHeight()/2f,a.dp(2));
+            View caption=((android.view.ViewGroup)mark.getParent()).getChildAt(1);int[] captionAt=new int[2];caption.getLocationOnScreen(captionAt);
+            Assert.assertEquals("Wordmark and caption group centered on the actual visible cover",coverAt[1]+a.coverDrawer.getHeight()/2f,(markAt[1]+captionAt[1]+caption.getHeight())/2f,a.dp(2));
 
             Assert.assertSame("Cover remains inside the board",a.boardFrame,a.coverDrawer.getParent());
             if(tablet){View inspector=v.findViewWithTag("grim-inspector-body");Assert.assertNotNull(inspector);Assert.assertTrue("Independent inspector stays mounted",inspector.isShown());}

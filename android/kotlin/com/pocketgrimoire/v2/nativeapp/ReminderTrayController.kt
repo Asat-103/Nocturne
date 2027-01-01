@@ -68,7 +68,7 @@ internal class ReminderTrayController(private val h:MainActivity) {
             val place=Consumer<GrimoireData.Reminder>{preview->
                 data.checkpoint()
                 val actual=GrimoireData.Reminder(preview.text,preview.roleId,preview.color)
-                actual.inGutter=index<0&&uiPersonalization.reminderGutterMode()!="off"&&uiPersonalization.reminderGutterOpen()
+                actual.inGutter=false
                 target.add(actual);ReminderCatalog.remember(data,preview);data.save()
                 board?.let{it.reload();if(actual.inGutter)it.goToLatestGutterPage();if(index>=0)it.burstForPlayer(index)}
                 updateCount.run();changed?.run();renderRecent.run()

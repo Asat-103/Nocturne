@@ -77,8 +77,8 @@ internal class NavigationScenes(private val h:MainActivity) {
         fun apply(f:Float){
             for(p in outgoing){p.v.translationX=p.x+if(fromSettings)0f else -direction*distance*f;p.moveY(if(fromSettings)-distance*f else 0f);p.v.alpha=p.a*if(fromSettings)(1f-f)else 1f}
             for(p in incoming){p.v.translationX=p.x+if(fromSettings)0f else direction*distance*(1f-f);p.v.alpha=p.a}
-            for(p in incomingHeader)p.v.alpha=p.a*f
-            for(p in outgoingHeader)p.v.alpha=p.a*(1f-f)
+            for(p in incomingHeader){p.v.translationX=p.x+if(fromSettings)0f else direction*distance*(1f-f);p.v.alpha=p.a*if(fromSettings)f else 1f}
+            for(p in outgoingHeader){p.v.translationX=p.x+if(fromSettings)0f else -direction*distance*f;p.v.alpha=p.a*if(fromSettings)(1f-f)else 1f}
         }
         fun restore(){(incoming+outgoing+incomingHeader+outgoingHeader).forEach(Pose::restore)}
     }
@@ -258,16 +258,18 @@ internal class NavigationScenes(private val h:MainActivity) {
         if(axis==1&&!enteringSettings)prior.background=null
         val index=if(axis==1&&!enteringSettings){val nav=liveHomeNav(scene)?:h.dockTabs;nav?.let{scene.indexOfChild(it).takeIf{index->index>=0}}?:scene.childCount}else 0
         scene.addView(plate,index.coerceIn(0,scene.childCount),FrameLayout.LayoutParams(-1,-1));h.layoutBackLayer(plate,scene)
+        val fadePlate=if(axis==1&&enteringSettings)View(h).apply{background=h.gradient(BG,PANEL,0f,0);alpha=0f;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;scene.addView(this,(scene.indexOfChild(plate)+1).coerceAtMost(scene.childCount),FrameLayout.LayoutParams(-1,-1))}else null
         liveHomeNav(scene)?.bringToFront();h.dockTabs?.bringToFront()
         val out=pageParts(prior);val inc=pageParts(scene);val oldHeader=headerParts(prior);val newHeader=headerParts(scene)
         val distance=if(axis==1)maxOf(dp(100),scene.height/5).toFloat()else maxOf(dp(220),AdaptiveWindow.of(h).contentWidthPx()).toFloat()
         fun apply(f:Float){
+            fadePlate?.alpha=f
             for(p in out){p.v.translationX=p.x+if(axis==0)-dir*distance*f else 0f;p.moveY(if(axis==1&&!enteringSettings)-distance*f else 0f);p.v.alpha=p.a*if(axis==1&&!enteringSettings)(1f-f)else 1f}
             for(p in inc){p.v.translationX=p.x+if(axis==0)dir*distance*(1f-f)else 0f;p.moveY(if(axis==1&&enteringSettings)-distance*(1f-f)else 0f);p.v.alpha=p.a*if(axis==1&&enteringSettings)f else 1f}
-            for(p in oldHeader)p.v.alpha=p.a*(1f-f)
-            for(p in newHeader)p.v.alpha=p.a*f
+            for(p in oldHeader){p.v.translationX=p.x+if(axis==0)-dir*distance*f else 0f;p.v.alpha=p.a*if(axis==1)(1f-f)else 1f}
+            for(p in newHeader){p.v.translationX=p.x+if(axis==0)dir*distance*(1f-f)else 0f;p.moveY(if(axis==1&&enteringSettings)-distance*(1f-f)else 0f);p.v.alpha=p.a*if(axis==1)f else 1f}
         }
-        motionRestore={ (out+inc+oldHeader+newHeader).forEach(Pose::restore);prior.background=oldBg;if(oldDock!=null&&oldDockVisibility!=null)oldDock.visibility=oldDockVisibility }
+        motionRestore={ (out+inc+oldHeader+newHeader).forEach(Pose::restore);prior.background=oldBg;fadePlate?.let(::detach);if(oldDock!=null&&oldDockVisibility!=null)oldDock.visibility=oldDockVisibility }
         apply(0f)
         val animation=android.animation.ValueAnimator.ofFloat(0f,1f);moving=animation;animation.duration=if(axis==1)230 else 220;animation.interpolator=android.view.animation.DecelerateInterpolator(1.4f)
         animation.addUpdateListener{if(moving===animation)apply(it.animatedValue as Float)}

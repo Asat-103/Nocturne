@@ -1258,7 +1258,7 @@ override fun radialSupportAction(id:String,action:String){
             val label=action.removePrefix("reminder:")
             if(label !in role.reminders)return
             val reminder=GrimoireData.Reminder(label,id,0xffd9c89b.toInt())
-            reminder.inGutter=uiPersonalization.reminderGutterMode()!="off"&&uiPersonalization.reminderGutterOpen()
+            reminder.inGutter=false
             data.checkpoint();data.orphan.add(reminder);ReminderCatalog.remember(data,reminder);data.save()
             board?.let{it.reload();if(reminder.inGutter)it.goToLatestGutterPage()};toast("Reminder added: $label");haptic()
         }
@@ -1343,7 +1343,7 @@ override fun radialUnseatedAction(uid:String,action:String){
             val label=action.removePrefix("reminder:")
             if(label !in role.reminders)return
             val reminder=GrimoireData.Reminder(label,role.id,0xffd9c89b.toInt())
-            reminder.inGutter=uiPersonalization.reminderGutterMode()!="off"&&uiPersonalization.reminderGutterOpen()
+            reminder.inGutter=false
             data.checkpoint();data.orphan.add(reminder);ReminderCatalog.remember(data,reminder);data.save()
             board?.let{it.reload();if(reminder.inGutter)it.goToLatestGutterPage()};haptic()
         }

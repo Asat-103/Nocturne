@@ -931,7 +931,8 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
                 val v=nodes[ch.owner];val angle=Math.toRadians((-50+ch.index*58).toDouble());val rad=max(z*.80f,v.width*.47f)
                 x=v.left+v.width/2f+rad*Math.cos(angle).toFloat();y=v.top+v.height/2f+rad*Math.sin(angle).toFloat()
             } else {
-                x=width/2f+((ch.index%4)-1.5f)*(z+dp(4f));y=height/2f+((ch.index/4)-.5f)*(z+dp(4f))
+                val n=ch.index.coerceAtLeast(0);val angle=n*2.399963f;val dist=(z+dp(4f))*kotlin.math.sqrt(n.toFloat())
+                x=gutter.play.centerX()+dist*kotlin.math.cos(angle);y=gutter.play.centerY()+dist*kotlin.math.sin(angle)
             }
             layoutCentered(ch,z,x,y)
         }
@@ -993,8 +994,10 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         if(!midnight)(context as? MainActivity)?.textureRound(c,gold,radius,if(light)0xffeee8da.toInt() else 0xff201727.toInt())
         if(!gutter.overlay)drawGutter(c)
         c.restoreToCount(saved);drawOutline(c,paint,gold,radius,density,MainActivity.GOLD)
+        val haloClip=c.save();c.clipPath(boardInteriorClip)
         if(settledParent>=0)drawAttachmentHalo(c,settledParent,settledRadius,settlementPulse*.8f)
         if(hoverParent>=0)drawAttachmentHalo(c,hoverParent,hoverRadius,1f)
+        c.restoreToCount(haloClip)
         if(nodes.isEmpty()&&data.unseatedTokens.isEmpty()){
             paint.textAlign=Paint.Align.CENTER;paint.color=if(light)0xff574d60.toInt() else 0xffb8aacb.toInt()
             paint.textSize=dp(15f).toFloat();c.drawText("Your grimoire is empty",w/2,h/2,paint)
