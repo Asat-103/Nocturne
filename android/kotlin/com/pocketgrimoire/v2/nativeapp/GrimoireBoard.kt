@@ -704,7 +704,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         radialPlan=plan;radialSelected=-1;radialSource=source;radialIcons=actions.map{if(it.reminder!=null)null else IconGlyph.drawable(context,it.icon,MainActivity.TEXT,18)};radialChips=PlayerRadialMenu.reminderChips(context,data,plan);host.haptic()
         radialProgress=if(data.reduceMotion)1f else 0f
         installRadialOverlay()
-        if(!data.reduceMotion)radialAnimator=ValueAnimator.ofFloat(0f,1f).apply{duration=115L+(plan.targets.size-1)*15L;interpolator=android.view.animation.LinearInterpolator();addUpdateListener{radialProgress=it.animatedValue as Float;invalidateRadial()};start()}
+        if(!data.reduceMotion)radialAnimator=ValueAnimator.ofFloat(0f,1f).apply{duration=90L+(plan.targets.size-1)*12L;interpolator=android.view.animation.LinearInterpolator();addUpdateListener{radialProgress=it.animatedValue as Float;invalidateRadial()};start()}
         invalidateRadial();return true
     }
     /** Uniform hold/drag arbitration for actual board tokens, never triggering on an unselected lift. */

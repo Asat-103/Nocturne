@@ -67,8 +67,7 @@ internal class PlayerPanelController(private val h:MainActivity){
         appendControl(scaleHeader,auto,116,42,4);add(scaleGroup,scaleHeader,-1,44,0)
         val scale=expressiveSlider();scale.tag="grim-token-scale";scale.max=14;scale.keyProgressIncrement=1
         scale.contentDescription="Token size, 20 to 160 percent of an 88 dp diameter"
-        val ticks=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(MUTED);setSize(dp(3f),dp(3f))}
-        scale.tickMark=ticks
+        SliderStyle.showStops(scale)
         var syncing=false
         var draggingScale=false
         var pendingScaleSave=false

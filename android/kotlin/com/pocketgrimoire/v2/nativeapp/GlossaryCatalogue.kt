@@ -141,7 +141,7 @@ internal open class GlossaryCatalogue(
         list.setOnScrollListener(object:AbsListView.OnScrollListener{
             override fun onScrollStateChanged(v:AbsListView,s:Int){}
             override fun onScroll(v:AbsListView,first:Int,visible:Int,total:Int){
-                if(total>0){options.first=first;options.offset=list.getChildAt(0)?.top?:0;if(!picking)ui.catalogueScrollOffset(list,first,options.offset)}
+                if(total>0){options.first=first;options.offset=(list.getChildAt(0)?.top?:list.paddingTop)-list.paddingTop;if(!picking)ui.catalogueScrollOffset(list,first,options.offset)}
             }
         })
         if(!picking&&AdaptiveCataloguePane.tablet(a))AdaptiveCataloguePane.controlRow(a,host,searchRow,560,4)else add(host,searchRow,-2,4)
@@ -155,19 +155,16 @@ internal open class GlossaryCatalogue(
      * the shared header. Restore the first visible semantic role after a
      * column/size change, not the previous row index (which may now differ). */
     fun refreshViewOptions(){
-        val oldIndex=list.firstVisiblePosition
-        val oldTop=list.getChildAt(0)?.top?:0
-        val oldEntry=adapter.entries.getOrNull(oldIndex)
-        val anchor=oldEntry?.roles?.firstOrNull()?.id
-            ?:adapter.entries.drop(oldIndex.coerceAtLeast(0)).firstNotNullOfOrNull{it.roles.firstOrNull()?.id}
-        options.first=oldIndex;options.offset=oldTop
-        refresh(true)
-        if(anchor!=null){
-            val index=adapter.entries.indexOfFirst{entry->entry.roles.any{it.id==anchor}}
-            if(index>=0){options.first=index;options.offset=oldTop;list.setSelectionFromTop(index,oldTop)}
-        }
+        val oldIndex=list.firstVisiblePosition.coerceAtLeast(0)
+        // ListView.setSelectionFromTop takes an offset relative to its padding,
+        // not the absolute child top. Never replace a visible group heading
+        // with its first role: that silently scrolls a whole heading away.
+        val oldTop=list.getChildAt(0)?.top?:list.paddingTop
+        options.first=oldIndex;options.offset=oldTop-list.paddingTop
+        refresh(true,adapter.entries.getOrNull(oldIndex))
     }
-    fun refresh(keep:Boolean){
+    fun refresh(keep:Boolean)=refresh(keep,null)
+    private fun refresh(keep:Boolean,anchor:CharactersUi.Entry?){
         paintHomebrewScope()
         favouriteIds=if(options.source==3)FavoriteRoles.ids(a) else emptySet()
         favouritePaint.run()
@@ -182,7 +179,13 @@ internal open class GlossaryCatalogue(
         IconGlyph.apply(filter,"filter-funnel",if(n>0)MainActivity.GOLD else MainActivity.TEXT,22,false)
         order.text="";order.contentDescription="Character order: "+CharactersUi.GROUPS[options.grouping]+", "+CharactersUi.ORDERS[options.order]
         IconGlyph.apply(order,"material:sort_by_alpha",MainActivity.TEXT,22,false)
-        if(adapter.entries.isNotEmpty())list.setSelectionFromTop(minOf(first,adapter.entries.size-1),offset)
+        if(adapter.entries.isNotEmpty()){
+            val index=anchor?.let{entry->
+                if(entry.header!=null)adapter.entries.indexOfFirst{it.header==entry.header}
+                else adapter.entries.indexOfFirst{row->row.roles.any{it.id==entry.roles.firstOrNull()?.id}}
+            }?.takeIf{it>=0}?:minOf(first,adapter.entries.size-1)
+            list.setSelectionFromTop(index,offset)
+        }
     }
     private fun restoreDetail(){
         if(picking||state.mode!=0)return
@@ -226,7 +229,7 @@ internal open class GlossaryCatalogue(
     fun toggle(r:GrimoireData.Role){
         if(ui.model.contains(r.id))ui.model.remove(r.id) else ui.model.add(r.id)
         a.haptic()
-        val first=list.firstVisiblePosition;val off=list.getChildAt(0)?.top?:0
+        val first=list.firstVisiblePosition;val off=(list.getChildAt(0)?.top?:list.paddingTop)-list.paddingTop
         adapter.notifyDataSetChanged();list.setSelectionFromTop(first,off);setCount(adapter.roleCount);changed?.run()
     }
     fun filters(){
@@ -411,7 +414,7 @@ internal open class GlossaryCatalogueAdapter(
         h.setPadding(dp(2),dp(5),dp(2),dp(5));h.layoutParams=AbsListView.LayoutParams(-1,-2)
         h.setOnClickListener{
             catalog.options.first=catalog.list.firstVisiblePosition
-            catalog.options.offset=catalog.list.getChildAt(0)?.top?:0
+            catalog.options.offset=(catalog.list.getChildAt(0)?.top?:catalog.list.paddingTop)-catalog.list.paddingTop
             if(!catalog.options.collapsedGroups.add(key))catalog.options.collapsedGroups.remove(key)
             catalog.refresh(true)
         }

@@ -1,6 +1,6 @@
 # Beta readiness
 
-Feature scope is essentially complete for a first Android beta. Prioritize reliability, consistency and tactile interaction over additional features. The candidate remains an alpha until the following real-device checks are complete.
+Feature scope is essentially complete for a first Android beta. Prioritize reliability, consistency and tactile interaction over additional features. Beta prereleases are intended for wider hands-on testing; the following real-device checks remain required before a stable release. An installed-emulator test does not substitute for them.
 
 ## Device checks
 

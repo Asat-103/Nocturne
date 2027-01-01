@@ -84,6 +84,7 @@ internal class HomebrewBrowseUi(
     @JvmField var restoringPosition=false
     lateinit var count:TextView
     lateinit var sort:TextView
+    private var viewButton:TextView?=null
     lateinit var refresh:TextView
     lateinit var previous:TextView
     lateinit var next:TextView
@@ -133,6 +134,13 @@ internal class HomebrewBrowseUi(
             p.leftMargin=dp(4);toolbar.addView(size,p)
         }
         toolbar.addView(View(a),LinearLayout.LayoutParams(0,1,1f))
+        if(kind==HomebrewBrowseIndex.Kind.SCRIPTS){
+            val button=a.vectorButton("layout-grid","Script view"){
+                a.data.exploreView=ExpressiveChoices.next(a.data.exploreView,3)
+                a.data.save();paint();render(false)
+            }
+            viewButton=button;addIcon(toolbar,button)
+        }
         sort=a.vectorButton("material:sort_by_alpha","Sort Directory",::sortPopup);addIcon(toolbar,sort)
         refresh=a.vectorButton("refresh-cw","Refresh Homebrew directory"){load(true)};addIcon(toolbar,refresh)
         a.add(root,toolbar,-1,-2,3)
@@ -183,6 +191,11 @@ internal class HomebrewBrowseUi(
             {i->session.filter.sort=i;changed()})
     }
     fun paint(){
+        viewButton?.let{button->
+            val mode=a.data.exploreView.coerceIn(0,2)
+            IconGlyph.apply(button,arrayOf("layout-grid","list","image")[mode],MainActivity.TEXT,21,false)
+            button.contentDescription="Script view: "+arrayOf("Two-column cards","Horizontal rows","Logo gallery")[mode]+", tap to cycle"
+        }
         val options=sortLabels()
         session.filter.sort=session.filter.sort.coerceIn(0,options.lastIndex)
         sort.contentDescription="Sort Directory: "+(if(session.filter.curated)"Curata" else "All")+", "+options[session.filter.sort]
@@ -252,7 +265,14 @@ internal class HomebrewBrowseUi(
         val restore=if(top)0 else session.scrollY
         restoringPosition=true;cards.removeAllViews()
         art.pageKeys(if(kind==HomebrewBrowseIndex.Kind.COLLECTIONS)rows.map{it.art}else emptyList(),!ScriptTools.definitelyOffline(a))
-        rows.forEachIndexed{i,c->card(c,i,rows.size)}
+        val cols=scriptColumns()
+        for(start in rows.indices step cols){
+            if(cols==1){card(rows[start],start,rows.size,cards);continue}
+            val line=a.row().apply{gravity=Gravity.TOP}
+            for(i in start until minOf(start+cols,rows.size))card(rows[i],i,rows.size,line)
+            repeat(cols-minOf(cols,rows.size-start)){line.addView(View(a),LinearLayout.LayoutParams(0,1,1f))}
+            a.add(cards,line,-1,-2,5)
+        }
         if(rows.isEmpty())empty("No results match these filters")
         if(top){session.scrollY=0;scroll.scrollTo(0,0)}
         else scroll.post{scroll.scrollTo(0,restore)}
@@ -260,15 +280,29 @@ internal class HomebrewBrowseUi(
     }
 
     private fun channel()=if(kind==HomebrewBrowseIndex.Kind.SCRIPTS)"scripts:homebrew" else "glossary:collections"
-    fun card(c:HomebrewBrowseIndex.Card,index:Int,pageCount:Int){
+    private fun scriptColumns():Int{
+        if(kind!=HomebrewBrowseIndex.Kind.SCRIPTS||a.data.exploreView!=0)return 1
+        val px=AdaptiveCataloguePane.width(root,a,AdaptiveWindow.of(a).contentWidthPx()-dp(28))
+        val width=Math.round(px*100f/maxOf(1,dp(100)))
+        return when(width){in 810..Int.MAX_VALUE->4;in 570..809->3;else->2}
+    }
+    fun card(c:HomebrewBrowseIndex.Card,index:Int,pageCount:Int,parent:LinearLayout=cards){
         val row=ScriptTools.SavedCatalogueRow(a).apply{
             inlineList=AdaptiveCataloguePane.of(root)!=null
             gravity=Gravity.CENTER_VERTICAL;setPadding(dp(7),dp(6),dp(7),dp(6))
             background=a.bg(MainActivity.SURFACE,MainActivity.LINE,12f)
         }
+        val script=c.kind==HomebrewBrowseIndex.Kind.SCRIPTS
+        val mode=if(script)a.data.exploreView else 1
+        val vertical=script&&mode!=1
+        if(vertical){row.orientation=LinearLayout.VERTICAL;row.gravity=Gravity.TOP}
         if(c.kind==HomebrewBrowseIndex.Kind.SCRIPTS){
             val logo=AsyncCatalogueLogo(a,c.name,false,Color.red(MainActivity.BG)>160,a.data.reduceMotion,index)
-            logo.prewarmPage(pageCount);logo.setVisibilityAnchor(row);row.addView(logo,LinearLayout.LayoutParams(dp(72),dp(76)))
+            logo.prewarmPage(pageCount);logo.setVisibilityAnchor(row);logo.useReadablePlaceholder()
+            val width=AdaptiveCataloguePane.width(root,a,AdaptiveWindow.of(a).contentWidthPx()-dp(28))
+            val logical=Math.round(width*100f/maxOf(1,dp(100)))
+            val logoHeight=if(mode==0)(logical/scriptColumns()-16).coerceIn(74,132) else (logical/3).coerceIn(94,180)
+            row.addView(logo,if(vertical)LinearLayout.LayoutParams(-1,dp(logoHeight))else LinearLayout.LayoutParams(dp(88),dp(76)))
         }else{
             val preview=HomebrewArtCache.Preview(a);row.addView(preview,LinearLayout.LayoutParams(dp(66),dp(66)));art.bind(preview,c.art)
         }
@@ -278,14 +312,23 @@ internal class HomebrewBrowseUi(
         val type=if(c.kind==HomebrewBrowseIndex.Kind.SCRIPTS)"${c.characters.size} characters" else "Collection"
         val meta=type+(if(c.curata)" · Curata" else "")+(if(c.author.isEmpty())"" else " · "+c.author)
         val line=a.text(meta,11f,MainActivity.MUTED,false).apply{maxLines=2};a.add(copy,line,-1,-2,3)
-        if(c.description.isNotEmpty()){
+        if(c.description.isNotEmpty()&&mode==1){
             val d=a.text(c.description,12f,MainActivity.TEXT,false).apply{maxLines=2;ellipsize=TextUtils.TruncateAt.END}
             a.add(copy,d,-1,-2,3)
         }
-        row.addView(copy,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=dp(6)})
-        if(!row.inlineList)addIcon(row,a.vectorButton("external-link","View "+c.name+" on source website"){a.openSite(c.page)})
+        if(vertical){
+            name.maxLines=if(mode==0)2 else 1
+            name.ellipsize=TextUtils.TruncateAt.END
+            line.maxLines=1;line.ellipsize=TextUtils.TruncateAt.END
+            row.addView(copy,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(5)})
+        }else{
+            row.addView(copy,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=dp(6)})
+            if(!row.inlineList)addIcon(row,a.vectorButton("external-link","View "+c.name+" on source website"){a.openSite(c.page)})
+        }
         row.contentDescription="Open "+c.name+", "+meta;row.isFocusable=true;row.setOnClickListener{open(c)}
-        a.pressFeedback(row);a.add(cards,row,-1,-2,5)
+        a.pressFeedback(row)
+        if(parent===cards)a.add(cards,row,-1,-2,5)
+        else parent.addView(row,LinearLayout.LayoutParams(0,-1,1f).apply{if(index%scriptColumns()>0)leftMargin=dp(7)})
         val pane=AdaptiveCataloguePane.of(root);val key="browse:"+c.id
         if(pane!=null){pane.register(key,row);pane.restore(key){open(c)}}
         else AdaptiveCataloguePane.restoreCompact(a,row,channel(),key){open(c)}
@@ -304,7 +347,10 @@ internal class HomebrewBrowseUi(
             val status=a.text("Loading export…",14f,MainActivity.MUTED,false)
             a.add(l,status,-1,-2,4);a.add(l,a.pill("Open source website",false){a.openSite(c.page)},-1,48,6)
             val store=HomebrewCatalog(a.data)
-            val closeForHandoff={if(pane==null){handoff=true;a.dismissUserSheet()}}
+            // Replacement must be synchronous. Animated dismissal leaves the loading
+            // sheet as the active parent until its animation completes; opening
+            // detail in that interval resurrects the obsolete loading sheet.
+            val closeForHandoff={if(pane==null){handoff=true;a.closeSheet()}}
             l.post{
                 if(c.kind==HomebrewBrowseIndex.Kind.COLLECTIONS)fetchCollection(c,l,status,store,pane,key,closeForHandoff)
                 else fetchScript(c,l,status,store,pane,key,closeForHandoff)

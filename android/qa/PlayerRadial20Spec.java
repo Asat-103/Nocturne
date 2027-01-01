@@ -30,12 +30,13 @@ public class PlayerRadial20Spec {
   void event(int type,float px,float py){int[] loc=new int[2];board.getLocationOnScreen(loc);long now=android.os.SystemClock.uptimeMillis();if(type==MotionEvent.ACTION_DOWN)down=now;MotionEvent e=MotionEvent.obtain(down,now,type,px+loc[0],py+loc[1],0);e.offsetLocation(-loc[0],-loc[1]);board.dispatchTouchEvent(e);e.recycle();}
   void press(){event(MotionEvent.ACTION_DOWN,x,y);}
   PlayerRadialMenu.Plan plan(){return PlayerRadialMenu.INSTANCE.plan(board.getWidth(),board.getHeight(),a.getResources().getDisplayMetrics().density,x,y,board.actualTokenDiameterPx()*.56f,PlayerRadialMenu.INSTANCE.actions(a,a.data,a.data.players.get(0)));}
-  @Test public void quickTapAndMoveAndCancelledHold(){press();idle(200);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(1,host.taps);press();event(MotionEvent.ACTION_MOVE,x+70,y+65);idle(1300);event(MotionEvent.ACTION_UP,x+70,y+65);Assert.assertEquals(0,host.actions);layout();float[] center=board.publicSeatCenters()[0];x=center[0]*board.getWidth();y=center[1]*board.getHeight();press();idle(1100);event(MotionEvent.ACTION_CANCEL,x,y);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(0,host.actions);}
+  @Test public void quickTapAndMoveAndCancelledHold(){press();idle(100);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(1,host.taps);press();event(MotionEvent.ACTION_MOVE,x+70,y+65);idle(1300);event(MotionEvent.ACTION_UP,x+70,y+65);Assert.assertEquals(0,host.actions);layout();float[] center=board.publicSeatCenters()[0];x=center[0]*board.getWidth();y=center[1]*board.getHeight();press();idle(1100);event(MotionEvent.ACTION_CANCEL,x,y);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(0,host.actions);}
   @Test public void fastHoldPolicyAndDeviceAccessibility(){
     var menu=PlayerRadialMenu.INSTANCE;
-    for(int device:new int[]{250,400,500,1000,1500})Assert.assertEquals(InteractionPreferences.holdTimeout(device),menu.holdDelay(device));
-    Assert.assertEquals(250L,menu.holdDelay(400));Assert.assertEquals(250L,menu.holdDelay(500));
-    Assert.assertEquals(250L,menu.holdDelay(250));Assert.assertEquals(1000L,menu.holdDelay(1000));Assert.assertEquals(1500L,menu.holdDelay(1500));
+    Assert.assertEquals(250L,InteractionPreferences.addHoldTimeout());
+    for(int device:new int[]{250,400,500,1000,1500})Assert.assertEquals(InteractionPreferences.radialHoldTimeout(device),menu.holdDelay(device));
+    Assert.assertEquals(180L,menu.holdDelay(400));Assert.assertEquals(180L,menu.holdDelay(500));
+    Assert.assertEquals(180L,menu.holdDelay(250));Assert.assertEquals(1000L,menu.holdDelay(1000));Assert.assertEquals(1500L,menu.holdDelay(1500));
   }
   @Test public void deliberateSelectionAndNoActionOnStationaryRelease(){long hold=PlayerRadialMenu.INSTANCE.holdDelay();press();idle(hold+25);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(0,host.actions);Assert.assertEquals(0,host.taps);var plan=plan();Assert.assertNotNull(plan);var first=plan.getTargets().get(0);press();idle(hold+25);event(MotionEvent.ACTION_MOVE,first.getX(),first.getY());idle(10);event(MotionEvent.ACTION_UP,first.getX(),first.getY());Assert.assertEquals(1,host.actions);Assert.assertEquals("shroud",host.action);}
   @Test public void offCentreHoldAndDirectionalRelease(){

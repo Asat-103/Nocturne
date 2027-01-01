@@ -64,5 +64,33 @@ internal object SliderStyle {
         if(Build.VERSION.SDK_INT>=29)s.maxHeight=track(h)
         s.setPadding(h.dp(12f),0,h.dp(12f),0);s.minHeight=max(h.dp(48f),h.touchSize())
     }
-    @JvmStatic fun create(h:MainActivity)=SeekBar(h).also{install(h,it)}
+    /** Native SeekBar positions stop ticks exactly at the track boundaries.
+     * A round cap would clip those ticks; lay all visible marks evenly
+     * between the inset endpoints while leaving value/touch mapping unchanged. */
+    @JvmStatic fun stopPosition(left:Float,right:Float,index:Int,count:Int,inset:Float):Float {
+        val edge=inset.coerceIn(0f,max(0f,(right-left)/2f))
+        return left+edge+(right-left-2*edge)*index.coerceIn(0,max(1,count))/max(1,count)
+    }
+    private class StopSeekBar(private val h:MainActivity):SeekBar(h){
+        var showStops=false
+        private val dot=Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun onDraw(c:Canvas){
+            super.onDraw(c)
+            if(!showStops||max<=0)return
+            val left=paddingLeft.toFloat()
+            val right=(width-paddingRight).toFloat()
+            if(right<=left)return
+            val y=(height+paddingTop-paddingBottom)/2f
+            val radius=max(1f,h.dp(3f)/2f)
+            val inset=track(h)/2f
+            val thumbX=left+(right-left)*(if(layoutDirection==LAYOUT_DIRECTION_RTL)1-progress/max.toFloat() else progress/max.toFloat())
+            dot.color=MainActivity.MUTED
+            for(i in 0..max){
+                val x=stopPosition(left,right,i,max,inset)
+                if(kotlin.math.abs(x-thumbX)>h.dp(8f)+radius)c.drawCircle(x,y,radius,dot)
+            }
+        }
+    }
+    @JvmStatic fun showStops(s:SeekBar){(s as? StopSeekBar)?.let{it.showStops=true;it.invalidate()}}
+    @JvmStatic fun create(h:MainActivity):SeekBar=StopSeekBar(h).also{install(h,it)}
 }

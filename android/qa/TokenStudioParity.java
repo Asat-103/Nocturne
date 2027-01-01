@@ -64,6 +64,40 @@ public class TokenStudioParity {
         ByteBuffer bb=ByteBuffer.allocate(p.length*4);for(int c:p)bb.putInt(c);md.update(bb.array());digests.put(name,HexFormat.of().formatHex(md.digest()));
         File o=new File(System.getProperty("probe.output"),name+".png");try(FileOutputStream f=new FileOutputStream(o)){b.compress(Bitmap.CompressFormat.PNG,100,f);}b.recycle();
     }
+    private void showCharacterRestoresPicker(){
+        MainActivity a=app();
+        TokenStudio.showHub(a,a.data);View hub=current(a);
+        tap(desc(hub,"Show character"));View picker=current(a);
+        Assert.assertNotNull(text(picker,"Close"));Assert.assertNull(text(picker,"Cancel"));
+        EditText query=edit(picker,"Search characters");Assert.assertNotNull(query);
+        query.setText("Chef");idle();current(a);
+        View surface=a.sheetSurface,owner=a.sheet==null?a.root:surface;
+        int oldAccess=owner.getImportantForAccessibility(),depth=a.sheetHistory.size();
+        var page=a.activePage;var pickerDialog=a.sheet;
+        for(int attempt=0;attempt<2;attempt++){
+            tap(desc(picker,"Chef"));
+            Assert.assertSame("Picker must remain mounted during reveal",picker,a.sheetBody);
+            Assert.assertSame(surface,a.sheetSurface);Assert.assertSame(page,a.activePage);
+            Assert.assertSame(pickerDialog,a.sheet);Assert.assertEquals(depth,a.sheetHistory.size());
+            Assert.assertEquals(1,a.privateLayers.size());
+            Assert.assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,owner.getImportantForAccessibility());
+            Dialog reveal=ShadowDialog.getLatestDialog();Assert.assertNotSame(pickerDialog,reveal);
+            View player=layout(a,reveal);layout(a,reveal);
+            Assert.assertNotNull(desc(player,"Chef"));
+            Assert.assertNull("Private picker must not be a child of the public reveal",edit(player,"Search characters"));
+            View close=desc(player,"Return to characters");Assert.assertNotNull(close);
+            if(attempt==0)tap(close);else {reveal.onBackPressed();idle();}
+            Assert.assertTrue(a.privateLayers.isEmpty());Assert.assertNull(a.privateOverlayView);
+            Assert.assertSame(picker,current(a));Assert.assertSame(query,edit(picker,"Search characters"));
+            Assert.assertEquals("Chef",query.getText().toString());
+            Assert.assertEquals(oldAccess,owner.getImportantForAccessibility());
+        }
+        tap(text(picker,"Close"));Assert.assertSame(hub,current(a));
+        a.finish();
+    }
+    @Test public void showCharacterRestoresPickerPhone(){showCharacterRestoresPicker();}
+    @Test @Config(qualifiers="w960dp-h600dp-land-hdpi") public void showCharacterRestoresPickerTabletLandscape(){showCharacterRestoresPicker();}
+    @Test @Config(qualifiers="w720dp-h1000dp-port-hdpi") public void showCharacterRestoresPickerTabletPortrait(){showCharacterRestoresPicker();}
     @Test public void liveInfoGridReorderUsesStableViewsAndPersists(){
         MainActivity a=app();
         TokenStudio.showHub(a,a.data);View hub=current(a);

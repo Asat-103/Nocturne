@@ -90,3 +90,30 @@ Metamorphous typeface by Sorkin Type Co (SIL OFL 1.1), with modest opacity
 variation sampled from the de Lairesse historical plate.
 https://github.com/google/fonts/tree/main/ofl/metamorphous
 The new IDs intentionally do not reactivate artwork retired in Alpha15.
+
+Beta 1:
+minion.webp - Same public-domain 1719 de Lairesse skull studies as Alpha30.
+The three actual engraved angles are retained; fine hatching is suppressed
+with an ink-mask blur and contrast remap to match the bold Demon plate at
+information-token sizes. No additional artist or license is introduced.
+
+hands.webp - The same public-domain Bernard Picart original scan cited
+above, re-extracted without a hand-shaped clipping polygon. Only the
+external figure annotations are masked; the original right-thumb contour
+and all finger outlines remain intact. Loose paper-grain specks removed.
+
+grasp.webp - Pencil study of an extended grasping hand supplied by the
+project owner on January 2, 2027 (736 x 1021 JPEG). Entire hand, wrist and
+fingertips preserved; paper and binding cropped, graphite isolated with
+local contrast and converted to transparent ink. Original artist, source
+publication and license have not been identified. No public-domain or CC
+license is asserted; public redistribution rights remain unverified.
+
+ink_question.webp - Composite of two project-owner references supplied on
+January 2, 2027: spiral question mark (749 x 1146 JPEG) and white outer
+cross-like marks on black (1080 x 1080 JPEG). The spiral and four original
+ornaments are cropped, aligned and converted to transparent ink; the
+spiral retains irregular outline and light historical ink grain. Original
+artists, source publications and licenses have not been identified. No
+public-domain or CC license is asserted; redistribution rights remain
+unverified. Neither asset uses generated artwork.

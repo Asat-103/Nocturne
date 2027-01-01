@@ -50,6 +50,10 @@ import com.pocketgrimoire.v2.nativeapp.ScriptTools.share
 internal object SavedScriptsController{
     private val query=WeakHashMap<MainActivity,String>()
     private val scroll=WeakHashMap<MainActivity,Int>()
+    private val heights=intArrayOf(48,84,112)
+    private val labels=arrayOf("Compact list","Standard list","Large list")
+    private val glyphs=arrayOf("list","material:view_agenda","image")
+    private fun mode(a:Activity)=a.getSharedPreferences("nocturne_catalogue_views",Activity.MODE_PRIVATE).getInt("saved_density",1).coerceIn(0,2)
     @JvmStatic fun saveAdaptiveState(a:MainActivity,out:Bundle){
         if(query.containsKey(a)){out.putString("nocturne.catalogue.saved.query",query[a]);out.putInt("nocturne.catalogue.saved.scroll",scroll[a]?:0)}
     }
@@ -63,7 +67,16 @@ internal object SavedScriptsController{
         val search=field(a,if(tablet)"Search saved scripts" else "Search Saved Scripts");search.setSingleLine(true)
         if(tablet){search.setCompoundDrawables(IconGlyph.drawable(a,"search",MainActivity.MUTED,19),null,null,null);search.compoundDrawablePadding=dp(a,7f)}
         if(a is MainActivity)search.setText(query[a]?:"")
+        var density=mode(a)
+        lateinit var refresh:Runnable
         val controls=row(a);controls.addView(clearableField(a,search),LinearLayout.LayoutParams(0,touch(a),1f))
+        val view=iconAction(a,glyphs[density],"Saved script view: "+labels[density]){} as TextView
+        fun paintDensity(){
+            IconGlyph.apply(view,glyphs[density],MainActivity.TEXT,21,false)
+            view.contentDescription="Saved script view: "+labels[density]+", tap to cycle"
+        }
+        paintDensity()
+        controls.addView(view,LinearLayout.LayoutParams(touch(a),touch(a)).apply{leftMargin=space(a,6f)})
         controls.addView(iconAction(a,"material:drag_handle","Manage saved scripts",manage),LinearLayout.LayoutParams(touch(a),touch(a)).apply{leftMargin=space(a,6f)})
         if(!tablet)add(target,controls,2)
         val summary=t(a,"",12,MainActivity.MUTED,false);add(target,summary,4)
@@ -71,7 +84,14 @@ internal object SavedScriptsController{
         val list=column(a);sc.addView(list,FrameLayout.LayoutParams(-1,-2));target.addView(sc,LinearLayout.LayoutParams(-1,0,1f).apply{topMargin=dp(a,if(tablet)5f else 9f)})
         if(tablet&&a is MainActivity)AdaptiveCataloguePane.controlRow(a,target,controls,560,4)
         if(a is MainActivity)sc.setOnScrollChangeListener{_,_,y,_,_->a.scriptsScrollOffset(y);scroll[a]=y}
-        lateinit var refresh:Runnable
+        view.setOnClickListener{
+            val oldHeight=dp(a,heights[density].toFloat())+space(a,6f)
+            val first=sc.scrollY/maxOf(1,oldHeight)
+            density=ExpressiveChoices.next(density,heights.size)
+            a.getSharedPreferences("nocturne_catalogue_views",Activity.MODE_PRIVATE).edit().putInt("saved_density",density).apply()
+            paintDensity();refresh.run()
+            sc.post{sc.scrollTo(0,first*(dp(a,heights[density].toFloat())+space(a,6f)))}
+        }
         refresh=Runnable{
             list.removeAllViews();val scripts=ArrayList<JSONArray>()
             for(ed in arrayOf("tb","bmr","snv"))if(officialSaved(data,ed))scripts.add(officialScript(data,ed))
@@ -84,20 +104,22 @@ internal object SavedScriptsController{
             if(filter.isNotEmpty())scripts.removeIf{script->!(meta(script).optString("name")+" "+meta(script).optString("author")).lowercase(Locale.ROOT).contains(filter)}
             summary.text="${scripts.size} / $total saved"+if(filter.isEmpty())" · Hold to reorder" else ""
             if(scripts.isEmpty())add(list,t(a,if(total==0)"No saved scripts. Save a script from Discover." else "No scripts match your search",16,MainActivity.MUTED,false),12)
-            val reorder=if(a is MainActivity&&filter.isEmpty()&&scripts.isNotEmpty())ReorderLayout(a,1,84,true,a::commitVisibleOrder)else null
+            val reorder=if(a is MainActivity&&filter.isEmpty()&&scripts.isNotEmpty())ReorderLayout(a,1,heights[density],true,a::commitVisibleOrder)else null
             if(reorder!=null)add(list,reorder,0)
             for(script in scripts){
                 val item=localItem(data,script);val title=meta(script).optString("name","Untitled");val edition=officialEdition(title);val official=if(sameOfficial(data,script,edition))edition.orEmpty() else ""
                 val card=SavedCatalogueRow(a);card.inlineList=pane!=null;card.gravity=Gravity.CENTER_VERTICAL;card.setPadding(dp(a,8f),dp(a,5f),dp(a,8f),dp(a,5f));card.background=RippleDrawable(ColorStateList.valueOf(0x22ffffff),shape(a,MainActivity.SURFACE,MainActivity.LINE,14),null);card.isFocusable=true;card.contentDescription="Open $title, hold to reorder"
-                val logo=AsyncCatalogueLogo(a,title,false,Color.red(MainActivity.BG)>160,data.reduceMotion,0);logo.setContainerCorner(14f,8f);logo.setVisibilityAnchor(card);logo.useReadablePlaceholder()
-                card.addView(logo,LinearLayout.LayoutParams(dp(a,if(narrowCard(a))58f else 88f),-1))
+                if(density>0){
+                    val logo=AsyncCatalogueLogo(a,title,false,Color.red(MainActivity.BG)>160,data.reduceMotion,0);logo.setContainerCorner(14f,8f);logo.setVisibilityAnchor(card);logo.useReadablePlaceholder()
+                    card.addView(logo,LinearLayout.LayoutParams(dp(a,if(narrowCard(a))58f else if(density==1)88f else 104f),-1))
+                }else card.setPadding(dp(a,8f),0,dp(a,8f),0)
                 val info=column(a);info.gravity=Gravity.CENTER_VERTICAL
                 card.addView(info,LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=space(a,8f);rightMargin=space(a,8f)})
-                val name=compactText(a,title,14,MainActivity.TEXT,true).apply{setSingleLine(false);maxLines=2;breakStrategy=Layout.BREAK_STRATEGY_SIMPLE;hyphenationFrequency=Layout.HYPHENATION_FREQUENCY_NONE};add(info,name,0)
+                val name=compactText(a,title,14,MainActivity.TEXT,true).apply{setSingleLine(density==0);maxLines=if(density==0)1 else 2;ellipsize=android.text.TextUtils.TruncateAt.END;breakStrategy=Layout.BREAK_STRATEGY_SIMPLE;hyphenationFrequency=Layout.HYPHENATION_FREQUENCY_NONE};add(info,name,0)
                 var author=item.optString("author");if(author.isEmpty()&&official.isNotEmpty())author="The Pandemonium Institute"
-                if(author.isNotEmpty()){val byline=compactText(a,author,11,MainActivity.MUTED,false);ScriptDetailController.authorLink(byline,author,a,data,use,save);add(info,byline,2)}
-                val version=item.optString("version");add(info,compactText(a,inferType(data,script)+(if(version.isEmpty())"" else " · v$version"),10,MainActivity.MUTED,false),2)
-                if(pane==null){card.addView(iconAction(a,"material:share","Share $title"){share(a,data,script)},LinearLayout.LayoutParams(touch(a),touch(a)));card.addView(saveIcon(a,data,script,save,refresh),LinearLayout.LayoutParams(touch(a),touch(a)))}
+                if(density>0&&author.isNotEmpty()){val byline=compactText(a,author,11,MainActivity.MUTED,false);ScriptDetailController.authorLink(byline,author,a,data,use,save);add(info,byline,2)}
+                val version=item.optString("version");if(density>0)add(info,compactText(a,inferType(data,script)+(if(version.isEmpty())"" else " · v$version"),10,MainActivity.MUTED,false),2)
+                if(pane==null&&density>0){card.addView(iconAction(a,"material:share","Share $title"){share(a,data,script)},LinearLayout.LayoutParams(touch(a),touch(a)));card.addView(saveIcon(a,data,script,save,refresh),LinearLayout.LayoutParams(touch(a),touch(a)))}
                 val detail=Runnable{catalogueDetail(card,a,data,item,script,official,use,save,refresh,null)}
                 card.setOnClickListener{detail.run()}
                 val selection=GrimoireData.scriptIdentity(script)
@@ -105,7 +127,7 @@ internal object SavedScriptsController{
                 else if(a is MainActivity)AdaptiveCataloguePane.restoreCompact(a,card,"scripts:saved",selection,detail)
                 press(a,card)
                 if(reorder!=null){val key=if(official.isNotEmpty())official else "saved:"+GrimoireData.scriptIdentity(script);reorder.addTile(key,card,card,true)}
-                else list.addView(card,LinearLayout.LayoutParams(-1,dp(a,84f)).apply{topMargin=space(a,8f)})
+                else list.addView(card,LinearLayout.LayoutParams(-1,dp(a,heights[density].toFloat())).apply{topMargin=space(a,6f)})
             }
         };refresh.run()
         if(a is MainActivity){val restoreY=scroll[a]?:0;sc.post{sc.scrollTo(0,restoreY)}}

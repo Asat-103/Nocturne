@@ -114,7 +114,7 @@ internal class AddPalette(private val h:MainActivity) {
                     MotionEvent.ACTION_DOWN -> {
                         sx=e.rawX;sy=e.rawY;held=false;highlight=null
                         timer=Runnable { if(h.addStrip==null && !h.addPanelActive()) { held=true;show(button,false);h.haptic();v.parent.requestDisallowInterceptTouchEvent(true) } }
-                        v.postDelayed(timer,InteractionPreferences.holdTimeout())
+                        v.postDelayed(timer,InteractionPreferences.addHoldTimeout())
                     }
                     MotionEvent.ACTION_MOVE -> {
                         if(held) {

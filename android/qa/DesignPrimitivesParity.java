@@ -22,6 +22,19 @@ public class DesignPrimitivesParity {
    Assert.assertEquals(AppTypography.body(a,"Goudy"),AppTypography.body(a,"Literata"));
    verify("design-data",hex(md.digest()));
  }
+ @Test public void steppedSliderDotsStayWithinRoundCaps(){
+   for(float width:new float[]{80,180,320,610})for(float inset:new float[]{3,4.5f,9}){
+      float l=12,r=l+width;
+      Assert.assertEquals(l+inset,SliderStyle.stopPosition(l,r,0,14,inset),0.01f);
+      Assert.assertEquals(r-inset,SliderStyle.stopPosition(l,r,14,14,inset),0.01f);
+      Assert.assertEquals((l+r)/2,SliderStyle.stopPosition(l,r,7,14,inset),0.01f);
+      float previous=l;for(int i=0;i<=14;i++){
+         float x=SliderStyle.stopPosition(l,r,i,14,inset);
+         Assert.assertTrue(x>=previous&&x>=l+inset-0.01f&&x<=r-inset+0.01f);
+         if(i>0)Assert.assertEquals((width-2*inset)/14f,x-previous,0.01f);previous=x;
+      }
+   }
+ }
  @Test public void nativeSliderAndSegments()throws Exception {
    MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;
    MessageDigest md=MessageDigest.getInstance("SHA-256");

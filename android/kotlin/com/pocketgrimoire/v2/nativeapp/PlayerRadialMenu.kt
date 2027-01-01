@@ -44,10 +44,10 @@ internal object PlayerRadialMenu {
         if(available(c,"roleReminders"))reminders.take(2).forEach{label->add(Action("reminder:$label",label,"",GrimoireData.Reminder(label,id,0xffd9c89b.toInt())))}
     }
     // Custom radial gesture, separate from ordinary Android long-clicks.
-    // Keep a quick 250ms default while honouring deliberately extended
+    // Keep a quick 180ms default while honouring deliberately extended
     // device touch-and-hold accessibility settings (such as medium/long).
     fun holdDelay()=holdDelay(android.view.ViewConfiguration.getLongPressTimeout())
-    fun holdDelay(deviceTimeout:Int):Long=InteractionPreferences.holdTimeout(deviceTimeout)
+    fun holdDelay(deviceTimeout:Int):Long=InteractionPreferences.radialHoldTimeout(deviceTimeout)
     fun plan(w:Float,h:Float,density:Float,sourceX:Float,sourceY:Float,actions:List<Action>):Plan? =
         plan(w,h,density,sourceX,sourceY,0f,actions)
     fun plan(w:Float,h:Float,density:Float,centerX:Float,centerY:Float,tokenRadius:Float,actions:List<Action>):Plan? {

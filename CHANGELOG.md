@@ -1,8 +1,18 @@
 # Changelog
 
-Changes are grouped by installable release, newest first. V9 is an alpha series; V8 is the historical beta series. [Download releases](https://github.com/Asat-103/Nocturne/releases).
+Changes are grouped by installable release, newest first. V9 is the current native Android series; V8 is the historical beta series. [Download releases](https://github.com/Asat-103/Nocturne/releases).
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
+
+## 9.0.0 Beta 1: Refinement and wider testing
+
+- Faster radial shortcuts with the original Add hold timing, and stepped token-size sliders with inset endpoint marks.
+- Homebrew script references return straight to the catalogue. Homebrew shares the Discover layout options; saved scripts offer three persistent list densities, including a text-only compact list.
+- Glossary view changes retain scroll position and the current header state.
+- Show Character keeps the character picker open behind the private reveal. Closing the reveal restores the same selection interface without returning to Info.
+- Refined Minion and open-hand artwork; updated grasping hand and spiral question motif from supplied references. Artwork credits and redistribution status are documented.
+
+This is a beta prerelease for wider testing, not a stable release. Refer to the integrated verification report for tested devices, remaining limitations and asset provenance.
 
 ## 9.0.0 Alpha 30: Storyteller workflow and copy polish
 

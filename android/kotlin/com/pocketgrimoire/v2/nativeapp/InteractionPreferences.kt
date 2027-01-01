@@ -14,8 +14,9 @@ internal object InteractionPreferences {
     private const val SEAT_SWAPS="animate_seat_swaps"
     private fun prefs(c:Context)=c.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
     @JvmStatic fun reset(c:Context){prefs(c).edit().clear().apply()}
-    // One hold gesture contract for the Add palette and contextual board menus.
-    @JvmStatic fun holdTimeout(deviceTimeout:Int=ViewConfiguration.getLongPressTimeout()):Long=if(deviceTimeout>500)deviceTimeout.toLong() else 250L
+    // Preserve the original Add palette timing; contextual token gestures have a shorter default.
+    @JvmStatic fun addHoldTimeout():Long=250L
+    @JvmStatic fun radialHoldTimeout(deviceTimeout:Int=ViewConfiguration.getLongPressTimeout()):Long=if(deviceTimeout>500)deviceTimeout.toLong() else 180L
     @JvmStatic fun animateSeatSwaps(c:Context)=prefs(c).getBoolean(SEAT_SWAPS,true)
     @JvmStatic fun setAnimateSeatSwaps(c:Context,value:Boolean){prefs(c).edit().putBoolean(SEAT_SWAPS,value).apply()}
     @JvmStatic fun arrangeExpanded(c:Context)=prefs(c).getBoolean(ARRANGE,false)

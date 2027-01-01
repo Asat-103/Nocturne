@@ -658,7 +658,9 @@ internal object TokenStudio {
             val character=h.playerManagerAction("eye","Character","Show character",Runnable{
                 quickPicker(h,d,LinkedHashSet(),true,Consumer{ids->
                     val role=ids.firstOrNull()?.let{d.role(it)}?:return@Consumer
-                    h.restoreParentSheet();showCharacterFromInfo(h,d,role)
+                    // The opaque private reveal owns its own window. Keep this picker
+                    // mounted so closing the reveal restores its exact search/view state.
+                    showCharacterFromInfo(h,d,role)
                 },Runnable{h.dismissUserSheet()},null,false)
             })
             show.setPadding(px(h,4),0,px(h,4),0);h.fitLine(show,11f,14f)
@@ -922,7 +924,7 @@ internal object TokenStudio {
             scope.background=h.bg(MainActivity.PANEL,MainActivity.LINE,10f)
             h.watch(search){draw.run()};draw.run()
             if(!single)pairedFooter(h,root,h.pill("Cancel",false,cancel),h.pill("Attach",true,Runnable{done.accept(ArrayList(selected))}))
-            else h.add(root,h.pill("Cancel",false,cancel),-1,SettingsHub.touchDp(h),0)
+            else h.add(root,h.pill(if(allowClear)"Cancel" else "Close",false,cancel),-1,SettingsHub.touchDp(h),0)
         }
     }
     private fun setCompactActionIcon(h:MainActivity,button:LinearLayout,glyph:String){
@@ -942,7 +944,7 @@ internal object TokenStudio {
     @JvmStatic fun infoRows(heightDp:Int,landscape:Boolean)=TokenReveal.infoRows(heightDp,landscape)
     @JvmStatic private fun direct(h:MainActivity,d:GrimoireData,front:String,back:String,ids:List<String>,after:Runnable?){TokenReveal.present(h,d,front,back,ids,0)}
     @JvmStatic private fun direct(h:MainActivity,d:GrimoireData,front:String,back:String,ids:List<String>,after:Runnable?,customColor:Int,frontArtwork:String,backArtwork:String){TokenReveal.present(h,d,front,back,ids,customColor,frontArtwork,backArtwork)}
-    private fun showCharacterFromInfo(h:MainActivity,d:GrimoireData,role:GrimoireData.Role){TokenReveal.role(h,d,role,"Return to information")}
+    private fun showCharacterFromInfo(h:MainActivity,d:GrimoireData,role:GrimoireData.Role){TokenReveal.role(h,d,role,"Return to characters")}
     private fun revealRole(h:MainActivity,d:GrimoireData,role:GrimoireData.Role){TokenReveal.role(h,d,role,"Return to grimoire")}
     @JvmStatic fun infoColor(front:String):Int=when(front.lowercase(Locale.ROOT)){
         "this is the demon","these are your minions"->0xff751f31.toInt()
