@@ -19,3 +19,7 @@ Development only, not a new public APK. Alpha17 tag and download remain unchange
 - Exact integrated C build: 32 tests passed; signed APK 28,458,875 bytes, SHA256 42736cb4d13425416926d54efe644bc3129914167ba8a945c02e2361432c90c8.
 - Moved panel stack, retention and close/restore, fit, adaptive inspector and gesture wiring from Activity into SheetController.kt. Full signed D APK builds with original certificate; 28,471,163 bytes, SHA256 b908d1d07dd21178be085089966e96fcc334f780e4c114cf32c16517e161eefb.
 - Integrated renderer gate: 37 tests passed (GrimMore15, GrimFocus13, AdaptiveBoard12, AdaptiveTransientNative12, CharacterPanelUnified, ReadmeScreenshots, HomeNavigationAlpha07, SettingsAdaptive12). 90.02% Kotlin raw, 89.77% excluding generated profile data.
+
+## 18E: setup and script files
+- SetupFlowController and ScriptFileController replace retained setup, bag, role disguise, manual assignment, reset options, validation, script imports and SAF backup/export UI. Signed build 28,487,547 bytes SHA256 f43bbfedb6c6c96c230d88ee5e22145cc1ba9d9a3e142e3912eafefe64ea4664; 91.06% raw, 90.84% excluding generated data.
+- 26/29 tests pass; 2 catalogue tests had no configured golden fixture directory, and one obsolete roomy-inspector expectation fails identically with the exact pre-migration Java MainActivity overlay. Four setup viewport flow assertions passed (411x820, 800x1200, 320x640 light, 640x360 landscape). All ten reference screenshot checks compared. No release.
