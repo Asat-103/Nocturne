@@ -6,3 +6,7 @@ Development only, not a new public APK. Alpha17 tag and download remain unchange
 - Java baseline and Kotlin replica fixture bytes match exactly: c8fc18d0d319ec92eb5b9e8dacb7f5455a5fc7e887b91441b429d148fe6c66f1. Wire fixture still 46b02ad1a1d907c85ee547b5fe5582f081947c3d7a47fd6bfef07c062b0e1746. One-shot expiry/consumption, wrong context, malformed key, relay exact readback, invite parser, authenticated inbound envelope and queue ordering tested against both baseline and candidate.
 - Integrated signed checkpoint: 32 native regressions passed including More, Town game draw, nearby controller, local persistence, QR scanner, wire and migrated crypto/transport. Original certificate preserved. These are host/runtime protocol tests, not real ARM64 SimpleX JNI startup or physical Wi-Fi Direct/radio validation. Do not claim those without a real device.
 - Next: complete TownsUi conversion, then remote client and MainActivity controllers. Continue to at least 95% of production bytes (also report excluding generated data), keep Java/native shims only where necessary. No release before integrated checks and same signing identity.
+
+## 18B: Towns UI
+- Entire TownsUi translated to Kotlin, including currently dormant social navigation and chat/archives. Removed only four unreferenced private helpers. 86.55% production Kotlin, 86.21% excluding generated profile data at this checkpoint.
+- Kotlin overlay: 22 native UI and game tests passed. All ten matching README native screenshots including Towns are byte-identical to Alpha17.
