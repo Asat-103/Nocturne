@@ -70,8 +70,17 @@ class GameSnapshot private constructor(
     private data class BoardState(
         val arrangement: String, val tokenSize: Int, val reminderSize: Int,
         val supports: List<String>, val supportPositions: Map<String, Position>,
-        val first:Int=0,val stretchX:Int=100,val stretchY:Int=100,val spacing:Int=100
+        val first:Int=0,val stretchX:Int=100,val stretchY:Int=100,val spacing:Int=100,
+        val unseated:List<UnseatedState> = emptyList()
     )
+    private data class UnseatedState(val uid:String,val role:String,val alignment:String,val position:Position) {
+        fun json()=JSONObject().apply{put("uid",uid);put("roleId",role);put("alignment",alignment);position.write(this)}
+        fun mutableValue()=GrimoireData.UnseatedToken(role,alignment).also{it.uid=uid;it.x=position.x;it.y=position.y}
+        companion object {
+            fun capture(v:GrimoireData.UnseatedToken)=UnseatedState(v.uid,v.roleId,v.alignment,Position(v.x,v.y))
+            fun read(o:JSONObject)=UnseatedState(o.optString("uid"),o.optString("roleId"),o.optString("alignment"),Position.read(o))
+        }
+    }
     private data class BluffGroup(val label: String, val uid: String?, val roles: List<String>)
     private data class BluffState(val legacy: List<String>, val groups: List<BluffGroup>)
     private data class ReminderState(
@@ -167,6 +176,7 @@ class GameSnapshot private constructor(
         val supportPositions=JSONObject()
         for((id,pos) in board.supportPositions) supportPositions.put(id,JSONObject().also(pos::write))
         put("supportPositions",supportPositions); put("disguises",JSONObject(draw.disguises))
+        if(board.unseated.isNotEmpty())put("unseatedTokens",array(board.unseated.map{it.json()}))
         put("allowDuplicates",draw.allowDuplicates); put("outsiderAdjust",draw.outsiderAdjust)
         if(draw.setupTargetChoice.isNotEmpty())put("setupTargetChoice",draw.setupTargetChoice)
         if(draw.setupReference.isNotEmpty())put("setupReference",draw.setupReference)
@@ -198,6 +208,7 @@ class GameSnapshot private constructor(
         data.setupTargetChoice=draw.setupTargetChoice;data.setupReference=draw.setupReference
         data.disguises=LinkedHashMap(draw.disguises)
         data.players=players.map { it.mutableValue() }.toMutableList()
+        data.unseatedTokens=board.unseated.map{it.mutableValue()}.toMutableList()
         data.orphan=orphan.map { it.mutableValue() }.toMutableList()
     }
 
@@ -223,7 +234,7 @@ class GameSnapshot private constructor(
             // Future official Travellers/Fabled can be introduced outside the script roster.
             // Preserve their public definitions too so a backup opened offline is still usable.
             val portable=LinkedHashSet<String>().apply{
-                addAll(data.bag);addAll(data.drawOrder);addAll(data.bluffs);addAll(data.fabled)
+                addAll(data.bag);addAll(data.drawOrder);addAll(data.bluffs);addAll(data.fabled);data.unseatedTokens.forEach{add(it.roleId)}
                 addAll(data.disguises.keys);addAll(data.disguises.values)
                 for(p in data.players){add(p.roleId);add(p.perceived);addAll(p.history);for(r in p.reminders)add(r.roleId)}
                 for(r in data.orphan)add(r.roleId)
@@ -239,7 +250,7 @@ class GameSnapshot private constructor(
                     data.drawIndex,data.drawSlots.toList(),data.drawChosen,data.drawActive,data.manualDraw,
                     data.allowDuplicates,data.outsiderAdjust,data.setupTargetChoice,data.setupReference,LinkedHashMap(data.disguises)),
                 SessionState(data.covered,data.phase,data.day,data.notes,JsonObjectValue.copyOf(data.nightDone)!!),
-                BoardState(data.arrangeMode,data.tokenSize,data.reminderSize,data.fabled.toList(),supportPositions,data.arrangeFirst,data.arrangeStretchX,data.arrangeStretchY,data.arrangeSpacing),
+                BoardState(data.arrangeMode,data.tokenSize,data.reminderSize,data.fabled.toList(),supportPositions,data.arrangeFirst,data.arrangeStretchX,data.arrangeStretchY,data.arrangeSpacing,data.unseatedTokens.map{UnseatedState.capture(it)}),
                 BluffState(data.bluffs.toList(),groups),data.players.map { PlayerState.capture(it) },
                 data.orphan.map { ReminderState.capture(it) },
                 if(supplemental.length()>0)JsonArrayValue.copyOf(supplemental) else null)
@@ -277,7 +288,7 @@ class GameSnapshot private constructor(
             val board=BoardState(o.optString("arrangeMode","circle"),o.optInt("tokenSize",100),
                 o.optInt("reminderSize",100),strings(o.optJSONArray("fabled")),supportPositions,
                 o.optInt("arrangeFirst",0).coerceIn(0,19),o.optInt("arrangeStretchX",100).coerceIn(60,100),
-                o.optInt("arrangeStretchY",100).coerceIn(60,100),o.optInt("arrangeSpacing",100).coerceIn(70,100))
+                o.optInt("arrangeStretchY",100).coerceIn(60,100),o.optInt("arrangeSpacing",100).coerceIn(70,100),objects(o.optJSONArray("unseatedTokens")).map{UnseatedState.read(it)})
             return GameSnapshot(JsonObjectValue.copyOf(o.optJSONObject(GameDuration.KEY)),script,draw,
                 SessionState(o.optBoolean("covered"),o.optString("phase","night"),o.optInt("day",1),
                     o.optString("notes"),JsonObjectValue.copyOf(o.optJSONObject("nightDone")?:JSONObject())!!),

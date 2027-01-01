@@ -180,7 +180,7 @@ public class GameStateParity {
         reject(d,good,"Invalid stacking order",o->player(o,0).put("z",-1));
         reject(d,good,"Invalid role history",o->player(o,0).optJSONArray("history").put("unknown_fixture"));
         reject(d,good,"Invalid reminder source",o->player(o,0).optJSONArray("reminders").optJSONObject(0).put("autoDisguise","true"));
-        reject(d,good,"Invalid token scaling",o->o.put("tokenSize",141));
+        reject(d,good,"Invalid token scaling",o->o.put("tokenSize",161));
         reject(d,good,"Invalid bluff set identity",o->o.optJSONArray("bluffSets").optJSONObject(0).put("label"," "));
         reject(d,good,"Invalid demon bluff",o->o.put("bluffs",new JSONArray().put("imp")));
         reject(d,good,"Invalid support role",o->{o.put("supportPositions",new JSONObject());o.put("fabled",new JSONArray().put("chef"));});

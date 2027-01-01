@@ -47,7 +47,7 @@ public class AdaptiveViewport12Spec {
   View edit(View v){if(v instanceof EditText)return v;if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View x=edit(g.getChildAt(i));if(x!=null)return x;}return null;}
   @Test public void geometrySafeRegionsAndChrome(){
     int cases=0;
-    for(float density:new float[]{1f,1.5f,2f,2.625f})for(int w:new int[]{320,411,600,720,840,960,1280})for(int h:new int[]{360,600,820,1200})for(boolean home:new boolean[]{true,false}) {
+    for(float density:new float[]{1f,1.5f,2f,2.625f})for(int w:new int[]{320,411,600,720,840,960,1280,1366})for(int h:new int[]{360,600,720,768,820,1200})for(boolean home:new boolean[]{true,false}) {
       int W=Math.round(w*density),H=Math.round(h*density),gap=Math.max(1,Math.round(18*density));
       for(Rect hinge:new Rect[]{null,new Rect(W/2-gap/2,0,W/2+gap/2,H),new Rect(0,H/2-gap/2,W,H/2+gap/2)})for(boolean span:new boolean[]{true,false}){
         AdaptiveWindow a=AdaptiveWindow.geometry(W,H,density,hinge,span,home);
@@ -92,4 +92,7 @@ public class AdaptiveViewport12Spec {
   @Test public void screenshotDeviceLandscapeFullSmoke()throws Exception{smoke(start(false),"960x600");}
   @Test @Config(qualifiers="w800dp-h1200dp-port-mdpi") public void largePortraitLightAndLargeText()throws Exception{smoke(start(true),"800x1200-light-125");}
   @Test @Config(qualifiers="w411dp-h820dp-port-hdpi") public void phoneRegressionSmoke()throws Exception{smoke(start(false),"411x820");}
+  @Test @Config(qualifiers="w1280dp-h720dp-land-mdpi") public void largeSixteenByNineTablet()throws Exception{smoke(start(false),"1280x720");}
+  @Test @Config(qualifiers="w720dp-h1280dp-port-mdpi") public void largeSixteenByNinePortraitTablet()throws Exception{smoke(start(true),"720x1280-light-125");}
+  @Test @Config(qualifiers="w1366dp-h768dp-land-mdpi") public void extraLargeTabletAndLargeText()throws Exception{smoke(start(true),"1366x768-light-125");}
 }

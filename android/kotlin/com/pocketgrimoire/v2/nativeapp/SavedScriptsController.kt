@@ -89,7 +89,7 @@ internal object SavedScriptsController{
             for(script in scripts){
                 val item=localItem(data,script);val title=meta(script).optString("name","Untitled");val edition=officialEdition(title);val official=if(sameOfficial(data,script,edition))edition.orEmpty() else ""
                 val card=SavedCatalogueRow(a);card.inlineList=pane!=null;card.gravity=Gravity.CENTER_VERTICAL;card.setPadding(dp(a,8f),dp(a,5f),dp(a,8f),dp(a,5f));card.background=RippleDrawable(ColorStateList.valueOf(0x22ffffff),shape(a,MainActivity.SURFACE,MainActivity.LINE,14),null);card.isFocusable=true;card.contentDescription="Open $title, hold to reorder"
-                val logo=AsyncCatalogueLogo(a,title,false,Color.red(MainActivity.BG)>160,data.reduceMotion,0);logo.setContainerCorner(14f,8f);logo.setVisibilityAnchor(card)
+                val logo=AsyncCatalogueLogo(a,title,false,Color.red(MainActivity.BG)>160,data.reduceMotion,0);logo.setContainerCorner(14f,8f);logo.setVisibilityAnchor(card);logo.useReadablePlaceholder()
                 card.addView(logo,LinearLayout.LayoutParams(dp(a,if(narrowCard(a))58f else 88f),-1))
                 val info=column(a);info.gravity=Gravity.CENTER_VERTICAL
                 card.addView(info,LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=space(a,8f);rightMargin=space(a,8f)})

@@ -142,6 +142,32 @@ Assert.assertTrue(boardWidth>=focus().getWidth()*.84f);Assert.assertTrue(paneWid
   a.uiPersonalization.applyPullLayout(List.of("Cover","Notes"),java.util.Map.of("Cover",FourEdgePacking.pack(FourEdgePacking.RIGHT,500)),true);
   a.showBoard();layout();Assert.assertEquals(FourEdgePacking.RIGHT,a.edgeSlots.get("Cover").side);Assert.assertEquals(FourEdgePacking.LEFT,a.edgeSlots.get("Notes").side);
  }
+ @Test @Config(qualifiers="w1280dp-h720dp-land-mdpi") public void largeTabletStorytellerFlow()throws Exception{
+  for(String role:List.of("librarian","investigator","fortune teller".replace(" ",""),"soldier","slayer","ravenkeeper","poisoner","scarletwoman"))
+   a.data.players.add(new GrimoireData.Player("Guest "+(a.data.players.size()+1),role,role,a.data.role(role).evil()));
+  a.data.save();a.showBoard();layout();View board=a.board;View inspector=pane();
+  Assert.assertEquals(15,a.data.players.size());Assert.assertTrue(bounds(board).right<bounds(inspector).left);
+  snap("alpha26-16x9-15-seats");
+  a.root.findViewWithTag("grim-roster-1").performClick();layout();Assert.assertNotNull(a.dockSurface);
+  snap("alpha26-16x9-player");
+  a.launchPullFolder("Night");layout();Assert.assertNotNull(a.nightDrawer);Assert.assertEquals(View.VISIBLE,a.nightDrawer.getVisibility());snap("alpha26-16x9-night");
+  a.closeSheet();a.showCoverDrawer(false);layout();checkCover();snap("alpha26-16x9-covered");
+  a.toggleCoverDrawer(false);layout();Assert.assertEquals(View.VISIBLE,a.board.getVisibility());
+  a.root.findViewWithTag("dock-home").performClick();layout();Assert.assertEquals("home",a.screen);
+  a.root.findViewWithTag("route-8").performClick();layout();Assert.assertNotNull(a.board);Assert.assertEquals(15,a.data.players.size());
+  a.showSetup(1);layout();Assert.assertNotNull(a.dockSurface);Assert.assertEquals(View.VISIBLE,a.dockSurface.getVisibility());snap("alpha26-16x9-setup");
+  View count=a.dockSurface.findViewWithTag("setup-player-options");Assert.assertNotNull("Slim inspector has direct player-count access",count);
+  View menu=null;for(String label:CharacterViewer.LABELS){
+   for(int zoom:CharacterViewer.SIZES){View candidate=described(a.dockSurface,"Character view: "+label+", "+zoom+" percent");if(candidate!=null)menu=candidate;}
+  }
+  Assert.assertNotNull(menu);Rect menuRect=new Rect();Assert.assertTrue(menu.getGlobalVisibleRect(menuRect));Assert.assertEquals("Full view-mode target is reachable",menu.getWidth(),menuRect.width());
+  View visibleRole=null;for(View tile:a.roleTiles.values()){Rect r=new Rect();if(tile.getGlobalVisibleRect(r)&&r.height()>=a.touchSize()){visibleRole=tile;break;}}
+  Assert.assertNotNull("A Storyteller can select a character without first scrolling past the entire split table",visibleRole);
+  visibleRole.performClick();layout();Assert.assertFalse(a.data.bag.isEmpty());int selected=a.data.bag.size();
+  count.performClick();layout();Assert.assertNotNull(a.dockSurface.findViewWithTag("setup-count-slider"));
+  snap("alpha26-16x9-setup-options");a.dismissUserSheet();layout();Assert.assertEquals(selected,a.data.bag.size());
+  Assert.assertNotNull(a.dockSurface.findViewWithTag("setup-player-options"));
+ }
  @Test public void hingeAndPortraitRemainSeparate(){
   RuntimeEnvironment.setQualifiers("w1000dp-h800dp-land-mdpi");
   a.adaptiveMeasuredWidthPx=1000;a.adaptiveMeasuredHeightPx=800;a.adaptiveSeparatingHinge=new Rect(490,0,510,800);a.showBoard();layout();

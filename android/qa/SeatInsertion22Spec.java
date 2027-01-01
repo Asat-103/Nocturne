@@ -69,5 +69,56 @@ public class SeatInsertion22Spec {
             }
         }
     }
+    @Test public void unseatedCopiesAreMovableFullSizeAndNightStepsAreIndependent(){
+        int original=a.data.players.size(),regular=a.data.regularPlayers(),alive=a.data.alive(),count=a.data.count;
+        for(int i=0;i<2;i++){
+            SeatRosterEditor.INSTANCE.pickInsert(a,a.data.role("poisoner"));
+            View root=layout();View loose=root.findViewWithTag("unseated-token-place");Assert.assertNotNull(loose);
+            loose.performClick();layout();
+        }
+        Assert.assertEquals(original,a.data.players.size());Assert.assertEquals(regular,a.data.regularPlayers());Assert.assertEquals(alive,a.data.alive());Assert.assertEquals(count,a.data.count);Assert.assertTrue(a.data.fabled.isEmpty());
+        Assert.assertEquals(2,a.data.unseatedTokens.size());
+        var first=a.data.unseatedTokens.get(0);var second=a.data.unseatedTokens.get(1);
+        Assert.assertNotEquals(first.uid,second.uid);Assert.assertEquals(first.roleId,second.roleId);
+        View v=a.board.findViewWithTag("unseated-token-"+first.uid);View other=a.board.findViewWithTag("unseated-token-"+second.uid);
+        Assert.assertNotNull(v);Assert.assertNotNull(other);Assert.assertEquals(a.board.actualTokenDiameterPx(),v.getWidth());
+        Assert.assertTrue("Initial copies have distinct positions",Math.hypot(v.getX()-other.getX(),v.getY()-other.getY())>a.dp(8));
+        var steps=NightChecklist.plan(a.data,true,false).getSteps().stream().filter(q->q.getUnseated()!=null).toList();
+        Assert.assertEquals(2,steps.size());Assert.assertNotEquals(steps.get(0).getId(),steps.get(1).getId());
+        Assert.assertTrue(steps.get(0).getLabel().contains("Unseated"));
+        var checked=new org.json.JSONObject();NightChecklist.setSeats(checked,steps.get(0).getId(),List.of(),List.of(),true);
+        Assert.assertTrue(NightChecklist.groupComplete(checked,steps.get(0).getId(),List.of()));
+        Assert.assertFalse(NightChecklist.groupComplete(checked,steps.get(1).getId(),List.of()));
+        Assert.assertFalse(NightChecklist.hasSeatKeys(checked,"poisoner"));
+        Assert.assertTrue(NightChecklist.badgeRanks(a.data,true).containsKey("poisoner"));
+        float cx=v.getX()+v.getWidth()/2f,cy=v.getY()+v.getHeight()/2f;
+        int[] screen=new int[2];a.board.getLocationOnScreen(screen);long t=android.os.SystemClock.uptimeMillis();
+        for(int type:new int[]{android.view.MotionEvent.ACTION_DOWN,android.view.MotionEvent.ACTION_MOVE,android.view.MotionEvent.ACTION_UP}){
+            float x=cx+(type==android.view.MotionEvent.ACTION_DOWN?0:a.dp(26)),y=cy+(type==android.view.MotionEvent.ACTION_DOWN?0:a.dp(18));
+            var event=android.view.MotionEvent.obtain(t,t+20,type,x+screen[0],y+screen[1],0);event.offsetLocation(-screen[0],-screen[1]);a.board.dispatchTouchEvent(event);event.recycle();
+        }
+        layout();Assert.assertTrue(Float.isFinite(first.x)&&Float.isFinite(first.y));
+        Assert.assertEquals((cx+a.dp(26))/a.board.getWidth(),first.x,.02f);
+        Assert.assertEquals((cy+a.dp(18))/a.board.getHeight(),first.y,.02f);
+        var json=a.data.fullJson();a.data.validateBackup(json);
+        var restored=new GrimoireData(RuntimeEnvironment.getApplication());restored.loadGame(json);
+        Assert.assertEquals(2,restored.unseatedTokens.size());Assert.assertEquals(first.uid,restored.unseatedTokens.get(0).uid);Assert.assertEquals(first.x,restored.unseatedTokens.get(0).x,.001);
+        a.radialUnseatedAction(first.uid,"remove");Assert.assertEquals(1,a.data.unseatedTokens.size());Assert.assertTrue(a.data.undoBoard());Assert.assertEquals(2,a.data.unseatedTokens.size());
+        Assert.assertEquals(original,a.data.players.size());a.data.resetGame();Assert.assertTrue(a.data.unseatedTokens.isEmpty());
+    }
+    @Test public void emptyRosterOffersTwoDirectActionsWithoutEmptyCanvas(){
+        a.data.players.clear();a.showBoard();layout();
+        SeatRosterEditor.INSTANCE.pickInsert(a,a.data.role("chef"));View root=layout();
+        Assert.assertNull(root.findViewWithTag("seat-insertion-preview"));
+        Assert.assertNotNull(root.findViewWithTag("seat-insertion-confirm"));
+        root.findViewWithTag("unseated-token-place").performClick();layout();
+        Assert.assertEquals(0,a.data.players.size());Assert.assertEquals(1,a.data.unseatedTokens.size());
+        SeatRosterEditor.INSTANCE.pickInsert(a,a.data.role("imp"));root=layout();
+        root.findViewWithTag("seat-insertion-confirm").performClick();layout();Assert.assertEquals(1,a.data.players.size());Assert.assertEquals(1,a.data.unseatedTokens.size());
+    }
+    @Test public void legacySnapshotWithoutUnseatedRestoresEmpty(){
+        var snapshot=a.data.gameJson();Assert.assertFalse(snapshot.has("unseatedTokens"));
+        a.data.unseatedTokens.add(new GrimoireData.UnseatedToken("imp","evil"));a.data.loadGame(snapshot);Assert.assertTrue(a.data.unseatedTokens.isEmpty());
+    }
     @After public void finish(){a.finish();}
 }

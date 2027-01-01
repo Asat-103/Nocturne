@@ -76,7 +76,7 @@ internal object FirstRunHelp {
     }
     private fun show(h:MainActivity){
         val draft=Draft(h.data)
-        h.openBottom("Make Nocturne yours",620){parent->Wizard(h,draft,parent).mount()}
+        h.openBottom("Make Nocturne yours",680){parent->Wizard(h,draft,parent).mount()}
     }
     private class Wizard(val h:MainActivity,val draft:Draft,val parent:LinearLayout){
         val indicator=h.row().apply { gravity=Gravity.CENTER_VERTICAL;tag="onboarding-progress" }
@@ -155,7 +155,7 @@ internal object FirstRunHelp {
             h.add(body,h.text(subtitle,13f,MainActivity.MUTED,false),-1,-2,10)
         }
         fun appearance(){
-            heading("Appearance","Choose the display mode and theme palette independently. Make it your own later in Settings.")
+            heading("Appearance","Choose a display mode and palette. Change either anytime in Settings.")
             val preview=Preview(h,draft)
             val presets=h.vertical()
             val modes=ThemePresets.modeControl(h,draft.mode){mode->draft.mode=mode;preview.invalidate();ThemePresets.refreshSamples(presets)}
@@ -166,10 +166,10 @@ internal object FirstRunHelp {
                 row.addView(presets,LinearLayout.LayoutParams(0,-2,2f).apply{leftMargin=h.dp(14f)})
                 h.add(body,row,-1,-2,10)
             }else{
-                h.add(body,preview,-1,80,11);h.add(body,presets,-1,-2,0)
+                h.add(body,preview,-1,64,8);h.add(body,presets,-1,-2,0)
             }
             ThemePresets.mount(h,presets,if(wide())(usable()*2/3)-14 else usable(),
-                {draft.mode},{ThemePresets.index(draft.mode,draft.accent,draft.background)}){preset->
+                {draft.mode},{ThemePresets.index(draft.mode,draft.accent,draft.background)},compact=!wide()){preset->
                 draft.accent=preset.accent;draft.background=preset.background
                 preview.invalidate()
             }

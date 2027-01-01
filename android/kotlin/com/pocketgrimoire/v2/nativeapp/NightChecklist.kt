@@ -6,7 +6,7 @@ import org.json.JSONObject
  * not mutable seat indices; the original singleton role key is retained. */
 object NightChecklist {
     data class Step(val id:String,val role:GrimoireData.Role?,val label:String,val instruction:String,
-        val all:List<GrimoireData.Player>,val visible:List<GrimoireData.Player>)
+        val all:List<GrimoireData.Player>,val visible:List<GrimoireData.Player>,val unseated:GrimoireData.UnseatedToken?=null)
     data class Discretion(val role:GrimoireData.Role,val note:String)
     data class Plan(val steps:List<Step>,val discretion:List<Discretion>)
 
@@ -35,7 +35,7 @@ object NightChecklist {
      * Duplicate roles share a wake step; no vacant script roles consume a rank.
      * Unlisted custom wake roles follow the ordered roles deterministically. */
     @JvmStatic fun badgeRanks(data:GrimoireData,first:Boolean):Map<String,Int>{
-        val active=data.players.filterNot{it.dead}.mapNotNull{data.displayRole(it)}
+        val active=(data.players.filterNot{it.dead}.mapNotNull{data.displayRole(it)}+data.unseatedTokens.mapNotNull{data.role(it.roleId)})
             .filter{(if(first)it.first else it.other).isNotEmpty()}.map{it.id}.toSet()
         val order=GrimoireData.strings(GrimoireData.meta(data.publicScript).optJSONArray(if(first)"firstNight" else "otherNight"))
             .ifEmpty{if(first)data.firstNight else data.otherNight}
@@ -51,6 +51,16 @@ object NightChecklist {
             .ifEmpty{if(first)data.firstNight else data.otherNight}
         val already=HashSet<String>()
         val steps=ArrayList<Step>()
+        fun looseSteps(id:String):List<Step>{
+            val role=data.role(id)?:return emptyList()
+            val instruction=if(first)role.first else role.other
+            if(instruction.isEmpty())return emptyList()
+            val tokens=data.unseatedTokens.filter{it.roleId==id}
+            return tokens.mapIndexed{i,t->
+                val label=role.name+" · Unseated"+(if(tokens.size>1)" "+(i+1) else "")
+                Step("unseated:"+t.uid+":"+id,role,label,instruction,emptyList(),emptyList(),t)
+            }
+        }
         for(id in order){
             already.add(id)
             val all=data.players.filter{p->p.roleId==id||((p.roleId=="drunk"||p.roleId=="marionette")&&p.perceived==id)}
@@ -67,10 +77,19 @@ object NightChecklist {
                     reminder=if(id=="minioninfo")"Wake Minions. Show the Demon and fellow Minions."
                     else "Wake Demon. Show Minions and three good bluffs."
                 }
-                else->if(visible.isEmpty()&&id !in data.fabled&&!(showNotInPlay&&all.isEmpty()&&id in data.scriptIds))continue
+                else->if(visible.isEmpty()&&id !in data.fabled){
+                    val loose=looseSteps(id)
+                    if(loose.isNotEmpty()){steps.addAll(loose);continue}
+                    if(!(showNotInPlay&&all.isEmpty()&&id in data.scriptIds))continue
+                }
             }
             if(reminder.isNotEmpty())steps.add(Step(id,role,label,reminder,all,visible))
+            steps.addAll(looseSteps(id))
         }
+        // If a custom script omitted a waking loose role from its explicit order,
+        // give it a distinct, checkable Storyteller entry before Dawn.
+        val extra=data.unseatedTokens.map{it.roleId}.distinct().filter{it !in already}.flatMap(::looseSteps)
+        if(extra.isNotEmpty()){val dawn=steps.indexOfFirst{it.id=="dawn"};steps.addAll(if(dawn>=0)dawn else steps.size,extra)}
         val discretion=data.players.mapNotNull {p->
             val role=data.role(p.roleId)?:return@mapNotNull null
             if(role.id in already||p.dead&&!data.showDeadNight)return@mapNotNull null

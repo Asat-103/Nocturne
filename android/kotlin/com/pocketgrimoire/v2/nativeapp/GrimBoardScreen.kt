@@ -119,7 +119,7 @@ internal class GrimBoardScreen(private val h:MainActivity) {
         val boardStatus=h.text("",13,MUTED,false);h.boardStatus=boardStatus;boardStatus.gravity=Gravity.CENTER
         val status=FrameLayout.LayoutParams(-1,dp(31),Gravity.BOTTOM);status.leftMargin=dp(8);status.rightMargin=if(wide) h.boardRightMargin() else dp(8);status.bottomMargin=if(h.grimExternalDock() || wide) dp(1) else dp(82);frame.addView(boardStatus,status)
         h.mountTownControls();h.statusChanged()
-        if(h.data.players.isEmpty()) h.mountEmptyBoardAction()
+        if(h.data.players.isEmpty()&&h.data.unseatedTokens.isEmpty()) h.mountEmptyBoardAction()
         if(preserveCover) h.showCoverDrawer(false)
         h.refreshGrimDockSelection();h.updateBackRegistration();h.refreshGameNotification(true)
     }

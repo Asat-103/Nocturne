@@ -70,10 +70,12 @@ object GameBackupValidator {
     }
     private fun storedGameShape(o:JSONObject){
         for(k in listOf("players","publicScript","scriptIds","bag","drawOrder","drawSlots",
-            "seats","orphan","bluffs","bluffSets","fabled","roster","supplementalRoles"))storedArray(o,k)
+            "seats","orphan","bluffs","bluffSets","fabled","roster","supplementalRoles","unseatedTokens"))storedArray(o,k)
         for(k in listOf("nightDone","bluffGroups","supportPositions","disguises",GameDuration.KEY))storedObject(o,k)
         storedElements(o,"players",JSONObject::class.java)
         storedElements(o,"orphan",JSONObject::class.java)
+        storedElements(o,"unseatedTokens",JSONObject::class.java)
+        validateUnseated(o,null)
         storedElements(o,"supplementalRoles",JSONObject::class.java)
         if(o.has("supplementalRoles"))supplemental(o)
         storedElements(o,"bluffSets",JSONObject::class.java)
@@ -242,6 +244,7 @@ object GameBackupValidator {
         for(i in 0 until orphan!!.length())validateReminder(orphan.optJSONObject(i),catalogue,reminderIds)
         for(i in 0 until bluffs!!.length())check(catalogue[bluffs.optString(i)] in setOf("townsfolk","outsider"),"Invalid demon bluff")
         validateSupports(o,supports!!,catalogue)
+        validateUnseated(o,catalogue)
         val dis=o.optJSONObject("disguises");val night=o.optJSONObject("nightDone")
         check(dis!=null&&night!=null,"Invalid private setup/progress")
         for(k in dis!!.keys())check(catalogue.containsKey(k)&&catalogue.containsKey(dis.optString(k)),"Unknown false role")
@@ -281,6 +284,21 @@ object GameBackupValidator {
                 check(name.trim().isNotEmpty()&&name.length<=80&&roles!=null&&roles.length()<=20,"Invalid bluff group")
                 for(j in 0 until roles!!.length())check(catalogue[roles.optString(j)] in playerTeams,"Invalid bluff role")
             }
+        }
+    }
+    private fun validateUnseated(o:JSONObject,catalogue:Map<String,String>?){
+        if(!o.has("unseatedTokens"))return
+        val tokens=o.optJSONArray("unseatedTokens")
+        check(tokens!=null&&tokens.length()<=50,"Invalid unseated tokens")
+        val used=HashSet<String>()
+        for(i in 0 until tokens!!.length()){
+            val token=tokens.optJSONObject(i)
+            check(token!=null&&uid.matches(token.optString("uid"))&&used.add(token.optString("uid"))&&validId(token.opt("roleId"))&&token.optString("alignment") in setOf("good","evil","neutral"),"Invalid unseated token")
+            if(catalogue!=null){
+                val team=catalogue[token!!.optString("roleId")]
+                check(team in playerTeams&&(team=="traveller"||token.optString("alignment")!="neutral"),"Unknown unseated character")
+            }
+            validatePosition(token!!)
         }
     }
     private fun validateSupports(o:JSONObject,supports:JSONArray,catalogue:Map<String,String>){

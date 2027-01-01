@@ -137,7 +137,7 @@ internal class NightPanelController(private val h:MainActivity){
             if(compactReverse)tools.leftMargin=toolGap else tools.rightMargin=toolGap
             split.addView(headerHost,tools);drawer.addView(split,LinearLayout.LayoutParams(-1,0,1f))
         }
-        val head=row();val title=title(if(landscapeSplit)"Night" else "Night order",18f)
+        val head=row();val title=title(if(landscapeSplit)"Night" else "Night Order",18f)
         if(landscapeSplit){title.contentDescription="Night order";fitLine(title,10f,18f)}
         head.addView(title,LinearLayout.LayoutParams(0,-2,1f));bindFolderHandle(title,"Night",Runnable{open()})
         val settings=vectorButton("settings","Night order settings",Runnable{NightOrderPreferences.open(this,Runnable{if(nightDrawer!=null)render(false)})})
@@ -146,13 +146,14 @@ internal class NightPanelController(private val h:MainActivity){
         if(adaptiveGrim()||!visiblePullTab("Night"))
             appendControl(head,vectorButton(if(adaptiveGrim())"x" else edgeArrow("Night",true),"Close Night order",Runnable{open()}),48,48,4)
         val compactNight=resources.configuration.screenHeightDp<500
-        val tightSide=if(adaptiveGrim())grimPhysicalWidthDp()<360 else compactHorizontalNight("Night")||
+        val inspectorDp=grimInspectorWidth()/(resources.displayMetrics.density*layoutScale())
+        val tightSide=if(adaptiveGrim())inspectorDp<380 else compactHorizontalNight("Night")||
             edgeVertical("Night")&&edgeSlots.containsKey("Night")&&pullRailWidth()<dp(430f)
-        val narrowNight=tightSide||(if(adaptiveGrim())grimPhysicalWidthDp().toFloat() else resources.configuration.screenWidthDp/layoutScale())<=390
+        val narrowNight=tightSide||(if(adaptiveGrim())inspectorDp else resources.configuration.screenWidthDp/layoutScale())<=390
         val sideCompact=compactNight&&!landscapeSplit&&!adaptiveGrim()
         add(headerHost,head,-1,48,5)
         if(landscapeSplit){title.contentDescription="Night order";viewport.contentDescription="Night order"}
-        val tabs=AnimatedSegments(this,if(tightSide||landscapeSplit||sideCompact)arrayOf("First\nnight","Other\nnights") else arrayOf("First night","Other nights"),
+        val tabs=AnimatedSegments(this,if(tightSide||landscapeSplit||sideCompact)arrayOf("First\nNight","Other\nNights") else arrayOf("First Night","Other Nights"),
             null,if(nightReferenceFirst)0 else 1,IntConsumer{i->nightReferenceFirst=i==0;render(false)})
             .setContentDescriptions(arrayOf("First night","Other nights")).setSelectionActionAfterAnimation(true)
         tabs.tag="night-phase-toggle"
@@ -171,7 +172,7 @@ internal class NightPanelController(private val h:MainActivity){
         val options=NightOrderPreferences.read(this)
         val plan=NightChecklist.plan(data,first,showNotInPlay)
         val steps=plan.steps.filter{options.includes(it.id)}
-        val widthDp=if(adaptiveGrim())grimPhysicalWidthDp().toFloat() else resources.configuration.screenWidthDp/layoutScale()
+        val widthDp=if(adaptiveGrim())inspectorDp else resources.configuration.screenWidthDp/layoutScale()
         // Reading columns in fitted mode keep the wake order top-to-bottom, not a tile grid.
         val columns=options.mode==NightOrderPreferences.FIT&&widthDp>=640&&!landscapeSplit&&steps.size>=6
         if(columns){
@@ -301,8 +302,8 @@ internal class NightPanelController(private val h:MainActivity){
             ArtworkDesaturation.apply(art,data.grayscaleIcons,dead)
             if(dead)art.alpha=.65f
             art.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            art.contentDescription="Read ${role.name} character";art.isFocusable=true;art.isClickable=true
-            art.setOnClickListener{showPanelCharacter(role)}
+            art.contentDescription=if(step.unseated!=null)"Read ${role.name}, unseated token" else "Read ${role.name} character";art.isFocusable=true;art.isClickable=true
+            art.setOnClickListener{if(step.unseated!=null)selectUnseated(step.unseated.uid) else showPanelCharacter(role)}
             val hit=maxOf(touchSize(),dp(artSize.toFloat()))
             val pad=if(compact)maxOf(0,(hit-dp(artSize.toFloat()))/2) else 0
             art.setPadding(pad,pad,pad,pad);line.addView(art,LinearLayout.LayoutParams(hit,hit))
@@ -325,25 +326,44 @@ internal class NightPanelController(private val h:MainActivity){
             control.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
         }
         mark.setOnClickListener{commit(players,!NightChecklist.groupComplete(checked,id,players),mark)}
-        val heading=title(label,if(compact)13f else 14f);heading.setTextColor(headingInk)
+        val roleTitle=if(step.unseated!=null&&role!=null)role.name else label
+        val headingSize=if(compact)13f else 14f
+        val heading=title(roleTitle,headingSize);heading.setTextColor(headingInk)
         heading.setSingleLine(false);heading.maxLines=2;heading.gravity=Gravity.CENTER_VERTICAL
         heading.ellipsize=TextUtils.TruncateAt.END
+        if(compact&&role!=null&&!roleTitle.contains(' '))fitLine(heading,9.5f,headingSize)
         if(role!=null){
-            TravellerInk.name(heading,role,label);heading.tag="night-role-$id";heading.contentDescription="Read ${role.name} character"
+            TravellerInk.name(heading,role,roleTitle);heading.tag="night-role-$id";heading.contentDescription="Read ${role.name} character"
             heading.minHeight=maxOf(touchSize(),dp(48f));heading.isFocusable=true
-            heading.setOnClickListener{showPanelCharacter(role)}
+            heading.setOnClickListener{if(step.unseated!=null)selectUnseated(step.unseated.uid) else showPanelCharacter(role)}
         }
         val single=players.singleOrNull()?.takeIf{allMatching.size==1}
+        // On narrow FIT panels the three large touch targets otherwise leave
+        // only a few characters of width for a role name. Use the existing
+        // second line for the seat/identity and move the info target beside it.
+        val fitDetail=mode==NightOrderPreferences.FIT&&role!=null&&(tightSide||narrowNight)
+            &&(single!=null||step.unseated!=null||roleTitle.length>=12)
+        val detailRow=if(fitDetail)row().apply{gravity=Gravity.CENTER_VERTICAL}else null
         val textBlock=vertical();textBlock.gravity=Gravity.CENTER_VERTICAL
         // Keep the role and its lone seat adjacent on roomy rows; compact rails stack them to avoid clipping.
-        if(single!=null&&(!narrowNight&&!tightSide||mode==NightOrderPreferences.FIT&&!tightSide)){
+        if(single!=null&&!fitDetail&&(!narrowNight&&!tightSide||mode==NightOrderPreferences.FIT&&!tightSide)){
             val identification=row();identification.gravity=Gravity.CENTER_VERTICAL
             identification.addView(heading,LinearLayout.LayoutParams(0,-2,1f))
             val seat=seatControl(single,label);val params=LinearLayout.LayoutParams(0,-2,1f);params.leftMargin=dp(8f)
             identification.addView(seat,params);add(textBlock,identification,-1,-2,0)
         }else{
             add(textBlock,heading,-1,-2,0)
-            if(single!=null)add(textBlock,seatControl(single,label),-1,-2,0)
+            if(step.unseated!=null&&role!=null){
+                val identity=text(label.removePrefix(role.name).trim().trimStart('·').trim(),11f,MUTED,false)
+                identity.includeFontPadding=false;identity.gravity=Gravity.CENTER_VERTICAL
+                if(detailRow!=null)detailRow.addView(identity,LinearLayout.LayoutParams(0,-2,1f))
+                else add(textBlock,identity,-1,-2,3)
+            }
+            if(single!=null){
+                val seat=seatControl(single,label)
+                if(detailRow!=null)detailRow.addView(seat,LinearLayout.LayoutParams(0,-2,1f))
+                else add(textBlock,seat,-1,-2,0)
+            }
         }
         val nameParams=LinearLayout.LayoutParams(0,-2,1f);nameParams.leftMargin=dp(if(compact)3f else 5f)
         if(tightSide&&!compact&&single!=null){
@@ -379,7 +399,11 @@ internal class NightPanelController(private val h:MainActivity){
                 instruction.visibility=visible;hints?.visibility=visible;disclosure()
             }
             val hit=maxOf(touchSize(),dp(48f))
-            if(separate)card.addView(expand,LinearLayout.LayoutParams(-1,hit).apply{bottomMargin=dp(3f)})
+            if(detailRow!=null){
+                if(detailRow.childCount==0)detailRow.addView(View(this),LinearLayout.LayoutParams(0,1,1f))
+                detailRow.addView(expand,LinearLayout.LayoutParams(if(separate)dp(120f) else hit,hit).apply{leftMargin=dp(4f)})
+                add(card,detailRow,-1,-2,2)
+            }else if(separate)card.addView(expand,LinearLayout.LayoutParams(-1,hit).apply{bottomMargin=dp(3f)})
             else line.addView(expand,line.indexOfChild(mark),LinearLayout.LayoutParams(hit,hit).apply{leftMargin=dp(4f)})
         }
         add(card,instruction,-1,-2,if(compact)2 else 4)

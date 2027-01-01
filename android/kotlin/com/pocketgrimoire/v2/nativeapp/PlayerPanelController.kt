@@ -277,7 +277,7 @@ internal class PlayerPanelController(private val h:MainActivity){
             setOnClickListener{h.haptic();action?.run()};h.pressFeedback(this)
         }
         fun setGlyph(icon:String,label:String,color:Int){
-            if(!label.contentEquals(caption.text))caption.text=label
+            val display=UiLabels.titleCase(label);if(!display.contentEquals(caption.text))caption.text=display
             caption.setTextColor(color);glyph.setImageDrawable(IconGlyph.drawable(h,icon,color,19))
         }
         override fun getAccessibilityClassName():CharSequence=Button::class.java.name
@@ -292,7 +292,7 @@ internal class PlayerPanelController(private val h:MainActivity){
     fun managerAction(glyph:String,visible:String,description:String,action:Runnable):LinearLayout=with(h){
         val button=vertical();button.gravity=Gravity.CENTER;button.setPadding(dp(3f),dp(3f),dp(3f),dp(3f));button.background=bg(RAISED,LINE,9f)
         val image=text("",14f,TEXT,false);IconGlyph.apply(image,glyph,TEXT,19,false);image.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        add(button,image,-1,22,2);val caption=text(visible,11f,TEXT,false);caption.typeface=AppTypography.bold(this,data.bodyFont)
+        add(button,image,-1,22,2);val caption=text(UiLabels.titleCase(visible),11f,TEXT,false);caption.typeface=AppTypography.bold(this,data.bodyFont)
         caption.gravity=Gravity.CENTER;caption.setSingleLine(false);caption.includeFontPadding=false;fitTwoLines(caption,9f,11.5f)
         caption.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;add(button,caption,-1,26,0)
         button.contentDescription=description;button.isFocusable=true;button.isClickable=true;button.setOnClickListener{action.run()};pressFeedback(button)

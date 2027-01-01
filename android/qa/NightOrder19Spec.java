@@ -89,6 +89,21 @@ public class NightOrder19Spec {
             else Assert.assertNull(a.nightDrawer.findViewWithTag("night-instruction-disclosure-washerwoman"));
         }
     }
+    @Test public void looseWakeTokensHaveIndependentVisibleChecklistRows()throws Exception{
+        var one=new GrimoireData.UnseatedToken("poisoner","evil");var two=new GrimoireData.UnseatedToken("poisoner","evil");a.data.unseatedTokens.add(one);a.data.unseatedTokens.add(two);a.data.save();a.showBoard();a.openNight();layout();
+        String id1="unseated:"+one.uid+":poisoner",id2="unseated:"+two.uid+":poisoner";
+        for(int mode:List.of(NightOrderPreferences.CARDS,NightOrderPreferences.NIGHT_SHEET,NightOrderPreferences.FIT)){
+            a.getSharedPreferences("nocturne-night-order",0).edit().putInt("mode",mode).commit();a.renderNightDrawer(false);layout();
+            View first=a.nightDrawer.findViewWithTag("night-step-"+id1),second=a.nightDrawer.findViewWithTag("night-step-"+id2);
+            Assert.assertNotNull(first);Assert.assertNotNull(second);View mark=a.nightDrawer.findViewWithTag("night-complete-"+id1),other=a.nightDrawer.findViewWithTag("night-complete-"+id2);
+            Assert.assertNotNull(mark);Assert.assertNotNull(other);boolean before=mark.isSelected(),otherBefore=other.isSelected();mark.performClick();layout();
+            Assert.assertNotEquals(before,a.nightDrawer.findViewWithTag("night-complete-"+id1).isSelected());Assert.assertEquals(otherBefore,a.nightDrawer.findViewWithTag("night-complete-"+id2).isSelected());
+        }
+        TextView title=(TextView)a.nightDrawer.findViewWithTag("night-role-washerwoman");
+        Assert.assertNotNull(title);Assert.assertEquals("Single-word role titles must not break mid-word",1,title.getLineCount());
+        Assert.assertEquals("Washerwoman must remain readable",0,title.getLayout().getEllipsisCount(0));
+        screenshot("alpha26-unseated-night");
+    }
     @Test public void panelViewButtonChangesPersistedMode(){
         a.openNight();layout();View settings=a.nightDrawer.findViewWithTag("night-order-settings");Assert.assertNotNull(settings);settings.performClick();layout();
         Assert.assertNotNull(a.sheetBody);View picker=a.sheetBody.findViewWithTag("night-order-view");Assert.assertTrue(picker instanceof ViewGroup);

@@ -23,14 +23,28 @@ internal object SeatInsertionPicker {
     fun open(h:MainActivity,newPlayer:GrimoireData.Player){
         val players=h.data.players.toList()
         val role=h.data.role(newPlayer.roleId)
-        h.openBottom("Choose a seat",650){body->
-            val hint=h.text("Tap the seat where "+(role?.name?:"the player")+" should join.",13f,MUTED,false)
+        val canSeat=players.size<20&&h.townUi?.linked()!=true
+        h.openBottom("Choose a Seat",if(canSeat&&players.isNotEmpty())650 else 260){body->
+            val loose=h.pill("Place Unseated Token",false){role?.let{SeatRosterEditor.placeUnseated(h,it)}}.apply{tag="unseated-token-place"}
+            if(!canSeat){
+                h.add(body,h.text(if(players.size>=20)"The table has 20 seats." else "Town seats are locked for this game.",13f,MUTED,false),-1,-2,8)
+                h.add(body,loose,-1,48,2);return@openBottom
+            }
+            if(players.isEmpty()){
+                h.add(body,h.text("Start with the first player, or place the character without a seat.",13f,MUTED,false),-1,-2,8)
+                h.add(body,h.pill("Add To Seat 1",true){
+                    if(h.data.players.isEmpty())SeatRosterEditor.insert(h,0,newPlayer)
+                    else {h.toast("The roster changed. Choose a seat again.");h.dismissUserSheet()}
+                }.apply{tag="seat-insertion-confirm"},-1,48,4)
+                h.add(body,loose,-1,48,2);return@openBottom
+            }
+            val hint=h.text("Choose a seat or place a loose character token.",13f,MUTED,false)
             hint.gravity=Gravity.CENTER;h.add(body,hint,-1,-2,6)
             val description=h.text("",13f,GOLD,false).apply{gravity=Gravity.CENTER;tag="seat-insertion-description"}
             var selected=players.size
             fun describe(index:Int){
                 selected=index
-                description.text=if(index==players.size)"Seat "+(index+1)+" · After "+players.last().name
+                description.text=if(players.isEmpty())"Seat 1" else if(index==players.size)"Seat "+(index+1)+" · After "+players.last().name
                     else "Seat "+(index+1)+" · Before "+players[index].name
             }
             val preview=SeatInsertionPreview(h,players,newPlayer){describe(it)}
@@ -46,12 +60,12 @@ internal object SeatInsertionPicker {
             val scroll=h.scroll(wrapper).apply{tag="seat-insertion-scroll";isFillViewport=true}
             body.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
             h.add(body,description,-1,-2,6)
-            val confirm=h.pill("Add to seat",true){
+            val confirm=h.pill("Add To Seat",true){
                 // A retained picker must not apply a stale index after the roster changes.
                 if(h.data.players.map{it.uid}!=players.map{it.uid}){h.toast("The roster changed. Choose a seat again.");h.dismissUserSheet()}
                 else SeatRosterEditor.insert(h,selected,newPlayer)
             }.apply{tag="seat-insertion-confirm"}
-            h.add(body,confirm,-1,48,2);describe(selected)
+            h.add(body,confirm,-1,48,4);h.add(body,loose,-1,48,2);describe(selected)
         }
     }
 }
@@ -100,7 +114,7 @@ internal class SeatInsertionPreview(
             button.text=(i+1).toString()+"\n"+(if(current)"＋" else player.name.ifBlank{"Player "+(i+1)})
             button.isSelected=current;button.setTextColor(if(current)GOLD else TEXT)
             button.background=h.bg(if(current)PANEL else RAISED,if(current)GOLD else LINE,27f)
-            val action=if(i==original.size)"after "+original.last().name else "before "+original[i].name
+            val action=if(original.isEmpty())"first player" else if(i==original.size)"after "+original.last().name else "before "+original[i].name
             button.contentDescription="Seat "+(i+1)+", insert "+action+(if(current)", selected, "+roleName else "")
         }
     }

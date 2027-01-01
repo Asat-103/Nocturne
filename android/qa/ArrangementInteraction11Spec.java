@@ -109,6 +109,92 @@ public class ArrangementInteraction11Spec {
         try{Assert.assertFalse(preview.dispatchTouchEvent(down));}finally{down.recycle();}
         a.closeSheet();
     }
+
+    private float privateFloat(View v,String field)throws Exception{
+        var f=v.getClass().getDeclaredField(field);f.setAccessible(true);return f.getFloat(v);
+    }
+    @Test public void directSeatRotaryTracksCurveAndReversesAcrossWrap()throws Exception{
+        MainActivity a=start();
+        var ids=a.data.players.stream().map(p->p.uid).collect(java.util.stream.Collectors.toList());
+        var roles=a.data.players.stream().map(p->p.roleId).collect(java.util.stream.Collectors.toList());
+        GrimoireData.UnseatedToken free=new GrimoireData.UnseatedToken("chef","good");
+        free.x=.47f;free.y=.6f;a.data.unseatedTokens.add(free);
+        a.data.fabled.add("fiddler");a.data.supportPositions.put("fiddler",new float[]{.35f,.55f});
+        GrimoireData.Reminder loose=new GrimoireData.Reminder("Loose","chef",0);
+        loose.x=.63f;loose.y=.45f;a.data.orphan.add(loose);
+        a.data.save();a.showBoard();surface(a);a.moreMenu();View root=surface(a);
+        tap(desc(root,"Expand Arrange & display"));root=surface(a);tap(desc(root,"Expand arrangement editor"));root=surface(a);
+        int count=a.data.players.size();View preview=desc(root,"Visual arrangement editor");
+        Assert.assertNotNull(preview);
+        for(String mode:List.of("circle","horseshoe","columns")){
+            for(int index:new int[]{0,count/2,count-1}){
+                a.data.arrangeMode=mode;a.data.arrangeFirst=index;a.data.clearSeatPositions();a.board.requestLayout();surface(a);draw(preview);
+                float pad=a.dp(21),factor=Math.min((preview.getWidth()-2*pad)/a.board.getWidth(),(preview.getHeight()-2*pad)/a.board.getHeight());
+                float width=a.board.getWidth()*factor,height=a.board.getHeight()*factor;
+                com.nocturne.core.TableLayout table=new com.nocturne.core.TableLayout();
+                table.measureBoardCustomized(a.board.getWidth(),a.board.getHeight(),a.dp(8),a.getResources().getDisplayMetrics().density,count,
+                   mode,a.data.tokenSize,a.data.showNames,a.uiPersonalization.automaticTokenScale(),0,
+                   a.data.arrangeStretchX,a.data.arrangeStretchY,a.data.arrangeSpacing);
+                float cx=preview.getWidth()*.5f,cy=preview.getHeight()*.5f;
+                java.util.function.IntFunction<float[]> anchor=i->new float[]{cx-width*.5f+table.x(Math.floorMod(i,count))*factor,
+                    cy-height*.5f+table.y(Math.floorMod(i,count))*factor};
+                float[] start=anchor.apply(index);
+                gesture(preview,MotionEvent.ACTION_DOWN,start[0],start[1]);
+                // Intermediate finger points exercise live fractional motion,
+                // including the angular seam between the last and first anchors.
+                for(int k=0;k<3;k++){
+                    float[] from=anchor.apply(index+k),to=anchor.apply(index+k+1);
+                    View player=desc(a.board,"Seat 1,");Assert.assertNotNull(player);float beforeX=player.getX(),beforeY=player.getY();
+                    for(float t:new float[]{.35f,.7f,1f}){
+                        float x=from[0]+(to[0]-from[0])*t,y=from[1]+(to[1]-from[1])*t;
+                        if(!mode.equals("columns")){
+                            double aa=Math.atan2(from[1]-cy,from[0]-cx),bb=Math.atan2(to[1]-cy,to[0]-cx);
+                            while(bb<aa)bb+=2*Math.PI;
+                            double radius=Math.hypot(from[0]-cx,from[1]-cy)*(1-t)+Math.hypot(to[0]-cx,to[1]-cy)*t;
+                            x=cx+(float)(radius*Math.cos(aa+(bb-aa)*t));y=cy+(float)(radius*Math.sin(aa+(bb-aa)*t));
+                        }
+                        gesture(preview,MotionEvent.ACTION_MOVE,x,y);draw(preview);
+                        if(k==0&&t==.35f){
+                            Assert.assertTrue("Board moves directly before a whole seat increment",Math.hypot(player.getX()-beforeX,player.getY()-beforeY)>a.dp(2));
+                        }
+                        if(k==0&&t==.35f&&!mode.equals("columns")){
+                            Assert.assertEquals("Fractional phase keeps the nearest seat",index,a.data.arrangeFirst);
+                            Assert.assertTrue("Seat 1 follows finger continuously",Math.hypot(privateFloat(preview,"firstSeatX")-x,privateFloat(preview,"firstSeatY")-y)<a.dp(4));
+                        }
+                    }
+                    Assert.assertEquals(mode+" forward seat "+k,Math.floorMod(index+k+1,count),a.data.arrangeFirst);
+                }
+                for(int k=2;k>=0;k--){
+                    float[] from=anchor.apply(index+k+1),to=anchor.apply(index+k);
+                    for(float t:new float[]{.7f,.35f,0f}){
+                        float x=to[0]+(from[0]-to[0])*t,y=to[1]+(from[1]-to[1])*t;
+                        if(!mode.equals("columns")){
+                            double aa=Math.atan2(to[1]-cy,to[0]-cx),bb=Math.atan2(from[1]-cy,from[0]-cx);
+                            while(bb<aa)bb+=2*Math.PI;
+                            double radius=Math.hypot(to[0]-cx,to[1]-cy)*(1-t)+Math.hypot(from[0]-cx,from[1]-cy)*t;
+                            x=cx+(float)(radius*Math.cos(aa+(bb-aa)*t));y=cy+(float)(radius*Math.sin(aa+(bb-aa)*t));
+                        }
+                        gesture(preview,MotionEvent.ACTION_MOVE,x,y);draw(preview);
+                    }
+                    Assert.assertEquals(mode+" reversed seat "+k,Math.floorMod(index+k,count),a.data.arrangeFirst);
+                }
+                gesture(preview,MotionEvent.ACTION_UP,start[0],start[1]);
+            }
+        }
+        a.closeSheet();
+        GrimoireData restored=new GrimoireData(RuntimeEnvironment.getApplication());
+        Assert.assertEquals("Last committed seat survives process recreation",count-1,restored.arrangeFirst);
+        Assert.assertEquals("Columns persist","columns",restored.arrangeMode);
+        Assert.assertEquals(ids,restored.players.stream().map(p->p.uid).collect(java.util.stream.Collectors.toList()));
+        Assert.assertEquals(roles,restored.players.stream().map(p->p.roleId).collect(java.util.stream.Collectors.toList()));
+        Assert.assertEquals(free.uid,restored.unseatedTokens.get(0).uid);
+        Assert.assertEquals(.47f,restored.unseatedTokens.get(0).x,.001f);
+        Assert.assertEquals(.6f,restored.unseatedTokens.get(0).y,.001f);
+        Assert.assertArrayEquals(new float[]{.35f,.55f},restored.supportPositions.get("fiddler"),.001f);
+        Assert.assertEquals(loose.uid,restored.orphan.get(0).uid);
+        Assert.assertEquals(.63f,restored.orphan.get(0).x,.001f);
+        Assert.assertEquals(.45f,restored.orphan.get(0).y,.001f);
+    }
     @Test public void rapidRotationsKeepOneSeatOrderAndResponsiveControls(){
         MainActivity a=start();a.data.reduceMotion=false;a.moreMenu();View root=surface(a);
         tap(desc(root,"Expand Arrange & display"));root=surface(a);

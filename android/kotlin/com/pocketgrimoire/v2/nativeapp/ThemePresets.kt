@@ -30,8 +30,8 @@ internal object ThemePresets {
     fun setCustomExpanded(h:MainActivity,open:Boolean){customOpen[h]=open}
 
     /** Eight presets align as two or four stable columns, independent of mode. */
-    fun mount(h:MainActivity,parent:LinearLayout,usableWidthDp:Int,selected:()->Int,onChoose:(Preset)->Unit){mount(h,parent,usableWidthDp,{h.data.theme},selected,onChoose)}
-    fun mount(h:MainActivity,parent:LinearLayout,usableWidthDp:Int,mode:()->String,selected:()->Int,onChoose:(Preset)->Unit){
+    fun mount(h:MainActivity,parent:LinearLayout,usableWidthDp:Int,selected:()->Int,onChoose:(Preset)->Unit){mount(h,parent,usableWidthDp,{h.data.theme},selected,false,onChoose)}
+    fun mount(h:MainActivity,parent:LinearLayout,usableWidthDp:Int,mode:()->String,selected:()->Int,compact:Boolean=false,onChoose:(Preset)->Unit){
         val tiles=ArrayList<LinearLayout>()
         val dpWidth=usableWidthDp/maxOf(1f,h.uiScale())
         val cols=if(dpWidth>=440)4 else 2
@@ -54,18 +54,18 @@ internal object ThemePresets {
                     isFocusable=true;isClickable=true
                 }
                 val sample=Sample(h,preset,mode)
-                h.add(tile,sample,-1,38,4)
+                h.add(tile,sample,-1,if(compact)30 else 38,4)
                 val label=h.text(preset.name,13f,MainActivity.TEXT,true).apply{
                     gravity=Gravity.CENTER;isSingleLine=true;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 }
                 h.fitLine(label,9f,13f)
-                h.add(tile,label,-1,24,0)
+                h.add(tile,label,-1,if(compact)21 else 24,0)
                 tile.setOnClickListener{onChoose(preset);paint();h.haptic()}
                 h.pressFeedback(tile)
                 tiles.add(tile)
                 row.addView(tile,LinearLayout.LayoutParams(0,-2,1f).apply{if(i>0)leftMargin=h.dp(7f)})
             }
-            h.add(parent,row,-1,-2,if(rowIndex==0)4 else 7)
+            h.add(parent,row,-1,-2,if(rowIndex==0)4 else if(compact)5 else 7)
         }
         paint()
     }

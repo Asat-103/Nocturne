@@ -49,6 +49,14 @@ public final class ArrangementAlpha10Spec {
     equalCircle++;
    }
   System.out.printf("%d elliptical equal-arc cases, worst adjacent chord ratio %.3f%n",equalCircle,circleWorst);
+
+  for(int n=5;n<=14;n++){
+    TableLayout t=new TableLayout();
+    t.measureBoardCustomized(900,1000,8,1,n,"columns",100,true,false,0,100,100,100);
+    int left=(n+1)/2;
+    if(!(t.y(0)<t.y(left-1)&&t.y(left)>t.y(n-1)))throw new AssertionError("Columns must form a snake loop");
+    if(Math.abs(t.y(left-1)-t.y(left))>.3||Math.abs(t.y(n-1)-t.y(0))>.3)throw new AssertionError("Column joins should not cross");
+  }
   int collisions=0;
   for(int w:new int[]{280,385,540,900})for(int h:new int[]{350,612,760,580})for(int n=5;n<=20;n++)for(String mode:new String[]{"circle","horseshoe","columns"})
    for(int[] shape:new int[][]{{100,100,100},{70,100,95},{100,75,90},{60,60,70}}){

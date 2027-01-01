@@ -76,7 +76,7 @@ public class SetupOpacity {
     }
     private void flow(String theme,int scale,String name) throws Exception {
         MainActivity a=launch(theme,scale);a.data.resetGame();a.showBoard();layout(a,null);
-        View start=a.emptyBoardAction;Assert.assertNotNull("Actual Setup game control",start);start.performClick();View tray=plate(a);if("tablet".equals(name))Assert.assertNotNull("Short portrait tablet uses roomy modal",a.sheet);snap(a,name+"-editions");
+        View start=a.emptyBoardAction;Assert.assertNotNull("Actual Setup game control",start);start.performClick();View tray=plate(a);if("tablet".equals(name))Assert.assertNotNull("Portrait tablet setup stays in the active inspector",a.dockSurface);snap(a,name+"-editions");
         View next=byText(setup(a),"Select Characters");Assert.assertNotNull(next);next.performClick();idle(350);
         Assert.assertEquals(1,a.setupStep);Assert.assertSame(tray,plate(a));View random=setup(a).findViewWithTag("setup-randomize"),bag=setup(a).findViewWithTag("setup-bag");Assert.assertNotNull(random);Assert.assertNotNull(bag);Assert.assertTrue("Equal Randomize/Bag width",Math.abs(random.getWidth()-bag.getWidth())<=1);Assert.assertTrue("Randomize/Bag touch width "+random.getWidth()+"/"+bag.getWidth(),random.getWidth()>=a.touchSize()&&bag.getWidth()>=a.touchSize());snap(a,name+"-characters");
         View chef=a.roleTiles.get("chef");if(chef!=null)chef.performClick();int selected=a.data.bag.size();

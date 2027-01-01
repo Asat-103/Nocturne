@@ -43,6 +43,12 @@ class GrimoireData(@JvmField val context:Context) {
         constructor(o:JSONObject){GameSnapshot.readReminderInto(this,o)}
         fun json()=GameSnapshot.writeReminder(this)
     }
+    /** A Storyteller-only physical character face, not a seat or assignment. */
+    class UnseatedToken(@JvmField val roleId:String,@JvmField var alignment:String) {
+        @JvmField var uid=UUID.randomUUID().toString()
+        @JvmField var x=Float.NaN
+        @JvmField var y=Float.NaN
+    }
     class Player {
         @JvmField var uid=""
         @JvmField var name=""
@@ -165,6 +171,7 @@ class GrimoireData(@JvmField val context:Context) {
     @JvmField var bluffs:MutableList<String> = ArrayList()
     @JvmField var fabled:MutableList<String> = ArrayList()
     @JvmField var players:MutableList<Player> = ArrayList()
+    @JvmField var unseatedTokens:MutableList<UnseatedToken> = ArrayList()
     @JvmField var orphan:MutableList<Reminder> = ArrayList()
     @JvmField var disguises:MutableMap<String,String> = LinkedHashMap()
     @JvmField var nightDone=JSONObject()
@@ -246,7 +253,7 @@ class GrimoireData(@JvmField val context:Context) {
         loadGame(next!!.toJson());duration=running;save();return true
     }
     fun resetPositions() {
-        checkpoint();clearSeatPositions();orphan.forEach{it.x=Float.NaN;it.y=Float.NaN};supportPositions.clear();save()
+        checkpoint();clearSeatPositions();orphan.forEach{it.x=Float.NaN;it.y=Float.NaN};supportPositions.clear();unseatedTokens.forEach{it.x=Float.NaN;it.y=Float.NaN};save()
     }
     /** Shape editing checkpoints once per gesture and leaves support positions alone. */
     fun clearSeatPositions() {
@@ -304,7 +311,7 @@ class GrimoireData(@JvmField val context:Context) {
         if(ok)onSaved?.run()
         return ok
     }
-    fun hasActiveSession()=players.isNotEmpty()||drawActive||bag.isNotEmpty()||fabled.isNotEmpty()||orphan.isNotEmpty()||notes.isNotEmpty()
+    fun hasActiveSession()=players.isNotEmpty()||drawActive||bag.isNotEmpty()||fabled.isNotEmpty()||unseatedTokens.isNotEmpty()||orphan.isNotEmpty()||notes.isNotEmpty()
     fun canArchiveCurrent()=!hasActiveSession()||GameArchives.hasCapacity(archives)
     fun canSaveAndEnd()=hasActiveSession()&&canArchiveCurrent()
     fun endActiveGame(saveSnapshot:Boolean):Boolean{

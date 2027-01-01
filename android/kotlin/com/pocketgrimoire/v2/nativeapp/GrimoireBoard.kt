@@ -38,6 +38,8 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         fun radialAction(seat:Int,action:String) {}
         fun radialReminderAction(owner:Int,index:Int,action:String) {}
         fun radialSupportAction(id:String,action:String) {}
+        fun selectUnseated(uid:String) {}
+        fun radialUnseatedAction(uid:String,action:String) {}
     }
     private val nodes=ArrayList<LinearLayout>()
     private var arrangementAnimator:ValueAnimator?=null
@@ -45,6 +47,8 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     private var arrangementTarget=0f
     private var arrangementLayoutFirst=0
     private var arrangementFade=false
+    private var arrangementPolar=false
+    private var arrangementScrubbing=false
     private var arrangementAnimating=false
     private var radialPlan:PlayerRadialMenu.Plan?=null
     private var radialSelected=-1
@@ -119,10 +123,12 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         if(!arrangementAnimating){arrangementPhase=oldFirst.toFloat();arrangementTarget=arrangementPhase}
         val previous=arrangementAnimator;arrangementAnimator=null;previous?.cancel();arrangementTarget+=delta
         arrangementAnimating=true
-        arrangementFade=data.arrangeMode=="columns"||!isPolarArrangement()
+        arrangementScrubbing=false
+        arrangementPolar=data.arrangeMode!="columns"&&isPolarArrangement()
+        arrangementFade=data.arrangeMode!="columns"&&!arrangementPolar
         if(arrangementFade){
-            // Column joins and the grid fallback may geometrically cross. A compact
-            // shared fade makes the new seat order clear without ever stacking tokens.
+            // A fallback grid may geometrically cross. Compact shared fade
+            // avoids stacking there; two columns have safe top/bottom joins.
             nodes.forEach{it.translationX=0f;it.translationY=0f;it.alpha=.28f}
             reminderNodes.filter{it.owner>=0}.forEach{it.translationX=0f;it.translationY=0f;it.alpha=.28f}
             requestLayout()
@@ -141,11 +147,43 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         }
         arrangementAnimator=animation;animation.start()
     }
+    /** Direct manipulation is not a sequence of separate token tweens. */
+    fun scrubArrangementPhase(phase:Float){
+        if(nodes.size<2||!isLaidOut||!phase.isFinite())return
+        if(!arrangementScrubbing){
+            val old=arrangementAnimator;arrangementAnimator=null;old?.cancel()
+            clearRadial();arrangementScrubbing=true;arrangementAnimating=true;arrangementFade=false
+            arrangementPolar=data.arrangeMode!="columns"&&isPolarArrangement()
+            nodes.forEach{it.alpha=1f}
+            reminderNodes.filter{it.owner>=0}.forEach{it.alpha=1f}
+            // The editor clears manual pin coordinates on first movement.
+            requestLayout()
+        }
+        arrangementPhase=phase;arrangementTarget=phase
+        applyArrangementPhase();invalidate()
+    }
+    fun finishArrangementScrub(step:Int){
+        if(!arrangementScrubbing)return
+        arrangementScrubbing=false;arrangementTarget=step.toFloat()
+        if(data.reduceMotion||kotlin.math.abs(arrangementTarget-arrangementPhase)<.01f){finishArrangementRotation();requestLayout();invalidate();return}
+        val start=arrangementPhase;val target=arrangementTarget
+        val animation=ValueAnimator.ofFloat(0f,1f).apply{
+            duration=135L;interpolator=DecelerateInterpolator()
+            addUpdateListener{driver->if(arrangementAnimator===driver){
+                arrangementPhase=start+(target-start)*(driver.animatedValue as Float)
+                applyArrangementPhase();invalidate()
+            }}
+            addListener(object:AnimatorListenerAdapter(){override fun onAnimationEnd(animation:Animator){
+                if(arrangementAnimator===animation){finishArrangementRotation();requestLayout()}
+            }})
+        }
+        arrangementAnimator=animation;animation.start()
+    }
     fun animateArrangementChange(change:()->Unit){val old=data.arrangeFirst;change();animateArrangementRotation(old,data.arrangeFirst)}
     private fun finishArrangementRotation(){
         val active=arrangementAnimating;arrangementAnimating=false;val animation=arrangementAnimator;arrangementAnimator=null;animation?.cancel()
         if(active){nodes.forEach{it.translationX=0f;it.translationY=0f;it.alpha=1f};reminderNodes.filter{it.owner>=0}.forEach{it.translationX=0f;it.translationY=0f;it.alpha=1f}}
-        arrangementPhase=data.arrangeFirst.toFloat();arrangementTarget=arrangementPhase;arrangementFade=false
+        arrangementPhase=data.arrangeFirst.toFloat();arrangementTarget=arrangementPhase;arrangementFade=false;arrangementPolar=false;arrangementScrubbing=false
     }
     private fun canonicalNode(slot:Int):View=nodes[Math.floorMod(slot-arrangementLayoutFirst,nodes.size)]
     private fun isPolarArrangement():Boolean{
@@ -162,9 +200,13 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             val slot=i+arrangementPhase;val base=kotlin.math.floor(slot).toInt();val t=slot-base
             val a=canonicalNode(Math.floorMod(base,n));val b=canonicalNode(Math.floorMod(base+1,n));val v=nodes[i]
             val ax=a.left+a.width*.5f-cx;val ay=a.top+a.height*.5f-cy;val bx=b.left+b.width*.5f-cx;val by=b.top+b.height*.5f-cy
-            val aa=kotlin.math.atan2(ay.toDouble(),ax.toDouble());var delta=kotlin.math.atan2(by.toDouble(),bx.toDouble())-aa;while(delta<0)delta+=2*Math.PI
-            val radius=kotlin.math.hypot(ax,ay)+(kotlin.math.hypot(bx,by)-kotlin.math.hypot(ax,ay))*t
-            val theta=aa+delta*t;val fit=playCenter(cx+radius*kotlin.math.cos(theta).toFloat(),cy+radius*kotlin.math.sin(theta).toFloat(),v.width,v.height)
+            val fit=if(arrangementPolar){
+                val aa=kotlin.math.atan2(ay.toDouble(),ax.toDouble());var delta=kotlin.math.atan2(by.toDouble(),bx.toDouble())-aa;while(delta<0)delta+=2*Math.PI
+                val radius=kotlin.math.hypot(ax,ay)+(kotlin.math.hypot(bx,by)-kotlin.math.hypot(ax,ay))*t
+                val theta=aa+delta*t;playCenter(cx+radius*kotlin.math.cos(theta).toFloat(),cy+radius*kotlin.math.sin(theta).toFloat(),v.width,v.height)
+            }else{
+                playCenter(cx+ax+(bx-ax)*t,cy+ay+(by-ay)*t,v.width,v.height)
+            }
             v.translationX=fit[0]-(v.left+v.width*.5f);v.translationY=fit[1]-(v.top+v.height*.5f)
         }
         for(ch in reminderNodes)if(ch.owner in nodes.indices){val owner=nodes[ch.owner];ch.translationX=owner.translationX;ch.translationY=owner.translationY}
@@ -270,7 +312,18 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             support.isFocusable=true;support.setOnClickListener{host.selectSupport(id)}
             supports.add(support);addView(support);bindSupport(support)
         }
+        for(extra in data.unseatedTokens){
+            val role=data.role(extra.roleId)?:continue
+            val face=TokenView(context,data,role,extra.alignment,false,false,0).apply{
+                setUnseatedFace();setNightRanks(firstRanks,otherRanks)
+            }
+            val token=Support(context,extra.uid,face,extra)
+            token.tag="unseated-token-"+extra.uid;token.contentDescription="Unseated token ${role.name}"
+            token.isFocusable=true;token.setOnClickListener{host.selectUnseated(extra.uid)}
+            supports.add(token);addView(token);bindSupport(token)
+        }
         for(i in nodes.indices.sortedBy{data.players[it].z})nodes[i].bringToFront()
+        supports.filter{it.unseated!=null}.forEach{it.bringToFront()}
         reminderNodes.forEach{it.bringToFront()}
         mountGutterControls()
         requestLayout();invalidate();host.statusChanged()
@@ -442,8 +495,12 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     private fun addReminder(rem:GrimoireData.Reminder,owner:Int,index:Int){
         val chip=Chip(context,data,rem,owner,index);reminderNodes.add(chip);addView(chip);bindReminderDrag(chip)
     }
-    private class Support(context:Context,val supportId:String,token:View):FrameLayout(context){
+    private class Support(context:Context,val supportId:String,token:View,val unseated:GrimoireData.UnseatedToken?=null):FrameLayout(context){
         init{addView(token,FrameLayout.LayoutParams(-1,-1))}
+        override fun dispatchTouchEvent(e:MotionEvent):Boolean{
+            if(unseated!=null&&e.actionMasked==MotionEvent.ACTION_DOWN&&kotlin.math.hypot(e.x-width*.5f,e.y-height*.5f)>min(width,height)*.445f)return false
+            return super.dispatchTouchEvent(e)
+        }
     }
 
     /**
@@ -496,12 +553,18 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     )
     private fun bindSupport(node:Support){node.setOnTouchListener(SupportDrag(node))}
     private inner class SupportDrag(private val node:Support):RadialDrag() {
-        override fun actions()=PlayerRadialMenu.supportActions(context,data,node.supportId)
-        override fun commit(action:String){if(node.supportId in data.fabled)host.radialSupportAction(node.supportId,action)}
+        override fun actions()=PlayerRadialMenu.supportActions(context,data,node.unseated?.roleId?:node.supportId)
+        override fun commit(action:String){
+            if(node.unseated!=null){if(data.unseatedTokens.any{it.uid==node.supportId})host.radialUnseatedAction(node.supportId,action)}
+            else if(node.supportId in data.fabled)host.radialSupportAction(node.supportId,action)
+        }
         override fun start(v:View){v.bringToFront();host.haptic()}
         override fun move(v:View,dx:Float,dy:Float){dragTo(v,dx,dy)}
         override fun drop(v:View,dx:Float,dy:Float){
-            dragTo(v,dx,dy);data.checkpoint();data.supportPositions[node.supportId]=normalizedCenter(v);data.save();reload()
+            dragTo(v,dx,dy);data.checkpoint()
+            val point=normalizedCenter(v)
+            if(node.unseated!=null){node.unseated.x=point[0];node.unseated.y=point[1]}else data.supportPositions[node.supportId]=point
+            data.save();reload()
         }
         override fun cancel(v:View){resetDrag(v)}
     }
@@ -816,7 +879,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             node.measure(MeasureSpec.makeMeasureSpec(table.seatWidth(),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(table.seatHeight(),MeasureSpec.EXACTLY))
         }
         for(support in supports){
-            val z=max(dp(44f),min(dp(70f),size))
+            val z=if(support.unseated!=null)max(1,min(size,min(playW,playH))) else max(dp(44f),min(dp(70f),size))
             support.measure(MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY))
         }
         val stored=reminderNodes.filter{it.owner<0&&it.reminder.inGutter}
@@ -840,10 +903,17 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             v.layout(x,y,x+v.measuredWidth,y+v.measuredHeight)
         }
         for(i in supports.indices){
-            val v=supports[i];val z=v.measuredWidth;val pos=data.supportPositions[v.supportId]
-            val x=pos?.get(0)?.times(width)?: (width/2f+((i%4)-1.5f)*(z+dp(4f)))
-            val y=pos?.get(1)?.times(height)?: (height/2f+(i/4)*(z+dp(4f)))
-            layoutCentered(v,z,x,y)
+            val v=supports[i];val z=v.measuredWidth;val extra=v.unseated
+            if(extra!=null){
+                val point=if(extra.x.isFinite()&&extra.y.isFinite())floatArrayOf(extra.x*width,extra.y*height)
+                    else unseatedCenter(z,supports.take(i))
+                layoutCentered(v,z,point[0],point[1])
+            }else{
+                val pos=data.supportPositions[v.supportId]
+                val x=pos?.get(0)?.times(width)?: (width/2f+((i%4)-1.5f)*(z+dp(4f)))
+                val y=pos?.get(1)?.times(height)?: (height/2f+(i/4)*(z+dp(4f)))
+                layoutCentered(v,z,x,y)
+            }
         }
         var gutterIndex=0
         for(ch in reminderNodes){
@@ -875,7 +945,32 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             };gutterStart.clear()
         }
         arrangementLayoutFirst=if(nodes.isEmpty())0 else Math.floorMod(data.arrangeFirst,nodes.size)
-        if(arrangementAnimating&&!arrangementFade)applyArrangementPhase()
+        if(arrangementAnimating&&!arrangementFade){
+            if(arrangementScrubbing)arrangementPolar=data.arrangeMode!="columns"&&isPolarArrangement()
+            applyArrangementPhase()
+        }
+    }
+    /** Choose the nearest unobstructed point to the board centre. If the board
+     * is packed, maximize separation; the Storyteller may still move it freely. */
+    private fun unseatedCenter(size:Int,prior:List<View>):FloatArray{
+        val cx=gutter.play.centerX();val cy=gutter.play.centerY();val step=max(dp(12f),size/2)
+        val obstructions=nodes+prior
+        var best=playCenter(cx,cy,size,size);var bestScore=Float.NEGATIVE_INFINITY
+        val nx=max(1,(gutter.play.width()/step).toInt());val ny=max(1,(gutter.play.height()/step).toInt())
+        for(ix in -nx/2..nx/2)for(iy in -ny/2..ny/2){
+            val point=playCenter(cx+ix*step,cy+iy*step,size,size)
+            val clearance=obstructions.minOfOrNull{v->
+                kotlin.math.hypot(point[0]-v.left-v.width*.5f,point[1]-v.top-v.height*.5f)-(min(v.width,v.height)+size)*.47f
+            }?:size.toFloat()
+            val score=min(clearance,dp(8f).toFloat())*8f-kotlin.math.hypot(point[0]-cx,point[1]-cy)*.10f
+            if(score>bestScore){bestScore=score;best=point}
+        }
+        return best
+    }
+    fun newUnseatedPosition():FloatArray?{
+        if(width<=0||height<=0||currentTokenSize<=0)return null
+        val pos=unseatedCenter(currentTokenSize,supports)
+        return floatArrayOf(GrimoireData.clamp(pos[0]/width),GrimoireData.clamp(pos[1]/height))
     }
     private fun layoutCentered(view:View,size:Int,x:Float,y:Float){
         val center=playCenter(x,y,size,size);val left=(center[0]-size/2f).toInt();val top=(center[1]-size/2f).toInt()
@@ -900,7 +995,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         c.restoreToCount(saved);drawOutline(c,paint,gold,radius,density,MainActivity.GOLD)
         if(settledParent>=0)drawAttachmentHalo(c,settledParent,settledRadius,settlementPulse*.8f)
         if(hoverParent>=0)drawAttachmentHalo(c,hoverParent,hoverRadius,1f)
-        if(nodes.isEmpty()){
+        if(nodes.isEmpty()&&data.unseatedTokens.isEmpty()){
             paint.textAlign=Paint.Align.CENTER;paint.color=if(light)0xff574d60.toInt() else 0xffb8aacb.toInt()
             paint.textSize=dp(15f).toFloat();c.drawText("Your grimoire is empty",w/2,h/2,paint)
             paint.textSize=dp(12f).toFloat();c.drawText("Add players or prepare a bag",w/2,h/2+dp(20f),paint)
@@ -939,6 +1034,8 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     ):View(c){
         private var firstRanks:Map<String,Int>?=null
         private var otherRanks:Map<String,Int>?=null
+        private var unseatedFace=false
+        internal fun setUnseatedFace(){unseatedFace=true}
         internal fun setNightRanks(first:Map<String,Int>,other:Map<String,Int>){firstRanks=first;otherRanks=other}
         private val p=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val gothic=AppTypography.token(c)
@@ -1046,7 +1143,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             val artExpansion=min(1f,abilityExpansion/.70f);val ar=r*(.90f-.55f*artExpansion);val ay=y-r*.57f*artExpansion
             data.roleArtAt(role,alignment,Math.ceil((ar*2).toDouble()).toInt())?.let{art->
                 val artBox=RectF(x-ar,ay-ar,x+ar,ay+ar)
-                if(role?.team=="traveller"&&seat!=0&&!data.grayscaleIcons&&(alignment=="good"||alignment=="evil")){
+                if(role?.team=="traveller"&&(seat!=0||unseatedFace)&&!data.grayscaleIcons&&(alignment=="good"||alignment=="evil")){
                     // Private seat tokens retain the truthful half in colour. The other
                     // half is desaturated; public/show tokens (seat zero) remain dual.
                     for(left in listOf(true,false)){
@@ -1062,16 +1159,16 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             if(role!=null&&d>35){
                 p.color=if(role.team=="loric"&&!data.grayscaleIcons)TravellerInk.loricColor(true) else 0xff12100d.toInt();p.typeface=gothic;p.textSize=max(7f,d*.128f);p.textAlign=Paint.Align.LEFT
                 if(role.team=="traveller"&&!data.grayscaleIcons){
-                    val privateSeat=seat!=0
+                    val privateSeat=seat!=0||unseatedFace
                     val blueInk=0xff245b85.toInt();val redInk=0xff982f3c.toInt()
                     val blue=if(privateSeat&&alignment=="evil")ArtworkDesaturation.pixel(blueInk) else blueInk
                     val red=if(privateSeat&&alignment=="good")ArtworkDesaturation.pixel(redInk) else redInk
                     p.shader=LinearGradient(x-r,y,x+r,y,intArrayOf(blue,blue,red,red),floatArrayOf(0f,.48f,.52f,1f),Shader.TileMode.CLAMP)
                 }
-                curvedLabel(c,p,role.name,x,y,r,6f,.35f);p.shader=null
+                curvedLabel(c,p,role.name,x,y,r,6f,.35f,role.setup);p.shader=null
             }
             c.restore();drawPhysicalShroud(c,x,y,r)
-            if(seat!=0){
+            if(seat!=0||unseatedFace){
                 if(dead)drawGhostVoteBadge(c,x,y,r,d)
                 if(!dead&&role!=null&&data.showFirst&&role.first.isNotEmpty())badge(c,x-r*.78f,y-r*.74f,rank(role.id,true),0xff2868b3.toInt(),d)
                 if(!dead&&role!=null&&data.showOther&&role.other.isNotEmpty())badge(c,x+r*.78f,y-r*.74f,rank(role.id,false),0xffbf3747.toInt(),d)
@@ -1186,9 +1283,14 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
 }
 
 /** Shared curved label fit retains each token's original minimum/step size. */
-private fun curvedLabel(c:Canvas,p:Paint,label:String,x:Float,y:Float,r:Float,minimum:Float,step:Float){
-    val arc=Path();arc.addArc(RectF(x-r*.83f,y-r*.83f,x+r*.83f,y+r*.83f),165f,-150f)
-    val length=r*.83f*2.618f
+private fun curvedLabel(c:Canvas,p:Paint,label:String,x:Float,y:Float,r:Float,minimum:Float,step:Float,setupLeaf:Boolean=false){
+    // The gold setup leaf shares the lower-right rim. Keep long titles clear of it,
+    // while short titles and reminders retain the original physical token lettering.
+    val longSetup=setupLeaf&&p.measureText(label)>r*1.82f
+    val radius=r*(if(longSetup).80f else .83f)
+    val sweep=if(longSetup)128f else 150f
+    val arc=Path();arc.addArc(RectF(x-radius,y-radius,x+radius,y+radius),90f+sweep/2f,-sweep)
+    val length=radius*Math.toRadians(sweep.toDouble()).toFloat()
     while(p.measureText(label)>length&&p.textSize>minimum)p.textSize=p.textSize-step
     c.drawTextOnPath(label,arc,max(0f,(length-p.measureText(label))/2),0f,p)
 }

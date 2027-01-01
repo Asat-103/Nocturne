@@ -59,6 +59,6 @@ public class WikiReaderKotlinParitySpec extends AlmanacVisualSpec {
   ScrollView sc=scroll(step);Assert.assertNotNull(sc);Assert.assertTrue("Contents failed to jump",sc.getScrollY()>0);
   snap(a,"wiki_native_how_to_run");
   Assert.assertNotNull(findDesc(surface(a),"Show article contents"));
-  Assert.assertNotNull(findText(surface(a),"Open original"));
+  Assert.assertNotNull(findText(surface(a),"Open Original"));
  }
 }

@@ -43,7 +43,7 @@ class AsyncCatalogueLogo(c: Context, title: String, horizontal: Boolean, private
     private var pageWarm = false
     private var diskReady = false
     private var retainPage = true
-    private var homeTile = false
+    private var readablePlaceholder = false
     private var pageCount = 1
     private var radius = radiusFor(c,16f,ScriptTools.CARD_PAD.toFloat())
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -76,7 +76,8 @@ class AsyncCatalogueLogo(c: Context, title: String, horizontal: Boolean, private
     private fun radiusFor(c: Context,outer: Float,inset: Float):Float =
         if (c is MainActivity) maxOf(0,c.dp(c.corner(c.innerRadius(outer,inset)))).toFloat()
         else maxOf(0f,c.resources.displayMetrics.density*maxOf(0f,outer-inset))
-    fun markHomeTile() { homeTile=true; prewarmPage(1) }
+    fun markHomeTile() { readablePlaceholder=true; prewarmPage(1) }
+    fun useReadablePlaceholder() { readablePlaceholder=true;invalidate() }
     fun setContainerCorner(outer: Float,inset: Float) { radius=radiusFor(context,outer,inset);invalidate() }
     fun setReadyListener(listener: Runnable?) { atomic=true;onReady=listener;notifyReady();checkVisibility() }
     fun isReady() = image!=null||diskReady||failed
@@ -240,13 +241,13 @@ class AsyncCatalogueLogo(c: Context, title: String, horizontal: Boolean, private
         super.onDraw(c);destination.set(0f,0f,width.toFloat(),height.toFloat())
         if (image==null) {
             checkVisibility()
-            if (failed||diskReady||homeTile) fallback(c) else placeholder(c,1f)
+            if (failed||diskReady||readablePlaceholder) fallback(c) else placeholder(c,1f)
             return
         }
         val alpha=if (fadeStart==0L||still||atomic&&!fallbackReturn) 1f
             else ((SystemClock.uptimeMillis()-fadeStart)/170f).coerceIn(0f,1f)
         if (alpha<1f) {
-            if (fallbackReturn||homeTile) fallback(c,1-alpha) else placeholder(c,1-alpha)
+            if (fallbackReturn||readablePlaceholder) fallback(c,1-alpha) else placeholder(c,1-alpha)
             postInvalidateOnAnimation()
         }
         image?.let { shimmer.drawBitmap(c,it,destination,Math.round(alpha*255)) }

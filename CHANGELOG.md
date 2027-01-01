@@ -4,6 +4,17 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 26: Storyteller flow and adaptive polish
+
+- Seat One now follows the actual arrangement as a rotary control. Two-column seating moves around the ends, and attached reminders follow their seats while the arrangement changes.
+- Add a character or Traveller to a seat or place an independent, movable unseated token. Waking unseated roles get their own Night Order entry and completion state without changing the player count or public Town information.
+- Compact Night Order uses the available inspector width, avoids breaking long role names, and separates unseated identities and instruction controls. Player controls and phase labels use consistent Title Case.
+- On large landscape tablets, Setup prioritizes the selectable character list. Player count, split and duplicate options remain one tap away, with the expanded table preserved. View controls use their measured touch-target width.
+- Narrow onboarding displays its palette choices more compactly. Saved script thumbnails show a readable title while illustrations load, and long setup-role labels have additional clearance from the gold token leaf.
+- Added native 16:9 tablet workflow tests, adaptive geometry checks and an all-character token artwork audit. All 181 official almanacs remain bundled.
+
+**Verification:** [Detailed results](android/qa/ALPHA26-INTEGRATED-RESULT.md). Original signing identity preserved.
+
 ## 9.0.0 Alpha 25: Stationary navigation and visual refinement
 
 - One retained navigation bar and Settings control follow Home routes across phone, tablet and fold-aware layouts. Page content moves underneath the stationary header, whose titles and route-specific controls crossfade. Settings retains its top-origin motion.

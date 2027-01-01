@@ -23,6 +23,7 @@ object ReminderCatalog {
         val ids=LinkedHashSet<String>()
         for(p in data.players){data.role(p.roleId)?.let{ids.add(it.id)};data.displayRole(p)?.let{ids.add(it.id)}}
         for(id in data.fabled)data.role(id)?.let{ids.add(it.id)}
+        for(t in data.unseatedTokens)data.role(t.roleId)?.let{ids.add(it.id)}
         return ids
     }
     data class Groups(@JvmField val inPlay:List<GrimoireData.Reminder>,@JvmField val notInPlay:List<GrimoireData.Reminder>,@JvmField val custom:List<GrimoireData.Reminder>)
@@ -40,6 +41,7 @@ object ReminderCatalog {
             add(data.displayRole(p))
         }
         for(id in data.fabled)add(data.role(id))
+        for(t in data.unseatedTokens)add(data.role(t.roleId))
         for(role in if(allRoles)data.roles.values else data.scriptRoles())add(role)
         val result=LinkedHashMap<Key,GrimoireData.Reminder>()
         for((kind,label) in generalLabels)if(("General "+label+" "+legacyLabels.getValue(kind)).lowercase(java.util.Locale.ROOT).contains(q))

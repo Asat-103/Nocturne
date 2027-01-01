@@ -190,7 +190,7 @@ object SetupDrawCommands {
     }
     @JvmStatic fun reset(data:GrimoireData,bluffIds:MutableMap<String,String>) {
         data.players.clear();data.bag.clear();data.drawOrder.clear();data.seats.clear();data.bluffs.clear()
-        data.bluffGroups.clear();bluffIds.clear();data.supportPositions.clear();data.fabled.clear()
+        data.bluffGroups.clear();bluffIds.clear();data.supportPositions.clear();data.fabled.clear();data.unseatedTokens.clear()
         data.orphan.clear();data.disguises.clear();data.phase="night";data.day=1
         data.nightDone=JSONObject();data.notes="";data.covered=false;data.drawActive=false;data.drawRevealed=false
         data.drawChosen=false;data.drawSlots.clear();data.manualDraw=false;data.drawIndex=0

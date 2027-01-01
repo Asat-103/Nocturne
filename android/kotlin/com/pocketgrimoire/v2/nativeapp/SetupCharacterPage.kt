@@ -115,29 +115,41 @@ internal object SetupCharacterPage {
         val data=h.data
         if(data.count>data.maxSetupPlayers()){data.count=data.maxSetupPlayers();while(data.bag.size>data.count)data.bag.removeAt(data.bag.lastIndex);data.save()}
         data.ensureSeats();val short=h.compactSetup();val all=h.vertical().apply{isFocusableInTouchMode=true}
-        val wide=AdaptiveTransient.splitSetup(h.sheetWidthEstimateDp(), AdaptiveWindow.of(h).heightDp)
+        val paneWidth=h.sheetWidthEstimateDp()
+        val paneHeight=h.grimInspectorHeight()/(h.resources.displayMetrics.density*h.layoutScale())
+        // The board stays full size on tablets. A slim landscape inspector
+        // cannot dedicate most of its height to the expanded player table.
+        // Keep that table expanded inside its options panel, not in front
+        // of the role list; the count remains visible in the header.
+        val inspectorCompact=h.adaptiveGrim()&&h.landscape()&&paneWidth<540&&paneHeight in 1f..720f
+        val optionsMode=short||inspectorCompact
+        val wide=AdaptiveTransient.splitSetup(paneWidth, AdaptiveWindow.of(h).heightDp)
         val details=if(wide)h.vertical() else all
-        if(!short)h.add(details,h.splitControl{rows(h)},-1,-2,6)
+        if(!optionsMode)h.add(details,h.splitControl{rows(h)},-1,-2,6)
         val warnings=h.vertical();h.setupWarnings=warnings
         val searchRow=h.row();val search=h.edit("Characters",h.filter);searchRow.addView(search,LinearLayout.LayoutParams(0,h.setupTouch(48),1f))
         searchRow.addView(NativePicker.viewButton(h){
             val y=h.roleScroll?.scrollY?:0;rows(h);h.roleScroll?.post{h.roleScroll?.scrollTo(0,y)};h.roleRows?.let{NativePicker.animate(h,it)}
-        },LinearLayout.LayoutParams(h.dp(if(short)85f else 144f),h.setupTouch(48)).apply{leftMargin=h.dp(8f)})
+        },LinearLayout.LayoutParams(CharacterViewer.compactWidth(h),h.setupTouch(48)).apply{leftMargin=h.dp(8f)})
         h.watch(search){v->h.filter=v;rows(h)}
-        if(short){
+        if(optionsMode){
             if(h.tinySetup()&&!linked(h)){
                 val editions=h.vectorButton("chevron-left","Back to editions"){h.showSetup(0)}
                 searchRow.addView(editions,0,LinearLayout.LayoutParams(h.setupTouch(48),h.setupTouch(48)))
             }
-            val options=h.pill("",false,Runnable{}).apply{contentDescription="Player count and duplicates";IconGlyph.apply(this,"settings",MainActivity.TEXT,22,false)}
+            val options=h.pill(if(inspectorCompact)"${data.count} Players" else "",false,Runnable{}).apply{
+                tag="setup-player-options";contentDescription="Player count and duplicates"
+                if(inspectorCompact){h.fitLine(this,9f,12f);setPadding(h.dp(4f),0,h.dp(4f),0)}
+                else IconGlyph.apply(this,"settings",MainActivity.TEXT,22,false)
+            }
             options.setOnClickListener{h.openBottom("Setup options",420){panel->
-                val body=h.vertical();h.add(body,h.splitControl{options.contentDescription="Player count "+data.count+" and duplicates";rows(h)},-1,-2,5)
+                val body=h.vertical();h.add(body,h.splitControl{options.contentDescription="Player count "+data.count+" and duplicates";if(inspectorCompact)options.text="${data.count} Players";rows(h)},-1,-2,5)
                 h.setupAction(body,duplicates(h),48,4);panel.addView(h.scroll(body),LinearLayout.LayoutParams(-1,0,1f));h.setupAction(panel,h.pill("Done",true,h::dismissUserSheet),48,0)
             }}
-            h.bagCount=null;searchRow.addView(options,LinearLayout.LayoutParams(h.setupTouch(48),h.setupTouch(48)).apply{leftMargin=h.dp(4f)})
+            h.bagCount=null;searchRow.addView(options,LinearLayout.LayoutParams(if(inspectorCompact)h.dp(98f) else h.setupTouch(48),h.setupTouch(48)).apply{leftMargin=h.dp(4f)})
         }
         if(!wide)h.setupAction(all,searchRow,48,3)
-        val controls=h.row();controls.addView(duplicates(h),LinearLayout.LayoutParams(0,h.setupTouch(48),1f));if(!short)h.setupAction(details,controls,48,4)
+        val controls=h.row();controls.addView(duplicates(h),LinearLayout.LayoutParams(0,h.setupTouch(48),1f));if(!optionsMode)h.setupAction(details,controls,48,4)
         val roleRows=h.vertical().apply{if(wide)tag="setup-split-picker"};h.roleRows=roleRows;h.add(all,roleRows,-1,-2,0);h.roleScroll=h.scroll(all)
         val roleViewport=FrameLayout(h).apply{tag="setup-role-viewport";clipChildren=false}
         roleViewport.addView(h.roleScroll,FrameLayout.LayoutParams(-1,-1))

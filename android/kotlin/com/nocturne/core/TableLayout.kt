@@ -282,7 +282,11 @@ class TableLayout {
                 val left=(count+1)/2
                 val n=if (i<left) left else count-left
                 px=cx+(if (i<left) -rx else rx)*.78f
-                if (n>1) py=cy+ry*(2f*(i%left)/(n-1)-1)
+                if (n>1){
+                    val inColumn=i%left
+                    val order=if(bounds.customized&&i>=left)n-1-inColumn else inColumn
+                    py=cy+ry*(2f*order/(n-1)-1)
+                }
             } else if (arc!=null) {
                 px+=arc[i*2];py+=arc[i*2+1]
             } else if (count>1) {

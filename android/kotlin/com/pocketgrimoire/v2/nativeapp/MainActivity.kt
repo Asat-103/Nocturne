@@ -538,7 +538,7 @@ fun refreshGameNotification(ask:Boolean){
 fun handleNotificationIntent(intent:Intent?){when(intent?.action){GameNotifier.RETURN->if(data.hasActiveSession())showCover()else showHome();GameNotifier.HOME->showHome()}}
 fun showHome(){data.covered=false;data.save();resetRoot("home");renderHomeFrame();refreshGameNotification(false)}
 fun showInitialHome(){if(data.covered){data.covered=false;data.save()};resetRoot("home");renderHomeFrame()}
-fun resumeExistingGame(){if(townUi?.linked()==true&&data.players.isEmpty()){townUi!!.openLinkedTown();return};showBoard();if(data.drawActive){if(data.manualDraw)manualSheet()else showDrawHandover()}else if(data.players.isEmpty())showSetup(1)}
+fun resumeExistingGame(){if(townUi?.linked()==true&&data.players.isEmpty()){townUi!!.openLinkedTown();return};showBoard();if(data.drawActive){if(data.manualDraw)manualSheet()else showDrawHandover()}else if(data.players.isEmpty()&&data.unseatedTokens.isEmpty())showSetup(1)}
 fun renderHomeFrame(){if(currentHomeTab==2){currentHomeTab=1;scriptsSaved=true;scriptsHomebrew=false};if(!data.homebrewDiscovery)scriptsHomebrew=false;if(!data.homeTabVisible(currentHomeTab))currentHomeTab=0;homeEditDiscard=null;scriptsHome.reset();titleFont=AppTypography.secondary(this,data.secondaryFont);root!!.background=gradFelt();Workspace(this,AdaptiveWindow.of(this)).mount()}
 fun adaptiveHomeDesk(w:AdaptiveWindow)=w.workspace()&&(w.separatingHinge()!=null||w.widthDp>=w.heightDp)||w.rail()&&w.contentWidthDp()>=495&&w.heightDp<480&&w.separatingHinge()==null
 fun adaptiveHomeLeftPx(w:AdaptiveWindow):Int{if(!w.workspace())return Math.round(maxOf(212f,minOf(270f,w.contentWidthDp()*.42f))*w.density);if(w.separatingHinge()!=null)return maxOf(1,w.leftPanePx()-w.railWidthPx());return maxOf(Math.round(250*w.density),minOf(Math.round(350*w.density),Math.round(w.contentWidthPx()*.30f)))}
@@ -1322,10 +1322,31 @@ fun moveReminderPicker(from:Int,i:Int,changed:Runnable?){
 fun quickToolLabel(key:String):String=when(key){"Show"->"Info";"Night"->"Night Order";else->key}
 fun quickToolIcon(key:String):String=when(key){"Show"->"info";"Home"->"material:home";"Add"->"plus";"Notes"->"notebook-pen";"Script"->"file-text";"Undo"->"undo-2";"Night"->"moon-star";"Cover"->"eye-off";else->"ellipsis"}
 fun addPlayerMenu(){
-    if(townUi?.linked()==true){toast("Town seats are locked for this game");return}
-    val list=ArrayList(data.scriptRoles());list.addAll(data.official.values.filter{it.team=="traveller"})
+    val list=ArrayList((data.scriptRoles()+data.official.values.filter{it.team=="traveller"}).filter(SetupDrawCommands::playerRole).distinctBy{it.id})
     rolePicker("Choose a character",list){r->
         SeatRosterEditor.pickInsert(this,r)
+    }
+}
+override fun selectUnseated(uid:String){
+    val token=data.unseatedTokens.firstOrNull{it.uid==uid}?:return
+    val role=data.role(token.roleId)?:return
+    CharacterPanel.show(this,role,"Remove Unseated Token",Runnable{SeatRosterEditor.removeUnseated(this,uid)})
+}
+override fun radialUnseatedAction(uid:String,action:String){
+    val token=data.unseatedTokens.firstOrNull{it.uid==uid}?:return
+    val role=data.role(token.roleId)?:return
+    when(action){
+        "show"->TokenStudio.presentRole(this,data,role)
+        "remove"->SeatRosterEditor.removeUnseated(this,uid)
+        "reminder"->reminderPicker(-1)
+        else->if(action.startsWith("reminder:")){
+            val label=action.removePrefix("reminder:")
+            if(label !in role.reminders)return
+            val reminder=GrimoireData.Reminder(label,role.id,0xffd9c89b.toInt())
+            reminder.inGutter=uiPersonalization.reminderGutterMode()!="off"&&uiPersonalization.reminderGutterOpen()
+            data.checkpoint();data.orphan.add(reminder);ReminderCatalog.remember(data,reminder);data.save()
+            board?.let{it.reload();if(reminder.inGutter)it.goToLatestGutterPage()};haptic()
+        }
     }
 }
 override fun selectSupport(id:String){
