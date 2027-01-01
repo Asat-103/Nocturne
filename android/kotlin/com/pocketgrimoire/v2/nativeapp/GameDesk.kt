@@ -76,7 +76,7 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         val subtitle=text("An Unofficial Grimoire App",13f,MUTED,false).apply{gravity=Gravity.CENTER}
         add(base,subtitle,-1,-2,18)
         if(session.active) add(base,homeResumeCard(),-1,84,10)
-        val primary=pill(if(session.active)"Archive & start new" else "New game",true){startSetup()}
+        val primary=pill(if(session.active)"Start New" else "New game",true){startSetup()}
         addAction(base,primary,-1,56,13,false)
         sectionLine(base,"Scripts","book-open",7);renderHomeScripts(base)
 
@@ -130,12 +130,9 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         val station=vertical().apply{tag="portrait-home-game-actions";setPadding(dp(10f),dp(10f),dp(10f),dp(10f));background=bg(PANEL,LINE,18f)}
         if(session.active)addAction(station,homeResumeCard(),-1,84,7,false)
         val operations=row()
-        val saved=pill("Saved games"+if(data.archives.length()>0)" Â· ${data.archives.length()}" else "",false){navigateHomeTab(3)}
-        IconGlyph.apply(saved,"folder-open",TEXT,18,true)
-        val primary=pill(if(session.active)"Archive & start new" else "New game",true){startSetup()}
-        IconGlyph.apply(primary,if(session.active)"folder-open" else "plus",ON_ACCENT,18,true)
-        operations.addView(saved,LinearLayout.LayoutParams(0,maxOf(dp(54f),touchSize()),1f))
-        operations.addView(primary,LinearLayout.LayoutParams(0,maxOf(dp(54f),touchSize()),1.25f).apply{leftMargin=dp(8f)})
+        val primary=pill(if(session.active)"Start New" else "New game",true){startSetup()}
+        IconGlyph.apply(primary,"plus",ON_ACCENT,18,true)
+        operations.addView(primary,LinearLayout.LayoutParams(-1,maxOf(dp(54f),touchSize())))
         station.addView(operations,LinearLayout.LayoutParams(-1,-2))
         add(base,station,-1,-2,14)
         sectionLine(base,"Scripts","book-open",7);renderHomeScripts(base)
@@ -145,7 +142,7 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
     private fun wide(bounds:FrameLayout.LayoutParams)=with(h) {
         val w=geometry
         val tiny=w.heightDp<480
-        val quietDesk=!tiny && data.archives.length()==0 && homeScriptKeys().size<=3
+        val quietDesk=!tiny && homeScriptKeys().size<=3
         val desk=row().apply{tag="adaptive-home-workspace";gravity=Gravity.TOP}
         (root ?: return@with).addView(desk,bounds)
         val stationShell=vertical().apply {
@@ -181,32 +178,10 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         }
         add(station,operations,-1,-2,18)
         if(session.active)addAction(operations,homeResumeCard(),-1,84,8,tiny)
-        val primary=pill(if(session.active)"Archive & start new" else "New game",true){startSetup()}
-        IconGlyph.apply(primary,if(session.active)"folder-open" else "plus",ON_ACCENT,18,true)
+        val primary=pill(if(session.active)"Start New" else "New game",true){startSetup()}
+        IconGlyph.apply(primary,"plus",ON_ACCENT,18,true)
         fitMeasuredHeading(primary,13f);primary.setHorizontallyScrolling(false)
-        addAction(operations,primary,-1,52,8,tiny)
-        val games=pill("Saved games"+if(data.archives.length()>0)" · ${data.archives.length()}" else "",false){navigateHomeTab(3)}
-        IconGlyph.apply(games,"folder-open",TEXT,18,true)
-        fitMeasuredHeading(games,13f);games.setHorizontallyScrolling(false)
-        addAction(operations,games,-1,48,0,tiny)
-
-        if(data.archives.length()>0) {
-            sectionLine(station,"Recent games","folder-open",8)
-            for(i in 0 until minOf(2,data.archives.length())) {
-                val recent=data.archives.optJSONObject(i) ?: continue
-                val script=recent.optString("scriptName","Grimoire")
-                val seats=recent.optJSONArray("players")?.length()?:0
-                val entry=card().apply{setPadding(dp(10f),dp(8f),dp(10f),dp(8f))}
-                val name=text(script,15f,GOLD,true)
-                fitLine(name,11f,15f);add(entry,name,-1,-2,3)
-                val meta=text("$seats"+(if(seats==1)" player · " else " players · ")+(if(GrimoireData.savedGameEnded(recent))"Ended" else "Snapshot"),12f,MUTED,false)
-                add(entry,meta,-1,-2,0)
-                entry.minimumHeight=maxOf(touchSize(),dp(48f));entry.isFocusable=true
-                entry.contentDescription="Saved game $script, open archive"
-                entry.setOnClickListener{navigateHomeTab(3)}
-                add(station,entry,-1,-2,6)
-            }
-        }
+        addAction(operations,primary,-1,52,0,tiny)
         val hinge=w.separatingHinge()
         desk.addView(View(h),LinearLayout.LayoutParams(if(hinge!=null)w.hingeGapPx() else dp(16f),-1))
         val library=FrameLayout(h).apply{tag="adaptive-home-library"}

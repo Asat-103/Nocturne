@@ -37,6 +37,26 @@ public class SetupShare07 {
   View tag(MainActivity a,String name){View result=surface(a).findViewWithTag(name);Assert.assertNotNull(name,result);return result;}
   void snap(MainActivity a,String name)throws Exception{View v=surface(a);Bitmap b=Bitmap.createBitmap(v.getWidth(),v.getHeight(),Bitmap.Config.ARGB_8888);v.draw(new Canvas(b));File dir=new File(System.getProperty("probe.output"));dir.mkdirs();try(FileOutputStream f=new FileOutputStream(new File(dir,name+".png"))){b.compress(Bitmap.CompressFormat.PNG,100,f);}b.recycle();}
   void waitFor(MainActivity a,BooleanSupplier cond,String what)throws Exception{long deadline=System.nanoTime()+30_000_000_000L;while(!cond.getAsBoolean()&&System.nanoTime()<deadline){idle(60);Thread.sleep(30);}Assert.assertTrue(what,cond.getAsBoolean());}
+  @Test public void floatingSetupRuleAndTallEditions()throws Exception{
+    MainActivity a=app();a.showSetup(0);surface(a);
+    Assert.assertTrue("Editions start tall enough",SetupEditions.height(a)>=520);
+    View grid=tag(a,"setup-editions-grid"),sc=tag(a,"setup-editions-scroll");
+    Assert.assertTrue("First script row visible",sc.getHeight()>=((ViewGroup)grid).getChildAt(0).getHeight());
+    a.data.bag.clear();a.data.bag.add("baron");a.showSetup(1);surface(a);
+    View viewport=tag(a,"setup-role-viewport"),host=tag(a,"setup-warning-floating"),chip=tag(a,"setup-warning-chip");
+    Assert.assertSame(viewport,host.getParent());Assert.assertTrue(chip.getWidth()<viewport.getWidth()*0.8f);Assert.assertTrue(chip.getHeight()>=a.touchSize());
+    Assert.assertTrue("Last role scrolls above chip",a.roleRows.getPaddingBottom()>=chip.getHeight());
+    chip.performClick();surface(a);Assert.assertEquals("Setup warnings",a.activePage.caption);
+    a.dismissUserSheet();surface(a);Assert.assertSame(host,tag(a,"setup-warning-floating"));a.finish();
+  }
+  @Test public void sourceMatchedOfficialTitlePalette(){
+    Assert.assertEquals(0xff8e0413,ScriptIdentity.color("Trouble Brewing"));
+    Assert.assertEquals(0xffe5872e,ScriptIdentity.color("Bad Moon Rising"));
+    Assert.assertEquals(0xff5f408c,ScriptIdentity.color("Sects & Violets"));
+    int[] snv=ScriptIdentity.officialInkRamp("snv");Assert.assertEquals(3,snv.length);
+    Assert.assertTrue("SNV top is cooler and darker than lower violet",Color.red(snv[0])<Color.red(snv[2]));
+    Assert.assertEquals(0,ScriptIdentity.gradientDirection("snv"));Assert.assertNull(ScriptIdentity.officialInkRamp("Other script"));
+  }
   @Test public void retainedEditionSelection()throws Exception{
     MainActivity a=app();a.emptyBoardAction.performClick();idle(140);
     View tray=tag(a,"setup-public-actions"),pages=tag(a,"setup-pages"),grid=tag(a,"setup-editions-grid");View initial=tag(a,"setup-edition-tb");

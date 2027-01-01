@@ -1,0 +1,12 @@
+Alpha23 official edition logo palette sample
+Reference: owner-provided high-resolution original logos (no source images added to repository).
+TB / BMR / S&V letter faces: opaque pixels selected by text-region crop, hue range,
+saturation > 50%, value > 20%; median sampled separately in upper, middle, lower
+thirds. Original print grain median at native shader source = 231/255, so native
+gradient ramp compensates multiplier and caps at 255. The bevel trim is sampled
+from gold/cyan edge regions. Native adaptive composition and original skull assets
+are retained; exact per-pixel artwork is not claimed.
+
+Trouble Brewing: #8f0921 / #8e0413 / #86020a; trim #deac67
+Bad Moon Rising: #de802c / #e5872e / #e78c2f; trim #f6b544
+Sects & Violets: #3d2d70 / #5f408c / #6c438b; trim #70b8d2

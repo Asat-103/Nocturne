@@ -20,6 +20,12 @@ public class AppearanceAlpha21Spec {
         Assert.assertTrue(modes.getChildAt(0).performClick());r=layout(a);Assert.assertEquals("light",a.data.theme);
         Assert.assertTrue(get(r,"theme-preset:Druid").performClick());r=layout(a);Assert.assertEquals("light",a.data.theme);Assert.assertEquals("green",a.data.accent);Assert.assertEquals("forest",a.data.backgroundPalette);
         modes=(ViewGroup)get(r,"appearance-mode-selector");modes.getChildAt(2).performClick();r=layout(a);Assert.assertEquals("midnight",a.data.theme);Assert.assertTrue(get(r,"theme-preset:Druid").isSelected());
+        for(String palette:List.of("Nocturne","Sapphire","Rosewood","Druid","Amethyst","Amber","Monochrome","Verdigris"))
+            Assert.assertNotNull(get(r,"theme-preset:"+palette));
+        get(r,"theme-preset:Monochrome").performClick();r=layout(a);
+        Assert.assertEquals("midnight",a.data.theme);Assert.assertEquals("monochrome",a.data.accent);Assert.assertEquals("grey",a.data.backgroundPalette);
+        get(r,"theme-preset:Verdigris").performClick();r=layout(a);
+        Assert.assertEquals("midnight",a.data.theme);Assert.assertEquals("teal",a.data.accent);Assert.assertEquals("charcoal",a.data.backgroundPalette);
         a.finish();
     }
     void set(SeekBar s,float value){Bundle b=new Bundle();b.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,value);Assert.assertTrue(s.performAccessibilityAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),b));idle();}
@@ -27,6 +33,10 @@ public class AppearanceAlpha21Spec {
         MainActivity a=launch();View r=layout(a);get(r,"surface-texture-preview");SeekBar slider=(SeekBar)get(r,"surface-texture-slider");
         get(r,"surface-texture:leather").performClick();set(slider,70);Assert.assertEquals(70,a.data.calfskinIntensity);
         get(r,"surface-texture:paper").performClick();set(slider,20);Assert.assertEquals(20,a.data.parchmentIntensity);
+        Assert.assertEquals("Texture intensity: 20%",((TextView)get(r,"surface-texture-intensity-label")).getText().toString());
+        android.graphics.BitmapShader paper=a.settingsTextureShader("paper",0xff201727);
+        Assert.assertNotNull(paper);Assert.assertSame(paper,a.settingsTextureShader("paper",0xff201727));
+        Assert.assertNotSame(paper,AppearanceDesign.shader("paper",0xff201727,a.getResources().getDisplayMetrics().density));
         get(r,"surface-texture:none").performClick();Assert.assertFalse(slider.isEnabled());
         get(r,"surface-texture:leather").performClick();Assert.assertTrue(slider.isEnabled());Assert.assertEquals(70,slider.getProgress());Assert.assertEquals(20,a.data.parchmentIntensity);a.finish();
     }

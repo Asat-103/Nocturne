@@ -46,10 +46,10 @@ public class ReminderGroups15Spec {
     for(boolean all:new boolean[]{false,true}){
       var groups=ReminderCatalog.groups(d,all,"");
       Assert.assertEquals(2,groups.inPlay.size());
-      Assert.assertEquals(List.of("Is good","Is evil"),groups.inPlay.stream().map(r->r.text).toList());
+      Assert.assertEquals(List.of("Good Team","Evil Team"),groups.inPlay.stream().map(r->r.text).toList());
       Assert.assertEquals(1,groups.custom.size());Assert.assertEquals("House rule",groups.custom.get(0).text);
       Assert.assertEquals(2,ReminderCatalog.groups(d,all,"GENERAL").inPlay.size());
-      Assert.assertEquals("Is evil",ReminderCatalog.groups(d,all,"is EVIL").inPlay.get(0).text);
+      Assert.assertEquals("Evil Team",ReminderCatalog.groups(d,all,"is EVIL").inPlay.get(0).text);
       Assert.assertEquals(1,ReminderCatalog.tokens(d,all,"is good").stream().filter(r->ReminderCatalog.generalKind(r)!=null).count());
     }
     GrimoireData.Reminder marker=ReminderCatalog.groups(d,false,"is good").inPlay.get(0);
@@ -57,11 +57,14 @@ public class ReminderGroups15Spec {
     ReminderCatalog.remember(d,marker);
     ReminderCatalog.remember(d,new GrimoireData.Reminder("IS GOOD","",marker.color));
     Assert.assertEquals(1,ReminderCatalog.recents(d,ReminderCatalog.tokens(d,true,"general"),"general").size());
-    Assert.assertEquals("Is good",ReminderCatalog.recents(d,ReminderCatalog.tokens(d,false,""),"").get(0).text);
+    Assert.assertEquals("Good Team",ReminderCatalog.recents(d,ReminderCatalog.tokens(d,false,""),"").get(0).text);
     d.orphan.add(marker);Assert.assertTrue(d.save());d.validateBackup(d.fullJson());
     GrimoireData restored=new GrimoireData(c);
-    Assert.assertEquals("Is good",restored.orphan.get(0).text);Assert.assertEquals("",restored.orphan.get(0).roleId);
+    Assert.assertEquals("Good Team",restored.orphan.get(0).text);Assert.assertEquals("",restored.orphan.get(0).roleId);
     Assert.assertEquals("good",ReminderCatalog.generalKind(restored.orphan.get(0)));
+    GrimoireData.Reminder legacy=new GrimoireData.Reminder("Is evil","",marker.color);
+    Assert.assertEquals("evil",ReminderCatalog.generalKind(legacy));Assert.assertEquals("Evil Team",ReminderCatalog.generalDisplay(legacy));
+    Assert.assertEquals("Is evil",legacy.text);
     Assert.assertEquals(2,restored.customReminders.length());
  }
  @Test public void allGridModesDistinct(){

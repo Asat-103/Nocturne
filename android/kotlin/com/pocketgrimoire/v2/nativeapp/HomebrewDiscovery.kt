@@ -512,8 +512,8 @@ internal class HomebrewDiscovery(
             val prior=bound
             bound=c
             val roleChanged=prior?.page!=c.page||prior?.thumb!=c.thumb
-            if(name.text.toString()!=c.name)name.text=c.name
-            name.setTextColor(if(c.team=="demon"||c.team=="minion")0xffef9d9f.toInt()else MainActivity.GOLD)
+            name.text=TravellerInk.text(c.name,c.team,android.graphics.Color.red(MainActivity.BG)>160)
+            name.setTextColor(when(c.team){"loric"->TravellerInk.loricColor();"demon","minion"->0xffef9d9f.toInt();else->MainActivity.GOLD})
             val category=when{c.curata->" · Curata";c.partial->" · Partial";else->""}
             val creator=if(c.creator.isEmpty())"" else " · "+c.creator
             val metadata=CharactersUi.teamLabel(c.team)+category+creator

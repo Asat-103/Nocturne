@@ -104,5 +104,27 @@ public class PlayerRadial20Spec {
       b.recycle();if(alignment.equals("good")){Assert.assertTrue(blue>5);Assert.assertEquals(0,red);}else{Assert.assertEquals(0,blue);Assert.assertTrue(red>5);}
     }
   }
+  @Test public void offCentreDragsKeepFingerAnchorAndCommitFinalLift(){
+    a.data.reduceMotion=false;View player=null;
+    for(int i=0;i<board.getChildCount();i++){View v=board.getChildAt(i);if(v.getContentDescription()!=null&&v.getContentDescription().toString().startsWith("Seat 1,"))player=v;}
+    Assert.assertNotNull(player);float diameter=board.actualTokenDiameterPx();float px=x+diameter*.18f,py=y+diameter*.13f;
+    float grabX=px-player.getLeft(),grabY=py-player.getTop();
+    event(MotionEvent.ACTION_DOWN,px,py);event(MotionEvent.ACTION_MOVE,px+48,py+75);idle(130);
+    float[] actual={grabX,grabY};player.getMatrix().mapPoints(actual);
+    Assert.assertEquals(px+48,player.getLeft()+actual[0],2f);Assert.assertEquals(py+75,player.getTop()+actual[1],2f);
+    event(MotionEvent.ACTION_UP,px+61,py+94);layout();float[] seat=board.publicSeatCenters()[0];
+    Assert.assertEquals(x+61,seat[0]*board.getWidth(),2f);Assert.assertEquals(y+94,seat[1]*board.getHeight(),2f);
+    a.data.reduceMotion=true;
+    var reminder=new GrimoireData.Reminder("Loose","chef",0xffd9c89b);reminder.x=.5f;reminder.y=.5f;a.data.orphan.add(reminder);board.reload();layout();
+    GrimoireBoard.Chip chip=null;for(int i=0;i<board.getChildCount();i++)if(board.getChildAt(i) instanceof GrimoireBoard.Chip c&&c.reminder==reminder)chip=c;
+    Assert.assertNotNull(chip);float cx=chip.getX()+chip.getWidth()/2f,cy=chip.getY()+chip.getHeight()/2f;
+    px=cx+chip.boardVisualSize*.15f;py=cy-chip.boardVisualSize*.15f;event(MotionEvent.ACTION_DOWN,px,py);event(MotionEvent.ACTION_MOVE,px+28,py+37);event(MotionEvent.ACTION_UP,px+36,py+45);layout();
+    Assert.assertEquals(cx+36,reminder.x*board.getWidth(),2f);Assert.assertEquals(cy+45,reminder.y*board.getHeight(),2f);
+    a.data.fabled.add("sentinel");a.data.supportPositions.put("sentinel",new float[]{.48f,.68f});board.reload();layout();View support=null;
+    for(int i=0;i<board.getChildCount();i++){View v=board.getChildAt(i);if(v.getContentDescription()!=null&&v.getContentDescription().toString().startsWith("Support token"))support=v;}
+    Assert.assertNotNull(support);cx=support.getX()+support.getWidth()/2f;cy=support.getY()+support.getHeight()/2f;
+    px=cx-support.getWidth()*.18f;py=cy+support.getHeight()*.16f;event(MotionEvent.ACTION_DOWN,px,py);event(MotionEvent.ACTION_MOVE,px+27,py+23);event(MotionEvent.ACTION_UP,px+40,py+34);layout();float[] supportCenter=a.data.supportPositions.get("sentinel");
+    Assert.assertEquals(cx+40,supportCenter[0]*board.getWidth(),2f);Assert.assertEquals(cy+34,supportCenter[1]*board.getHeight(),2f);
+  }
   @After public void finish(){a.finish();}
 }

@@ -136,7 +136,7 @@ internal open class NativeCatalogueExplorer(
     private val ui=Handler(Looper.getMainLooper())
     private val scheduledSearch=Runnable(::runSearch)
     private var pendingRequest:Future<*>?=null
-    private val sortLabels=arrayOf("Best match","Most voted","Newest","Oldest")
+    private val sortLabels=arrayOf("Best Match","Most Voted","Newest","Oldest")
     private val sortIcons=arrayOf("sort-relevance","material:trending_up","material:arrow_downward","material:arrow_upward")
 
     fun active():Boolean=w?.d?.isShowing?: (::body.isInitialized&&body.isAttachedToWindow)
@@ -159,8 +159,8 @@ internal open class NativeCatalogueExplorer(
         val grouped=row(a);grouped.setPadding(dp(a,2f),dp(a,2f),dp(a,2f),dp(a,2f));grouped.background=shape(a,MainActivity.SURFACE,MainActivity.LINE,12)
         layoutButton=iconAction(a,"layout-grid","Script view"){chooseLayout(ExpressiveChoices.next(data.exploreView,3))} as TextView
         grouped.addView(layoutButton,LinearLayout.LayoutParams(touch,touch));styleLayouts(false)
-        sortButton=iconAction(a,"sort-relevance","Sort scripts"){
-            ExpressiveChoices.chooseFloating(a,sortButton,"Sort scripts",sortLabels,sortIcons,sortIndex){j->sortIndex=j;data.exploreSort=sortIndex;data.save();paintSort();scheduleSearch()}
+        sortButton=iconAction(a,"sort-relevance","Sort Scripts"){
+            ExpressiveChoices.chooseFloating(a,sortButton,"Sort Scripts",sortLabels,sortIcons,sortIndex){j->sortIndex=j;data.exploreSort=sortIndex;data.save();paintSort();scheduleSearch()}
         } as TextView
         grouped.addView(sortButton,LinearLayout.LayoutParams(touch,touch).apply{leftMargin=space(a,3f)});paintSort()
         if(oneLine){
@@ -170,7 +170,7 @@ internal open class NativeCatalogueExplorer(
             val types=arrayOf("All","Full","Teensy")
             val picker=button(a,types[typeIndex],false){}
             picker.contentDescription="Script size: "+types[typeIndex]
-            picker.setOnClickListener{ExpressiveChoices.chooseFloating(a,picker,"Script size",types,null,typeIndex){index->typeIndex=index;picker.text=types[index];picker.contentDescription="Script size: "+types[index];scheduleSearch()}}
+            picker.setOnClickListener{ExpressiveChoices.chooseFloating(a,picker,"Script Size",types,null,typeIndex){index->typeIndex=index;picker.text=types[index];picker.contentDescription="Script size: "+types[index];scheduleSearch()}}
             toolbar.addView(picker,LinearLayout.LayoutParams(0,touch,1f).apply{rightMargin=dp(a,6f)})
         }else body.addView(typeSelector,LinearLayout.LayoutParams(-1,touch))
         toolbar.addView(grouped,LinearLayout.LayoutParams(-2,-2))
@@ -230,7 +230,7 @@ internal open class NativeCatalogueExplorer(
     }
     private fun paintSort(){
         if(!::sortButton.isInitialized)return
-        IconGlyph.apply(sortButton,sortIcons[sortIndex],MainActivity.TEXT,20,false);sortButton.contentDescription="Sort scripts: "+sortLabels[sortIndex]
+        IconGlyph.apply(sortButton,sortIcons[sortIndex],MainActivity.TEXT,20,false);sortButton.contentDescription="Sort Scripts: "+sortLabels[sortIndex]
     }
     private fun resetFilters(){
         author.setText(authorPage?:"");include.setText("");exclude.setText("")

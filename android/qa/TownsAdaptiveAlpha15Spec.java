@@ -41,7 +41,7 @@ public class TownsAdaptiveAlpha15Spec {
  private void landing(MainActivity a,View root,String name)throws Exception{
   for(String s:new String[]{"Start town","Start using hotspot"}){View control=desc(root,s);Assert.assertNotNull(s,control);Assert.assertTrue(s,control.getHeight()>=a.touchSize());}
   View engraving=root.findViewWithTag("town-engraving");Assert.assertNotNull(engraving);Assert.assertTrue("Engraving uses a meaningful visual area",engraving.getHeight()>=a.dp(125));
-  ViewGroup features=(ViewGroup)root.findViewWithTag("towns-features");Assert.assertNotNull(features);Assert.assertEquals("Two compact rows",2,features.getChildCount());
+  ViewGroup outer=(ViewGroup)root.findViewWithTag("towns-features");Assert.assertNotNull(outer);ViewGroup features=(ViewGroup)outer.findViewWithTag("town-feature-grid");Assert.assertNotNull(features);Assert.assertEquals("Two compact rows",2,features.getChildCount());Assert.assertTrue("Centred feature grid",Math.abs(features.getLeft()+features.getRight()-outer.getWidth())<=a.dp(2));
   for(int row=0;row<2;row++){
    ViewGroup group=(ViewGroup)features.getChildAt(row);Assert.assertEquals("Two feature columns",2,group.getChildCount());
    View left=group.getChildAt(0),right=group.getChildAt(1);

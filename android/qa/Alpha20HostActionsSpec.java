@@ -79,16 +79,20 @@ public class Alpha20HostActionsSpec {
     @Test public void demonArtIsSmallLegibleTransparentMask(){
         MainActivity a=start();
         Bitmap b=a.data.image(InfoEngraving.assetPath("demon"));
-        Assert.assertNotNull(b); Assert.assertTrue(b.getWidth()>=300&&b.getHeight()>=300);
+        Assert.assertNotNull(b);
+        Assert.assertTrue("Native engraving retains source detail",Math.max(b.getWidth(),b.getHeight())>=180&&Math.min(b.getWidth(),b.getHeight())>=100);
         Assert.assertEquals(0,Color.alpha(b.getPixel(0,0)));
         Assert.assertEquals(0,Color.alpha(b.getPixel(b.getWidth()-1,b.getHeight()-1)));
-        Bitmap scaled=Bitmap.createScaledBitmap(b,48,48,true);
-        int ink=0,blank=0;
-        for(int y=0;y<48;y++)for(int x=0;x<48;x++){
+        // Fit the authentic engraving proportionally, just as InfoEngraving.drawSymbol does.
+        float scale=48f/Math.max(b.getWidth(),b.getHeight());
+        int width=Math.round(b.getWidth()*scale),height=Math.round(b.getHeight()*scale);
+        Bitmap scaled=Bitmap.createScaledBitmap(b,width,height,true);
+        int ink=0,strong=0,blank=48*48-width*height;
+        for(int y=0;y<height;y++)for(int x=0;x<width;x++){
             int alpha=Color.alpha(scaled.getPixel(x,y));
-            if(alpha>190)ink++; if(alpha<10)blank++;
+            if(alpha>32)ink++; if(alpha>190)strong++; if(alpha<10)blank++;
         }
-        Assert.assertTrue("strong readable silhouette in a 48px token",ink>450&&blank>600);
+        Assert.assertTrue("Readable engraving strokes and negative space in a 48px token: "+ink+"/"+strong+"/"+blank,ink>350&&strong>75&&blank>850);
         a.finish();
     }
 }

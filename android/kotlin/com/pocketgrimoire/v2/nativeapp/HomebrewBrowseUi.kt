@@ -133,7 +133,7 @@ internal class HomebrewBrowseUi(
             p.leftMargin=dp(4);toolbar.addView(size,p)
         }
         toolbar.addView(View(a),LinearLayout.LayoutParams(0,1,1f))
-        sort=a.vectorButton("material:sort_by_alpha","Sort directory",::sortPopup);addIcon(toolbar,sort)
+        sort=a.vectorButton("material:sort_by_alpha","Sort Directory",::sortPopup);addIcon(toolbar,sort)
         refresh=a.vectorButton("refresh-cw","Refresh Homebrew directory"){load(true)};addIcon(toolbar,refresh)
         a.add(root,toolbar,-1,-2,3)
     }
@@ -173,19 +173,19 @@ internal class HomebrewBrowseUi(
     }
 
     fun sortLabels()=if(kind==HomebrewBrowseIndex.Kind.COLLECTIONS)
-        arrayOf("Name A–Z","Name Z–A","Source order")else arrayOf("Name A–Z","Name Z–A","Newest","Most characters")
+        arrayOf("Name A–Z","Name Z–A","Source Order")else arrayOf("Name A–Z","Name Z–A","Newest","Most Characters")
     fun sortPopup(){
         val glyphs=if(kind==HomebrewBrowseIndex.Kind.COLLECTIONS)
             arrayOf("material:sort_by_alpha","material:sort_by_alpha","list")
             else arrayOf("material:sort_by_alpha","material:sort_by_alpha","material:arrow_downward","users")
-        CatalogueSortPopup.show(a,sort,"Sort directory",arrayOf("Curata","All"),if(session.filter.curated)0 else 1,
+        CatalogueSortPopup.show(a,sort,"Sort Directory",arrayOf("Curata","All"),if(session.filter.curated)0 else 1,
             {i->session.filter.curated=i==0;changed()},sortLabels(),glyphs,session.filter.sort,
             {i->session.filter.sort=i;changed()})
     }
     fun paint(){
         val options=sortLabels()
         session.filter.sort=session.filter.sort.coerceIn(0,options.lastIndex)
-        sort.contentDescription="Sort directory: "+(if(session.filter.curated)"Curata" else "All")+", "+options[session.filter.sort]
+        sort.contentDescription="Sort Directory: "+(if(session.filter.curated)"Curata" else "All")+", "+options[session.filter.sort]
     }
     fun load(explicit:Boolean){
         if(!a.data.homebrewDiscovery||loading&&!explicit)return

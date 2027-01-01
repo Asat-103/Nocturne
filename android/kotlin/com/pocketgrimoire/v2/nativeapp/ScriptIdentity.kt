@@ -32,9 +32,9 @@ object ScriptIdentity {
         (n%COLORS.size).toInt()
     }catch(_:Exception){Math.floorMod(key(title).hashCode(),COLORS.size)}
     @JvmStatic fun color(title:String?):Int=when(key(title)){
-        "trouble brewing","tb"->rgb(0xffc52b3b)
-        "bad moon rising","bmr"->rgb(0xffdf963f)
-        "sects & violets","sects and violets","snv"->rgb(0xff9162c3)
+        "trouble brewing","tb"->rgb(0xff8e0413)
+        "bad moon rising","bmr"->rgb(0xffe5872e)
+        "sects & violets","sects and violets","snv"->rgb(0xff5f408c)
         else->COLORS[index(title)]
     }
     @JvmStatic fun foreground(title:String?)=mix(color(title),Color.WHITE,.18f)
@@ -126,12 +126,27 @@ object ScriptIdentity {
         else->-1
     }
     private fun officialName(title:String?)=officialHeaderArt(title)>=0
-    private fun officialHeaderInk(id:Int,light:Boolean)=when(id){11->rgb(0xffbd2939);1->rgb(0xffe2802b);else->rgb(0xff754bad)}
+    /** Colour-matched to the owner's original high-resolution edition logos.
+     * These are vertical median ink samples from the letter faces. The native
+     * neutral print grain has a 231/255 median, so compensate its multiply
+     * stage rather than artificially brightening or desaturating the palette. */
+    @JvmStatic fun officialInkRamp(title:String?):IntArray? {
+        val reference=when(officialHeaderArt(title)){
+            11->longArrayOf(0xff8f0921,0xff8e0413,0xff86020a)
+            1->longArrayOf(0xffde802c,0xffe5872e,0xffe78c2f)
+            10->longArrayOf(0xff3d2d70,0xff5f408c,0xff6c438b)
+            else->return null
+        }
+        return reference.map { c->
+            val tone=c.toInt()
+            Color.rgb(minOf(255,Math.round(red(tone)*255f/231f)),minOf(255,Math.round(green(tone)*255f/231f)),minOf(255,Math.round(blue(tone)*255f/231f)))
+        }.toIntArray()
+    }
     @JvmStatic fun officialTitle(title:String?):String?=when(officialHeaderArt(title)){
         11->"Trouble Brewing";1->"Bad Moon Rising";10->"Sects & Violets";else->title
     }
     @JvmStatic fun gradientDirection(title:String?):Int=when(officialHeaderArt(title)){
-        11->0;1->6;10->1;else->try{digest(title)[7].toInt() and 7}catch(_:Exception){Math.floorMod(key(title).hashCode(),8)}
+        11,1,10->0;else->try{digest(title)[7].toInt() and 7}catch(_:Exception){Math.floorMod(key(title).hashCode(),8)}
     }
     private val vectors=arrayOf(floatArrayOf(0f,0f,0f,1f),floatArrayOf(0f,1f,0f,0f),
         floatArrayOf(0f,0f,1f,0f),floatArrayOf(1f,0f,0f,0f),floatArrayOf(0f,0f,1f,1f),
@@ -273,7 +288,7 @@ object ScriptIdentity {
         return small
     }
     private fun edgePigment(name:String,light:Boolean):Int {
-        when(officialHeaderArt(name)){11->return rgb(0xffd1a653);1->return rgb(0xffd2b86d);10->return rgb(0xff86b9d2)}
+        when(officialHeaderArt(name)){11->return rgb(0xffdeac67);1->return rgb(0xfff6b544);10->return rgb(0xff70b8d2)}
         val hsv=FloatArray(3);Color.colorToHSV(color(name),hsv)
         val style=Math.floorMod(key(name).hashCode(),3)
         hsv[0]=(hsv[0]+(if(style==0)32 else if(style==1)328 else 180))%360
@@ -308,7 +323,7 @@ object ScriptIdentity {
         @JvmField val density=c.resources.displayMetrics.density
         @JvmField val expressive=(c as? MainActivity)?.data?.expressiveLogo?:true
         @JvmField val withArt=((c as? MainActivity)?.data?.skullArtwork?:true)&&!officialName(name)
-        fun cacheKey(w:Int,h:Int,light:Boolean)="unified-ink-0122-edition-chroma:"+name+'\u0000'+compact+left+expressive+withArt+":"+`override`+":"+java.lang.Float.floatToIntBits(density)+":"+w+":"+h
+        fun cacheKey(w:Int,h:Int,light:Boolean)="unified-ink-0123-source-edition-palette:"+name+'\u0000'+compact+left+expressive+withArt+":"+`override`+":"+java.lang.Float.floatToIntBits(density)+":"+w+":"+h
     }
 
     /** Shared native Canvas renderer; does not read mutable Activity state. */
@@ -354,9 +369,9 @@ object ScriptIdentity {
             val scale=minOf(aw/frameW,ah/frameH)
             val dx=if(left)pad else (w-frameW*scale)/2;val dy=(h-frameH*scale)/2
             c.save();c.translate(dx,dy);c.scale(scale,scale);c.translate(-layout.frame.x,-layout.frame.y)
-            val base=if(overrideColor!=0)overrideColor else if(officialArt>=0)officialHeaderInk(officialArt,light) else logoInk(name,light)
-            val ramp=if(overrideColor==0&&officialArt==1)intArrayOf(rgb(0xfff09830),rgb(0xffe2802b),rgb(0xffbd5e22)) else
-                if(overrideColor==0&&officialArt==10)intArrayOf(rgb(0xffa35fc0),rgb(0xff7951ab),rgb(0xff51439c)) else titleStops(base,light)
+            val officialRamp=if(overrideColor==0)officialInkRamp(name)else null
+            val base=if(overrideColor!=0)overrideColor else officialRamp?.get(1)?:logoInk(name,light)
+            val ramp=officialRamp?:titleStops(base,light)
             val officialFront=!left&&officialArt>=0&&OpticalLogoComposer.canonicalOfficial(aw/ah)
             if(!officialFront)drawArt(c,layout,scale,base,officialArt)
             p.shader=null;p.style=Paint.Style.FILL;p.typeface=font;p.textAlign=Paint.Align.LEFT

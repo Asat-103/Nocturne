@@ -85,7 +85,7 @@ public class SettingsAdaptive12Spec {
             Assert.assertTrue("paired cards not overlapping",presets.getRight()<texture.getLeft());
             Assert.assertEquals(presets.getHeight(),texture.getHeight());
         }
-        for(String name:List.of("Nocturne","Midnight","Rosewood","Druid","Moonlight","Parchment")){
+        for(String name:List.of("Nocturne","Sapphire","Rosewood","Druid","Amethyst","Amber","Monochrome","Verdigris")){
             View swatch=r.findViewWithTag("theme-preset:"+name);Assert.assertNotNull(name,swatch);
             Assert.assertTrue(name+" touch size",swatch.getWidth()>=a.dp(48)&&swatch.getHeight()>=a.dp(48));
         }
@@ -139,14 +139,14 @@ public class SettingsAdaptive12Spec {
     @Test public void onboardingWindowReflowRetainsDraftAndStep()throws Exception{
         MainActivity a=launch();a.data.theme="dark";
         FirstRunHelp.replay(a);View wizard=sheet(a);
-        tap(wizard,"Moonlight");tap(wizard,"Next");wizard=sheet(a);
+        tap(wizard,"Amethyst");tap(wizard,"Next");wizard=sheet(a);
         Assert.assertNotNull(wizard.findViewWithTag("onboarding-step-1"));
         a.adaptiveMeasuredWidthPx=810;
         java.lang.reflect.Field lifecycle=MainActivity.class.getDeclaredField("lifecycle");
         lifecycle.setAccessible(true);((ActivityLifecycle)lifecycle.get(a)).reflowScene();root(a);wizard=sheet(a);
         Assert.assertNotNull(wizard.findViewWithTag("onboarding-step-1"));
         tap(wizard,"Back");wizard=sheet(a);
-        Assert.assertTrue(wizard.findViewWithTag("theme-preset:Moonlight").isSelected());
+        Assert.assertTrue(wizard.findViewWithTag("theme-preset:Amethyst").isSelected());
         Assert.assertEquals("dark",a.data.theme);a.dismissUserSheet();
     }
     @Test public void tabletLandscape960x600()throws Exception{verify(launch(),"settings-land960",true);}

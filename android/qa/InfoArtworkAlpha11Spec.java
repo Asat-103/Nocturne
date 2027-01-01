@@ -73,7 +73,7 @@ public class InfoArtworkAlpha11Spec {
     }
     @Test public void createEditAndOfflinePersistence() throws Exception{
         MainActivity a=app();
-        Assert.assertEquals("Six curated plates plus automatic/none",8,InfoEngraving.choices().size());
+        Assert.assertEquals("Seven curated plates plus automatic/none",9,InfoEngraving.choices().size());
         TokenStudio.showHub(a,a.data);
         View hub=current(a);tap(desc(hub,"Add custom info token"));View editor=current(a);
         Assert.assertTrue(field(editor,"Front").isShown());Assert.assertFalse(field(editor,"Reverse (optional)").isShown());Assert.assertFalse(editor.findViewWithTag("info-reverse-artwork").isShown());
@@ -94,7 +94,7 @@ public class InfoArtworkAlpha11Spec {
         Assert.assertEquals("auto",TokenStudio.artworkId(new JSONArray().put("Legacy").put(""),false));
         Assert.assertEquals("auto",TokenStudio.artworkId(new JSONArray().put("Legacy").put("").put(4),true));
         Assert.assertEquals(4,TokenStudio.swatchIndex(new JSONArray().put("Legacy").put("").put(4)));
-        tap(desc(hub,"Manage Choose now"));tap(text(current(a),"Edit"));editor=current(a);choose(a,false,"compass");editor=current(a);
+        tap(desc(hub,"Manage Choose now"));Dialog menu=ShadowDialog.getLatestDialog();tap(text(menu.getWindow().getDecorView(),"Edit"));editor=current(a);choose(a,false,"compass");editor=current(a);
         tap(text(editor,"Save"));hub=current(a);
         Assert.assertEquals("compass",a.data.customInfo.getJSONArray(0).getString(3));
         Assert.assertEquals("pray",a.data.customInfo.getJSONArray(0).getString(4));
@@ -135,10 +135,10 @@ public class InfoArtworkAlpha11Spec {
             Assert.assertTrue("Clear paper background "+id,transparent>5);
             for(int x=0;x<art.getWidth();x++){Assert.assertEquals(0,Color.alpha(art.getPixel(x,0)));Assert.assertEquals(0,Color.alpha(art.getPixel(x,art.getHeight()-1)));}
             for(int y=0;y<art.getHeight();y++){Assert.assertEquals(0,Color.alpha(art.getPixel(0,y)));Assert.assertEquals(0,Color.alpha(art.getPixel(art.getWidth()-1,y)));}
-            Assert.assertTrue("Readable native plate dimensions",Math.min(art.getWidth(),art.getHeight())>=140);
+            Assert.assertTrue("Readable native plate dimensions",Math.max(art.getWidth(),art.getHeight())>=180&&Math.min(art.getWidth(),art.getHeight())>=100);
             images++;
         }
-        Assert.assertEquals("Six curated plates",6,images);
+        Assert.assertEquals("Seven curated plates",7,images);
         System.out.println("Offline info artwork choices: "+images);
         a.finish();
     }
@@ -154,6 +154,24 @@ public class InfoArtworkAlpha11Spec {
         }
         a.data.validateBackup(a.data.fullJson());a.data.save();
         Assert.assertEquals(retired.size(),new GrimoireData(a).customInfo.length());
+        a.finish();
+    }
+    @Test public void inlineStyleAndIndependentInfoOrderingPersist()throws Exception{
+        MainActivity a=app();
+        String phrase="**Important** and *secret*; __choose__";
+        Assert.assertEquals("Important and secret; choose",InfoTextStyle.plain(phrase));
+        android.text.Spanned styled=(android.text.Spanned)InfoTextStyle.styled(phrase);
+        Assert.assertEquals(2,styled.getSpans(0,styled.length(),android.text.style.StyleSpan.class).length);
+        Assert.assertEquals(1,styled.getSpans(0,styled.length(),android.text.style.UnderlineSpan.class).length);
+        Assert.assertEquals("<script>alert(1)</script>",InfoTextStyle.plain("<script>alert(1)</script>"));
+        a.data.customInfo.put(new JSONArray().put(phrase).put("").put(1).put("minion").put("none"));
+        List<String> initial=InfoTokenOrdering.reconcile(Collections.emptyList(),TokenStudio.UPSTREAM_MESSAGES.length,1);
+        a.data.infoTokenOrder=new ArrayList<>(InfoTokenOrdering.move(initial,"custom:0","builtin:0"));
+        Assert.assertEquals("custom:0",a.data.infoTokenOrder.get(0));
+        a.data.validateBackup(a.data.fullJson());a.data.save();GrimoireData restored=new GrimoireData(a);
+        Assert.assertEquals("custom:0",restored.infoTokenOrder.get(0));
+        Assert.assertEquals(phrase,restored.customInfo.getJSONArray(0).getString(0));
+        Assert.assertEquals(List.of("builtin:0","custom:0"),InfoTokenOrdering.deleted(List.of("custom:0","builtin:0","custom:1"),0));
         a.finish();
     }
     private View townInk(View v){

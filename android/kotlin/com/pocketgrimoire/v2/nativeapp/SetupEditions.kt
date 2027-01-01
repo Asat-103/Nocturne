@@ -27,7 +27,8 @@ internal object SetupEditions {
         val size=entries(h).size;val cols=columns(size);val rows=(size+cols-1)/cols
         // Persistent actions, heading/handle, tabs, title/footer, sheet padding + rows.
         // The sheet's own max-height clamps larger libraries; only the tiles scroll.
-        return (if(h.compactSetup())244 else 308)+rows*(tileHeight(h,cols)+5)
+        val measured=(if(h.compactSetup())244 else 356)+rows*(tileHeight(h,cols)+5)
+        return if(h.compactSetup())measured else maxOf(520,measured)
     }
     private fun selected(h:MainActivity,entry:Entry)=entry.key!="@import"&&if(entry.script==null)entry.key==h.data.edition else h.data.edition=="custom"&&GrimoireData.sameScript(entry.script,h.data.publicScript)
     private fun paint(h:MainActivity,tile:LinearLayout,entry:Entry){

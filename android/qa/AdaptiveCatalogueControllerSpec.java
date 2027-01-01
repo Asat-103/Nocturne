@@ -51,4 +51,16 @@ public class AdaptiveCatalogueControllerSpec {
             Rect visible=new Rect();Assert.assertTrue(menu.getGlobalVisibleRect(visible));Assert.assertEquals(menu.getWidth(),visible.width());
         }a.finish();
     }
+    @Test public void popupCentersBelowAnchorAndClampsAtSafeEdges(){
+        Assert.assertEquals(360,ExpressiveChoices.centeredX(500,280,new Rect(0,0,1000,700),8));
+        Assert.assertEquals(8,ExpressiveChoices.centeredX(40,280,new Rect(0,0,1000,700),8));
+        Assert.assertEquals(712,ExpressiveChoices.centeredX(980,280,new Rect(0,0,1000,700),8));
+        Assert.assertEquals(520,ExpressiveChoices.centeredX(550,280,new Rect(512,0,1000,700),8));
+        MainActivity a=launch();FrameLayout stage=new FrameLayout(a);a.setContentView(stage);
+        View anchor=new View(a);FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(a.dp(48),a.dp(48),Gravity.TOP|Gravity.CENTER_HORIZONTAL);params.topMargin=a.dp(80);stage.addView(anchor,params);layout(a);
+        ExpressiveChoices.Floating popup=new ExpressiveChoices.Floating(a,anchor,a.dp(180),"Sort");popup.body.addView(a.text("Example",14,MainActivity.TEXT,false));popup.show();idle();
+        Rect safe=new Rect();anchor.getWindowVisibleDisplayFrame(safe);int[] location=new int[2];anchor.getLocationOnScreen(location);WindowManager.LayoutParams result=popup.dialog.getWindow().getAttributes();
+        Assert.assertEquals(ExpressiveChoices.centeredX(location[0]+anchor.getWidth()/2,result.width,safe,a.dp(6)),result.x);
+        Assert.assertTrue("Popup below anchor",result.y>=location[1]+anchor.getHeight());popup.dialog.dismiss();a.finish();
+    }
 }

@@ -84,13 +84,13 @@ internal open class GlossaryCatalogue(
         favourites.setOnClickListener{setSource(if(options.source==3)options.lastSource else 3);options.first=0;favouritePaint.run();refresh(false)}
         val tap=ExpressiveChoices.touch(a)
         searchRow.addView(favourites,LinearLayout.LayoutParams(tap,touch()).apply{leftMargin=dp(3)})
-        filter=button("material:filter_list","Character filters",Runnable(::filters))
+        filter=button("material:filter_list","Character Filters",Runnable(::filters))
         searchRow.addView(filter,LinearLayout.LayoutParams(tap,touch()).apply{leftMargin=maxOf(2,dp(3))})
 
         val toolbar=row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(0,dp(3),0,dp(3))}
         val savedHomebrew=!picking&&state.tab==1
         if(!picking&&!savedHomebrew){
-            val create=a.pill(if(ui.model.selected().isNotEmpty())"Open draft" else "Make Script",true){ui.hideKeyboard(search);ui.beginCreator()}
+            val create=a.pill(if(ui.model.selected().isNotEmpty())"Open Draft" else "Make Script",true){ui.hideKeyboard(search);ui.beginCreator()}
             draftButton=create
             create.setPadding(dp(2),0,dp(2),0);create.setSingleLine(true)
             create.setAutoSizeTextTypeUniformWithConfiguration(9,14,1,TypedValue.COMPLEX_UNIT_SP)
@@ -101,7 +101,7 @@ internal open class GlossaryCatalogue(
         }
         count=text("",11,MainActivity.MUTED,false).apply{setPadding(dp(2),0,dp(2),0);maxLines=1;ellipsize=TextUtils.TruncateAt.END}
         val group=row().apply{gravity=Gravity.CENTER_VERTICAL;background=a.bg(MainActivity.SURFACE,MainActivity.LINE,12f);setPadding(dp(3),dp(3),dp(3),dp(3))}
-        order=button("material:sort_by_alpha","Character order",Runnable(::sort))
+        order=button("material:sort_by_alpha","Character Order",Runnable(::sort))
         order.background=a.innerBg(MainActivity.PANEL,MainActivity.LINE,12f,3f)
         group.addView(order,LinearLayout.LayoutParams(tap,touch()))
         val layout=viewer.controls(12f,3f){refreshViewOptions();animateList()}
@@ -178,7 +178,7 @@ internal open class GlossaryCatalogue(
         adapter.replace(result);setCount(result.size)
         restoreDetail()
         val n=(if(options.teams.size==CharactersUi.TEAMS.size)0 else 1)+(if(options.editions.size==CharactersUi.EDITIONS.size)0 else 1)+(if(options.source==0)0 else 1)
-        filter.text="";filter.contentDescription=if(n==0)"Character filters" else "Character filters, $n active"
+        filter.text="";filter.contentDescription=if(n==0)"Character Filters" else "Character Filters, $n active"
         IconGlyph.apply(filter,"filter-funnel",if(n>0)MainActivity.GOLD else MainActivity.TEXT,22,false)
         order.text="";order.contentDescription="Character order: "+CharactersUi.GROUPS[options.grouping]+", "+CharactersUi.ORDERS[options.order]
         IconGlyph.apply(order,"material:sort_by_alpha",MainActivity.TEXT,22,false)
@@ -217,9 +217,9 @@ internal open class GlossaryCatalogue(
     }
     fun setCount(n:Int){
         val total=ui.all.count{sourceMatches(it)&&(!picking||it.id in ui.playableIds)}
-        val source=when(options.source){0->"Official";1->"Saved homebrew";3->"Favourites";else->"All sources"}
+        val source=when(options.source){0->"Official";1->"Saved Homebrew";3->"Favourites";else->"All Sources"}
         val selected=ui.model.selected().size
-        draftButton?.let{val label=if(selected>0)"Open draft" else "Make Script";it.text=label;it.contentDescription=label}
+        draftButton?.let{val label=if(selected>0)"Open Draft" else "Make Script";it.text=label;it.contentDescription=label}
         count.text="$source · $n / $total"+if(picking)" · $selected selected" else ""
         count.contentDescription="$source: $n of $total characters"+if(picking)", $selected selected" else ""
     }
@@ -231,16 +231,16 @@ internal open class GlossaryCatalogue(
     }
     fun filters(){
         ui.hideKeyboard(search)
-        a.openBottom("Character filters",560){l->
+        a.openBottom("Character Filters",560){l->
             val sc=PanelScrollbars.create(a);val panel=ui.column();sc.addView(panel);l.addView(sc,LinearLayout.LayoutParams(-1,0,1f))
             val reset=Runnable{
                 options.teams.clear();options.teams.addAll(CharactersUi.TEAMS)
                 options.editions.clear();options.editions.addAll(CharactersUi.EDITIONS)
                 setSource(if(!picking&&state.tab==1)1 else 0);refresh(false);a.dismissUserSheet()
             }
-            if(picking)ui.optionSection(panel,"Source",arrayOf("Official","Homebrew","All sources","Favourites"),options.source){i->setSource(i);refresh(false)}
-            ui.multiOptionSection(panel,"Team","All teams",CharactersUi.TEAMS,CharactersUi.TEAM_LABELS,options.teams){refresh(false)}
-            if(picking||state.tab==0)ui.multiOptionSection(panel,"Edition","All editions",CharactersUi.EDITIONS,CharactersUi.EDITION_LABELS,options.editions){refresh(false)}
+            if(picking)ui.optionSection(panel,"Source",arrayOf("Official","Homebrew","All Sources","Favourites"),options.source){i->setSource(i);refresh(false)}
+            ui.multiOptionSection(panel,"Team","All Teams",CharactersUi.TEAMS,CharactersUi.TEAM_LABELS,options.teams){refresh(false)}
+            if(picking||state.tab==0)ui.multiOptionSection(panel,"Edition","All Editions",CharactersUi.EDITIONS,CharactersUi.EDITION_LABELS,options.editions){refresh(false)}
             val done=row()
             weight(done,action("Reset","rotate-cw",false,reset),touch(),6)
             weight(done,action("Done","check",true,Runnable{a.dismissUserSheet()}),touch(),6)
@@ -269,17 +269,17 @@ internal open class GlossaryCatalogue(
         }
     }
     fun sort(){
-        ui.hideKeyboard(search);val pop=ExpressiveChoices.Floating(a,order,dp(262),"Character order")
+        ui.hideKeyboard(search);val pop=ExpressiveChoices.Floating(a,order,dp(262),"Character Order")
         val group=action("Group · "+CharactersUi.GROUPS[options.grouping],"refresh-cw",false,Runnable{})
-        group.contentDescription="Group by: "+CharactersUi.GROUPS[options.grouping]+", tap to cycle"
+        group.contentDescription="Group By: "+CharactersUi.GROUPS[options.grouping]+", tap to cycle"
         group.setOnClickListener{
             options.grouping=ExpressiveChoices.next(options.grouping,CharactersUi.GROUPS.size)
             group.text="Group · "+CharactersUi.GROUPS[options.grouping]
-            group.contentDescription="Group by: "+CharactersUi.GROUPS[options.grouping]+", tap to cycle";refresh(false)
+            group.contentDescription="Group By: "+CharactersUi.GROUPS[options.grouping]+", tap to cycle";refresh(false)
         }
         group.background=CornerSurface.concentric(group.background)
         pop.body.addView(group,LinearLayout.LayoutParams(-1,touch()));pop.divider()
-        val heading=text("Sort by",12,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER}
+        val heading=text("Sort By",12,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER}
         pop.body.addView(heading,LinearLayout.LayoutParams(-1,-2))
         ExpressiveChoices.floatingOptions(pop,CharactersUi.ORDERS,null,options.order){i->options.order=i;refresh(false)}
         pop.show()

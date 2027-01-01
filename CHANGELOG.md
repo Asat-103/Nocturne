@@ -4,6 +4,18 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 23: Physical navigation and token polish
+
+- Back follows the visited tab history. Settings opens and closes toward the top, with in-place animated subpages and Saved Games & Archives in the same settings scene.
+- Tablet Grimoire panels follow the latest opened tool or token. Portrait focus transitions fade content while moving the fixed canvas; landscape pull tabs default to the left. Cover animation preserves the board until the cover reaches it.
+- Setup rules use a compact floating chip, and the Editions panel opens at a useful height. Town feature labels, Home controls and anchored dropdowns have cleaner alignment.
+- Info tokens support inline bold, italic and underline, quick double-tap reveal, saved drag ordering, a compact artwork picker and anchored custom actions. Revised public-domain ink artwork improves Demon, Minion and compass readability.
+- General reminders use Good Team and Evil Team with compatibility for old saved markers. Dragging preserves the exact touched point; radial labels have slightly more tracking.
+- Eight theme-independent palettes, matching parchment material, readable Loric green, and original source-sampled official edition lettering and trim. Category icons remain in headers instead of competing with tile text.
+- Android 15+ receives a high-refresh animation hint, allowing system power, display and accessibility policies to remain in control. All production Android source remains Kotlin.
+
+**Verification:** 177 native regression cases passed after two intentional-change fixtures were updated and rerun on the unchanged signed APK. Fourteen fresh README renders reviewed. [Detailed results](android/qa/ALPHA23-INTEGRATED-RESULT.md).
+
 ## 9.0.0 Alpha 22: Board interaction polish
 
 - Live board and fine-tune preview share a continuous seat-rotation phase, with larger controls and stable handling of rapid taps.

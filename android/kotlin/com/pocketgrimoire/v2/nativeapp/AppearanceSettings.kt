@@ -148,7 +148,7 @@ internal object AppearanceSettings {
     @JvmStatic fun surface(h:MainActivity,appearance:LinearLayout,usable:Int,paired:Boolean){
         val preview=MaterialPreview(h)
         h.add(appearance,preview,-1,if(paired)84 else 108,7)
-        val label=h.text("",12f,MainActivity.GOLD,true).apply{gravity=Gravity.CENTER}
+        val label=h.text("",12f,MainActivity.GOLD,true).apply{gravity=Gravity.CENTER;tag="surface-texture-intensity-label"}
         val slider=h.expressiveSlider().apply{tag="surface-texture-slider";max=100}
         h.add(appearance,slider,-1,SettingsHub.touchDp(h),4);h.add(appearance,label,-1,-2,4)
         val buttons=ArrayList<TextView>()
@@ -157,7 +157,7 @@ internal object AppearanceSettings {
         fun render(){
             val type=h.data.surfaceTexture;val intensity=h.data.materialIntensity(type)
             changing=true;slider.progress=intensity;slider.isEnabled=type!="none";slider.alpha=if(type=="none") .45f else 1f;changing=false
-            label.text=if(type=="none")"Smooth · no texture" else "Texture intensity · $intensity%"
+            label.text=if(type=="none")"Smooth: no texture" else "Texture intensity: $intensity%"
             slider.contentDescription=if(type=="none")"Texture intensity unavailable for Smooth" else "Texture intensity $intensity percent"
             buttons.forEachIndexed{i,v->
                 val selected=AppearanceDesign.TEXTURES[i]==type;v.isSelected=selected
@@ -171,7 +171,7 @@ internal object AppearanceSettings {
             override fun onProgressChanged(b:SeekBar,n:Int,user:Boolean){
                 if(!user||changing||h.data.surfaceTexture=="none")return
                 val type=h.data.surfaceTexture;h.data.setMaterialIntensity(type,n)
-                label.text="Texture intensity · ${h.data.materialIntensity(type)}%"
+                label.text="Texture intensity: ${h.data.materialIntensity(type)}%"
                 b.contentDescription="Texture intensity ${h.data.materialIntensity(type)} percent"
                 preview.invalidate();h.repaintSettingsMaterials(false);b.removeCallbacks(save)
                 if(!dragging)b.postDelayed(save,160)

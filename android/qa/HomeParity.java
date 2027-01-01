@@ -64,11 +64,13 @@ public class HomeParity {
       a.data.reduceMotion=true;
     } else {
       Assert.assertNotNull(tag(v,"adaptive-home-game-actions"));
+      Assert.assertNull(text(tag(v,"adaptive-home-game-actions"),"Saved games"));
+      Assert.assertNull(text(tag(v,"adaptive-home-station"),"Recent games"));
       Assert.assertNotNull(tag(v,"adaptive-home-library"));
       capture(a,name+"-wide");
     }
     a.data.players.add(new GrimoireData.Player("Ada","chef","chef",false));a.showHome();v=root(a);
-    Assert.assertNotNull(text(v,wide&&a.getResources().getConfiguration().screenHeightDp<480?"Archive & new":"Archive & start new"));
+    Assert.assertNotNull(text(v,"Start New"));
     capture(a,name+"-active");
   }
   @Test public void phone()throws Exception{home("phone",false);}

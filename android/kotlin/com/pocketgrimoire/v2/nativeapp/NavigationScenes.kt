@@ -13,8 +13,19 @@ import java.util.function.BiConsumer
 /** Secure private surfaces and retained navigation scenes. Never previews player-facing secrets. */
 internal class NavigationScenes(private val h:MainActivity) {
     private fun dp(n:Int)=h.dp(n.toFloat())
+    private var settingsPlate:FrameLayout?=null
+    private fun finishSettingsMotion(){
+        settingsPlate?.let{plate->plate.animate().cancel();plate.removeAllViews();detach(plate)};settingsPlate=null
+        h.root?.let{it.animate().cancel();it.translationY=0f;it.alpha=1f}
+    }
+    private fun preferInteractiveRefresh(view:View) {
+        if(Build.VERSION.SDK_INT>=35) try {
+            view.setRequestedFrameRate(if(h.data.reduceMotion) View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT else View.REQUESTED_FRAME_RATE_CATEGORY_HIGH)
+        } catch(_:LinkageError) { /* Older vendor frameworks keep the system default. */ }
+    }
     fun applyWindowPrivacy(window:Window?) {
         if(window==null) return
+        if(h.data!=null)preferInteractiveRefresh(window.decorView)
         if(h.data!=null && h.data.privacyProtection) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
     fun applyPrivacyProtection() {
@@ -62,12 +73,11 @@ internal class NavigationScenes(private val h:MainActivity) {
         }
     }
     fun resetRoot(which:String) {
-        clearPrivate();val previous=h.screen;var old=h.root;h.townUi?.beforeRootReset();clearBackLayers();h.closeSheet()
+        clearPrivate();finishSettingsMotion();val previous=h.screen;var old=h.root;h.townUi?.beforeRootReset();clearBackLayers();h.closeSheet()
         if(previous=="home" && old!=null && h.renderedHomeTab>=0) {
             val style=h.homeLayerStyle()
             if(h.layerStyle!=style) { h.homeLayers.clear();h.layerStyle=style }
             else { h.homeLayers.remove(h.renderedHomeTab);h.homeLayers[h.renderedHomeTab]=old }
-            if(which=="home" && h.currentHomeTab==4 && h.renderedHomeTab>=0 && (h.renderedHomeTab<=3 || h.renderedHomeTab in 5..7)) { h.settingsReturnTab=h.renderedHomeTab;h.settingsReturnCovered=false }
             trimHomeLayers()
         }
         if(which=="private" && previous=="board" && old!=null) {
@@ -81,17 +91,37 @@ internal class NavigationScenes(private val h:MainActivity) {
         }
         val host=h.navigationHost ?: return;host.removeAllViews();host.setBackgroundColor(BG)
         h.closingFolders.clear();h.privateOverlayView=null;h.privateOverlayBack=null;h.drawStage=null;h.nightDrawer=null;h.coverDrawer=null;h.notesDrawer=null;h.emptyBoardAction=null;h.boardStatus=null;h.folderRail=null;h.townControls=null;h.townPhaseState=null;h.townPhaseAction=null;h.townPromptAction=null;h.screen=which
-        applyPrivacyProtection();val freshRoot=FrameLayout(h).apply{background=h.gradient(BG,PANEL,0f,0)};h.root=freshRoot;h.dockTabs=null;h.dockSurface=null;h.dockTool=null
+        applyPrivacyProtection();val freshRoot=FrameLayout(h).apply{background=h.gradient(BG,PANEL,0f,0);preferInteractiveRefresh(this)};h.root=freshRoot;h.dockTabs=null;h.dockSurface=null;h.dockTool=null
         if(which=="home") { h.renderedHomeTab=h.currentHomeTab;h.layerStyle=h.homeLayerStyle() }
         val window=AdaptiveWindow.forScene(h,which);h.adaptiveRenderedTopology=window.topology();val safe=window.safeBounds();val whole=window.fullBounds();val params=FrameLayout.LayoutParams(-1,-1)
         params.setMargins(safe.left,safe.top,whole.right-safe.right,whole.bottom-safe.bottom);host.addView(freshRoot,params);h.updateBackRegistration()
     }
+    private fun currentRoute():Int = if(h.screen=="board") 8 else h.currentHomeTab
+    private fun valid(route:Int)=route in 0..8 && route!=2 && h.data.homeTabVisible(route)
+    private fun pushOrigin(route:Int) {
+        if(h.tabHistory.peekLast()!=route) h.tabHistory.addLast(route)
+        while(h.tabHistory.size>24) h.tabHistory.removeFirst()
+    }
+    fun hasPreviousRoute():Boolean=h.tabHistory.any{it!=currentRoute()&&valid(it)}
+    fun previousRoute():Int {
+        val current=currentRoute()
+        val reverse=h.tabHistory.descendingIterator()
+        while(reverse.hasNext()) { val candidate=reverse.next();if(candidate!=current&&valid(candidate))return candidate }
+        val fallback=when(current){4->h.settingsReturnTab;3->h.gamesReturnTab;8->h.currentHomeTab;else->0}
+        return if(fallback!=current&&valid(fallback))fallback else 0
+    }
+    private fun takePrevious():Int {
+        val current=currentRoute()
+        while(h.tabHistory.isNotEmpty()){val next=h.tabHistory.removeLast();if(next!=current&&valid(next))return next}
+        return previousRoute()
+    }
+    fun backRoute(animate:Boolean) {
+        val target=takePrevious()
+        switchRoute(target,false,animate)
+    }
     fun closeSettings(animate:Boolean) {
         if(h.screen!="home" || h.currentHomeTab!=4) return
-        val target=h.homeBackTab();val cover=h.settingsReturnCovered;h.settingsReturnCovered=false;h.resetSettingsRoute()
-        if(target==8) { h.currentHomeTab=0;if(h.data.hasActiveSession()) h.resumeExistingGame() else h.showBoard();if(cover && h.screen=="board" && !h.data.drawActive) h.showCoverDrawer(false);return }
-        val gamesReturn=h.gamesReturnTab
-        if(animate) { navigateHomeTab(target);h.gamesReturnTab=gamesReturn } else { h.currentHomeTab=target;h.showHome() }
+        backRoute(animate)
     }
     fun makeSafeHomeLayer(tab:Int):FrameLayout {
         val savedRoot=h.root;val oldSettingsHub=h.settingsHub;val savedTab=h.currentHomeTab;val savedSubtab=h.scriptsSaved;val savedHomebrew=h.scriptsHomebrew;val savedScripts=h.scriptsHome.snapshot();val savedEdit=h.homeEditDiscard
@@ -109,12 +139,12 @@ internal class NavigationScenes(private val h:MainActivity) {
     private fun preparePreview(view:View) { detach(view);view.animate().cancel();view.translationX=0f;view.translationY=0f;view.alpha=1f;view.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
     fun prepareRootBackLayer() {
         val host=h.navigationHost ?: return;val scene=h.root ?: return;if(h.rootBackPreview!=null) return
-        var prior=when { h.screen=="board"->h.homeLayers[h.currentHomeTab];h.screen=="home" && h.currentHomeTab!=0->h.homeLayers[h.homeBackTab()];h.screen=="private"->h.safePrivateLayer;else->null }
-        if(prior==null && h.screen=="home" && h.currentHomeTab==4 && h.homeBackTab()==8) return
-        if(prior==null && (h.screen=="board" || h.screen=="home")) prior=makeSafeHomeLayer(if(h.screen=="board") h.currentHomeTab else h.homeBackTab())
+        var prior=when { h.screen=="board"->h.homeLayers[h.homeBackTab()];h.screen=="home" && (h.currentHomeTab!=0||h.hasTabHistory())->h.homeLayers[h.homeBackTab()];h.screen=="private"->h.safePrivateLayer;else->null }
+        if(prior==null && h.homeBackTab()==8) return
+        if(prior==null && (h.screen=="board" || h.screen=="home")) prior=makeSafeHomeLayer(h.homeBackTab())
         if(prior==null) return
         preparePreview(prior);val preview=previewFrame();h.rootBackPreview=preview;preview.addView(prior,FrameLayout.LayoutParams(-1,-1))
-        if(h.screen=="home" && h.currentHomeTab!=0) {
+        if(h.screen=="home" && h.currentHomeTab!=4 && (h.currentHomeTab!=0||h.hasTabHistory())) {
             val live=liveHomeNav(h.root);h.slideNavHidden=liveHomeNav(prior);h.slideNavHidden?.visibility=View.INVISIBLE;h.slideContent=mainContent(h.root)
             scene.addView(preview,0,FrameLayout.LayoutParams(-1,-1));h.layoutBackLayer(preview,scene)
             val indicator=live?.findViewWithTag<View>("home-nav-indicator");h.slideIndicator=indicator;val target=live?.findViewWithTag<View>("route-"+h.homeBackTab())
@@ -139,21 +169,58 @@ internal class NavigationScenes(private val h:MainActivity) {
     }
     fun navigateHomeTab(target:Int) {
         val route=if(target==2) { h.scriptsSaved=true;h.scriptsHomebrew=false;1 } else target
-        if(route==h.currentHomeTab) return
+        if(route==currentRoute()) return
         if(h.homeEditDiscard!=null) { h.confirm("Discard unsaved Home layout changes?") { h.homeEditDiscard?.run();navigateHomeTab(route) };return }
-        if(route==8) { if(h.data.hasActiveSession()) h.resumeExistingGame() else h.showBoard();return }
-        if(route==1 && h.currentHomeTab!=1 && ScriptTools.definitelyOffline(h)) { h.scriptsSaved=true;h.scriptsHomebrew=false }
-        val prior=h.root;val old=h.currentHomeTab;if(route==3 && old!=3) h.gamesReturnTab=old;if(route==4 && old!=4) h.resetSettingsRoute()
+        if(route==3&&currentRoute()==4){h.settingsHub?.gotoPage("archives",1);return}
+        switchRoute(route,true,true)
+    }
+    private fun settingsMotion(prior:FrameLayout?, entering:Boolean, animate:Boolean) {
+        val scene=h.root ?: return
+        val host=h.navigationHost ?: return
+        if(!animate||h.data.reduceMotion||prior==null||prior===scene)return
+        val shift=maxOf(dp(100),host.height/5).toFloat()
+        detach(prior);prior.animate().cancel();prior.translationX=0f;prior.translationY=0f;prior.alpha=1f
+        val plate=previewFrame();settingsPlate=plate;plate.addView(prior,FrameLayout.LayoutParams(-1,-1))
+        val bounds=FrameLayout.LayoutParams(scene.layoutParams as FrameLayout.LayoutParams)
+        val done=Runnable{plate.removeAllViews();detach(plate);if(settingsPlate===plate)settingsPlate=null}
+        if(entering){
+            host.addView(plate,0,bounds)
+            scene.translationY=-shift;scene.alpha=0f
+            scene.animate().translationY(0f).alpha(1f).setDuration(230).withEndAction(done).start()
+        }else{
+            host.addView(plate,bounds)
+            plate.animate().translationY(-shift).alpha(0f).setDuration(210).withEndAction(done).start()
+        }
+    }
+    private fun switchRoute(route:Int,record:Boolean,animate:Boolean) {
+        val old=currentRoute()
+        if(route==old)return
+        val prior=h.root
+        if(record)pushOrigin(old)
+        if(route==4){h.settingsReturnTab=old;h.settingsReturnCovered=old==8&&h.data.covered;if(record)h.resetSettingsRoute()}
+        if(route==3)h.gamesReturnTab=old
+        if(old==4)h.settingsHub?.remember()
+        if(route==8){
+            val covered=old==4&&h.settingsReturnCovered
+            h.settingsReturnCovered=false
+            if(h.currentHomeTab==4)h.currentHomeTab=h.tabHistory.toList().lastOrNull{it!=4&&it!=8&&valid(it)}?:0
+            if(h.data.hasActiveSession())h.resumeExistingGame()else h.showBoard()
+            if(covered&&h.screen=="board"&&!h.data.drawActive)h.showCoverDrawer(false)
+            if(old==4)settingsMotion(prior,false,animate)
+            return
+        }
+        if(route==1&&old!=1&&ScriptTools.definitelyOffline(h)){h.scriptsSaved=true;h.scriptsHomebrew=false}
         h.currentHomeTab=route;h.showHome()
-        if(h.data.reduceMotion || prior==null || h.root==null || h.screen!="home" || prior===h.root) return
+        if(route==4||old==4){settingsMotion(prior,route==4,animate);return}
+        if(!animate||h.data.reduceMotion||prior==null||h.root==null||h.screen!="home"||prior===h.root||old==8)return
         val incoming=mainContent(h.root) ?: return
         val scene=h.root ?: return;val nav=liveHomeNav(prior);val live=liveHomeNav(scene);nav?.visibility=View.INVISIBLE;detach(prior)
         val leaving=FrameLayout(h);leaving.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;leaving.addView(prior,FrameLayout.LayoutParams(-1,-1));scene.addView(leaving,0,FrameLayout.LayoutParams(-1,-1))
         val w=maxOf(dp(220),AdaptiveWindow.of(h).contentWidthPx()).toFloat();val dir=h.homeSlideDirection(old,route).toFloat()
-        incoming.translationX=dir*w;leaving.animate().translationX(-dir*w).setDuration(240).start()
-        incoming.animate().translationX(0f).setDuration(240).withEndAction { nav?.visibility=View.VISIBLE;leaving.removeAllViews();if(leaving.parent===scene) scene.removeView(leaving) }.start()
+        incoming.translationX=dir*w;leaving.animate().translationX(-dir*w).setDuration(220).start()
+        incoming.animate().translationX(0f).setDuration(220).withEndAction { nav?.visibility=View.VISIBLE;leaving.removeAllViews();if(leaving.parent===scene) scene.removeView(leaving) }.start()
         val marker=live?.findViewWithTag<View>("home-nav-indicator");val from=live?.findViewWithTag<View>("route-"+old);val to=live?.findViewWithTag<View>("route-"+route)
-        if(marker!=null && from!=null && to!=null) marker.post { marker.x=from.left.toFloat();marker.animate().x(to.left.toFloat()).setDuration(240).start() }
+        if(marker!=null && from!=null && to!=null) marker.post { marker.x=from.left.toFloat();marker.animate().x(to.left.toFloat()).setDuration(220).start() }
     }
     fun clearBackLayers() {
         h.slideNavHidden?.visibility=View.VISIBLE;h.slideNavHidden=null;h.slideContent?.let { it.animate().cancel();it.translationX=0f };h.slideContent=null

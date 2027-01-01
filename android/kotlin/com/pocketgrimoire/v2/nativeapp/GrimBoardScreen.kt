@@ -62,12 +62,12 @@ internal class GrimBoardScreen(private val h:MainActivity) {
                 h.add(q,h.pill("Script reference",false,h::reference),-1,48,8)
                 if(h.officialWiki()) h.add(q,h.pill("Open in Wiki",false,h::openCurrentWiki),-1,48,8)
                 h.add(q,h.pill("Share public script",false) { ScriptTools.share(h,h.data,h.data.publicScript) },-1,48,8)
-                h.add(q,h.pill(if(h.data.players.isEmpty()) "Start new game" else "Archive & start new",false,h::startSetup),-1,48,0)
+                h.add(q,h.pill(if(h.data.players.isEmpty()) "Start new game" else "Start New",false,h::startSetup),-1,48,0)
             }
         }
         val graySize=h.lp(48,48);graySize.leftMargin=dp(6);top.addView(h.grayscaleButton { h.board?.reload() },graySize)
         val settingsSize=h.lp(48,48);settingsSize.leftMargin=dp(6)
-        top.addView(h.vectorButton("settings","Settings") { h.closeSheet();h.settingsReturnTab=8;h.settingsReturnCovered=h.data.covered;h.currentHomeTab=4;h.resetSettingsRoute();h.showHome() },settingsSize)
+        top.addView(h.vectorButton("settings","Settings") { h.navigateHomeTab(4) },settingsSize)
         if(h.townUi?.linked()==true) { val townSize=h.lp(48,48);townSize.leftMargin=dp(6);top.addView(h.vectorButton("users","Return to Town") { h.townUi?.openLinkedTown() },townSize) }
         chrome.addView(top,LinearLayout.LayoutParams(-1,maxOf(dp(60),h.touchSize()+dp(12))).apply {
             if(separatedHeader){val inset=AdaptiveHeaderChrome.railInset(initialWindow);setMargins(inset,inset,inset,0)}
@@ -202,7 +202,7 @@ internal class GrimBoardScreen(private val h:MainActivity) {
         for(id in h.visiblePullOrder()) {
             val tab=h.folderTab(id) { h.launchPullFolder(id) };if(h.grimLayoutPlan?.sliding==true && (id=="Night" || id=="Notes")) tab.tag="grim-panel-"+id
             when(id) { "Cover"->h.coverTab=tab;"Night"->h.nightTab=tab;"Notes"->h.notesTab=tab;else->h.extraPullTabs[id]=tab }
-            val close=h.vectorButton(h.edgeArrow(id,true),"Close "+h.quickToolLabel(id)) { h.launchPullFolder(id) }
+            val close=h.vectorButton(h.edgeArrow(id,true),"Close "+h.quickToolLabel(id)) { h.closePullFolder(id) }
             close.setPadding(0,0,0,0);close.background=h.folderCloseSurface();close.visibility=View.INVISIBLE;close.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             when(id) { "Cover"->h.coverClose=close;"Night"->h.nightClose=close;"Notes"->h.notesClose=close;else->h.extraPullCloses[id]=close }
             h.addFolderSlot(tab,close,h.folderSlotIndex(id))

@@ -539,7 +539,7 @@ internal class WikiReaderPresentation(private val ui:WikiUi,private val reader:R
         return if(f.isEmpty())null else data.official.values.firstOrNull{WikiUi.fold(it.name)==f}
     }
     fun officialEdition(title:String?):String?=GrimoireData.EDITIONS.entries.firstOrNull{it.key!="custom"&&WikiUi.fold(it.value)==WikiUi.fold(title)}?.key
-    fun teamColor(role:GrimoireData.Role)=when(role.team){"townsfolk"->BLUE;"outsider"->TEAL;"minion"->RED;"demon"->DEMON;else->GOLD}
+    fun teamColor(role:GrimoireData.Role)=when(role.team){"townsfolk"->BLUE;"outsider"->TEAL;"minion"->RED;"demon"->DEMON;"loric"->TravellerInk.loricColor();else->GOLD}
     fun roleImage(role:GrimoireData.Role,size:Int):ImageView{
         val v=ImageView(a).apply{scaleType=ImageView.ScaleType.FIT_CENTER;setImageBitmap(data.roleArtAt(role,if(role.evil())"evil" else "good",dp(size)))}
         if(v.drawable==null)RoleArtwork.watch(v,data,role)

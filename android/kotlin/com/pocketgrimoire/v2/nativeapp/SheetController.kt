@@ -45,11 +45,37 @@ internal class SheetController(private val h:MainActivity){
         return true
     }
     fun hasActiveSheet()=h.activePage!=null&&(h.sheet?.isShowing==true||h.dockSurface!=null)
+    private fun inspectorParked()=(h.grimWorkspace as? GrimFocusWorkspace)?.isInspectorPrimary()==false
+    private fun topInspectorSurface():View?=listOfNotNull(h.nightDrawer,h.notesDrawer,h.dockSurface).maxByOrNull(PullStackOrder::of)
+    private fun resumeInspector(surface:View){
+        PullStackOrder.register(surface);h.focusGrimInspector(true);h.refreshFolders()
+    }
+    /** A board-primary peek retains its mounted content but a pull handle
+     * is visually reset. Selecting it again opens/focuses it, never closes
+     * the hidden panel. In focus, a lower open pull becomes the foremost pane. */
+    fun resumeAdaptivePull(label:String):Boolean{
+        if(!h.adaptiveGrim()||label=="Cover"||label=="Undo")return false
+        val physical=when(label){"Night"->h.nightDrawer;"Notes"->h.notesDrawer;else->null}
+        if(physical!=null&&(inspectorParked()||topInspectorSurface()!==physical)){
+            resumeInspector(physical);return true
+        }
+        val active=h.dockSurface
+        if(active!=null&&owner(h.activePage)==label&&(inspectorParked()||topInspectorSurface()!==active)){
+            resumeInspector(active);return true
+        }
+        val retained=h.sheetHistory.firstOrNull{owner(it)==label&&it.retainedDock}
+        if(retained!=null&&owner(h.activePage)!=label){
+            if(hasActiveSheet())parkActiveSheet()
+            h.sheetHistory.remove(retained);h.sheetHistory.push(retained);restoreParentSheet()
+            h.dockSurface?.let(::resumeInspector);return true
+        }
+        return false
+    }
     fun launchGrimoireTool(key:String){when(key){
         "Info","Show"->openDock("Info",Runnable{h.openInfo()})
         "Add"->h.addMenu()
-        "Notes"->{val drawer=h.notesDrawer;if(drawer!=null&&listOfNotNull(h.nightDrawer,h.dockSurface).any{PullStackOrder.of(it)>PullStackOrder.of(drawer)}){PullStackOrder.register(drawer);h.refreshFolders()}else h.openNotes()}
-        "Night"->{val drawer=h.nightDrawer;if(drawer!=null&&listOfNotNull(h.notesDrawer,h.dockSurface).any{PullStackOrder.of(it)>PullStackOrder.of(drawer)}){PullStackOrder.register(drawer);h.refreshFolders()}else h.openNight()}
+        "Notes"->{if(!resumeAdaptivePull("Notes")){val drawer=h.notesDrawer;if(drawer!=null&&listOfNotNull(h.nightDrawer,h.dockSurface).any{PullStackOrder.of(it)>PullStackOrder.of(drawer)}){PullStackOrder.register(drawer);h.refreshFolders()}else h.openNotes()}}
+        "Night"->{if(!resumeAdaptivePull("Night")){val drawer=h.nightDrawer;if(drawer!=null&&listOfNotNull(h.notesDrawer,h.dockSurface).any{PullStackOrder.of(it)>PullStackOrder.of(drawer)}){PullStackOrder.register(drawer);h.refreshFolders()}else h.openNight()}}
         "Cover"->h.toggleCoverDrawer(true)
         "Script"->openDock("Script",Runnable{h.reference()})
         "Undo"->if(h.data.undoBoard())h.showBoard()else h.toast("Nothing to undo")
@@ -58,7 +84,14 @@ internal class SheetController(private val h:MainActivity){
     fun openDock(tool:String,action:Runnable){
         val requested=h.pendingPullKey
         if(requested!=null){if(closePull(requested))return}
-        else{if(tool==h.dockTool&&hasActiveSheet()&&h.activePage?.edgePullKey==null){closeGrimTool();return};closeSheet()}
+        else{
+            if(tool==h.dockTool&&hasActiveSheet()&&h.activePage?.edgePullKey==null){
+                val active=h.dockSurface
+                if(h.adaptiveGrim()&&active!=null&&(inspectorParked()||topInspectorSurface()!==active)){resumeInspector(active);return}
+                closeGrimTool();return
+            }
+            closeSheet()
+        }
         h.pendingPullKey=requested;h.dockTool=tool;action.run()
     }
     fun closeGrimTool(){closeSheet();if(h.grimLayoutPlan?.sliding==true&&h.nightDrawer==null&&h.notesDrawer==null)h.focusGrimInspector(false)}
@@ -74,17 +107,24 @@ internal class SheetController(private val h:MainActivity){
         val surface=p.retainedSurface;surface?.apply{animate().cancel();translationX=0f;translationY=0f;alpha=1f;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS}
         if(p.retainedDock&&h.adaptiveGrim()&&surface!=null&&surface.parent===h.grimInspectorBody)surface.visibility=View.INVISIBLE
         else if(p.retainedDock&&h.boardFrame!=null){val shield=View(h);shield.setBackgroundColor(if(h.pendingPullKey!=null) Color.TRANSPARENT else 0x47000000);shield.isClickable=true;shield.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;shield.elevation=(surface?.elevation ?: 0f)+dp(1);h.boardFrame?.addView(shield,FrameLayout.LayoutParams(-1,-1));p.shield=shield}
+        if(h.adaptiveGrim())p.retainedDialog?.hide()
         h.sheetHistory.push(p);h.activePage=null;h.sheet=null;h.sheetSurface=null;h.sheetBody=null;h.sheetBack=null;h.dockSurface=null
     }
     fun removeShield(p:SheetPage?){val shield=p?.shield?:return;(shield.parent as? ViewGroup)?.removeView(shield);p.shield=null}
-    fun discardRetained(p:SheetPage?){if(p==null)return;removeShield(p);p.retainedDialog?.takeIf{it.isShowing}?.dismiss();val surface=p.retainedSurface;if(p.retainedDock&&surface?.parent is ViewGroup){surface.animate().cancel();(surface.parent as ViewGroup).removeView(surface)};p.retainedDialog=null;p.retainedSurface=null;p.retainedBody=null}
+    fun discardRetained(p:SheetPage?){if(p==null)return;removeShield(p);p.retainedDialog?.dismiss();val surface=p.retainedSurface;if(p.retainedDock&&surface?.parent is ViewGroup){surface.animate().cancel();(surface.parent as ViewGroup).removeView(surface)};p.retainedDialog=null;p.retainedSurface=null;p.retainedBody=null}
     fun restoreParentSheet(){
         val previous=h.sheetHistory.pollFirst()?:run{closeSheet();return};dismissOnly();removeShield(previous);h.activePage=previous;h.sheetSurface=previous.retainedSurface;h.sheetBody=previous.retainedBody;h.sheet=previous.retainedDialog;h.dockSurface=if(previous.retainedDock)h.sheetSurface as LinearLayout? else null;h.sheetBack=previous.back;h.dockTool=dockToolFor(previous) ?: h.dockTool
         previous.restoreBindings?.run();h.sheetSurface?.apply{visibility=View.VISIBLE;animate().cancel();translationX=0f;translationY=0f;clipBounds=null;alpha=1f;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO}
+        if(h.adaptiveGrim())h.dockSurface?.let(PullStackOrder::register)
+        if(h.adaptiveGrim())h.sheet?.let{if(!it.isShowing)it.show()}
         h.sheet?.window?.setDimAmount(if(h.sheetHistory.isEmpty()) .64f else .30f);positionDock(previous.retainedHeight,false);h.refreshFolders();h.updateBackRegistration()
     }
     fun openBottom(caption:String,height:Int,fill:Consumer<LinearLayout>,retainCharacterParent:Boolean=false){
         val old=h.activePage;val inheritedOwner=owner(old);val inheritedPull=if(!retainCharacterParent&&old!=null&&old.caption==caption)old.edgePullKey else null
+        if(h.adaptiveGrim()&&caption.startsWith("Seat ")){
+            val stale=h.sheetHistory.filter{it.caption.startsWith("Seat ")}
+            for(page in stale){h.sheetHistory.remove(page);discardRetained(page)}
+        }
         if(caption=="Info"&&h.screen=="board"&&h.dockTabs!=null&&h.dockTool==null&&!hasActiveSheet()){closeSheet();h.dockTool="Info"}
         if(hasActiveSheet()){
             if(retainCharacterParent)parkActiveSheet()
@@ -96,7 +136,7 @@ internal class SheetController(private val h:MainActivity){
     }
     private fun forceInspectorEditorModal(page:SheetPage?):Boolean{
         if(page==null||h.screen!="board")return false;val title=page.caption;if(title in listOf("Share script","End game","Confirm"))return true
-        if(title=="Setup"&&h.adaptiveGrim()){val height=h.grimInspectorHeight();val width=h.grimInspectorWidth();val safe=adaptiveDialogArea();return height>0&&height<dp(560)&&safe.height()>height+dp(64)||width>0&&width<dp(500)&&safe.width()>width+dp(96)}
+        if(h.adaptiveGrim()&&(title=="Setup"||h.sheetHistory.any{it.caption=="Setup"}))return false
         var editor=title=="Player layout"||title=="Edit More panel";if(!editor)editor=h.sheetHistory.any{it.caption=="Info"}&&title in listOf("Info layout","New info token","Edit info token","Front artwork","Reverse artwork","Characters","Token actions","Delete info token?");if(!editor)return false
         val height=if(h.adaptiveGrim())h.grimInspectorHeight()else h.boardFrame?.height?:0;val width=if(h.adaptiveGrim())h.grimInspectorWidth()else 0;return height>0&&height<dp(420)||width>0&&width<dp(420)&&adaptiveDialogArea().width()>width+dp(100)
     }
@@ -181,7 +221,7 @@ internal class SheetController(private val h:MainActivity){
     fun renderGrimInspectorSheet(page:SheetPage){
         h.focusGrimInspector(true);page.managerSeat=h.playerManagerSeat;h.sheet=null;h.sheetBack=page.back;val container=h.vertical();PullStackOrder.register(container);container.tag="grim-context-panel";h.sheetSurface=container;h.dockSurface=container;var panel=container
         if(page.caption=="Setup"){SetupActionTray.mount(h,container);panel=h.vertical();container.addView(panel,LinearLayout.LayoutParams(-1,0,1f))}
-        panel.setPadding(dp(10),dp(8),dp(10),dp(10));panel.background=h.bg(SURFACE,0,14f);panel.isClickable=true;val bar=h.row();val label=h.title(page.caption,19f);h.fitMeasuredHeading(label,19f);label.setHorizontallyScrolling(false);label.gravity=Gravity.CENTER_VERTICAL;bar.addView(label,LinearLayout.LayoutParams(0,dp(48),1f));if(h.sheetHistory.isNotEmpty())h.appendControl(bar,h.vectorButton("chevron-left","Back to previous panel",::dismissUserSheet),48,48,4);h.appendControl(bar,h.vectorButton("x","Hide ${page.caption}",::closeGrimTool),48,48,4);h.add(panel,bar,-1,48,6)
+        panel.setPadding(dp(10),dp(8),dp(10),dp(10));panel.background=h.bg(SURFACE,0,14f);panel.isClickable=true;val bar=h.row();val label=h.title(page.caption,19f);h.fitMeasuredHeading(label,19f);label.setHorizontallyScrolling(false);label.gravity=Gravity.CENTER_VERTICAL;bar.addView(label,LinearLayout.LayoutParams(0,dp(48),1f));if(h.sheetHistory.isNotEmpty())h.appendControl(bar,h.vectorButton("chevron-left","Back to previous panel",::dismissUserSheet),48,48,4);h.appendControl(bar,h.vectorButton("x","Hide ${page.caption}",{if(h.sheetHistory.isNotEmpty())restoreParentSheet()else closeGrimTool()}),48,48,4);h.add(panel,bar,-1,48,6)
         val body=h.vertical();h.sheetBody=body;panel.addView(body,LinearLayout.LayoutParams(-1,0,1f));page.fill.accept(body);if(!ownsScroll(body)){panel.removeView(body);val safe=h.scroll(body);safe.isFillViewport=false;panel.addView(safe,LinearLayout.LayoutParams(-1,0,1f))}
         PanelScrollbars.applyTree(container);requireNotNull(h.grimInspectorBody).addView(container,FrameLayout.LayoutParams(-1,-1));container.elevation=dp(2+h.sheetHistory.size).toFloat();page.fitHeight=h.grimInspectorHeight();if(!h.data.reduceMotion){container.alpha=1f;container.translationY=dp(8).toFloat();container.animate().translationY(0f).setDuration(140).start()};h.refreshFolders();h.updateBackRegistration()
     }

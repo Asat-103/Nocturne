@@ -20,7 +20,7 @@ internal object AppearanceDesign {
     @JvmField val TEXTURES=arrayOf("grain","none","paper","leather")
     @JvmField val TEXTURE_LABELS=arrayOf("Velvet","Smooth","Parchment","Leather")
     @JvmField val BACKGROUNDS=arrayOf("classic","charcoal","oxblood","forest","navy","sepia","grey")
-    @JvmField val BACKGROUND_LABELS=arrayOf("Nocturne","Charcoal","Oxblood","Forest","Midnight blue","Umber","Monochrome grey")
+    @JvmField val BACKGROUND_LABELS=arrayOf("Nocturne","Charcoal","Oxblood","Forest","Navy blue","Umber","Monochrome grey")
     @JvmField val BODY_FONTS=arrayOf("Lora","Literata","Atkinson Hyperlegible","Eczar","Alegreya Sans","IBM Plex Mono")
     @JvmField val VALID_BODY_FONTS=BODY_FONTS+arrayOf("System","Classic serif")
     const val DEFAULT_BACKGROUND="classic"

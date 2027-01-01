@@ -13,11 +13,13 @@ internal object ThemePresets {
     data class Preset(val name:String,val accent:String,val background:String)
     val VALUES=listOf(
         Preset("Nocturne","gold","classic"),
-        Preset("Midnight","blue","navy"),
+        Preset("Sapphire","blue","navy"),
         Preset("Rosewood","coral","oxblood"),
         Preset("Druid","green","forest"),
-        Preset("Moonlight","violet","charcoal"),
-        Preset("Parchment","gold","sepia")
+        Preset("Amethyst","violet","charcoal"),
+        Preset("Amber","gold","sepia"),
+        Preset("Monochrome","monochrome","grey"),
+        Preset("Verdigris","teal","charcoal")
     )
     fun index(mode:String,accent:String,background:String)=VALUES.indexOfFirst{it.accent==accent&&it.background==background}
     val MODES=arrayOf("light","dark","midnight")
@@ -27,12 +29,12 @@ internal object ThemePresets {
     fun customExpanded(h:MainActivity)=customOpen[h]?: (index(h.data.theme,h.data.accent,h.data.backgroundPalette)<0)
     fun setCustomExpanded(h:MainActivity,open:Boolean){customOpen[h]=open}
 
-    /** 2 or 3 stable columns at compact, scaled and expanded widths. */
+    /** Eight presets align as two or four stable columns, independent of mode. */
     fun mount(h:MainActivity,parent:LinearLayout,usableWidthDp:Int,selected:()->Int,onChoose:(Preset)->Unit){mount(h,parent,usableWidthDp,{h.data.theme},selected,onChoose)}
     fun mount(h:MainActivity,parent:LinearLayout,usableWidthDp:Int,mode:()->String,selected:()->Int,onChoose:(Preset)->Unit){
         val tiles=ArrayList<LinearLayout>()
         val dpWidth=usableWidthDp/maxOf(1f,h.uiScale())
-        val cols=if(dpWidth>=325)3 else 2
+        val cols=if(dpWidth>=440)4 else 2
         fun paint(){
             val current=selected()
             tiles.forEachIndexed{i,tile->

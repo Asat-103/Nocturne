@@ -454,7 +454,18 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         private var x=0f
         private var y=0f
         private var moving=false
+        private var grabX=.5f;private var grabY=.5f
+        private val boardLocation=IntArray(2);private var initialBoardX=0;private var initialBoardY=0
+        private var initialPointerX=0f;private var initialPointerY=0f
         protected open fun down(v:View) {}
+        /** Local touchdown stays beneath the finger; even lift scale pivots there.
+         * A resized/translated board is sampled on every event, not just ACTION_DOWN. */
+        protected fun dragTo(v:View,dx:Float,dy:Float,full:Boolean=false){
+            this@GrimoireBoard.getLocationOnScreen(boardLocation)
+            val px=initialPointerX+dx+initialBoardX-boardLocation[0];val py=initialPointerY+dy+initialBoardY-boardLocation[1]
+            val cx=px+(.5f-grabX)*v.width;val cy=py+(.5f-grabY)*v.height
+            fitDrag(v,cx,cy,full)
+        }
         protected abstract fun start(v:View)
         protected abstract fun move(v:View,dx:Float,dy:Float)
         protected abstract fun drop(v:View,dx:Float,dy:Float)
@@ -464,10 +475,13 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         final override fun onTouch(v:View,e:MotionEvent):Boolean {
             if(intercept(v,e))return true
             when(e.actionMasked){
-                MotionEvent.ACTION_DOWN->{x=e.rawX;y=e.rawY;moving=false;down(v)}
+                MotionEvent.ACTION_DOWN->{x=e.rawX;y=e.rawY;moving=false
+                    grabX=(e.x/max(1,v.width)).coerceIn(0f,1f);grabY=(e.y/max(1,v.height)).coerceIn(0f,1f)
+                    val actual=floatArrayOf(e.x,e.y);v.matrix.mapPoints(actual);initialPointerX=v.left+actual[0];initialPointerY=v.top+actual[1]
+                    this@GrimoireBoard.getLocationOnScreen(boardLocation);initialBoardX=boardLocation[0];initialBoardY=boardLocation[1];down(v)}
                 MotionEvent.ACTION_MOVE->{
                     val dx=e.rawX-x;val dy=e.rawY-y
-                    if(!moving&&Math.hypot(dx.toDouble(),dy.toDouble())>dp(7f)){moving=true;start(v)}
+                    if(!moving&&Math.hypot(dx.toDouble(),dy.toDouble())>dp(7f)){moving=true;v.pivotX=grabX*v.width;v.pivotY=grabY*v.height;start(v)}
                     if(moving)move(v,dx,dy)
                 }
                 MotionEvent.ACTION_UP->{if(moving)drop(v,e.rawX-x,e.rawY-y) else tap(v)}
@@ -485,11 +499,11 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         override fun actions()=PlayerRadialMenu.supportActions(context,data,node.supportId)
         override fun commit(action:String){if(node.supportId in data.fabled)host.radialSupportAction(node.supportId,action)}
         override fun start(v:View){v.bringToFront();host.haptic()}
-        override fun move(v:View,dx:Float,dy:Float){fitDrag(v,dx,dy)}
+        override fun move(v:View,dx:Float,dy:Float){dragTo(v,dx,dy)}
         override fun drop(v:View,dx:Float,dy:Float){
-            fitDrag(v,dx,dy);data.checkpoint();data.supportPositions[node.supportId]=normalizedCenter(v);data.save();reload()
+            dragTo(v,dx,dy);data.checkpoint();data.supportPositions[node.supportId]=normalizedCenter(v);data.save();reload()
         }
-        override fun cancel(v:View){v.translationX=0f;v.translationY=0f}
+        override fun cancel(v:View){resetDrag(v)}
     }
 
     private fun persistCenters() {
@@ -512,14 +526,14 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         val box=gutter.play
         return floatArrayOf(box.left+fitCenter(x-box.left,box.width().toInt(),w),box.top+fitCenter(y-box.top,box.height().toInt(),h))
     }
-    private fun fitDrag(v:View,dx:Float,dy:Float,full:Boolean=false){
+    private fun fitDrag(v:View,cx:Float,cy:Float,full:Boolean=false){
         val x=v.left+v.width/2f;val y=v.top+v.height/2f
-        val center=if(full)floatArrayOf(fitCenter(x+dx,width,v.width),fitCenter(y+dy,height,v.height))else playCenter(x+dx,y+dy,v.width,v.height)
+        val center=if(full)floatArrayOf(fitCenter(cx,width,v.width),fitCenter(cy,height,v.height))else playCenter(cx,cy,v.width,v.height)
         v.translationX=center[0]-x;v.translationY=center[1]-y
     }
     private fun resetDrag(v:View){
         v.animate().cancel();v.translationX=0f;v.translationY=0f
-        v.scaleX=1f;v.scaleY=1f;v.elevation=0f
+        v.scaleX=1f;v.scaleY=1f;v.pivotX=v.width*.5f;v.pivotY=v.height*.5f;v.elevation=0f
     }
     private fun cancelHold(){pendingHold?.let{removeCallbacks(it)};pendingHold=null}
     private fun clearRadial(){cancelHold();radialAnimator?.cancel();radialAnimator=null;radialPlan=null;radialSelected=-1;radialSource=null;radialIcons=emptyList();radialChips=emptyList();invalidate()}
@@ -583,11 +597,11 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             host.haptic()
         }
         override fun move(v:View,dx:Float,dy:Float){
-            fitDrag(v,dx,dy)
+            dragTo(v,dx,dy)
             for(ch in reminderNodes)if(ch.owner==index){ch.bringToFront();ch.translationX=v.translationX;ch.translationY=v.translationY}
         }
         override fun drop(v:View,dx:Float,dy:Float){
-            data.checkpoint();persistCenters();val p=data.players[index]
+            move(v,dx,dy);data.checkpoint();persistCenters();val p=data.players[index]
             val center=normalizedCenter(v);val deltaX=center[0]-p.x;val deltaY=center[1]-p.y
             p.x=center[0];p.y=center[1];data.raise(p)
             for(r in p.reminders){r.x=GrimoireData.clamp(r.x+deltaX);r.y=GrimoireData.clamp(r.y+deltaY)}
@@ -667,8 +681,8 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     }
     private fun reminderX(v:View)=v.left+v.width/2f+v.translationX
     private fun reminderY(v:View)=v.top+v.height/2f+v.translationY
-    private fun positionDraggedReminder(c:Chip,v:View,dx:Float,dy:Float){
-        fitDrag(v,dx,dy,true);hoverRadius=attachmentRadius(c)
+    private fun updateReminderHover(c:Chip,v:View){
+        hoverRadius=attachmentRadius(c)
         hoverParent=if(gutter.contains(reminderX(v),reminderY(v))) -1 else attachmentTarget(c,reminderX(v),reminderY(v));invalidate()
     }
     private fun clearAttachmentHover(){hoverParent=-1;hoverRadius=0f;invalidate()}
@@ -704,9 +718,9 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             v.animate().cancel();v.scaleX=1f;v.scaleY=1f;v.elevation=if(gutter.overlay&&c.owner<0&&c.reminder.inGutter)dp(3f).toFloat()else 0f;clearAttachmentHover()
         }
         override fun start(v:View){v.bringToFront();v.elevation=dp(16f).toFloat();host.haptic()}
-        override fun move(v:View,dx:Float,dy:Float){positionDraggedReminder(c,v,dx,dy)}
+        override fun move(v:View,dx:Float,dy:Float){dragTo(v,dx,dy,true);updateReminderHover(c,v)}
         override fun drop(v:View,dx:Float,dy:Float){
-            positionDraggedReminder(c,v,dx,dy)
+            move(v,dx,dy)
             val dest=hoverParent;val radius=hoverRadius;val dropX=reminderX(v);val dropY=reminderY(v)
             val stored=gutter.contains(dropX,dropY)
             clearAttachmentHover();data.checkpoint();persistCenters();val rem=c.reminder
@@ -1048,7 +1062,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             }
             drawAbility(c,x,y,r)
             if(role!=null&&d>35){
-                p.color=0xff12100d.toInt();p.typeface=gothic;p.textSize=max(7f,d*.128f);p.textAlign=Paint.Align.LEFT
+                p.color=if(role.team=="loric"&&!data.grayscaleIcons)TravellerInk.loricColor(true) else 0xff12100d.toInt();p.typeface=gothic;p.textSize=max(7f,d*.128f);p.textAlign=Paint.Align.LEFT
                 if(role.team=="traveller"&&!data.grayscaleIcons){
                     val gray=0xff55514b.toInt();val privateSeat=seat!=0
                     val blue=if(privateSeat&&alignment=="evil")gray else 0xff245b85.toInt()
@@ -1118,7 +1132,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         init {
             RoleArtwork.watch(this,data,publicRole?:data.role(reminder.roleId))
             setLayerType(LAYER_TYPE_SOFTWARE,null)
-            contentDescription="Reminder ${reminder.text}; drag freely or attach to player"
+            contentDescription="Reminder ${ReminderCatalog.generalDisplay(reminder)}; drag freely or attach to player"
             isFocusable=true
         }
         override fun dispatchTouchEvent(e:MotionEvent):Boolean{
@@ -1147,10 +1161,10 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             }
             if(art==null&&role==null){drawCustomLabel(c,x,y,r);c.restore();return}
             p.color=0xffffffff.toInt();p.textAlign=Paint.Align.LEFT;p.typeface=gothic;p.textSize=max(8f,r*.35f)
-            curvedLabel(c,p,reminder.text,x,y,r,5f,.3f);c.restore()
+            curvedLabel(c,p,ReminderCatalog.generalDisplay(reminder),x,y,r,5f,.3f);c.restore()
         }
         private fun drawCustomLabel(c:Canvas,x:Float,y:Float,r:Float){
-            val label=reminder.text.orEmpty().trim{it<=' '}
+            val label=ReminderCatalog.generalDisplay(reminder).trim{it<=' '}
             if(label.isEmpty())return
             if(customLayout==null||customRadius!=r||label!=customLabel){
                 customLabel=label;customRadius=r

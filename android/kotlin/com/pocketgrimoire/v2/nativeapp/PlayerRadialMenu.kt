@@ -89,9 +89,9 @@ internal object PlayerRadialMenu {
                 // Fit the actual entire label, never ellipsize Shroud/Unshroud.
                 val labelRadius=r*.80f;val arc=Path().apply{addArc(RectF(x-labelRadius,y-labelRadius,x+labelRadius,y+labelRadius),170f,-160f)}
                 val length=PathMeasure(arc,false).length
-                p.textSize=min(11.5f*density,r*.38f)
+                p.textSize=min(11.5f*density,r*.38f);p.letterSpacing=.035f
                 while(p.measureText(label)>length-2*density&&p.textSize>5*density)p.textSize-=.3f*density
-                c.drawTextOnPath(label,arc,max(0f,(length-p.measureText(label))*.5f),0f,p)
+                c.drawTextOnPath(label,arc,max(0f,(length-p.measureText(label))*.5f),0f,p);p.letterSpacing=0f
             }
             c.restoreToCount(save)
         }

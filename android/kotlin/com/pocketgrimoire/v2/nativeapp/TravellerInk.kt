@@ -6,10 +6,12 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.widget.TextView
 
-/** Traveller types have no inherited alignment. Keep their public name dual-coloured;
- * actual player alignment remains explicit in Storyteller controls. */
+/** Shared role-name ink for dual-alignment Travellers and the Loric type.
+ * Actual player alignment remains explicit in Storyteller controls. */
 object TravellerInk {
+    @JvmStatic @JvmOverloads fun loricColor(light:Boolean=Color.red(MainActivity.BG)>160)=if(light)0xff477044.toInt() else 0xffa9d29c.toInt()
     @JvmStatic fun text(value:CharSequence,team:String,light:Boolean=Color.red(MainActivity.BG)>160):CharSequence {
+        if(team=="loric"&&value.isNotEmpty())return SpannableString(value).apply{setSpan(ForegroundColorSpan(loricColor(light)),0,length,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)}
         if(team!="traveller" || value.length<2)return value
         val s=SpannableString(value)
         var split=(s.length+1)/2

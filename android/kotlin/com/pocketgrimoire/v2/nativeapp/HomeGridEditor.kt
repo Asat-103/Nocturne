@@ -92,7 +92,8 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
         val cc=h.image("branding/community-dark.png",192);cc.adjustViewBounds=true;cc.contentDescription="Community created content"
         IconGlyph.apply(editTiles,"sliders-horizontal",TEXT,18,true);h.fitLine(editTiles,11f,14f)
         val tablet=AdaptiveWindow.of(h).workspace()
-        addAction(tools,editTiles,124,48,if(tablet)10 else 14)
+        editTiles.setSingleLine(true);editTiles.ellipsize=null;editTiles.setPadding(dp(12),0,dp(12),0)
+        addAction(tools,editTiles,if(tablet)164 else 136,48,if(tablet)10 else 14)
         h.add(tools,cc,if(tablet)136 else if(h.sheetWidthEstimateDp()>=400)176 else 160,if(tablet)52 else 60,6)
         h.add(base,tools,-1,-2,9)
         overlay.tag="home-edit-floating";overlay.visibility=View.GONE;overlay.elevation=dp(16).toFloat()

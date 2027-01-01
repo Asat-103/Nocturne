@@ -168,11 +168,11 @@ internal object TokenReveal {
             if(front.isNotEmpty()||back.isNotEmpty()){
                 val only=roles.isEmpty()
                 val landscape=h.resources.configuration.orientation==Configuration.ORIENTATION_LANDSCAPE
-                val cardW=if(side)cardSide else max(px(h,100),min(safe.width()-px(h,26),px(h,if(only)if(landscape)340 else 274 else 410)))
+                val cardW=if(side)cardSide else max(px(h,100),min(safe.width()-px(h,26),px(h,if(only)if(landscape)300 else 248 else 410)))
                 val horizontal=px(h,if(only)18 else 16)
-                val top=px(h,if(only)16 else 10)
-                val bottom=px(h,if(only)26 else 14)
-                val artHeight=px(h,if(only)if(landscape)100 else 145 else if(side)90 else 85)
+                val top=px(h,if(only)12 else 10)
+                val bottom=px(h,if(only)16 else 14)
+                val artHeight=px(h,if(only)if(landscape)74 else 90 else if(side)90 else 85)
                 val card=h.vertical()
                 card.gravity=Gravity.CENTER
                 card.setPadding(horizontal,top,horizontal,bottom)
@@ -191,7 +191,7 @@ internal object TokenReveal {
                     card.background=TokenStudio.physicalCard(h,tint,false,phrase,true,"none")
                     val curated=InfoEngraving.normalizeChoice(symbol)
                     art.bind(phrase,curated);art.visibility=if(curated=="none")View.GONE else View.VISIBLE
-                    card.contentDescription=phrase
+                    card.contentDescription=InfoTextStyle.plain(phrase)
                     val sp=when{
                         phrase.length<=26->if(only)35 else 30
                         phrase.length<=48->if(only)30 else 26
@@ -201,7 +201,7 @@ internal object TokenReveal {
                     text.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(h,sp).toFloat())
                     text.text=TokenStudio.infoWords(h,phrase,TokenStudio.UPSTREAM_MESSAGES.contains(phrase))
                 }
-                var required=px(h,if(only)if(landscape)214 else 320 else 104)
+                var required=px(h,if(only)if(landscape)164 else 214 else 104)
                 for((faceText,symbol) in arrayOf(front to frontArtwork,back to backArtwork))if(faceText.isNotEmpty()){
                     bind(faceText,symbol)
                     text.measure(View.MeasureSpec.makeMeasureSpec(max(1,cardW-horizontal*2),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))

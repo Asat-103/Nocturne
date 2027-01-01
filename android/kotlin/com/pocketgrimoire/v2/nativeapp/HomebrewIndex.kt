@@ -28,7 +28,7 @@ object HomebrewIndex {
     const val MAX_ROWS=20000
     @JvmField val TEAMS=arrayOf("townsfolk","outsider","minion","demon","traveller","fabled","loric","other")
     @JvmField val TEAM_SET:Set<String> = HashSet(TEAMS.toList())
-    @JvmField val SORTS=arrayOf("Most listed in scripts","Newest","Oldest","Name A–Z","Name Z–A","Shorter abilities","Longer abilities")
+    @JvmField val SORTS=arrayOf("Most Listed in Scripts","Newest","Oldest","Name A–Z","Name Z–A","Shorter Abilities","Longer Abilities")
 
     private val artPath=Regex("art/[A-Za-z0-9_.-]{1,200}")
     private val fileName=Regex("[A-Za-z0-9_.-]{1,200}\\.(?i:png|webp|jpg|jpeg)")

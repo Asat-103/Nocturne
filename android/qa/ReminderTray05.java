@@ -105,19 +105,19 @@ public class ReminderTray05 {
   @Test public void generalAlignmentMarkersCanBePlacedAndFoundInRecents(){
     MainActivity a=app();a.reminderPicker(-1);idle(200);
     LinearLayout inPlay=(LinearLayout)tagged(a,"reminder-in-play");
-    View good=described(inPlay,"Add general Is good"),evil=described(inPlay,"Add general Is evil");
+    View good=described(inPlay,"Add general Good Team"),evil=described(inPlay,"Add general Evil Team");
     Assert.assertNotNull(good);Assert.assertNotNull(evil);Assert.assertTrue(good.performClick());layout(a);
-    Assert.assertEquals(1,a.data.orphan.size());Assert.assertEquals("Is good",a.data.orphan.get(0).text);Assert.assertEquals("",a.data.orphan.get(0).roleId);
-    View recent=described(tagged(a,"reminder-recents"),"Add general Is good");Assert.assertNotNull(recent);
+    Assert.assertEquals(1,a.data.orphan.size());Assert.assertEquals("Good Team",a.data.orphan.get(0).text);Assert.assertEquals("",a.data.orphan.get(0).roleId);
+    View recent=described(tagged(a,"reminder-recents"),"Add general Good Team");Assert.assertNotNull(recent);
     Assert.assertTrue(recent.performClick());layout(a);Assert.assertEquals(2,a.data.orphan.size());
     Assert.assertNotEquals(a.data.orphan.get(0).uid,a.data.orphan.get(1).uid);
     AnimatedSegments scope=(AnimatedSegments)tagged(a,"reminder-scope");
     scope.getChildAt(1).performClick();idle(130);layout(a);
-    Assert.assertNotNull(described(tagged(a,"reminder-in-play"),"Add general Is evil"));
+    Assert.assertNotNull(described(tagged(a,"reminder-in-play"),"Add general Evil Team"));
     tagged(a,"reminder-search-toggle").performClick();idle(100);layout(a);
     EditText search=(EditText)tagged(a,"reminder-search-field");search.setText("IS EVIL");layout(a);
-    Assert.assertNotNull(described(tagged(a,"reminder-in-play"),"Add general Is evil"));
-    Assert.assertNull(described(tagged(a,"reminder-in-play"),"Add general Is good"));
+    Assert.assertNotNull(described(tagged(a,"reminder-in-play"),"Add general Evil Team"));
+    Assert.assertNull(described(tagged(a,"reminder-in-play"),"Add general Good Team"));
     a.closeSheet();a.finish();
   }
   @Test @Config(sdk=34,qualifiers="w960dp-h600dp-land-xhdpi") public void tabletGroupsAndSizes(){

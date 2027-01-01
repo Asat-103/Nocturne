@@ -24,7 +24,7 @@ internal class GrimWorkspaceController(private val h:MainActivity) {
     fun adaptiveGrim()=h.screen=="board" && h.grimWorkspace!=null && h.grimWorkspaceStage!=null && h.grimWorkspace?.parent===h.grimWorkspaceStage && h.grimWorkspaceStage?.parent===h.chrome && h.grimInspectorBody!=null
     fun adaptiveSeatObstacles(width:Int,height:Int):List<RectF> {
         val inset=h.canvasStrokeInset();val w=maxOf(1,width-2*inset);val heightPx=maxOf(1,height-2*inset)
-        val slots=FourEdgePacking.layout(h.visiblePullOrder(),h.uiPersonalization.pullPositions(),w,heightPx,h.pullExtent(),dp(4),null,null)
+        val slots=FourEdgePacking.layout(h.visiblePullOrder(),PullRailGeometry.positionsFor(h),w,heightPx,h.pullExtent(),dp(4),null,null)
         return slots.values.map { q -> RectF((inset+q.x-dp(3)).toFloat(),(inset+q.y-dp(3)).toFloat(),(inset+q.x+q.size+dp(3)).toFloat(),(inset+q.y+q.size+dp(3)).toFloat()) }
     }
     fun mount() {
@@ -46,10 +46,10 @@ internal class GrimWorkspaceController(private val h:MainActivity) {
         else workspace.addView(boardFrame,LinearLayout.LayoutParams(h.grimBoardPlannedWidth,-1))
         val inspector=h.vertical();h.grimInspector=inspector;inspector.tag="grim-inspector";inspector.background=h.bg(PANEL,LINE,18);inspector.setPadding(dp(4),dp(4),dp(4),dp(4));inspector.clipToOutline=true
         val pane=if(h.grimStackedPortrait) LinearLayout.LayoutParams(-1,0,1f) else LinearLayout.LayoutParams(0,-1,1f)
-        pane.leftMargin=if(h.grimStackedPortrait) dp(5) else plan.gap;pane.rightMargin=dp(5);pane.topMargin=if(h.grimStackedPortrait) 0 else dp(5);pane.bottomMargin=dp(5)
+        pane.leftMargin=if(h.grimStackedPortrait) dp(5) else plan.gap;pane.rightMargin=dp(5);pane.topMargin=if(h.grimStackedPortrait) 0 else dp(5);pane.bottomMargin=if(plan.sliding)h.folderPanelBottomMargin() else dp(5)
         if(h.grimStackedPortrait && !plan.horizontalFold) workspace.addView(GrimPaneDivider(h,boardFrame,inspector,plan.boardWeight),LinearLayout.LayoutParams(-1,dp(21)))
         workspace.addView(inspector,pane)
-        if(workspace is GrimFocusWorkspace) workspace.bind(boardFrame,inspector,h.grimInspectorFocused) { h.grimInspectorFocused=workspace.isInspectorPrimary();refreshInspector();updateFocusControl() }
+        if(workspace is GrimFocusWorkspace) workspace.bind(boardFrame,inspector,h.grimInspectorFocused) { h.grimInspectorFocused=workspace.isInspectorPrimary();h.refreshFolders();updateFocusControl() }
         val stage=FrameLayout(h);h.grimWorkspaceStage=stage;stage.tag="grim-workspace-stage";stage.addView(workspace,FrameLayout.LayoutParams(-1,-1));chrome.addView(stage,LinearLayout.LayoutParams(-1,0,1f))
         val tools=h.row();tools.gravity=Gravity.CENTER_VERTICAL
         val relocated=AdaptiveGrimNavigation.relocated(h.uiPersonalization.pullOrder(),h.visiblePullOrder(),h.data.quickTools)
@@ -67,7 +67,7 @@ internal class GrimWorkspaceController(private val h:MainActivity) {
     }
     fun focus(value:Boolean) {
         val workspace=h.grimWorkspace
-        if(workspace is GrimFocusWorkspace) { h.grimInspectorFocused=value;workspace.focusInspector(value,true);updateFocusControl() }
+        if(workspace is GrimFocusWorkspace) { h.grimInspectorFocused=value;workspace.focusInspector(value,true);h.refreshFolders();updateFocusControl() }
     }
     fun updateFocusControl() {
         val workspace=h.grimWorkspace
@@ -141,7 +141,7 @@ internal class GrimWorkspaceController(private val h:MainActivity) {
         val sheet=h.dockSurface?.takeIf{it.parent===h.grimInspectorBody}
         val physical=listOfNotNull(h.nightDrawer,h.notesDrawer).filter{it.parent===h.grimInspectorBody}
         val contenders=physical+listOfNotNull(sheet)
-        val top=if(sheet!=null && !SheetController.isPullPage(h.activePage)) sheet else contenders.maxByOrNull(PullStackOrder::of)
+        val top=contenders.maxByOrNull(PullStackOrder::of)
         h.grimInspectorBody?.visibility=View.VISIBLE;h.grimInspectorBody?.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         h.grimInspectorEmpty?.let { it.visibility=if(top==null) View.VISIBLE else View.GONE;if(top==null) refreshRosterVisibility() }
         for(surface in contenders){surface.visibility=if(surface===top) View.VISIBLE else View.INVISIBLE;surface.importantForAccessibility=if(surface===top) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS}

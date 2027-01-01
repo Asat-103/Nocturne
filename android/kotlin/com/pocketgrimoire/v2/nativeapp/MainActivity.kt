@@ -43,7 +43,7 @@ const val EXPORT_LAYOUT: Int = 405
 const val NOTIFICATION_PERMISSION: Int = 406
 const val EXPORT_DAMAGED: Int = 407
 const val GENERAL_GRAIN_STRENGTH: Float = 0.85f
-private val SETTINGS_STATE_ROUTES: Array<String> = arrayOf("", "appearance", "appearance/colours", "appearance/surface", "appearance/typography", "personalization", "grimoire", "scripts", "data", "about")
+private val SETTINGS_STATE_ROUTES: Array<String> = arrayOf("", "appearance", "appearance/colours", "appearance/surface", "appearance/typography", "personalization", "grimoire", "scripts", "data", "about", "archives", "data/archives")
 @JvmStatic fun blend(from: Int, to: Int, t: Float): Int = NativeChrome.blend(from,to,t)
 @JvmStatic fun nightSeatKey(role: String, p: GrimoireData.Player): String = NightChecklist.seatKey(role,p)
 @JvmStatic fun hasNightSeatKeys(checked: JSONObject, role: String): Boolean = NightChecklist.hasSeatKeys(checked,role)
@@ -79,6 +79,7 @@ lateinit var data: GrimoireData
 @JvmField val homeLayers: MutableMap<Int, FrameLayout> = LinkedHashMap()
 @JvmField var safePrivateLayer: FrameLayout? = null
 @JvmField var renderedHomeTab: Int = -1
+@JvmField val tabHistory: ArrayDeque<Int> = ArrayDeque()
 @JvmField var settingsReturnTab: Int = 0
 @JvmField var gamesReturnTab: Int = 4
 @JvmField var settingsReturnCovered: Boolean = false
@@ -179,6 +180,7 @@ private val navigationScenes: NavigationScenes = NavigationScenes(this)
 private val fabricMeanCache: IdentityHashMap<Bitmap, Int> = IdentityHashMap()
 private val gameSession: GameSessionUi = GameSessionUi(this)
 @JvmField var settingsRoute: String = ""
+@JvmField var settingsArchivesParent: String = ""
 @JvmField var settingsHub: SettingsHub? = null
 @JvmField val settingsOffsets: HashMap<String, Int> = HashMap()
 private var completingPredictiveBack: Boolean = false
@@ -505,7 +507,9 @@ fun fitMeasuredHeading(v:TextView,nominalSp:Int)=fitMeasuredHeading(v,nominalSp.
 fun corner(n:Int)=corner(n.toFloat())
 fun edit(hint:String,value:String):EditText=nativeControls.styleEdit(if(nativeControls.searchHint(hint)) ClearSearchField(hint) else EditText(this),hint,value)
 fun toast(s:String){val w=if(privateLayers.isNotEmpty()) privateLayers.peek().dialog.window else if(sheet?.isShowing==true) sheet?.window else null;nativeControls.toast(s,w)}
-fun homeBackTab()=when(currentHomeTab){4->if(data.homeTabVisible(settingsReturnTab))settingsReturnTab else 0;3->if(data.homeTabVisible(gamesReturnTab))gamesReturnTab else 0;else->0}
+fun homeBackTab()=navigationScenes.previousRoute()
+fun hasTabHistory()=navigationScenes.hasPreviousRoute()
+fun goBackHomeRoute() { navigationScenes.backRoute(!completingPredictiveBack) }
 fun layoutBackLayer(layer:View,host:View){if(host.width>0&&host.height>0){layer.measure(View.MeasureSpec.makeMeasureSpec(host.width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(host.height,View.MeasureSpec.EXACTLY));layer.layout(0,0,host.width,host.height)}}
 fun visibleHomeRoutes():ArrayList<Int>{val routes=arrayListOf(0);for(key in GrimoireData.normalizeHomeTabs(data.homeTabOrder)){val n=key.toInt();if(n!=2&&data.homeTabVisible(n))routes.add(n)};return routes}
 fun homeSlideDirection(from:Int,to:Int):Int{if(from==to)return 0;val routes=visibleHomeRoutes();val a=routes.indexOf(from);val b=routes.indexOf(to);if(a>=0&&b>=0)return b.compareTo(a);return when{to==4||to==3->1;from==4||from==3->-1;to==0->-1;else->1}}
@@ -694,15 +698,16 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
     fun refreshCornerAppearance(){data.save();refreshSettingsContent()}
     fun saveSettingsRouteState(out:Bundle){
         if(currentHomeTab==4)settingsHub?.remember()
-        out.putString("nocturne-settings-route",settingsRoute);out.putFloat("nocturne-settings-density",resources.displayMetrics.density)
+        out.putString("nocturne-settings-route",settingsRoute);out.putString("nocturne-archives-parent",settingsArchivesParent);out.putFloat("nocturne-settings-density",resources.displayMetrics.density)
         for(route in SETTINGS_STATE_ROUTES)settingsOffsets[route]?.let{out.putInt("nocturne-settings-scroll:$route",it.coerceIn(0,100000))}
     }
     fun restoreSettingsRouteState(state:Bundle){
         val route=state.getString("nocturne-settings-route","");if(route in SETTINGS_STATE_ROUTES)settingsRoute=route
+        settingsArchivesParent=state.getString("nocturne-archives-parent","").takeIf{it in SETTINGS_STATE_ROUTES&&!it.endsWith("archives")}?:""
         val old=maxOf(.5f,state.getFloat("nocturne-settings-density",resources.displayMetrics.density));val scale=resources.displayMetrics.density/old
         for(r in SETTINGS_STATE_ROUTES){val key="nocturne-settings-scroll:$r";if(state.containsKey(key))settingsOffsets[r]=Math.round(state.getInt(key)*scale).coerceIn(0,100000)}
     }
-    fun resetSettingsRoute(){settingsRoute="";settingsOffsets.clear();settingsHub=null}
+    fun resetSettingsRoute(){settingsRoute="";settingsArchivesParent="";settingsOffsets.clear();settingsHub=null}
     fun hasSettingsSubpage():Boolean=screen=="home"&&currentHomeTab==4&&settingsHub?.child()==true
     fun backSettingsPage():Boolean=hasSettingsSubpage()&&settingsHub?.back(!completingPredictiveBack)==true
     fun refreshSettingsContent(){
@@ -828,6 +833,7 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
 
     fun launchPullFolder(label:String) {
         markPullUsed()
+        if(adaptiveGrim()&&sheets.resumeAdaptivePull(label)){refreshFolders();return}
         // A rail handle always addresses its own open surface. In contrast,
         // bottom-dock tools may focus a previously opened lower panel.
         when(label) {
@@ -849,6 +855,15 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
     fun folderTouchWidth():Int=maxOf(dp(48f),touchSize())
     fun folderTouchHeight():Int=maxOf(dp(50f),touchSize())
     fun folderCloseBottomMargin():Int=if(grimExternalDock()||grimBoardSideDock())dp(36f) else dp(117f)
+    fun closePullFolder(label:String){
+        when(label){
+            "Cover"->if(coverDrawer!=null)toggleCoverDrawer(true)
+            "Night"->if(nightDrawer!=null)openNight()
+            "Notes"->if(notesDrawer!=null)openNotes()
+            else->sheets.closePull(label)
+        }
+        refreshFolders()
+    }
     fun folderPanelBottomMargin():Int=folderCloseBottomMargin()
     fun folderContentRightInset():Int=folderTouchWidth()+dp(7f)+(if(landscape())dp(88f) else 0)
     fun addFolderSlot(tab:TextView,close:TextView?,index:Int) {
@@ -970,6 +985,7 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
         val frame=FrameLayout(this@MainActivity)
         val clip=FrameLayout(this@MainActivity)
         val childOffsets=LinkedHashMap<View,Float>()
+        val settingPage=hasSettingsSubpage()&&anchor===settingsHub?.scroller()
         init{
             frame.setBackgroundColor(BG);frame.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             frame.addView(previous,FrameLayout.LayoutParams(-1,if(anchor is ScrollView&&previous !is ScrollView)-2 else -1))
@@ -979,10 +995,10 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
             clip.elevation=dp(12f).toFloat();host.addView(clip,bounds);layoutBackLayer(clip,anchor)
             if(previous is ScrollView)(previous.tag as? Int)?.let{previous.scrollTo(0,it)}
             for(i in 0 until anchor.childCount){val child=anchor.getChildAt(i);childOffsets[child]=child.translationX}
-            frame.translationX=-anchor.width.toFloat()
+            frame.translationX=if(settingPage)-dp(24f).toFloat() else -anchor.width.toFloat();if(settingPage)frame.alpha=0f
         }
-        fun move(f:Float,direction:Int){frame.translationX=-anchor.width*(1-f);childOffsets.forEach{(child,offset)->child.translationX=offset+anchor.width*f}}
-        fun close(){childOffsets.forEach{(child,offset)->child.translationX=offset};frame.removeAllViews();(clip.parent as? ViewGroup)?.removeView(clip)}
+        fun move(f:Float,direction:Int){val distance=if(settingPage)dp(24f).toFloat() else anchor.width.toFloat();frame.translationX=-distance*(1-f);if(settingPage)frame.alpha=f;childOffsets.forEach{(child,offset)->child.translationX=offset+distance*f;if(settingPage)child.alpha=1f-f}}
+        fun close(){childOffsets.forEach{(child,offset)->child.translationX=offset;if(settingPage)child.alpha=1f};frame.removeAllViews();(clip.parent as? ViewGroup)?.removeView(clip)}
     }
     private fun localPreview(view:View?):LocalBack?{
         val group=view as? ViewGroup ?: return null
@@ -992,7 +1008,7 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
         if(hasSettingsSubpage()&&view===settingsHub?.scroller())prior=settingsHub?.previousPage()
         return if(prior!=null&&prior.parent==null)LocalBack(group,prior)else null
     }
-    private fun customBackRoute():Boolean=addStrip!=null||homeEditDiscard!=null||hasActiveSheet()||currentFolder()!=null||screen!="home"||currentHomeTab!=0
+    private fun customBackRoute():Boolean=addStrip!=null||homeEditDiscard!=null||hasActiveSheet()||currentFolder()!=null||screen!="home"||currentHomeTab!=0||hasTabHistory()
     private fun usePhysicalBack():Boolean=currentFolder()!=null&&(!hasActiveSheet()||pullPanels.physicalAboveSheet())
     private fun backTarget():View?{
         if(screen=="home"&&currentHomeTab==5&&townUi?.hasBack()==true)return townUi?.backTarget()
@@ -1021,7 +1037,7 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
                 if(p!=null){
                     p.animate().cancel();p.alpha=1f;tx=p.translationX;ty=p.translationY
                     if(p===sheetSurface){prepareSheetBackLayer();if(sheetHistory.isNotEmpty())sheet?.window?.setDimAmount(.18f)}
-                    else if(p===root&&!isFolder){prepareRootBackLayer();if(slideContent!=null&&rootBackPreview!=null)rootBackPreview?.translationX=if(data.reduceMotion)0f else homeSlideDirection(currentHomeTab,homeBackTab())*p.width.toFloat()}
+                    else if(p===root&&!isFolder){prepareRootBackLayer();if(slideContent!=null&&rootBackPreview!=null&&currentHomeTab!=4)rootBackPreview?.translationX=if(data.reduceMotion)0f else homeSlideDirection(currentHomeTab,homeBackTab())*p.width.toFloat()}
                 }
             }
             override fun onBackProgressed(e:android.window.BackEvent){
@@ -1035,6 +1051,7 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
                 when {
                     p===sheetSurface&&pull!=null->setMovingOffset(pull,p,folderTravel(pull,p)*f)
                     p===sheetSurface->{p.translationY=ty+d*.65f*f;p.translationX=tx;if(p===dockSurface)positionDock(maxOf(0,Math.round(d*(1-f*.65f))),false)}
+                    p===root&&screen=="home"&&currentHomeTab==4->{p.translationY=ty-p.height*.17f*f;p.alpha=1f-f*.65f}
                     p===root&&slideContent!=null&&rootBackPreview!=null->{val dir=homeSlideDirection(currentHomeTab,homeBackTab());slideContent?.translationX=-dir*d*f;rootBackPreview?.translationX=dir*d*(1-f);slideIndicator?.x=slideIndicatorX+(slideIndicatorTarget-slideIndicatorX)*f}
                     p===root&&rootBackPreview==null||hasSettingsSubpage()&&p===settingsHub?.scroller()->Unit
                     else->p.translationX=tx+direction*d*.80f*f
@@ -1053,14 +1070,14 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
                         slideIndicator?.animate()?.x(slideIndicatorX)?.setDuration(duration)?.start()
                     }
                     val oldRootLayer=rootBackPreview;val oldSheetLayer=sheetBackPreview
-                    p.animate().translationX(tx).translationY(ty).setDuration(duration).withEndAction{if(rootBackPreview===oldRootLayer&&sheetBackPreview===oldSheetLayer)clearBackLayers()}.start()
+                    p.animate().translationX(tx).translationY(ty).alpha(1f).setDuration(duration).withEndAction{if(rootBackPreview===oldRootLayer&&sheetBackPreview===oldSheetLayer)clearBackLayers()}.start()
                     if(p===dockSurface)positionDock(p.height,true)
                     if(p===sheetSurface)sheet?.window?.setDimAmount(if(sheetHistory.isEmpty()).64f else .30f)
                 };preview=null
             }
             override fun onBackInvoked(){
                 local?.close();local=null;val old=preview;preview=null
-                if(old!=null&&!isFolder&&old!==dockSurface&&old!==sheetSurface){old.translationX=tx;old.translationY=ty}
+                if(old!=null&&!isFolder&&old!==dockSurface&&old!==sheetSurface){old.translationX=tx;old.translationY=ty;old.alpha=1f}
                 clearBackLayers();completingPredictiveBack=old!=null
                 try{commit.run()}finally{completingPredictiveBack=false}
             }
@@ -1089,17 +1106,17 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
         if(screen=="home"&&currentHomeTab==5&&townUi?.hasBack()==true){townUi?.goBack();return}
         if(screen=="private"){privateOverlayBack?.run()?:returnToGrimoire();return}
         if(screen=="draw"){showDrawHandover();return}
-        if(screen=="board"){showHome();return}
-        if(screen=="home"&&currentHomeTab!=0){
-            if(currentHomeTab==4){closeSettings(false);return}
-            currentHomeTab=homeBackTab();showHome();return
+        if(screen=="board"){goBackHomeRoute();return}
+        if(screen=="home"&&(currentHomeTab!=0||hasTabHistory())){
+            if(currentHomeTab==4){closeSettings(!completingPredictiveBack);return}
+            goBackHomeRoute();return
         }
         if(screen=="home")homeEditDiscard?.let{it.run();return}
         super.onBackPressed()
     }
     override fun onBackPressed(){handleBack()}
 
-fun teamColor(i:Int):Int=when(i){0->BLUE;1->TEAL;2->RED;3->DEMON;else->GOLD}
+fun teamColor(i:Int):Int=when(i){0->BLUE;1->TEAL;2->RED;3->DEMON;6->TravellerInk.loricColor();else->GOLD}
 fun teamLabel(i:Int):String=arrayOf("Townsfolk","Outsiders","Minions","Demons","Travellers")[i]
 fun toggleBag(r:GrimoireData.Role,origin:View?){
     if(r.id=="lilmonsta"){
@@ -1149,17 +1166,15 @@ fun seatRoleRow(role:GrimoireData.Role,seat:String,click:Runnable):LinearLayout{
     val item=row();item.setPadding(dp(8f),dp(4f),dp(8f),dp(4f));item.background=bg(SURFACE,LINE,10f)
     item.addView(GrimoireBoard.TokenView(this,data,role,if(role.evil())"evil" else "good",false,false,0),lp(48,48))
     val detail=vertical()
-    val title=text(role.name,14f,TEXT,false);title.typeface=AppTypography.bold(this,data.bodyFont);fitLine(title,11f,14f);add(detail,title,-1,24,1)
+    val title=text(role.name,14f,if(role.team=="loric")TravellerInk.loricColor() else TEXT,false);title.typeface=AppTypography.bold(this,data.bodyFont);fitLine(title,11f,14f);add(detail,title,-1,24,1)
     val sub=text(seat,12f,GOLD,false);fitLine(sub,10f,12f);add(detail,sub,-1,22,0)
     item.addView(detail,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=dp(8f)})
     item.contentDescription="${role.name}, $seat";item.setOnClickListener{haptic();click.run()};item.isFocusable=true;pressFeedback(item);return item
 }
 override fun select(i:Int){
     if(i !in data.players.indices)return
-    if(adaptiveGrim()){
-        val retained=sheetHistory.any{it.caption.startsWith("Seat ")}
-        while(retained&&hasActiveSheet()&&activePage?.caption?.startsWith("Seat ")!=true&&sheetHistory.isNotEmpty())restoreParentSheet()
-    }
+    // The inspector owns its latest panel; selecting a different player
+    // must not pop an unrelated retained Setup/More/Script page.
     openPlayer(i)
 }
 override fun radialAction(seat:Int,action:String){
@@ -1296,7 +1311,7 @@ fun fabledMenu(){
             for(team in listOf("fabled","loric")){
                 val filtered=roles.filter{it.team==team&&(all||it.id in data.scriptIds)&&it.name.lowercase(Locale.US).contains(query)}
                 if(filtered.isEmpty())continue
-                add(list,ScriptTools.sectionHeading(this,if(team=="fabled")"Fabled" else "Loric",null,filtered.size.toString(),GOLD),-1,-2,6)
+                add(list,ScriptTools.sectionHeading(this,if(team=="fabled")"Fabled" else "Loric",null,filtered.size.toString(),if(team=="loric")TravellerInk.loricColor()else GOLD),-1,-2,6)
                 NativePicker.rows(this,list,filtered,true,{r->
                     data.checkpoint()
                     if(r.id in data.fabled){data.fabled.remove(r.id);data.supportPositions.remove(r.id)}else{data.fabled.add(r.id);setupPing(r)}

@@ -49,7 +49,10 @@ internal class GrimToolsController(private val h:MainActivity){
                 }
                 refreshArrangement()
             }
-            add(arrangementSection,disclosure,-1,48,4)
+            // The size slider and arrangement disclosure live in one card.
+            // Insert the disclosure after the persistent scale group, before
+            // the expandable placement/display controls.
+            controls.addView(disclosure,controls.indexOfChild(expanded),LinearLayout.LayoutParams(-1,dp(48f)).apply{bottomMargin=dp(4f)})
             add(arrangementSection,controls,-1,-2,4)
             refreshArrangement()
             add(section("reference"),referenceCard(),-1,-2,8)
@@ -57,9 +60,9 @@ internal class GrimToolsController(private val h:MainActivity){
             sectionLine(gameSection,"Game","file-text",6)
             val game=row()
             val export=playerManagerAction("share-2","Export game","Export game (The Grim)",Runnable{exportCurrentGrim()})
-            val archive=playerManagerAction("file-text","Archive & new","Archive & start new",Runnable{startSetup()})
+            val archive=playerManagerAction("plus","Start New","Start New",Runnable{startSetup()})
             val caution=archiveWarningColor(data.theme == "light")
-            archive.background=bg(SURFACE,caution,9f);IconGlyph.apply(archive.getChildAt(0) as TextView,"file-text",caution,19,false)
+            archive.background=bg(SURFACE,caution,9f);IconGlyph.apply(archive.getChildAt(0) as TextView,"plus",caution,19,false)
             (archive.getChildAt(1) as TextView).setTextColor(caution)
             val end=playerManagerAction("x","End game","End game",Runnable{endGameMenu()})
             end.background=bg(SURFACE,RED,9f);IconGlyph.apply(end.getChildAt(0) as TextView,"x",RED,19,false)

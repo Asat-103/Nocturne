@@ -211,6 +211,9 @@ public class ArrangementInteraction11Spec {
         View detail=root.findViewWithTag("grim-more-arrangement-content");Assert.assertNotNull(detail);Assert.assertEquals(View.GONE,detail.getVisibility());
         SeekBar alwaysScale=root.findViewWithTag("grim-token-scale");
         Assert.assertNotNull(alwaysScale);Assert.assertTrue("Token slider remains usable while collapsed",alwaysScale.isShown());
+        View scaleGroup=root.findViewWithTag("grim-token-scale-group"),disclosure=root.findViewWithTag("grim-more-arrangement-disclosure");
+        Assert.assertSame("Scale and disclosure share card",scaleGroup.getParent(),disclosure.getParent());
+        Assert.assertTrue("Disclosure is below token size",((ViewGroup)scaleGroup.getParent()).indexOfChild(scaleGroup)<((ViewGroup)scaleGroup.getParent()).indexOfChild(disclosure));
         tap(desc(root,"Expand Arrange & display"));root=surface(a);
         Assert.assertSame("Same slider instance retains gesture/state",alwaysScale,root.findViewWithTag("grim-token-scale"));
         tap(desc(root,"Expand arrangement editor"));root=surface(a);

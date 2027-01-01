@@ -52,8 +52,8 @@ public class Alpha21PresentationSpec {
   c.bind(item.put("score",18),0,false);Assert.assertEquals(View.VISIBLE,metric.getVisibility());Assert.assertEquals("18",metric.getText().toString());Assert.assertTrue(metric.getContentDescription().toString().contains("likes"));
   a.finish();
  }
- @Test public void settingsArchiveShortcutUsesSharedSavedGameDestination(){
+ @Test public void settingsArchiveShortcutStaysInSettingsScene(){
   MainActivity a=launch();a.navigateHomeTab(4);View root=layout(a);View shortcut=root.findViewWithTag("settings-archives");
-  Assert.assertNotNull(shortcut);Assert.assertTrue(shortcut.performClick());layout(a);Assert.assertEquals(3,a.currentHomeTab);a.finish();
+  View scene=a.root;Assert.assertNotNull(shortcut);Assert.assertTrue(shortcut.performClick());layout(a);Assert.assertEquals(4,a.currentHomeTab);Assert.assertSame(scene,a.root);Assert.assertEquals("archives",a.settingsRoute);a.onBackPressed();layout(a);Assert.assertEquals(4,a.currentHomeTab);Assert.assertEquals("",a.settingsRoute);a.closeSettings();layout(a);Assert.assertEquals(0,a.currentHomeTab);a.finish();
  }
 }

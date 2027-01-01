@@ -31,7 +31,7 @@ internal class CharacterViewer(
         const val TILES = 3
         const val FITTED = 4
 
-        @JvmField val LABELS = arrayOf("Icons", "Single column", "Two columns", "Tiles", "Fit to screen")
+        @JvmField val LABELS = arrayOf("Icons", "Single Column", "Two Columns", "Tiles", "Fit to Screen")
         @JvmField val GLYPHS = arrayOf("grid-dense", "list", "columns-2", "layout-grid", "maximize-2")
         @JvmField val SIZES = intArrayOf(75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130)
         @JvmField val LEGACY_SIZES = intArrayOf(85, 100, 120)
@@ -58,7 +58,8 @@ internal class CharacterViewer(
             val light = Color.red(MainActivity.BG) > 160
             return when {
                 role.evil() -> if (light) 0xff982f3c.toInt() else 0xffef9da4.toInt()
-                role.team == "fabled" || role.team == "loric" -> MainActivity.GOLD
+                role.team == "loric" -> TravellerInk.loricColor(light)
+                role.team == "fabled" -> MainActivity.GOLD
                 else -> if (light) 0xff245b85.toInt() else 0xffa7caff.toInt()
             }
         }
@@ -146,7 +147,7 @@ internal class CharacterViewer(
             val labels = LABELS.copyOfRange(0, if (fit) 5 else 4)
             val glyphs = GLYPHS.copyOfRange(0, labels.size)
             val width = maxOf(dp(220f), minOf(dp(288f), labels.size * touch() + dp(30f)))
-            val popup = ExpressiveChoices.Floating(h, menu, width, "Character view")
+            val popup = ExpressiveChoices.Floating(h, menu, width, "Character View")
             val dialog = popup.dialog
             val body = popup.body
             val selected = ScriptTools.t(h, LABELS[mode], 13, MainActivity.MUTED, false)
@@ -274,7 +275,6 @@ internal class CharacterViewer(
         val art=card.art as? ImageView?:return
         RoleArtwork.unbind(art);art.animate().cancel();art.setImageDrawable(null)
         card.boundRole=null
-        (card.view as? CharacterTypeTile)?.bindType(null)
     }
     fun rebindBare(card: Card, role: GrimoireData.Role, activate: Runnable,
                    reference: Runnable?, showInfo: Boolean, displayName: String,
@@ -288,7 +288,6 @@ internal class CharacterViewer(
             card.boundRole = role
         }
         if (h.data.grayscaleIcons) art.colorFilter = GrimoireBoard.MONO else art.clearColorFilter()
-        (card.view as? CharacterTypeTile)?.bindType(role.team)
         val color = teamColor(role)
         if (card.name.currentTextColor != color) card.name.setTextColor(color)
         TravellerInk.name(card.name,role,displayName)
@@ -311,8 +310,7 @@ internal class CharacterViewer(
     fun card(role: GrimoireData.Role, bare: Boolean, activate: Runnable, reference: Runnable?, showInfo: Boolean): Card {
         val tall = mode == ICONS || mode == TILES
         val doubleColumn = mode == DOUBLE
-        val tile = if(bare&&(tall||doubleColumn))CharacterTypeTile(h,true,true).apply{bindType(role.team)}
-            else if (tall || doubleColumn) h.vertical() else h.row()
+        val tile = if (tall || doubleColumn) h.vertical() else h.row()
         tile.gravity = when { tall -> Gravity.TOP or Gravity.CENTER_HORIZONTAL; doubleColumn -> Gravity.TOP; else -> Gravity.CENTER_VERTICAL }
         tile.setPadding(dp(if (tall) 4f else 6f), dp(5f), dp(if (tall) 4f else 6f), dp(5f))
         tile.background = h.bg(MainActivity.SURFACE, MainActivity.LINE, 10f)

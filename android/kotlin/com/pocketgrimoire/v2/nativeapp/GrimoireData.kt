@@ -156,6 +156,7 @@ class GrimoireData(@JvmField val context:Context) {
     @JvmField var library=JSONArray()
     @JvmField var archives=JSONArray()
     @JvmField var customInfo=JSONArray()
+    @JvmField var infoTokenOrder:MutableList<String> = ArrayList()
     @JvmField var customReminders=JSONArray()
     @JvmField var scriptIds:MutableList<String> = ArrayList()
     @JvmField var bag:MutableList<String> = ArrayList()

@@ -17,9 +17,9 @@ internal object InfoEngraving {
     // backup IDs; a retired explicit choice becomes an unillustrated card,
     // rather than silently changing the Storyteller's intended message.
     private val catalogue=listOf(
-        Choice("auto","Automatic"),Choice("none","No artwork"),
-        Choice("eye","Eye"),Choice("eyes","Eyes"),Choice("hands","Open hands"),
-        Choice("demon","Devil mask"),Choice("compass","Compass"),Choice("pray","Praying hands")
+        Choice("auto","Automatic"),Choice("none","No Artwork"),
+        Choice("eye","Eye"),Choice("eyes","Eyes"),Choice("hands","Open Hands"),
+        Choice("demon","Skull and Crossbones"),Choice("minion","Skull"),Choice("compass","Radiant Star"),Choice("pray","Praying Hands")
     )
     @JvmStatic fun choices():List<Choice> = catalogue
     @JvmStatic fun symbols():List<Pair<String,String>> = catalogue.map{it.id to it.label}
@@ -31,7 +31,8 @@ internal object InfoEngraving {
             s.contains("not in play")->"eyes"
             s.contains("selected you")||s.contains("vote")||s.contains("nominate")->"hands"
             s.contains("player is")||s=="you are"->"eye"
-            s.contains("demon")||s.contains("minions")->"demon"
+            s.contains("demon")->"demon"
+            s.contains("minion")->"minion"
             else->"compass"
         }
     }

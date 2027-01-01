@@ -36,6 +36,11 @@ internal object ExpressiveChoices {
         return w
     }
 
+    /** Centre on the anchor unless a safe edge forces a correction. */
+    @JvmStatic fun centeredX(center:Int,width:Int,safe:Rect,margin:Int):Int{
+        val left=safe.left+margin;val right=maxOf(left,safe.right-margin-width)
+        return (center-width/2).coerceIn(left,right)
+    }
     /** Floating selector positions next to its anchor, within the visible window. */
     internal class Floating(@JvmField val a:Activity,@JvmField val anchor:View,
                             @JvmField val desiredWidth:Int,title:String){
@@ -74,15 +79,33 @@ internal object ExpressiveChoices {
             if(!anchor.isAttachedToWindow&&dialog.isShowing){dialog.dismiss();return}
             val safe=Rect();anchor.getWindowVisibleDisplayFrame(safe)
             if(safe.width()<=0||safe.height()<=0)safe.set(0,0,a.resources.displayMetrics.widthPixels,a.resources.displayMetrics.heightPixels)
+            val at=IntArray(2);anchor.getLocationOnScreen(at)
+            // A separating hinge splits the available space. Stay on the pane containing
+            // the anchor rather than centering a popup over the physical gap.
+            if(a is MainActivity){
+                val hinge=a.adaptiveSeparatingHinge
+                val nav=a.navigationHost
+                if(hinge!=null&&nav!=null){
+                    val origin=IntArray(2);nav.getLocationOnScreen(origin)
+                    val fold=Rect(hinge).apply{if(width()==0&&height()>0)right++;if(height()==0&&width()>0)bottom++;offset(origin[0],origin[1])}
+                    if(Rect.intersects(fold,safe)){
+                        val cx=at[0]+anchor.width/2;val cy=at[1]+anchor.height/2
+                        if(fold.height()>fold.width()){
+                            if(cx<fold.left)safe.right=minOf(safe.right,fold.left)else if(cx>=fold.right)safe.left=maxOf(safe.left,fold.right)
+                        }else{
+                            if(cy<fold.top)safe.bottom=minOf(safe.bottom,fold.top)else if(cy>=fold.bottom)safe.top=maxOf(safe.top,fold.bottom)
+                        }
+                    }
+                }
+            }
             val margin=dp(6f);val gap=dp(5f);val width=maxOf(1,minOf(desiredWidth,safe.width()-2*margin))
             body.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(maxOf(1,safe.height()-2*margin),View.MeasureSpec.AT_MOST))
             val height=maxOf(1,minOf(safe.height()-2*margin,body.measuredHeight))
-            val at=IntArray(2);anchor.getLocationOnScreen(at)
-            val right=at[0]+anchor.width;val top=at[1];val bottom=top+anchor.height
+            val top=at[1];val bottom=top+anchor.height
             var y=bottom+gap
             if(y+height>safe.bottom-margin&&(top-gap-height>=safe.top+margin||top-safe.top>safe.bottom-bottom))y=top-gap-height
-            val x=maxOf(safe.left+margin,minOf(right-width,safe.right-margin-width))
+            val x=centeredX(at[0]+anchor.width/2,width,safe,margin)
             y=maxOf(safe.top+margin,minOf(y,safe.bottom-margin-height))
             w.attributes=w.attributes.apply{gravity=Gravity.TOP or Gravity.LEFT;this.width=width;this.height=height;this.x=x;this.y=y}
         }

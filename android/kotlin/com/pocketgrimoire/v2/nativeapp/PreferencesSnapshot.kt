@@ -78,7 +78,8 @@ class PreferencesSnapshot private constructor(
         val library: JSONArray,
         val archives: JSONArray,
         val customInfo: JSONArray,
-        val customReminders: JSONArray
+        val customReminders: JSONArray,
+        val infoTokenOrder:List<String>
     )
 
     fun writeInto(o: JSONObject): JSONObject {
@@ -92,6 +93,7 @@ class PreferencesSnapshot private constructor(
         GrimoireData.put(o,"archives",copy(collections.archives))
         GrimoireData.put(o,"customInfo",copy(collections.customInfo))
         GrimoireData.put(o,"customReminders",copy(collections.customReminders))
+        if(collections.infoTokenOrder.isNotEmpty())GrimoireData.put(o,"infoTokenOrder",array(collections.infoTokenOrder))
         GrimoireData.put(o,"arrangeMode",layout.arrangeMode)
         GrimoireData.put(o,"haptics",appearance.haptics)
         GrimoireData.put(o,"reduceMotion",appearance.reduceMotion)
@@ -189,6 +191,7 @@ class PreferencesSnapshot private constructor(
         d.archives = copy(collections.archives)
         d.customInfo = copy(collections.customInfo)
         d.customReminders = copy(collections.customReminders)
+        d.infoTokenOrder=collections.infoTokenOrder.toMutableList()
     }
 
     companion object {
@@ -279,7 +282,8 @@ class PreferencesSnapshot private constructor(
                 library=copy(d.library),
                 archives=copy(d.archives),
                 customInfo=copy(d.customInfo),
-                customReminders=copy(d.customReminders)
+                customReminders=copy(d.customReminders),
+                infoTokenOrder=d.infoTokenOrder.toList()
             ),
         )
 
@@ -344,7 +348,8 @@ class PreferencesSnapshot private constructor(
                     library=copy(o.optJSONArray("library")),
                     archives=copy(o.optJSONArray("archives")),
                     customInfo=copy(o.optJSONArray("customInfo")),
-                    customReminders=copy(o.optJSONArray("customReminders"))
+                    customReminders=copy(o.optJSONArray("customReminders")),
+                    infoTokenOrder=strings(o.optJSONArray("infoTokenOrder"))
                 ),
             )
         }

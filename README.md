@@ -47,7 +47,7 @@ Automatically illustrated script logos with adaptive lettering, artwork and colo
 
 <p align="center">
 <img src="android/screens/tablet-board.jpg" alt="Tablet grimoire and Storyteller tools" width="68%">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-<img src="android/screens/phone-grimoire-parchment.png" alt="Parchment theme on a phone" width="20%">
+<img src="android/screens/phone-grimoire-parchment.png" alt="Parchment material on a phone" width="20%">
 </p>
 
 </div>

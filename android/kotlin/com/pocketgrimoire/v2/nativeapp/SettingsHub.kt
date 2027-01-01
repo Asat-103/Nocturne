@@ -68,7 +68,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
 
     fun visibleRoute(): String = if (splitMode && h.settingsRoute.isEmpty()) "appearance" else h.settingsRoute
     fun selectedCategory(): String = visibleRoute().let { if (it.startsWith("appearance/")) "appearance" else it }
-    fun child(): Boolean = if (splitMode) h.settingsRoute.startsWith("appearance/") else h.settingsRoute.isNotEmpty()
+    fun child(): Boolean = if (splitMode) h.settingsRoute.contains("/") || h.settingsRoute=="archives" else h.settingsRoute.isNotEmpty()
     fun scroller(): ScrollView? {
         if (splitMode) return detailScroll
         var v: View = host
@@ -81,7 +81,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     }
     fun usableWidthDp(): Int = Math.round((if(splitMode&&detailWidth>0)detailWidth else standaloneWidth())/density)
     fun remember() { scroller()?.let { h.settingsOffsets[visibleRoute()] = it.scrollY } }
-    fun parent(route: String): String = if (route.startsWith("appearance/")) "appearance" else ""
+    fun parent(route: String): String = when { route=="archives" -> h.settingsArchivesParent; route.contains("/") -> route.substringBeforeLast("/"); else -> "" }
     /** Recreate a real predecessor viewport even after a theme refresh or
      * a resize cleared transient views. Never leave predictive Back sliding
      * the current viewport over an empty background. */
@@ -109,6 +109,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     private fun go(route:String,dir:Int,animate:Boolean) {
         if(splitMode&&route==visibleRoute())return
         remember()
+        if(route=="archives"&&h.settingsRoute!="archives")h.settingsArchivesParent=h.settingsRoute.takeUnless{it.endsWith("archives")}?:""
         h.settingsRoute=route;draw(animate,dir)
     }
     fun findDescription(v: View, desc: String): View? {
@@ -134,7 +135,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         val shown = body
         val y = h.settingsOffsets.getOrDefault(route, 0)
         scroller()?.let { sc -> if (animate) sc.scrollTo(0, 0); sc.post { if (page === shown && route == visibleRoute()) sc.scrollTo(0, y) } }
-        if (animate && !h.data.reduceMotion) { shown.translationX = (dir * dp(28)).toFloat(); shown.alpha = 1f; shown.animate().translationX(0f).setDuration(220).start() }
+        if (animate && !h.data.reduceMotion) { shown.translationX = (dir * dp(22)).toFloat(); shown.alpha = 0f; shown.animate().translationX(0f).alpha(1f).setDuration(200).start() }
         h.updateBackRegistration()
     }
 
@@ -148,6 +149,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
             "grimoire" -> grimoire()
             "scripts" -> scriptPreferences()
             "data" -> data()
+            "archives", "data/archives" -> h.renderGames(body)
             "about" -> about()
             else -> root()
         }
@@ -189,7 +191,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         val categories=requireNotNull(categoryScroll)
         val nav=requireNotNull(splitNav)
         val y=categories.scrollY;nav.removeAllViews()
-        val saved=compactTile("folder-open","Saved games & archives",archiveSubtitle(),Runnable{h.navigateHomeTab(3)},false)
+        val saved=compactTile("folder-open","Saved games & archives",archiveSubtitle(),Runnable{gotoPage("archives",1)},false)
         saved.tag="settings-archives";nav.addView(saved,size(-1,-2).apply{topMargin=dp(3);gravity=Gravity.CENTER_HORIZONTAL})
         for(i in ROUTES.indices){
             val chosen=ROUTES[i]==selectedCategory()
@@ -216,7 +218,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
 
     fun caption(route: String): String = when(route) {
         "appearance" -> "Appearance";"appearance/colours"->"Theme & colour";"appearance/surface"->"Material";"appearance/typography"->"Typography & scale"
-        "personalization"->"Personalization";"grimoire"->"Grimoire";"scripts"->"Content & PDF";"data"->"Data & backups";"about"->"About";else->"Settings"
+        "archives","data/archives"->"Saved Games";"personalization"->"Personalization";"grimoire"->"Grimoire";"scripts"->"Content & PDF";"data"->"Data & backups";"about"->"About";else->"Settings"
     }
     fun syncHeader(): Boolean {
         val anchor=if(splitMode)host else scroller()?:return false
@@ -252,7 +254,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
 
     private fun archiveSubtitle():String = when(val count=h.data.archives.length()){0->"No archived games";1->"1 saved game";else->"$count saved games"}
     fun root(){
-        val saved=compactTile("folder-open","Saved games & archives",archiveSubtitle(),Runnable{h.navigateHomeTab(3)},false)
+        val saved=compactTile("folder-open","Saved games & archives",archiveSubtitle(),Runnable{gotoPage("archives",1)},false)
         saved.tag="settings-archives";saved.minimumHeight=maxOf(h.touchSize(),dp(64));add(body,saved,gap=10)
         val usable=usableWidthDp()/maxOf(1f,h.uiScale())
         val cols=if(usable>=560)3 else if(usable>=300)2 else 1
@@ -491,7 +493,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
             if(h.data.recoveryPending()){h.actionDivider(recovery);rowTile(recovery,"file-up","Restore a full backup","Choose a previously exported backup",Runnable{h.pick(MainActivity.IMPORT_BACKUP)},true)}
             add(body,recovery,gap=10)
         }
-        rowTile("folder-open","Saved games & archives",archiveSubtitle()+" · View and restore snapshots",Runnable{h.navigateHomeTab(3)})
+        rowTile("folder-open","Saved games & archives",archiveSubtitle()+" · View and restore snapshots",Runnable{gotoPage("data/archives",1)})
         rowTile("file-down","Backup & restore","Export appearance, layout or full private data",Runnable(h::backupRestorePage));h.insetDivider(body,8)
         rowTile("rotate-cw","Reset options","Choose which settings or saved data to clear",Runnable(h::resetOptions))
         val privacy=card();headingText(privacy,"Privacy");toggle(privacy,"Protect screenshots & Recents",h.data.privacyProtection){h.data.privacyProtection=it;h.applyPrivacyProtection()}

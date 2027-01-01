@@ -43,9 +43,9 @@ public class SettingsOnboardingAlpha08Spec {
         MainActivity a=launch();a.data.theme="dark";a.data.homebrewDiscovery=false;a.data.hiddenHomeTabs.add("7");
         FirstRunHelp.replay(a);View s=sheet(a);
         Assert.assertNotNull(s.findViewWithTag("onboarding-step-0"));Assert.assertNull(text(s,"Show homebrew"));
-        for(String name:List.of("Nocturne","Midnight","Rosewood","Druid","Moonlight","Parchment"))Assert.assertNotNull(s.findViewWithTag("theme-preset:"+name));
+        for(String name:List.of("Nocturne","Sapphire","Rosewood","Druid","Amethyst","Amber","Monochrome","Verdigris"))Assert.assertNotNull(s.findViewWithTag("theme-preset:"+name));
         Assert.assertNotNull(s.findViewWithTag("appearance-mode-selector"));Assert.assertNull(text(s,"Theme colour"));
-        click(s,"Moonlight");Assert.assertEquals("dark",a.data.theme);click(s,"Light");Assert.assertEquals("dark",a.data.theme);
+        click(s,"Amethyst");Assert.assertEquals("dark",a.data.theme);click(s,"Light");Assert.assertEquals("dark",a.data.theme);
         click(s,"Next");s=sheet(a);Assert.assertNotNull(s.findViewWithTag("onboarding-step-1"));
         Assert.assertNull(text(s,"Wiki"));click(s,"Show homebrew");Assert.assertFalse(a.data.homebrewDiscovery);
         click(s,"Next");s=sheet(a);Assert.assertNotNull(s.findViewWithTag("onboarding-step-2"));click(s,"Wiki");
@@ -62,7 +62,7 @@ public class SettingsOnboardingAlpha08Spec {
     @Test public void presetsAndCollapsedCustomTheme(){
         MainActivity a=launch();a.data.theme="dark";a.data.accent="gold";a.data.backgroundPalette="classic";
         a.navigateHomeTab(4);layout(a);a.settingsHub.gotoPage("appearance",1);View root=layout(a);
-        for(String name:List.of("Nocturne","Midnight","Rosewood","Druid","Moonlight","Parchment"))Assert.assertNotNull(root.findViewWithTag("theme-preset:"+name));
+        for(String name:List.of("Nocturne","Sapphire","Rosewood","Druid","Amethyst","Amber","Monochrome","Verdigris"))Assert.assertNotNull(root.findViewWithTag("theme-preset:"+name));
         View controls=root.findViewWithTag("theme-custom-controls");Assert.assertNotNull(controls);Assert.assertEquals(View.GONE,controls.getVisibility());
         click(root,"Custom theme");root=layout(a);Assert.assertEquals(View.VISIBLE,root.findViewWithTag("theme-custom-controls").getVisibility());
         click(root,"Light");root=layout(a);Assert.assertEquals("light",a.data.theme);click(root,"Rosewood");root=layout(a);Assert.assertEquals("light",a.data.theme);Assert.assertEquals("coral",a.data.accent);Assert.assertEquals("oxblood",a.data.backgroundPalette);

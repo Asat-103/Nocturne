@@ -27,6 +27,7 @@ internal class GrimFocusWorkspace(private val host: MainActivity) : LinearLayout
     private var travel = 0
     private var previousViewport = 0
     private var peekPress = false
+    private var inspectorOpacity=0f
 
     init { orientation = HORIZONTAL; clipChildren = true; clipToPadding=true; isClickable = true }
 
@@ -82,10 +83,13 @@ internal class GrimFocusWorkspace(private val host: MainActivity) : LinearLayout
     // The parked peek is an affordance, not a clipped thumbnail of controls.
     // Keep the actual panel mounted and measured, but hide its content and
     // accessibility descendants until the workspace enters focus.
-    private fun showInspectorContent(visible:Boolean){
+    private fun showInspectorContent(visible:Boolean)=setInspectorContent(if(visible)1f else 0f,visible)
+
+    private fun setInspectorContent(alpha:Float,accessible:Boolean){
         val group=inspector as? ViewGroup ?: return
-        group.importantForAccessibility=if(visible) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        for(i in 0 until group.childCount)group.getChildAt(i).alpha=if(visible)1f else 0f
+        inspectorOpacity=alpha
+        group.importantForAccessibility=if(accessible) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        for(i in 0 until group.childCount){val child=group.getChildAt(i);if(child.alpha!=alpha)child.alpha=alpha}
     }
 
     fun focusInspector(value: Boolean, animate: Boolean = true) {
@@ -97,11 +101,11 @@ internal class GrimFocusWorkspace(private val host: MainActivity) : LinearLayout
         if(!animate || host.data.reduceMotion || !ValueAnimator.areAnimatorsEnabled() || !isLaidOut) {
             scrollTo(next,0);showInspectorContent(value);focusChanged?.run(); return
         }
-        showInspectorContent(true)
-        animation=ValueAnimator.ofInt(scrollX,next).apply {
+        val startScroll=scrollX;val startOpacity=inspectorOpacity;val targetOpacity=if(value)1f else 0f
+        animation=ValueAnimator.ofFloat(0f,1f).apply {
             duration=280
             interpolator=PathInterpolator(.2f,.75f,.25f,1f)
-            addUpdateListener { scrollTo(it.animatedValue as Int,0) }
+            addUpdateListener { val t=it.animatedValue as Float;scrollTo((startScroll+(next-startScroll)*t).roundToInt(),0);setInspectorContent(startOpacity+(targetOpacity-startOpacity)*t,false) }
             addListener(object:android.animation.AnimatorListenerAdapter() {
                 override fun onAnimationEnd(a:android.animation.Animator) {
                     if(animation===a){animation=null;scrollTo(if(inspectorPrimary)travel else 0,0);showInspectorContent(inspectorPrimary);focusChanged?.run()}
@@ -123,15 +127,14 @@ internal class GrimFocusWorkspace(private val host: MainActivity) : LinearLayout
     private fun onPull(e:MotionEvent):Boolean {
         val rect=Rect()
         for(id in host.visiblePullOrder()){
-            val tab=host.tabFor(id)?:continue
-            if(tab.isShown&&tab.getGlobalVisibleRect(rect)&&rect.contains(e.rawX.toInt(),e.rawY.toInt()))return true
+            for(tab in arrayOf(host.tabFor(id),host.closeFor(id)))if(tab!=null&&tab.isShown&&tab.getGlobalVisibleRect(rect)&&rect.contains(e.rawX.toInt(),e.rawY.toInt()))return true
         }
         return false
     }
 
     override fun dispatchTouchEvent(e: MotionEvent):Boolean {
         when(e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { downX=e.x;downY=e.y;downTime=e.eventTime;tapPane=if(onPull(e))-1 else paneAt(e.x);peekPress=!inspectorPrimary&&animation==null&&tapPane==1 }
+            MotionEvent.ACTION_DOWN -> { downX=e.x;downY=e.y;downTime=e.eventTime;tapPane=if(onPull(e))-1 else paneAt(e.x);peekPress=animation==null&&tapPane>=0&&(tapPane==1)!=inspectorPrimary }
             MotionEvent.ACTION_MOVE -> if(abs(e.x-downX)>slop || abs(e.y-downY)>slop)tapPane=-1
             MotionEvent.ACTION_POINTER_DOWN,MotionEvent.ACTION_CANCEL -> tapPane=-1
         }

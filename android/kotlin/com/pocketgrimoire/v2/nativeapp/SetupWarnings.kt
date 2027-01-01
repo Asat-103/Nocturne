@@ -1,6 +1,5 @@
 package com.pocketgrimoire.v2.nativeapp
 
-import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -106,9 +105,8 @@ internal object SetupWarnings {
         if(choices.isEmpty())lines.add("Conflicting setup rules: select a Storyteller-approved composition.")
         if(choices.size>1)lines.add("More than one legal starting split. Tap a count or choose a split below.")
         if(lilAvailable&&data.setupReference.isEmpty())lines.add("Lil’ Monsta setup is available: the Demon token is not drawn by a player.")
-        if(lines.isEmpty()){host.visibility=View.GONE;return@with}
+        if(lines.isEmpty()){host.visibility=View.GONE;h.setupWarningButton=null;h.roleRows?.let{it.setPadding(it.paddingLeft,it.paddingTop,it.paddingRight,0)};return@with}
         host.visibility=View.VISIBLE
-        val plate=vertical().apply{setPadding(dp(8f),dp(4f),dp(8f),dp(4f));background=bg(RAISED,GOLD,10f);elevation=dp(3f).toFloat()}
         val showRules=Runnable{
             openBottom("Setup warnings",610){l->
                 val body=vertical()
@@ -125,26 +123,16 @@ internal object SetupWarnings {
                 add(l,pill("Done",true){dismissUserSheet()},-1,48,0)
             }
         }
-        val config=resources.configuration
-        if(config.screenHeightDp<500&&config.screenWidthDp>=550){
-            val compact=pill(lines.size.toString(),false,showRules).apply{
-                contentDescription="Read all setup rules and jinxes";setTextColor(GOLD);background=bg(RAISED,GOLD,10f)
-                setPadding(dp(4f),0,dp(4f),0)
-            }
-            IconGlyph.apply(compact,"triangle-alert",GOLD,18,true)
-            add(host,compact,-1,48,0);return@with
+        val chip=pill(if(lines.size==1)"Setup rule" else "${lines.size} setup rules",false,showRules).apply{
+            tag="setup-warning-chip";contentDescription="Read all setup rules and jinxes"
+            setTextColor(GOLD);background=bg(RAISED,GOLD,14f);setPadding(dp(10f),0,dp(10f),0)
+            minWidth=touchSize();minHeight=touchSize();elevation=dp(4f).toFloat();isSingleLine=true;h.fitLine(this,10f,13f)
         }
-        val head=row()
-        val heading=text(if(lines.size==1)"Setup rule" else "${lines.size} setup rules / jinxes",13f,GOLD,false).apply{gravity=Gravity.CENTER_VERTICAL}
-        IconGlyph.apply(heading,"triangle-alert",GOLD,18,true)
-        head.addView(heading,LinearLayout.LayoutParams(0,dp(48f),1f))
-        val expand=pill("View all",false,showRules).apply{contentDescription="Read all setup rules and jinxes"}
-        head.addView(expand,lp(100,48));add(plate,head,-1,48,0)
-        if(config.screenHeightDp>=500&&config.screenWidthDp/layoutScale()>360){
-            val first=text(lines[0],13f,TEXT,false).apply{maxLines=2;ellipsize=TextUtils.TruncateAt.END;contentDescription=lines[0];setOnClickListener{showRules.run()}}
-            add(plate,first,-1,-2,0)
-        }
-        add(host,plate,-1,-2,2)
+        IconGlyph.apply(chip,"triangle-alert",GOLD,17,true)
+        h.setupWarningButton=chip
+        host.addView(chip,LinearLayout.LayoutParams(-2,setupTouch(48)))
+        // Scroll the final character row completely above the floating chip.
+        h.roleRows?.let{it.setPadding(it.paddingLeft,it.paddingTop,it.paddingRight,setupTouch(48)+dp(12f))}
     }
     @JvmStatic fun ping(h:MainActivity,role:GrimoireData.Role?){
         if(role==null)return

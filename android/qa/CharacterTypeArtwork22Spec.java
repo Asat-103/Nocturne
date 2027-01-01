@@ -43,7 +43,7 @@ public class CharacterTypeArtwork22Spec {
         CharacterViewer viewer=new CharacterViewer(a,"type-art-qa",CharacterViewer.TILES,false);
         viewer.mode(CharacterViewer.TILES);
         CharacterViewer.Card card=viewer.card(a.data.role("washerwoman"),true,()->{},null,true);
-        Assert.assertTrue(card.view instanceof CharacterTypeTile);
+        Assert.assertEquals("Tiles have no category watermark view",LinearLayout.class,card.view.getClass());
         Assert.assertEquals(2,card.view.getChildCount()); // artwork and copy stay intact; no watermark child
         Assert.assertEquals("Washerwoman",card.name.getText().toString());
         viewer.rebindBare(card,a.data.role("imp"),()->{},null,true,"Imp",true,"Imp");
@@ -51,5 +51,20 @@ public class CharacterTypeArtwork22Spec {
         Assert.assertTrue(card.view.isSelected());
         Assert.assertEquals(2,card.view.getChildCount());
         a.finish();
+    }
+    @Test public void loricUsesGreenAcrossThemesAndRecycling()throws Exception{
+        Context c=RuntimeEnvironment.getApplication();c.getSharedPreferences("pg_native_v2",0).edit().clear().commit();
+        c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).putBoolean("context_hints_enabled",false).commit();
+        MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
+        GrimoireData.Role loric=new GrimoireData.Role(new org.json.JSONObject().put("id","qa-loric").put("name","Loric Fixture").put("team","loric").put("ability","Fixture"));
+        for(String mode:List.of("dark","light")){a.data.theme=mode;a.applyTheme();boolean light=mode.equals("light");int green=TravellerInk.loricColor(light);
+            Assert.assertEquals(green,CharacterViewer.teamColor(loric));
+            android.text.Spanned styled=(android.text.Spanned)TravellerInk.text("Loric Fixture","loric",light);
+            var spans=styled.getSpans(0,styled.length(),android.text.style.ForegroundColorSpan.class);Assert.assertEquals(1,spans.length);Assert.assertEquals(green,spans[0].getForegroundColor());
+            CharacterViewer viewer=new CharacterViewer(a,"loric-qa",CharacterViewer.TILES,false);viewer.mode(CharacterViewer.TILES);
+            CharacterViewer.Card card=viewer.card(loric,true,()->{},null,true);Assert.assertEquals(green,card.name.getCurrentTextColor());
+            viewer.rebindBare(card,a.data.role("imp"),()->{},null,true,"Imp",false,"Imp");Assert.assertNotEquals(green,card.name.getCurrentTextColor());Assert.assertEquals("Imp",card.name.getText().toString());
+            ScriptTools.SectionHeading heading=ScriptTools.sectionHeading(a,"Loric",null,"1",MainActivity.GOLD);Assert.assertEquals(green,heading.label.getCurrentTextColor());
+        }a.finish();
     }
 }

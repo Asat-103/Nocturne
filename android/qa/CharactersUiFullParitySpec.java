@@ -24,7 +24,7 @@ public class CharactersUiFullParitySpec {
     @Test public void actualGlossaryFilterCreatorAndArchiveIsolation()throws Exception{
         MainActivity a=launch();CharactersUi ui=a.glossaryPage;int seats=a.data.players.size();String live=a.data.publicScript.toString();int saved=a.data.library.length();
         capture(layout(a),"01-glossary");
-        View filter=desc(layout(a),"Character filters");Assert.assertNotNull(filter);filter.performClick();
+        View filter=desc(layout(a),"Character Filters");Assert.assertNotNull(filter);filter.performClick();
         View panel=sheet(a);View demons=desc(panel,"Demons, selected");Assert.assertNotNull(demons);demons.performClick();Assert.assertFalse(ui.state.glossary.teams.contains("demon"));capture(sheet(a),"02-filter");
         a.dismissUserSheet();layout(a);
         EditText search=(EditText)desc(layout(a),"Search names or abilities");Assert.assertNotNull(search);search.setText("imp");layout(a);Assert.assertEquals("imp",ui.state.glossary.query);

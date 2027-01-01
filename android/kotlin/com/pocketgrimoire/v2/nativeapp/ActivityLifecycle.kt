@@ -33,7 +33,7 @@ internal class ActivityLifecycle(private val h:MainActivity) {
         if(state!=null) {
             val tab=state.getInt("nocturne-home-tab",0);h.currentHomeTab=if(h.data.homeTabVisible(tab)) tab else 0
             h.scriptsSaved=state.getBoolean("nocturne-saved-scripts",false);h.scriptsHomebrew=h.data.homebrewDiscovery && state.getBoolean("nocturne-homebrew-scripts",false)
-            h.settingsReturnTab=state.getInt("nocturne-settings-return",0);h.settingsReturnCovered=state.getBoolean("nocturne-settings-covered",false);h.gamesReturnTab=state.getInt("nocturne-games-return",4)
+            state.getIntArray("nocturne-tab-history")?.takeLast(24)?.filter{it in 0..8&&it!=2}?.forEach(h.tabHistory::addLast);h.settingsReturnTab=state.getInt("nocturne-settings-return",0);h.settingsReturnCovered=state.getBoolean("nocturne-settings-covered",false);h.gamesReturnTab=state.getInt("nocturne-games-return",4)
             h.restoreSettingsRouteState(state);AdaptiveCataloguePane.restoreState(h,state)
         }
         if(h.data.drawActive) { if(h.data.manualDraw) { h.showBoard();h.manualSheet() } else h.showDrawHandover() }
@@ -62,7 +62,7 @@ internal class ActivityLifecycle(private val h:MainActivity) {
     fun save(state:Bundle) {
         if(h.data==null) return
         state.putInt("nocturne-home-tab",h.currentHomeTab);state.putBoolean("nocturne-saved-scripts",h.scriptsSaved);state.putBoolean("nocturne-homebrew-scripts",h.scriptsHomebrew)
-        state.putInt("nocturne-settings-return",h.settingsReturnTab);state.putBoolean("nocturne-settings-covered",h.settingsReturnCovered);state.putInt("nocturne-games-return",h.gamesReturnTab)
+        state.putIntArray("nocturne-tab-history",h.tabHistory.toIntArray());state.putInt("nocturne-settings-return",h.settingsReturnTab);state.putBoolean("nocturne-settings-covered",h.settingsReturnCovered);state.putInt("nocturne-games-return",h.gamesReturnTab)
         h.saveSettingsRouteState(state);h.captureGrimWorkspaceState(state);AdaptiveCataloguePane.saveState(h,state)
     }
     fun newIntent(intent:Intent) { h.intent=intent;h.townUi?.receiveInvite(intent);h.handleNotificationIntent(intent) }

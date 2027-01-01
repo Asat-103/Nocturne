@@ -41,16 +41,20 @@ internal class PullPanelSurface(private val h:MainActivity) {
     private val anchorBounds=Rect()
     private val candidateBounds=Rect()
     fun stackOrder(view:View)=PullStackOrder.of(view)
-    fun currentPhysicalFolder():String? = listOfNotNull(h.nightDrawer,h.notesDrawer).maxByOrNull(PullStackOrder::of)?.tag?.toString() ?: if(h.coverDrawer!=null) "Cover" else null
+    fun currentPhysicalFolder():String? {
+        if((h.grimWorkspace as? GrimFocusWorkspace)?.isInspectorPrimary()==false)return if(h.coverDrawer!=null)"Cover" else null
+        return listOfNotNull(h.nightDrawer,h.notesDrawer).maxByOrNull(PullStackOrder::of)?.tag?.toString() ?: if(h.coverDrawer!=null) "Cover" else null
+    }
     fun physicalAboveSheet():Boolean {
         val key=currentPhysicalFolder()
         if(key==null || key=="Cover")return false
-        if(h.dockSurface!=null && !SheetController.isPullPage(h.activePage)) return false
+        if(!h.adaptiveGrim()&&h.dockSurface!=null && !SheetController.isPullPage(h.activePage)) return false
         return PullStackOrder.of(h.folderFor(key))>PullStackOrder.of(h.dockSurface)
     }
     private fun activeSurfaces(result:MutableMap<String,View> = linkedMapOf()):Map<String,View> {
         result.clear()
         h.coverDrawer?.let { result["Cover"]=it }
+        if((h.grimWorkspace as? GrimFocusWorkspace)?.isInspectorPrimary()==false)return result
         h.notesDrawer?.let { result["Notes"]=it }
         h.nightDrawer?.let { result["Night"]=it }
         val history=h.sheetHistory.descendingIterator();while(history.hasNext()){val page=history.next();val id=page.edgePullKey;val surface=page.retainedSurface;if(id!=null&&surface!=null)result[id]=surface}
@@ -250,7 +254,7 @@ internal class PullPanelSurface(private val h:MainActivity) {
         if(!h.adaptiveGrim()) return
         val sheet=h.hasActiveSheet()
         for((key,button) in h.grimDockTools) {
-            val selected=when(key) {
+            val selected=(h.grimWorkspace as? GrimFocusWorkspace)?.isInspectorPrimary()!=false && when(key) {
                 "Night"->h.nightDrawer!=null && currentPhysicalFolder()=="Night" && (!sheet || physicalAboveSheet())
                 "Notes"->h.notesDrawer!=null && currentPhysicalFolder()=="Notes" && (!sheet || physicalAboveSheet())
                 "Show"->sheet && !physicalAboveSheet() && (h.dockTool=="Info" || h.activePage?.caption=="Info")
@@ -264,7 +268,9 @@ internal class PullPanelSurface(private val h:MainActivity) {
         }
     }
     fun refreshFolders() {
-        h.refreshGrimInspector();refreshDockSelection();h.syncFolder(h.nightTab,h.nightClose,"Night",h.nightDrawer,false);h.syncFolder(h.notesTab,h.notesClose,"Notes",h.notesDrawer,false);h.syncFolder(h.coverTab,h.coverClose,"Cover",h.coverDrawer,true)
+        h.refreshGrimInspector();refreshDockSelection()
+        val parked=(h.grimWorkspace as? GrimFocusWorkspace)?.isInspectorPrimary()==false
+        h.syncFolder(h.nightTab,h.nightClose,"Night",if(parked)null else h.nightDrawer,false);h.syncFolder(h.notesTab,h.notesClose,"Notes",if(parked)null else h.notesDrawer,false);h.syncFolder(h.coverTab,h.coverClose,"Cover",h.coverDrawer,true)
         val open=activeSurfaces()
         for((id,t) in h.extraPullTabs) { if(h.addStrip!=null && h.addStripPull && id=="Add") continue;decorate(t,id,open.containsKey(id)) }
         updateStackElevation()
@@ -360,7 +366,8 @@ internal class PullPanelSurface(private val h:MainActivity) {
         val board=h.board ?: return
         if(h.boardFrame==null || h.coverDrawer!=null) return
         h.data.covered=true;h.data.save()
-        if(h.adaptiveGrim()) { board.visibility=View.INVISIBLE;board.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
+        // Keep the board physically visible under the sliding cover. Its accessibility is sealed immediately.
+        board.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         val face=GrimCoverArtwork.Face(h);face.gravity=Gravity.CENTER;face.contentDescription="Grimoire cover"
         val logo=NocturneWordmark(h);logo.tag="cover-wordmark";val caption=h.text("Grimoire Covered",15f,MUTED,false);caption.gravity=Gravity.CENTER
         val center=object:FrameLayout(h) {
@@ -380,9 +387,9 @@ internal class PullPanelSurface(private val h:MainActivity) {
         val verticalCrop=if(!h.adaptiveGrim()&&!h.edgeVertical("Cover"))reserve else 0
         val px=dp(if(h.adaptiveGrim())16 else 10);val py=dp(if(h.adaptiveGrim())12 else 8)
         face.setPadding(px+(if(ce==FourEdgePacking.RIGHT) horizontalCrop else 0),py+(if(ce==FourEdgePacking.BOTTOM) verticalCrop else 0),px+(if(ce==FourEdgePacking.LEFT) horizontalCrop else 0),py+(if(ce==FourEdgePacking.TOP) verticalCrop else 0))
-        h.coverDrawer=boundary;val shutter=h.movingFolder(boundary) ?: boundary;board.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;h.emptyBoardAction?.visibility=View.INVISIBLE
+        boundary.isClickable=true;h.coverDrawer=boundary;val shutter=h.movingFolder(boundary) ?: boundary;board.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;h.emptyBoardAction?.visibility=View.INVISIBLE
         if(h.folderDragActive) {
-            if(!h.adaptiveGrim()) board.visibility=View.VISIBLE;h.setMovingOffset("Cover",shutter,h.folderTravel("Cover",boundary))
+            board.visibility=View.VISIBLE;h.setMovingOffset("Cover",shutter,h.folderTravel("Cover",boundary))
         } else if(animate && !h.data.reduceMotion) {
             h.setMovingOffset("Cover",shutter,h.folderTravel("Cover",boundary))
             shutter.post {

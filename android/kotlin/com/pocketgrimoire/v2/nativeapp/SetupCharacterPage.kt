@@ -139,17 +139,24 @@ internal object SetupCharacterPage {
         if(!wide)h.setupAction(all,searchRow,48,3)
         val controls=h.row();controls.addView(duplicates(h),LinearLayout.LayoutParams(0,h.setupTouch(48),1f));if(!short)h.setupAction(details,controls,48,4)
         val roleRows=h.vertical().apply{if(wide)tag="setup-split-picker"};h.roleRows=roleRows;h.add(all,roleRows,-1,-2,0);h.roleScroll=h.scroll(all)
+        val roleViewport=FrameLayout(h).apply{tag="setup-role-viewport";clipChildren=false}
+        roleViewport.addView(h.roleScroll,FrameLayout.LayoutParams(-1,-1))
+        // A compact warning stays with the role list without consuming its
+        // entire width or a permanent extra footer row.
+        warnings.tag="setup-warning-floating";warnings.gravity=Gravity.END
+        roleViewport.addView(warnings,FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM or Gravity.END).apply{
+            rightMargin=h.dp(8f);bottomMargin=h.dp(6f)
+        })
         if(wide){
             val workspace=h.row()
             val splitScroll=h.scroll(details);splitScroll.isFillViewport=false
             workspace.addView(splitScroll,LinearLayout.LayoutParams(h.dp(340f),-1).apply{rightMargin=h.dp(12f)})
             val picker=h.vertical().apply{tag="setup-adaptive-picker-pane"}
             h.setupAction(picker,searchRow,48,6)
-            picker.addView(h.roleScroll,LinearLayout.LayoutParams(-1,0,1f))
+            picker.addView(roleViewport,LinearLayout.LayoutParams(-1,0,1f))
             workspace.addView(picker,LinearLayout.LayoutParams(0,-1,1f))
             l.addView(workspace,LinearLayout.LayoutParams(-1,0,1f))
-        }else l.addView(h.roleScroll,LinearLayout.LayoutParams(-1,0,1f))
-        if(!short)h.add(l,warnings,-1,-2,3)
+        }else l.addView(roleViewport,LinearLayout.LayoutParams(-1,0,1f))
         val counts=h.row()
         lateinit var random:TextView
         random=h.pill("Randomize",false){
@@ -196,7 +203,7 @@ internal object SetupCharacterPage {
         }.apply{setSingleLine(true);setPadding(h.dp(3f),0,h.dp(3f),0);setTextSize(TypedValue.COMPLEX_UNIT_PX,12.5f*h.resources.displayMetrics.density*h.uiScale());IconGlyph.apply(this,"plus",MainActivity.TEXT,17,true);minHeight=h.touchSize()}
         if(!linked(h)){h.weighted(actions,add,2);add.layoutParams.height=h.setupTouch(48)}
         if(short){
-            val footer=h.row();footer.addView(warnings,h.lp(76,52).apply{rightMargin=h.dp(4f)})
+            val footer=h.row()
             footer.addView(counts,LinearLayout.LayoutParams(0,h.setupTouch(52),.9f))
             footer.addView(actions,LinearLayout.LayoutParams(0,h.setupTouch(52),1.3f).apply{leftMargin=h.dp(5f)})
             h.setupAction(l,footer,52,0)

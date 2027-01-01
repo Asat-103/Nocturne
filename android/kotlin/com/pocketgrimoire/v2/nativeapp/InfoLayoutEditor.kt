@@ -11,7 +11,7 @@ import java.util.function.Consumer
  * Draft preference and dimensions are committed together, or not at all. */
 internal class InfoLayoutEditor private constructor(private val h:MainActivity,private val done:Runnable?){
     private val model=h.uiPersonalization
-    private val sizes=LinkedHashMap<String,Int>().apply{for(id in model.infoOrder())put(id,model.infoSize(id))}
+    private val sizes=LinkedHashMap<String,Int>().apply{for(id in model.infoOrder())put(id,if(id=="custom")1 else model.infoSize(id))}
     private val cards=LinkedHashMap<String,FrameLayout>()
     private lateinit var browse:HomeScriptGrid
     private lateinit var actions:HomeScriptGrid
@@ -46,7 +46,7 @@ internal class InfoLayoutEditor private constructor(private val h:MainActivity,p
             add(browsePane,browse,-1,-2,12)
             sectionSubheading(actionPane,"Always-visible actions")
             actions=HomeScriptGrid(h,3,cell,Consumer{refresh()});actions.tag="info-editor-actions"
-            for(id in model.infoOrder())if(!UiPersonalization.infoBrowse(id))addTile(actions,id)
+            for(id in model.infoOrder())if(!UiPersonalization.infoBrowse(id)&&id!="custom")addTile(actions,id)
             add(actionPane,actions,-1,-2,10)
             root.addView(scroll(body),LinearLayout.LayoutParams(-1,0,1f))
 
@@ -136,7 +136,7 @@ internal class InfoLayoutEditor private constructor(private val h:MainActivity,p
         status.text=label(selected)+" · "+HomeGridPacking.sizeLabel(sizes.getValue(selected))
         earlier.isEnabled=i>0;earlier.alpha=if(i>0)1f else .4f
         later.isEnabled=i>=0&&i<g.order.lastIndex;later.alpha=if(later.isEnabled)1f else .4f
-        val layout=ArrayList(browse.order).apply{addAll(actions.order)}
+        val layout=ArrayList(browse.order).apply{addAll(actions.order);add("custom")}
         val fits=UiPersonalization.infoLayoutFits(layout,sizes);saveButton.isEnabled=fits;saveButton.alpha=if(fits)1f else .45f
         if(!fits)status.text="Fit actions within 3 rows"
     }
@@ -147,7 +147,7 @@ internal class InfoLayoutEditor private constructor(private val h:MainActivity,p
     private fun reset(){
         val order=UiPersonalization.defaultInfoOrder()
         for(g in listOf(browse,actions)){
-            val subset=if(UiPersonalization.infoBrowse(g.order.first()))order.subList(0,2) else order.subList(2,6)
+            val subset=if(UiPersonalization.infoBrowse(g.order.first()))order.subList(0,2) else order.subList(2,6).filter{it!="custom"}
             for((i,id) in subset.withIndex()){val from=g.order.indexOf(id);if(from!=i)g.reflow(from,i)}
             g.commit();for(id in subset){val n=UiPersonalization.defaultInfoSize(id);sizes[id]=n;g.setSpan(id,n)}
         }
@@ -155,7 +155,7 @@ internal class InfoLayoutEditor private constructor(private val h:MainActivity,p
     }
     private fun commit()=with(h){
         try{
-            val order=ArrayList(browse.order).apply{addAll(actions.order)}
+            val order=ArrayList(browse.order).apply{addAll(actions.order);add("custom")}
             model.applyInfoLayout(order,sizes,attachRight)
         }catch(_:Exception){toast("Information layout could not be saved");return@with}
         if(done!=null)done.run()else dismissUserSheet()
@@ -163,7 +163,7 @@ internal class InfoLayoutEditor private constructor(private val h:MainActivity,p
     }
     companion object{
         @JvmStatic fun show(h:MainActivity,changed:Runnable?)=InfoLayoutEditor(h,changed).open()
-        @JvmStatic fun label(id:String)=when(id){"bluffs"->"Demon bluffs";"tokens"->"Information tokens";"attach"->"Attachments";"custom"->"New token";"character"->"Show character";else->"Show"}
+        @JvmStatic fun label(id:String)=when(id){"bluffs"->"Demon Bluffs";"tokens"->"Information Tokens";"attach"->"Attachments";"custom"->"New Custom";"character"->"Show Character";else->"Show"}
         @JvmStatic fun glyph(id:String)=when(id){"bluffs"->"users";"tokens"->"layers";"attach","custom"->"plus";"character"->"eye";else->"visibility"}
     }
 }

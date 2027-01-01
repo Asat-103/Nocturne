@@ -24,6 +24,19 @@ import kotlin.math.hypot
  * A pane's content and privacy lifecycle remain in the activity. */
 internal class PullRailGeometry(private val h:MainActivity){
     private val removal=PullRemovalTarget(h)
+    companion object {
+        fun positionsFor(h:MainActivity):Map<String,Int>{
+            val saved=h.uiPersonalization.pullPositions()
+            val current=AdaptiveWindow.of(h)
+            if(!current.workspace()||current.widthDp<=current.heightDp)return saved
+            // Landscape's supporting pane is on the right, so new/default
+            // pull handles live on the board's unobstructed left edge.
+            val defaults=LinkedHashMap(saved)
+            for((index,id) in h.visiblePullOrder().withIndex())if(!defaults.containsKey(id))
+                defaults[id]=FourEdgePacking.pack(FourEdgePacking.LEFT,(index*230).coerceAtMost(1000))
+            return defaults
+        }
+    }
     fun railHeight():Int=with(h){
         folderRail?.height?.takeIf{it>0}?:maxOf(folderTouchHeight(),(boardFrame?.height?.takeIf{it>0}?:resources.displayMetrics.heightPixels-dp(68f))-canvasTop()-canvasBottom())
     }
@@ -71,8 +84,8 @@ internal class PullRailGeometry(private val h:MainActivity){
     }
     fun extent()=maxOf(h.folderTouchWidth(),h.folderTouchHeight())
     fun layout(moving:String?,packed:Int?):Map<String,FourEdgePacking.Slot> =
-        FourEdgePacking.layout(h.visiblePullOrder(),h.uiPersonalization.pullPositions(),railWidth(),railHeight(),extent(),h.dp(4f),moving,packed)
-    fun edgeFor(id:String)=h.edgeSlots[id]?.side?:FourEdgePacking.edge(h.uiPersonalization.pullPositions()[id]?:0)
+        FourEdgePacking.layout(h.visiblePullOrder(),positionsFor(h),railWidth(),railHeight(),extent(),h.dp(4f),moving,packed)
+    fun edgeFor(id:String)=h.edgeSlots[id]?.side?:FourEdgePacking.edge(positionsFor(h)[id]?:0)
     fun vertical(id:String)=FourEdgePacking.vertical(edgeFor(id))
     fun sign(id:String)=if(edgeFor(id)==FourEdgePacking.LEFT||edgeFor(id)==FourEdgePacking.TOP)-1 else 1
     fun arrow(id:String,close:Boolean)=when(edgeFor(id)){

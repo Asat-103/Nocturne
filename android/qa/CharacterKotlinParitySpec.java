@@ -48,12 +48,12 @@ public class CharacterKotlinParitySpec {
   LinearLayout stage=a.vertical();stage.addView(options,new LinearLayout.LayoutParams(-1,a.dp(60)));a.setContentView(stage);idle();layout(stage,a.dp(375));
   View menu=findDesc(options,"Character view:");Assert.assertNotNull(menu);menu.performClick();idle();
   Dialog popup=org.robolectric.shadows.ShadowDialog.getLatestDialog();Assert.assertNotNull(popup);Assert.assertTrue(popup.isShowing());
-  View two=findDesc(popup.getWindow().getDecorView(),"Two columns");Assert.assertNotNull(two);two.performClick();idle();
+  View two=findDesc(popup.getWindow().getDecorView(),"Two Columns");Assert.assertNotNull(two);two.performClick();idle();
   Assert.assertEquals(CharacterViewer.DOUBLE,restored.mode);Assert.assertTrue(restored.abilities);Assert.assertEquals(2,changed.get());
   SeekBar slider=(SeekBar)findType(popup.getWindow().getDecorView(),SeekBar.class);Assert.assertNotNull(slider);
   SeekBar.OnSeekBarChangeListener drag=Shadows.shadowOf(slider).getOnSeekBarChangeListener();Assert.assertNotNull(drag);int previousZoom=restored.zoom;
   drag.onStartTrackingTouch(slider);drag.onProgressChanged(slider,7,true);Assert.assertEquals(previousZoom,restored.zoom);drag.onStopTrackingTouch(slider);Assert.assertEquals(7,restored.zoom);Assert.assertEquals(3,changed.get());
-  View fitted=findDesc(popup.getWindow().getDecorView(),"Fit to screen");Assert.assertNotNull(fitted);fitted.performClick();idle();Assert.assertEquals(CharacterViewer.FITTED,restored.mode);Assert.assertFalse(slider.isShown());popup.dismiss();
+  View fitted=findDesc(popup.getWindow().getDecorView(),"Fit to Screen");Assert.assertNotNull(fitted);fitted.performClick();idle();Assert.assertEquals(CharacterViewer.FITTED,restored.mode);Assert.assertFalse(slider.isShown());popup.dismiss();
   int geometry=0;
   for(int mode=0;mode<=CharacterViewer.FITTED;mode++)for(int zoom=0;zoom<CharacterViewer.SIZES.length;zoom++)for(int width:new int[]{a.dp(180),a.dp(260),a.dp(411),a.dp(620),a.dp(1000)})for(boolean bare:new boolean[]{true,false})for(boolean infoOn:new boolean[]{true,false}){
    restored.mode=mode;restored.zoom=zoom;restored.abilities=infoOn;int factor=CharacterViewer.SIZES[zoom];int base=mode==0?(bare?42:65):mode==1?52:mode==2?38:mode==4?30:57;Assert.assertEquals(Math.round(base*factor/100f),restored.artSize(bare));

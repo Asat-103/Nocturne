@@ -8,10 +8,13 @@ object ReminderCatalog {
     // These physical general markers are independent of every script and
     // role roster. Keeping the existing empty role ID representation avoids
     // introducing fake catalogue roles or breaking saved games/backups.
-    private val generalLabels=linkedMapOf("good" to "Is good","evil" to "Is evil")
+    private val generalLabels=linkedMapOf("good" to "Good Team","evil" to "Evil Team")
+    private val legacyLabels=mapOf("good" to "Is good","evil" to "Is evil")
     @JvmStatic fun generalKind(reminder:GrimoireData.Reminder):String?=
-        if(reminder.roleId.isNotEmpty())null else generalLabels.entries.firstOrNull{it.value.equals(reminder.text.trim(),true)}?.key
+        if(reminder.roleId.isNotEmpty())null else generalKind(reminder.text)
     private fun generalKind(label:String)=generalLabels.entries.firstOrNull{it.value.equals(label.trim(),true)}?.key
+        ?:legacyLabels.entries.firstOrNull{it.value.equals(label.trim(),true)}?.key
+    @JvmStatic fun generalDisplay(reminder:GrimoireData.Reminder):String=generalKind(reminder)?.let{generalLabels.getValue(it)}?:reminder.text
     private data class Key(val roleId:String,val text:String)
     private fun key(reminder:GrimoireData.Reminder)=Key(reminder.roleId,generalKind(reminder)?.let{generalLabels.getValue(it)}?:reminder.text)
     private val used=java.util.WeakHashMap<GrimoireData,LinkedHashMap<Key,Int>>()
@@ -39,7 +42,7 @@ object ReminderCatalog {
         for(id in data.fabled)add(data.role(id))
         for(role in if(allRoles)data.roles.values else data.scriptRoles())add(role)
         val result=LinkedHashMap<Key,GrimoireData.Reminder>()
-        for(label in generalLabels.values)if(("General "+label).lowercase(java.util.Locale.ROOT).contains(q))
+        for((kind,label) in generalLabels)if(("General "+label+" "+legacyLabels.getValue(kind)).lowercase(java.util.Locale.ROOT).contains(q))
             result[Key("",label)]=GrimoireData.Reminder(label,"",DEFAULT_COLOR)
         for(role in roles.values) for(label in role.reminders){
             if((role.name+" "+label).lowercase(java.util.Locale.ROOT).contains(q))

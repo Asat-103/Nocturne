@@ -44,14 +44,14 @@ public class HomebrewBrowseKotlinSpec {
     void pageAndScope(MainActivity a,HomebrewBrowseUi.Session session,String label)throws Exception{
         layout(a);layout(a);
         Assert.assertTrue(session.filter.curated);Assert.assertEquals(1,session.page);
-        View sort=desc(layout(a),"Sort directory: Curata");Assert.assertNotNull(sort);
+        View sort=desc(layout(a),"Sort Directory: Curata");Assert.assertNotNull(sort);
         capture(a,label+"-list");
         View following=desc(layout(a),"Next directory page");Assert.assertTrue(following.isEnabled());following.performClick();layout(a);Assert.assertEquals(2,session.page);capture(a,label+"-page2");
         desc(layout(a),"Previous directory page").performClick();layout(a);Assert.assertEquals(1,session.page);
-        sort=desc(layout(a),"Sort directory: Curata");sort.performClick();idle();Dialog d=org.robolectric.shadows.ShadowDialog.getLatestDialog();Assert.assertTrue(d!=null&&d.isShowing());
+        sort=desc(layout(a),"Sort Directory: Curata");sort.performClick();idle();Dialog d=org.robolectric.shadows.ShadowDialog.getLatestDialog();Assert.assertTrue(d!=null&&d.isShowing());
         AnimatedSegments status=(AnimatedSegments)tag(d.getWindow().getDecorView(),"directory-scope-popup");Assert.assertNotNull(status);Assert.assertEquals(0,status.selectedIndex());
         status.getChildAt(1).performClick();layout(a);Assert.assertFalse(session.filter.curated);Assert.assertEquals(1,session.page);
-        Assert.assertNotNull(desc(layout(a),"Sort directory: All"));
+        Assert.assertNotNull(desc(layout(a),"Sort Directory: All"));
         EditText query=(EditText)type(layout(a),EditText.class);Assert.assertNotNull(query);query.setText("Fixture 00");layout(a);Assert.assertEquals("Fixture 00",session.filter.query);capture(a,label+"-query");
     }
     @Test public void scriptsAndCachedSelectedExport()throws Exception{

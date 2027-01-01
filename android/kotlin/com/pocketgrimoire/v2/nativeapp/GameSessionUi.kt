@@ -62,7 +62,7 @@ internal class GameSessionUi(private val h:MainActivity) {
     fun startSetup() {
         if(h.data.recoveryBlocked()) { h.toast("Saving is paused. Restore a backup in Settings.");return }
         h.townUi?.let{if(it.linked()){it.openLinkedTown();return}}
-        if(h.data.hasActiveSession()) confirm("Archive the current game and begin a new setup?",Runnable {
+        if(h.data.hasActiveSession()) confirm("Start a new game? The current game will be saved in Settings > Saved Games & Archives.",Runnable {
             if(!archive()) return@Runnable
             h.data.resetGame();h.data.save();h.showBoard();h.showSetup(0)
         }) else { h.showBoard();h.showSetup(0) }

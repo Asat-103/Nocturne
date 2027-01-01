@@ -48,7 +48,7 @@ object GameBackupValidator {
         if(saved.has("version"))check(integer(saved.opt("version"),0,1),"Unsupported stored version")
         storedGameShape(saved)
         for(k in listOf("library","archives","customInfo","customReminders","scriptOrder",
-            "hiddenScripts","quickTools","homeTabOrder","hiddenHomeTabs"))storedArray(saved,k)
+            "hiddenScripts","quickTools","homeTabOrder","hiddenHomeTabs","infoTokenOrder"))storedArray(saved,k)
         storedElements(saved,"library",JSONArray::class.java)
         storedElements(saved,"archives",JSONObject::class.java)
         storedElements(saved,"customInfo",JSONArray::class.java)
@@ -116,6 +116,10 @@ object GameBackupValidator {
         validatePreferences(o)
     }
     private fun validatePreferences(o:JSONObject){
+        if(o.has("infoTokenOrder")){
+            val order=o.optJSONArray("infoTokenOrder")
+            check(order!=null&&order.length()<=1010&&strings(order).size==order.length()&&strings(order).toSet().size==order.length()&&strings(order).all{Regex("(builtin|custom):[0-9]{1,4}").matches(it)},"Invalid information token order")
+        }
         if(o.has("uiScale"))check(integer(o.opt("uiScale"),80,140),"Invalid UI scale")
         if(o.has("theme"))check(o.optString("theme") in themes,"Invalid theme")
         if(o.has("accent"))check(AppearanceDesign.accentValid(o.optString("accent")),"Invalid accent")

@@ -1,6 +1,6 @@
 Historical ink artwork in Nocturne
 Historical WebP plates use original historical scans, not recreated paths or AI
-art. The Devil Mask is an artist-authored open-license icon. Scans are cropped, resized and extracted to transparent ink. Selected
+art. Scans are cropped, resized and extracted to transparent ink. Selected
 fine-line plates have slight alpha-mask line-weight treatment; curated plates
 have fully transparent padding to prevent clipping. Nocturne tints the masks;
 no endorsement is implied. Earlier low-resolution crops and typeset symbols
@@ -24,17 +24,14 @@ plate XXVIII (Wellcome 33482i), engraving and etching. Public Domain Mark.
 https://wellcomecollection.org/works/wwyz85nm
 https://iiif.wellcomecollection.org/image/V0025817ER/full/full/0/default.jpg
 
-demon.webp - Devil Mask by Delapouite (Game-icons.net), CC BY 3.0.
-Artist-authored vector artwork, transparent foreground rasterized and padded
-for small-size legibility; tinted by Nocturne. Replaces the dense Chauveau
-mask from earlier versions. No affiliation or endorsement is implied.
-https://game-icons.net/1x1/delapouite/devil-mask.html
-https://github.com/game-icons/icons/blob/master/delapouite/devil-mask.svg
-https://creativecommons.org/licenses/by/3.0/
-
-compass.webp - Piri Reis, compass rose from 1513 chart. Public domain.
-https://commons.wikimedia.org/wiki/File:Piri_Reis_map_compass_rose.png
-https://upload.wikimedia.org/wikipedia/commons/6/6a/Piri_Reis_map_compass_rose.png
+demon.webp / minion.webp / compass.webp - Christoffel van Sichem (I),
+coat of arms depicting altar, coffin and skull and crossbones, woodcut.
+Wellcome Collection 33856i, Public Domain Mark. Crops isolate the printed
+skull-and-crossbones, a skeleton's skull, and the radiant star respectively.
+Local alpha masks extract existing strokes with transparent margins; compass
+retains its existing saved artwork identifier. No new illustrative drawing.
+https://wellcomecollection.org/works/c952k8gg
+https://iiif.wellcomecollection.org/image/V0042073/full/full/0/default.jpg
 
 pray.webp - John Bulwer, p.151, 24 hand gestures
 from Chirologia (1644). Credit: Wellcome Collection, L0071892. CC BY 4.0

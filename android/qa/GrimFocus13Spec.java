@@ -53,7 +53,9 @@ public class GrimFocus13Spec {
   b.recycle();
  }
  @Test public void focusKeepsBoardAndInspectorMounted()throws Exception{
-  View board=a.board,pane=pane();int boardWidth=board.getWidth(),paneWidth=pane.getWidth();Assert.assertTrue(boardWidth>=focus().getWidth()*.84f);Assert.assertTrue(paneWidth>=290&&paneWidth<=380);Assert.assertEquals(0,focus().getScrollX());Assert.assertEquals(0f,pane.getAlpha(),.01f);
+  View board=a.board,pane=pane();int boardWidth=board.getWidth(),paneWidth=pane.getWidth();
+  View inspector=(View)pane.getParent();Assert.assertEquals("Inspector lines up with board content top",bounds(board).top,bounds(inspector).top,1f);Assert.assertEquals("Inspector lines up with board content bottom",bounds(board).bottom,bounds(inspector).bottom,1f);
+Assert.assertTrue(boardWidth>=focus().getWidth()*.84f);Assert.assertTrue(paneWidth>=290&&paneWidth<=380);Assert.assertEquals(0,focus().getScrollX());Assert.assertEquals(0f,pane.getAlpha(),.01f);
   snap("alpha15-board-primary");
   View nightHandle=a.root.findViewWithTag("grim-panel-Night");Assert.assertSame(a.tabFor("Night"),nightHandle);nightHandle.performClick();layout();
   Assert.assertTrue(focus().isInspectorPrimary());Assert.assertEquals(1f,pane.getAlpha(),.01f);Assert.assertTrue(focus().getScrollX()>0);Assert.assertEquals(boardWidth,board.getWidth());Assert.assertEquals(paneWidth,pane.getWidth());
@@ -63,6 +65,12 @@ public class GrimFocus13Spec {
   Assert.assertSame(night,a.nightDrawer);Assert.assertEquals(boardWidth,board.getWidth());Assert.assertEquals(paneWidth,pane.getWidth());Assert.assertEquals(0,focus().getScrollX());
   focus().focusInspector(true,false);layout();Assert.assertSame(night,a.nightDrawer);
   nightHandle.performClick();layout();Assert.assertNull(a.nightDrawer);Assert.assertFalse(focus().isInspectorPrimary());
+ }
+ @Test public void animatedCoverDoesNotFlashBlankBoard(){
+  a.data.reduceMotion=false;a.showCoverDrawer(true);
+  Assert.assertEquals("The cover slides over still-visible board",View.VISIBLE,a.board.getVisibility());
+  Assert.assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,a.board.getImportantForAccessibility());
+  layout();Assert.assertEquals(View.INVISIBLE,a.board.getVisibility());
  }
  @Test public void coverMatchesLiveViewportAndRotatesWithState()throws Exception{
   a.openPlayer(2);layout();a.showCoverDrawer(false);layout();checkCover();
@@ -97,11 +105,42 @@ public class GrimFocus13Spec {
   animator.setCurrentPlayTime(100);
   View v=a.getWindow().getDecorView();int w=a.getResources().getDisplayMetrics().widthPixels,h=a.getResources().getDisplayMetrics().heightPixels;
   v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));v.layout(0,0,w,h);
+  Assert.assertTrue("Inspector content fades during the animation",panel.getAlpha()>0f&&panel.getAlpha()<1f);
   int intermediate=focus.getScrollX();Assert.assertEquals(boardWidth,board.getWidth());Assert.assertEquals(panelWidth,panel.getWidth());layout();int end=focus.getScrollX();
   Assert.assertTrue("Expected animated intermediate geometry "+start+"/"+intermediate+"/"+end,intermediate>start&&intermediate<end);
   Assert.assertSame(board,a.board);Assert.assertTrue(focus.isInspectorPrimary());
   focus.focusInspector(false,true);Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(80));focus.focusInspector(true,true);layout();
   Assert.assertTrue(focus.isInspectorPrimary());Assert.assertEquals(end,focus.getScrollX(),2f);Assert.assertEquals(boardWidth,board.getWidth());Assert.assertEquals(panelWidth,panel.getWidth());
+ }
+ @Test public void latestInspectorPanelAndParkedPullReopen(){
+  a.openPlayer(2);layout();View seat=a.dockSurface;Assert.assertNotNull(seat);Assert.assertEquals(View.VISIBLE,seat.getVisibility());
+  a.launchPullFolder("Night");layout();View night=a.nightDrawer;Assert.assertNotNull(night);
+  Assert.assertEquals(View.VISIBLE,night.getVisibility());Assert.assertEquals(View.INVISIBLE,seat.getVisibility());
+  focus().focusInspector(false,false);layout();Assert.assertFalse(a.tabFor("Night").isSelected());
+  a.launchPullFolder("Night");layout();Assert.assertSame(night,a.nightDrawer);Assert.assertTrue(focus().isInspectorPrimary());
+  a.openPlayer(3);layout();Assert.assertEquals(View.VISIBLE,a.dockSurface.getVisibility());Assert.assertEquals(View.INVISIBLE,night.getVisibility());
+ }
+ View described(View root,String description){
+  if(description.contentEquals(root.getContentDescription()==null?"":root.getContentDescription()))return root;
+  if(root instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View match=described(g.getChildAt(i),description);if(match!=null)return match;}
+  return null;
+ }
+ @Test public void setupWarningAndNestedOptionsStayInForemostPane(){
+  a.data.bag.clear();a.data.bag.add("baron");a.showSetup(1);layout();
+  View setup=a.dockSurface;Assert.assertNotNull("Tablet setup is not a dialog",setup);Assert.assertNull(a.sheet);
+  Assert.assertSame(pane(),setup.getParent());View warning=described(setup,"Read all setup rules and jinxes");Assert.assertNotNull(warning);
+  warning.performClick();layout();Assert.assertEquals("Setup warnings",a.activePage.caption);Assert.assertSame(pane(),a.dockSurface.getParent());
+  Assert.assertEquals(View.VISIBLE,a.dockSurface.getVisibility());Assert.assertEquals(View.INVISIBLE,setup.getVisibility());Assert.assertNull(a.sheet);
+  a.dismissUserSheet();layout();Assert.assertSame(setup,a.dockSurface);
+  // Route exactly as the compact duplicate/options control does.
+  a.openBottom("Setup options",420,body->a.add(body,a.pill("Done",true,()->a.dismissUserSheet()),-1,48,0));layout();
+  Assert.assertEquals(View.VISIBLE,a.dockSurface.getVisibility());Assert.assertEquals(View.INVISIBLE,setup.getVisibility());Assert.assertNull(a.sheet);
+  a.dismissUserSheet();layout();Assert.assertSame(setup,a.dockSurface);
+ }
+ @Test @Config(qualifiers="w960dp-h600dp-land-mdpi") public void landscapeDefaultsLeftButSavedEdgesRemain(){
+  a.uiPersonalization.resetPullLayout();a.showBoard();layout();Assert.assertEquals(FourEdgePacking.LEFT,a.edgeSlots.get("Cover").side);
+  a.uiPersonalization.applyPullLayout(List.of("Cover","Notes"),java.util.Map.of("Cover",FourEdgePacking.pack(FourEdgePacking.RIGHT,500)),true);
+  a.showBoard();layout();Assert.assertEquals(FourEdgePacking.RIGHT,a.edgeSlots.get("Cover").side);Assert.assertEquals(FourEdgePacking.LEFT,a.edgeSlots.get("Notes").side);
  }
  @Test public void hingeAndPortraitRemainSeparate(){
   RuntimeEnvironment.setQualifiers("w1000dp-h800dp-land-mdpi");

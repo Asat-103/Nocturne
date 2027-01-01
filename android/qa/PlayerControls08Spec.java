@@ -93,7 +93,7 @@ public class PlayerControls08Spec {
         layout.remove("infoAttachRight");layout.put("version",8);
         a.uiPersonalization.importJson(layout.toString());Assert.assertFalse(a.uiPersonalization.infoAttachRight());
         a.closeSheet();a.data.accent="teal";a.applyTheme();a.moreMenu();View tools=page(a,true);tools=page(a,true);
-        LinearLayout archive=(LinearLayout)desc(tools,"Archive & start new"),end=(LinearLayout)desc(tools,"End game");
+        LinearLayout archive=(LinearLayout)desc(tools,"Start New"),end=(LinearLayout)desc(tools,"End game");
         Assert.assertEquals(GrimToolsController.archiveWarningColor(a.data.theme.equals("light")),((TextView)archive.getChildAt(1)).getCurrentTextColor());
         Assert.assertNotEquals(MainActivity.GOLD,((TextView)archive.getChildAt(1)).getCurrentTextColor());
         Assert.assertEquals(MainActivity.SURFACE,((GradientDrawable)archive.getBackground()).getColor().getDefaultColor());

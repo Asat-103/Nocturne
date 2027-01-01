@@ -149,7 +149,7 @@ internal class HomebrewArticleUi(@JvmField val ui:CharactersUi,@JvmField val loa
             if(ownArt)art.pageKeys(listOf(thumbValue),a.data.homebrewDiscovery&&!ScriptTools.definitelyOffline(a))
             art.bind(icon,thumbValue);if(role!=null&&thumbValue.isEmpty())RoleArtwork.watch(icon,a.data,role)
         }
-        val name=text(nameValue,if(horizontal)21 else 25,GOLD,true).apply{gravity=if(horizontal)Gravity.START else Gravity.CENTER}
+        val name=text(nameValue,if(horizontal)21 else 25,if(teamValue=="loric")TravellerInk.loricColor() else GOLD,true).apply{gravity=if(horizontal)Gravity.START else Gravity.CENTER;text=TravellerInk.text(nameValue,teamValue)}
         if(!ScriptTools.shortLandscape(a))add(words,name,-2,3)
         val meta=(if(teamValue.isEmpty())"Homebrew" else CharactersUi.teamLabel(teamValue))+(if(creatorValue.isNotEmpty())" · "+creatorValue else "")
         add(words,text(meta,13,MUTED,false).apply{gravity=if(horizontal)Gravity.START else Gravity.CENTER},-2,4)
