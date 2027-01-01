@@ -4,9 +4,9 @@
 
 A tactile, customizable Android grimoire for Blood on the Clocktower.
 
-<a href="https://github.com/Asat-103/Nocturne/releases/download/v9.0.0-alpha23/Nocturne-9.0.0-Alpha23.apk"><img src="android/screens/download-nocturne.png" alt="Download Nocturne for Android" width="290"></a>
+<a href="https://github.com/Asat-103/Nocturne/releases/download/v9.0.0-alpha24/Nocturne-9.0.0-Alpha24.apk"><img src="android/screens/download-nocturne.png" alt="Download Nocturne for Android" width="290"></a>
 
-Android 8+ · [9.0.0 Alpha 23](https://github.com/Asat-103/Nocturne/releases/tag/v9.0.0-alpha23) · [Changelog](CHANGELOG.md)
+Android 8+ · [9.0.0 Alpha 24](https://github.com/Asat-103/Nocturne/releases/tag/v9.0.0-alpha24) · [Changelog](CHANGELOG.md)
 
 </div>
 
