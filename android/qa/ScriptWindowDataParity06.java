@@ -72,7 +72,10 @@ public class ScriptWindowDataParity06 {
     Assert.assertEquals(LegacyScriptWindowOracle.tagLabels(tags).toString(),tagLabels(tags).toString());Assert.assertEquals(LegacyScriptWindowOracle.cleanNote("<b>Some note</b>"),cleanNote("<b>Some note</b>"));
     CatalogueCache cache=new CatalogueCache();List<JSONObject> cards=List.of(new JSONObject().put("name","First"),new JSONObject().put("name","Second"));
     cache.put("key",4,100,"prev","next",cards,2,1000);CataloguePage page=cache.get("key",1010);Assert.assertNotNull(page);Assert.assertEquals(4,page.page);Assert.assertEquals("First",page.cards().get(0).optString("name"));cards.get(0).put("name","mutated");Assert.assertEquals("First",page.cards().get(0).optString("name"));
-    Assert.assertNull(cache.get("key",1000+15*60_000L+1));for(int i=0;i<8;i++)cache.put("page"+i,1,1,null,null,cards,2,1000);Assert.assertNull(cache.get("page0",1000));Assert.assertNotNull(cache.get("page7",1000));
+    Assert.assertNull(cache.get("key",1000+15*60_000L+1));Assert.assertNotNull("Stale entry remains for server fallback",cache.stale("key",1000+15*60_000L+1));
+    ScriptCatalogueDiskCache disk=new ScriptCatalogueDiskCache(a);disk.put(page);CataloguePage recovered=disk.get("key",1010);Assert.assertNotNull(recovered);Assert.assertEquals(page.storedAt,recovered.storedAt);Assert.assertEquals("First",recovered.cards().get(0).optString("name"));
+    Assert.assertNull(disk.get("key",1000+7L*24*60*60_000L+1));Assert.assertNull(cache.stale("key",1000+7L*24*60*60_000L+1));
+    for(int i=0;i<8;i++)cache.put("page"+i,1,1,null,null,cards,2,1000);Assert.assertNull(cache.get("page0",1000));Assert.assertNotNull(cache.get("page7",1000));
     a.finish();
   }
 }

@@ -197,7 +197,7 @@ internal object ScriptTools {
         }
         fun bind(title:String,glyph:String?,trailing:String?,color:Int){
             label.text=title;label.setTextColor(color);label.setCompoundDrawables(null,null,null,null)
-            if(!glyph.isNullOrEmpty())IconGlyph.apply(label,glyph,color,18,true)
+            if(!CharacterTypeArtwork.applyHeader(label,title,dp(activity,22),dp(activity,5))&&!glyph.isNullOrEmpty())IconGlyph.apply(label,glyph,color,18,true)
             label.gravity=Gravity.START or Gravity.CENTER_VERTICAL;label.contentDescription=title
             rule.setBackgroundColor(LINE);count.text=trailing.orEmpty();count.visibility=if(trailing.isNullOrEmpty())GONE else VISIBLE
         }

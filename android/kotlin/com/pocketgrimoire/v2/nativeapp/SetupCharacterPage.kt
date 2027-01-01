@@ -210,7 +210,10 @@ internal object SetupCharacterPage {
         for(i in 0 until 5){
             val roles=h.data.playable().filter{it.team==GrimoireData.TEAMS[i]&&it.name.lowercase(Locale.US).contains(query)}
             if(roles.isEmpty())continue
-            val group=h.text(h.teamLabel(i).uppercase(Locale.US),12f,h.teamColor(i),false).apply{typeface=Typeface.DEFAULT_BOLD};h.add(parent,group,-1,-2,5)
+            val group=h.text(h.teamLabel(i).uppercase(Locale.US),12f,h.teamColor(i),false).apply{
+                typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER_VERTICAL
+                CharacterTypeArtwork.applyHeader(this,GrimoireData.TEAMS[i],h.dp(20f),h.dp(5f))
+            };h.add(parent,group,-1,-2,5)
             if(h.tinySetup())compactRows(h,roles)else NativePicker.rows(h,parent,roles,true,true,{r->h.toggleBag(r,h.roleTiles[r.id])},{r,t->
                 h.roleTiles[r.id]=t.view;h.roleNames[r.id]=t.name;h.roleWarningBadges[r.id]=t.badge
                 t.view.setOnLongClickListener{v->v.startDragAndDrop(ClipData.newPlainText("Role",r.id),View.DragShadowBuilder(t.token),r.id,0);h.haptic();true}

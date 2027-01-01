@@ -16,8 +16,8 @@ internal object PlayerRadialMenu {
         fun hit(px:Float,py:Float)=geometry.direct(px,py)
         fun direction(px:Float,py:Float)=geometry.direction(px,py)
     }
-    private val keys=listOf("shroud","show","change","reminder","roleReminders")
-    private val titles=listOf("Shroud / unshroud","Show token","Change role","Add reminder","Role-specific reminders")
+    private val keys=listOf("shroud","show","change","reminder","roleReminders","reminderShortcuts","supportShortcuts")
+    private val titles=listOf("Shroud / unshroud","Show token","Change role","Add reminder","Role-specific reminders","Reminder token shortcuts","Support token shortcuts")
     private fun prefs(c:Context)=c.getSharedPreferences("nocturne_player_radial",Context.MODE_PRIVATE)
     fun enabled(c:Context)=prefs(c).getBoolean("enabled",true)
     private fun available(c:Context,key:String)=prefs(c).getBoolean(key,true)
@@ -29,6 +29,18 @@ internal object PlayerRadialMenu {
         if(available(c,"reminder"))add(Action("reminder","Reminder","plus"))
         if(available(c,"roleReminders"))d.role(p.roleId)?.reminders?.distinct()?.take(minOf(2,5-size))?.forEach{label->add(Action("reminder:$label",label,"",GrimoireData.Reminder(label,p.roleId,0xffd9c89b.toInt())))}
     }
+    fun reminderActions(c:Context,owner:Int):List<Action> = buildList {
+        if(!enabled(c)||!available(c,"reminderShortcuts"))return@buildList
+        add(Action("attach","Attach","user-round"))
+        if(owner>=0)add(Action("detach","Detach","circle-minus"))
+        add(Action("delete","Delete","trash-2"))
+    }
+    fun supportActions(c:Context,d:GrimoireData,id:String):List<Action> = buildList {
+        if(!enabled(c)||!available(c,"supportShortcuts"))return@buildList
+        add(Action("show","Show","eye"));add(Action("reminder","Reminder","plus"));add(Action("remove","Remove","trash-2"))
+        if(available(c,"roleReminders"))d.role(id)?.reminders?.distinct()?.take(2)?.forEach{label->add(Action("reminder:$label",label,"",GrimoireData.Reminder(label,id,0xffd9c89b.toInt())))}
+    }
+    fun holdDelay()=android.view.ViewConfiguration.getLongPressTimeout().coerceAtLeast(350).toLong()
     fun plan(w:Float,h:Float,density:Float,sourceX:Float,sourceY:Float,actions:List<Action>):Plan? =
         plan(w,h,density,sourceX,sourceY,0f,actions)
     fun plan(w:Float,h:Float,density:Float,centerX:Float,centerY:Float,tokenRadius:Float,actions:List<Action>):Plan? {
@@ -67,35 +79,27 @@ internal object PlayerRadialMenu {
                 p.style=Paint.Style.FILL;p.color=if(selected)MainActivity.GOLD else MainActivity.PANEL;c.drawCircle(x,y,r,p)
                 p.style=Paint.Style.STROKE;p.strokeWidth=if(selected)2*density else density;p.color=if(selected)MainActivity.ON_ACCENT else MainActivity.GOLD;c.drawCircle(x,y,r-p.strokeWidth/2,p)
                 val ink=if(selected)MainActivity.ON_ACCENT else MainActivity.TEXT
-                p.style=Paint.Style.FILL;p.color=ink;p.typeface=AppTypography.bold(host,data.bodyFont);p.textAlign=Paint.Align.CENTER;p.textSize=min(10.5f*density,r*.35f)
-                val label=target.action.label;val room=r*1.55f;val words=label.split(' ');var first=label;var second=""
-                if(p.measureText(label)>room&&words.size>1){
-                    val split=(1 until words.size).minByOrNull{max(p.measureText(words.take(it).joinToString(" ")),p.measureText(words.drop(it).joinToString(" ")))}?:1
-                    first=words.take(split).joinToString(" ");second=words.drop(split).joinToString(" ")
-                }
-                while(max(p.measureText(first),p.measureText(second))>room&&p.textSize>8*density)p.textSize-=.4f*density
-                val labelTop=y+r*(if(second.isEmpty()).22f else .04f)
-                val labelBaseline=labelTop-p.ascent()
-                val iconCenter=y-r*.40f
+                p.style=Paint.Style.FILL;p.color=ink;p.typeface=AppTypography.bold(host,data.bodyFont);p.textAlign=Paint.Align.LEFT
+                val label=target.action.label;val iconCenter=y-r*.19f
                 icons.getOrNull(i)?.let{icon->
-                    val half=min(9*density,r*.30f).roundToInt();icon.setTint(ink)
+                    val half=min(11*density,r*.37f).roundToInt();icon.setTint(ink)
                     icon.setBounds((x-half).roundToInt(),(iconCenter-half).roundToInt(),(x+half).roundToInt(),(iconCenter+half).roundToInt());icon.draw(c)
                 }
-                fun fit(value:String,baseline:Float):String {
-                    val vertical=max(abs(baseline+p.ascent()-y),abs(baseline+p.descent()-y))
-                    val chord=(2*sqrt(max(0f,(r-3*density)*(r-3*density)-vertical*vertical))).coerceAtLeast(1f)
-                    return android.text.TextUtils.ellipsize(value,android.text.TextPaint(p),min(room,chord),android.text.TextUtils.TruncateAt.END).toString()
-                }
-                c.drawText(fit(first,labelBaseline),x,labelBaseline,p)
-                if(second.isNotEmpty())c.drawText(fit(second,labelBaseline+p.textSize),x,labelBaseline+p.textSize,p)
+                // The lower arc has considerably more usable length than a flat chord.
+                // Fit the actual entire label, never ellipsize Shroud/Unshroud.
+                val labelRadius=r*.80f;val arc=Path().apply{addArc(RectF(x-labelRadius,y-labelRadius,x+labelRadius,y+labelRadius),170f,-160f)}
+                val length=PathMeasure(arc,false).length
+                p.textSize=min(11.5f*density,r*.38f)
+                while(p.measureText(label)>length-2*density&&p.textSize>5*density)p.textSize-=.3f*density
+                c.drawTextOnPath(label,arc,max(0f,(length-p.measureText(label))*.5f),0f,p)
             }
             c.restoreToCount(save)
         }
         c.restoreToCount(clip)
     }
     @JvmStatic fun settingsCard(h:MainActivity):LinearLayout {
-        val panel=h.card();h.sectionLine(panel,"Player token shortcuts","layers",6)
-        h.add(panel,h.text("Hold a token still for one second, drag towards a shortcut and release. Drag back to the centre to cancel. Move immediately to drag the token as usual.",12f,MainActivity.MUTED,false),-1,-2,8)
+        val panel=h.card();h.sectionLine(panel,"Token shortcuts","layers",6)
+        h.add(panel,h.text("Hold a token briefly, drag towards a shortcut and release. Drag back to the centre to cancel. Move immediately to drag the token as usual.",12f,MainActivity.MUTED,false),-1,-2,8)
         for((i,pair) in (listOf("enabled" to "Enable hold menu")+keys.zip(titles)).withIndex()){
             val (key,label)=pair;if(i>0)h.actionDivider(panel)
             SettingsHub.tactileToggle(h,panel,label,prefs(h).getBoolean(key,true)){checked->prefs(h).edit().putBoolean(key,checked).apply()}

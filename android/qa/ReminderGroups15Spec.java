@@ -24,7 +24,7 @@ public class ReminderGroups15Spec {
     Assert.assertFalse(grouped.notInPlay.isEmpty());
     Set<String> inPlay=ReminderCatalog.inPlayIds(d);
     Assert.assertTrue(inPlay.containsAll(Arrays.asList("imp","drunk","fortuneteller","sentinel")));
-    for(GrimoireData.Reminder r:grouped.inPlay)Assert.assertTrue(inPlay.contains(r.roleId));
+    for(GrimoireData.Reminder r:grouped.inPlay)Assert.assertTrue(inPlay.contains(r.roleId)||ReminderCatalog.generalKind(r)!=null);
     for(GrimoireData.Reminder r:grouped.notInPlay)Assert.assertFalse(inPlay.contains(r.roleId));
     ReminderCatalog.Groups all=ReminderCatalog.groups(d,true,"");
     Assert.assertTrue(all.notInPlay.size()>=grouped.notInPlay.size());
@@ -34,6 +34,35 @@ public class ReminderGroups15Spec {
     Assert.assertEquals(1,ReminderCatalog.recents(d,ReminderCatalog.tokens(d,false,""),"").size());
     Assert.assertTrue(ReminderCatalog.groups(d,false,"no match lA3").inPlay.isEmpty());
     Assert.assertTrue(ReminderCatalog.recents(d,Collections.emptyList(),"no match lA3").isEmpty());
+ }
+ @Test public void generalMarkersAlwaysAvailableAndSchemaCompatible()throws Exception{
+    Context c=RuntimeEnvironment.getApplication();
+    c.getSharedPreferences("pg_native_v2",0).edit().clear().commit();
+    GrimoireData d=new GrimoireData(c);d.resetGame();
+    // Existing manually saved marker is not deleted but does not make a
+    // duplicate tile, even with historical casing or whitespace.
+    d.customReminders.put(new org.json.JSONObject().put("text"," IS GOOD "));
+    d.customReminders.put(new org.json.JSONObject().put("text","House rule"));
+    for(boolean all:new boolean[]{false,true}){
+      var groups=ReminderCatalog.groups(d,all,"");
+      Assert.assertEquals(2,groups.inPlay.size());
+      Assert.assertEquals(List.of("Is good","Is evil"),groups.inPlay.stream().map(r->r.text).toList());
+      Assert.assertEquals(1,groups.custom.size());Assert.assertEquals("House rule",groups.custom.get(0).text);
+      Assert.assertEquals(2,ReminderCatalog.groups(d,all,"GENERAL").inPlay.size());
+      Assert.assertEquals("Is evil",ReminderCatalog.groups(d,all,"is EVIL").inPlay.get(0).text);
+      Assert.assertEquals(1,ReminderCatalog.tokens(d,all,"is good").stream().filter(r->ReminderCatalog.generalKind(r)!=null).count());
+    }
+    GrimoireData.Reminder marker=ReminderCatalog.groups(d,false,"is good").inPlay.get(0);
+    Assert.assertEquals("good",ReminderCatalog.generalKind(marker));Assert.assertEquals("",marker.roleId);
+    ReminderCatalog.remember(d,marker);
+    ReminderCatalog.remember(d,new GrimoireData.Reminder("IS GOOD","",marker.color));
+    Assert.assertEquals(1,ReminderCatalog.recents(d,ReminderCatalog.tokens(d,true,"general"),"general").size());
+    Assert.assertEquals("Is good",ReminderCatalog.recents(d,ReminderCatalog.tokens(d,false,""),"").get(0).text);
+    d.orphan.add(marker);Assert.assertTrue(d.save());d.validateBackup(d.fullJson());
+    GrimoireData restored=new GrimoireData(c);
+    Assert.assertEquals("Is good",restored.orphan.get(0).text);Assert.assertEquals("",restored.orphan.get(0).roleId);
+    Assert.assertEquals("good",ReminderCatalog.generalKind(restored.orphan.get(0)));
+    Assert.assertEquals(2,restored.customReminders.length());
  }
  @Test public void allGridModesDistinct(){
     for(int width:new int[]{260,300,411,480,620,840})for(float density:new float[]{1f,1.5f,2f})for(float ui:new float[]{.85f,1f,1.2f}){

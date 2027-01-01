@@ -109,6 +109,40 @@ public class ArrangementInteraction11Spec {
         try{Assert.assertFalse(preview.dispatchTouchEvent(down));}finally{down.recycle();}
         a.closeSheet();
     }
+    @Test public void rapidRotationsKeepOneSeatOrderAndResponsiveControls(){
+        MainActivity a=start();a.data.reduceMotion=false;a.moreMenu();View root=surface(a);
+        tap(desc(root,"Expand Arrange & display"));root=surface(a);
+        tap(desc(root,"Expand arrangement editor"));root=surface(a);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350));root=surface(a);
+        View preview=desc(root,"Visual arrangement editor"),forward=desc(root,"Move first seat forward"),back=desc(root,"Move first seat back");
+        Assert.assertNotNull(preview);Assert.assertNotNull(forward);Assert.assertNotNull(back);
+        Assert.assertTrue("Large arrow touch target",forward.getHeight()>=a.dp(48));
+        var uids=a.data.players.stream().map(p->p.uid).collect(java.util.stream.Collectors.toList());
+        int before=a.data.arrangeFirst;
+        draw(preview);
+        // No between-tap idle: all changes retarget the same shared animation.
+        for(int i=0;i<8;i++)Assert.assertTrue(forward.performClick());
+        for(int i=0;i<3;i++)Assert.assertTrue(back.performClick());
+        Assert.assertEquals(Math.floorMod(before+5,a.data.players.size()),a.data.arrangeFirst);
+        draw(preview);Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(90));draw(preview);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(450));surface(a);draw(preview);
+        Assert.assertEquals(uids,a.data.players.stream().map(p->p.uid).collect(java.util.stream.Collectors.toList()));
+        Assert.assertFalse(a.isFinishing());a.closeSheet();
+    }
+    @Test public void disclosureMovesFollowingSectionsAndKeepsSlider(){
+        MainActivity a=start();a.data.reduceMotion=false;a.moreMenu();View root=surface(a);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350));root=surface(a);
+        View following=root.findViewWithTag("grim-more-section-reference"),disclosure=root.findViewWithTag("grim-more-arrangement-disclosure");
+        View slider=root.findViewWithTag("grim-token-scale");
+        Assert.assertNotNull(following);Assert.assertNotNull(disclosure);Assert.assertNotNull(slider);
+        int collapsed=following.getTop();Assert.assertTrue(slider.isShown());
+        disclosure.performClick();surface(a);Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350));root=surface(a);
+        Assert.assertTrue("Following card moves down when arrangement expands",following.getTop()>collapsed);
+        Assert.assertSame(slider,root.findViewWithTag("grim-token-scale"));
+        disclosure.performClick();surface(a);Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350));root=surface(a);
+        Assert.assertEquals("Collapse returns neighboring card to its previous position",collapsed,following.getTop());
+        Assert.assertTrue(slider.isShown());a.closeSheet();
+    }
     private View text(View v,String label){
         if(v instanceof TextView t&&t.getText().toString().replace("\uFFFC","").replace("\u2009","").trim().equals(label))return v;
         if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View child=text(g.getChildAt(i),label);if(child!=null)return child;}return null;

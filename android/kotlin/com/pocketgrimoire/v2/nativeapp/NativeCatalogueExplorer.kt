@@ -23,6 +23,12 @@ import java.net.URI
 import java.net.URL
 import java.util.Locale
 import java.util.concurrent.Future
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 import java.util.function.Consumer
 import com.pocketgrimoire.v2.nativeapp.ScriptTools.IO
 import com.pocketgrimoire.v2.nativeapp.ScriptTools.CATALOGUE_CACHE
@@ -88,6 +94,7 @@ internal open class NativeCatalogueExplorer(
     suppliedLoader:CatalogueLoader?
 ){
     private val loader=suppliedLoader?:CatalogueLoader(::downloadCatalogue)
+    private val disk=if(suppliedLoader==null)ScriptCatalogueDiskCache(a)else null
     @JvmField var authorPage:String?=null
     private var w:Window?=null
     private lateinit var body:LinearLayout
@@ -433,10 +440,11 @@ internal open class NativeCatalogueExplorer(
             recentInlineExplorer=state.position(currentUrl,page,scroll)
         }
     }
+    private fun cancelPending(){pendingRequest?.cancel(true);pendingRequest=null;REQUESTS.purge()}
     fun stopRequests(){
-        rememberPosition();cancelVisibleBinding();loading=false;generation++;ui.removeCallbacks(scheduledSearch);pendingRequest?.cancel(true)
+        rememberPosition();cancelVisibleBinding();loading=false;generation++;ui.removeCallbacks(scheduledSearch);cancelPending()
     }
-    fun scheduleSearch(){generation++;ui.removeCallbacks(scheduledSearch);pendingRequest?.cancel(true);ui.postDelayed(scheduledSearch,140)}
+    fun scheduleSearch(){generation++;ui.removeCallbacks(scheduledSearch);cancelPending();ui.postDelayed(scheduledSearch,140)}
     fun showOffline(){
         stopRequests()
         if(::results.isInitialized){results.removeAllViews();slots.clear();displayed=emptyList()}
@@ -444,6 +452,7 @@ internal open class NativeCatalogueExplorer(
             val panel=column(a);offlinePanel=panel;panel.gravity=Gravity.CENTER
             val msg=t(a,"Offline — connect to the internet",17,MainActivity.TEXT,true);msg.gravity=Gravity.CENTER;add(panel,msg,0)
             panel.addView(button(a,"Retry",false,::runSearch),LinearLayout.LayoutParams(dp(a,126f),touch(a)).apply{gravity=Gravity.CENTER_HORIZONTAL;topMargin=dp(a,12f)})
+            savedFallback(panel)
             body.addView(panel,LinearLayout.LayoutParams(-1,0,1f))
         }
         for(i in 0 until body.childCount){val child=body.getChildAt(i);child.visibility=if(child===offlinePanel)View.VISIBLE else View.GONE}
@@ -472,7 +481,7 @@ internal open class NativeCatalogueExplorer(
     }
     fun pageUrl(u:String?):String? = try{
         val parsed=URI.create(u)
-        if(parsed.scheme=="https"&&parsed.host=="www.botcscripts.com"&&parsed.path=="/api/scripts/")u else null
+        if(parsed.scheme=="https"&&parsed.host=="www.botcscripts.com"&&parsed.port==-1&&parsed.rawUserInfo==null&&parsed.rawFragment==null&&parsed.path=="/api/scripts/"&&(parsed.rawQuery?.length ?: 0)<=2048)u else null
     }catch(_:Exception){null}
     private fun itemAuthor(item:JSONObject):String{
         val author=item.optString("author","")
@@ -480,6 +489,8 @@ internal open class NativeCatalogueExplorer(
     }
     private fun authorPageStatus(author:String,matches:Int,page:Int,total:Int)="$matches by $author on page $page / $total"
     companion object{
+        // Catalogue queries do not compete with script details, images or PDF tasks.
+        private val REQUESTS=ThreadPoolExecutor(2,2,30L,TimeUnit.SECONDS,LinkedBlockingQueue<Runnable>()){r->Thread(r,"Nocturne-catalogue").apply{isDaemon=true}}
         @JvmStatic fun normalizedAuthor(raw:String):String=java.text.Normalizer.normalize(raw,java.text.Normalizer.Form.NFC).trim().replace(Regex("\\s+")," ").lowercase(Locale.ROOT)
         @JvmStatic fun exactAuthor(raw:String,scope:String?):Boolean=scope!=null&&normalizedAuthor(raw).isNotEmpty()&&normalizedAuthor(raw)==normalizedAuthor(scope)
         fun pagesFor(count:Int)=Math.max(1L,(Math.max(0,count).toLong()+49L)/50L).toInt()
@@ -533,68 +544,129 @@ internal open class NativeCatalogueExplorer(
         },12)
     }
     fun load(url:String,n:Int)=load(url,n,0)
+    private fun savedFallback(parent:LinearLayout){
+        if(a !is MainActivity)return
+        val button=button(a,"Open Saved scripts",false){
+            w?.d?.dismiss();a.scriptsSaved=true;a.scriptsHomebrew=false
+            if(a.currentHomeTab==1)a.showHome()else a.navigateHomeTab(1)
+        }
+        add(parent,button,8)
+    }
+    private fun displayCache(cached:ScriptTools.CataloguePage,restorePosition:Int,g:Int){
+        pageControls(cached.page,cached.count,pageUrl(cached.previous),pageUrl(cached.next))
+        val cards=cached.cards()
+        renderCached(cards,restorePosition/Math.max(1,slotHeight()+dp(a,CARD_ROW_GAP.toFloat()))*columns())
+        authorPage?.let{status.text=authorPageStatus(it,cards.size,cached.page,totalPages)}
+        status.text=status.text.toString()+" · Cached · Refreshing"
+        restoreScroll(restorePosition,g)
+    }
     fun load(url:String,n:Int,restorePosition:Int){
-        if(definitelyOffline(a)){showOffline();return};hideOffline();pendingRequest?.cancel(true)
+        if(definitelyOffline(a)){showOffline();return};hideOffline();cancelPending()
         val g=++generation;currentUrl=url;page=n;requestedScroll=restorePosition;touchedDuringLoad=false;catalogueScroll.scrollTo(0,0)
         previousUrl=null;nextUrl=null;prev.isEnabled=false;next.isEnabled=false
         if(::pageText.isInitialized)pageText.text="Page $n"
         results.alpha=1f;cancelVisibleBinding();results.removeAllViews();slots.clear();displayed=emptyList();layoutEpoch++;loading=true;renderPageNumbers()
-        val cacheKey=authorPage?.let{url+"#exact-author="+enc(normalizedAuthor(it))}?:url
-        val cached=CATALOGUE_CACHE.get(cacheKey,System.currentTimeMillis())
-        if(cached!=null){
-            pageControls(cached.page,cached.count,cached.previous,cached.next)
-            renderCached(cached.cards(),restorePosition/Math.max(1,slotHeight()+dp(a,CARD_ROW_GAP.toFloat()))*columns());authorPage?.let{status.text=authorPageStatus(it,cached.cards().size,cached.page,totalPages)};restoreScroll(restorePosition,g)
-        }else{
-            status.text="Loading scripts…";skeletons(g);catalogueScroll.post{skeletons(g)}
-        }
-        pendingRequest=IO.submit{
-            var response:JSONObject?=null;var failure:String?=null
+        val scope=authorPage
+        val cacheKey=scope?.let{url+"#exact-author="+enc(normalizedAuthor(it))}?:url
+        val memory=CATALOGUE_CACHE.stale(cacheKey,System.currentTimeMillis())
+        if(memory!=null)displayCache(memory,restorePosition,g)
+        else{status.text="Loading scripts…";skeletons(g);catalogueScroll.post{skeletons(g)}}
+        pendingRequest=REQUESTS.submit{
+            if(Thread.currentThread().isInterrupted)return@submit
+            var cached=memory
+            if(cached==null){
+                val found=disk?.get(cacheKey,System.currentTimeMillis())
+                if(found!=null){
+                    cached=found
+                    CATALOGUE_CACHE.put(cacheKey,found.page,found.count,pageUrl(found.previous),pageUrl(found.next),found.cards(),cacheCapacity(),found.storedAt)
+                    a.runOnUiThread{if(g==generation&&active()&&loading)displayCache(found,restorePosition,g)}
+                }
+            }
+            if(Thread.currentThread().isInterrupted)return@submit
+            var value:ScriptTools.CataloguePage?=null;var failure:Exception?=null
             try{
-                if(pageUrl(url)==null)throw IOException("Unexpected catalogue address")
-                response=loader.load(url)
-                if(response==null||response.optJSONArray("results")==null)throw IOException("Unexpected response")
-            }catch(e:Exception){failure=e.message}
-            val value=response;val error=failure
+                if(pageUrl(url)==null)throw InvalidCatalogue("Unexpected catalogue address")
+                val response=loader.load(url)
+                val list=response.optJSONArray("results")?:throw InvalidCatalogue("Unexpected response")
+                val count=response.optInt("count",-1);if(count<0)throw InvalidCatalogue("Unexpected result count")
+                val previous=pageUrl(response.optString("previous"));val next=pageUrl(response.optString("next"))
+                val cards=ArrayList<JSONObject>();val identities=HashSet<String>()
+                for(i in 0 until Math.min(50,list.length())){
+                    val item=list.optJSONObject(i)?:continue
+                    if(scope!=null&&!exactAuthor(itemAuthor(item),scope))continue
+                    val identity=item.optString("script_id")+":"+item.optString("version")
+                    if(item.optInt("script_id",0)<=0||item.optString("version").isEmpty()||identities.add(identity))cards.add(item)
+                }
+                if(Thread.currentThread().isInterrupted)return@submit
+                val now=System.currentTimeMillis()
+                CATALOGUE_CACHE.put(cacheKey,n,count,previous,next,cards,cacheCapacity(),now)
+                // The response page may include one oversized row that cannot be cached. It can
+                // still be shown for this visit; persisted pages always remain size-bounded.
+                value=ScriptTools.CataloguePage(cacheKey,n,count,previous,next,cards.map{it.toString()},now)
+                CATALOGUE_CACHE.get(cacheKey,now)?.takeIf{it.storedAt==now}?.let{disk?.put(it)}
+            }catch(e:Exception){failure=e}
+            if(Thread.currentThread().isInterrupted)return@submit
+            val result=value;val error=failure;val fallback=cached
             a.runOnUiThread{
                 if(g==generation&&active()){
-                    loading=false
-                    if(error!=null||value==null){
+                    loading=false;pendingRequest=null
+                    if(error!=null||result==null){
                         if(definitelyOffline(a))showOffline()
                         else{
                             renderPageNumbers()
-                            if(cached!=null){
-                                status.text=authorPage?.let{authorPageStatus(it,cached.cards().size,cached.page,totalPages)+" · Cached · Refresh unavailable"}?:String.format(Locale.getDefault(),"%,d results · Cached · Refresh unavailable",cached.count)
+                            val message=failureMessage(error)
+                            if(fallback!=null){
+                                status.text=(scope?.let{authorPageStatus(it,fallback.cards().size,fallback.page,totalPages)}?:String.format(Locale.getDefault(),"%,d results",fallback.count))+" · Cached · "+message
                                 add(results,button(a,"Retry refresh",false){load(url,n,catalogueScroll.scrollY)},8)
                             }else{
-                                status.text="Catalogue unavailable — try again";cancelVisibleBinding();results.removeAllViews();slots.clear();displayed=emptyList()
-                                add(results,button(a,"Retry",false,::runSearch),8)
+                                status.text=message;cancelVisibleBinding();results.removeAllViews();slots.clear();displayed=emptyList()
+                                add(results,button(a,"Retry",false){load(url,n,restorePosition)},8)
                             }
+                            savedFallback(results)
                         }
                     }else{
-                        val previous=pageUrl(value.optString("previous"));val next=pageUrl(value.optString("next"));val count=value.optInt("count");pageControls(n,count,previous,next)
-                        val list=value.optJSONArray("results");val cards=ArrayList<JSONObject>();val identities=HashSet<String>()
-                        if(list!=null)for(i in 0 until Math.min(50,list.length())){
-                            val item=list.optJSONObject(i)?:continue
-                            if(authorPage!=null&&!exactAuthor(itemAuthor(item),authorPage))continue
-                            val identity=item.optString("script_id")+":"+item.optString("version")
-                            if(item.optInt("script_id",0)<=0||item.optString("version").isEmpty()||identities.add(identity))cards.add(item)
-                        }
-                        CATALOGUE_CACHE.put(cacheKey,n,count,previous,next,cards,cacheCapacity(),System.currentTimeMillis());renderGrid(cards)
-                        authorPage?.let{status.text=authorPageStatus(it,cards.size,n,totalPages)}
-                        if(cards.isEmpty())add(results,t(a,if(authorPage!=null)"No exact-author matches on this result page. Use the page controls to continue." else "No matches. Try fewer filters.",15,MainActivity.MUTED,false),9)
+                        pageControls(n,result.count,result.previous,result.next)
+                        val cards=result.cards();renderGrid(cards)
+                        scope?.let{status.text=authorPageStatus(it,cards.size,n,totalPages)}
+                        if(cards.isEmpty())add(results,t(a,if(scope!=null)"No exact-author matches on this result page. Use the page controls to continue." else "No matches. Try fewer filters.",15,MainActivity.MUTED,false),9)
                         restoreScroll(restorePosition,g)
                     }
                 }
             }
         }
     }
+    private class CatalogueHttp(val status:Int):IOException("HTTP $status")
+    private class InvalidCatalogue(message:String):IOException(message)
+    private fun failureMessage(error:Exception?):String=when(error){
+        is SSLException->"Secure connection failed. Check device date and time or try again."
+        is SocketTimeoutException->"Catalogue took too long. Try again."
+        is UnknownHostException->"Could not reach botcscripts.com. Try again."
+        is CatalogueHttp->if(error.status==429)"Catalogue is busy. Try again later." else "botcscripts.com is unavailable. Try again."
+        else->"Catalogue unavailable - try again"
+    }
+    private fun retryable(error:Exception)=when(error){
+        is SSLException,is InvalidCatalogue,is org.json.JSONException->false
+        is CatalogueHttp->error.status in 500..599
+        is IOException->!Thread.currentThread().isInterrupted
+        else->false
+    }
     private fun downloadCatalogue(url:String):JSONObject{
+        try{return downloadOnce(url)}catch(e:Exception){
+            if(!retryable(e))throw e
+            Thread.sleep(300L)
+            return downloadOnce(url)
+        }
+    }
+    private fun downloadOnce(url:String):JSONObject{
+        if(Thread.currentThread().isInterrupted)throw java.io.InterruptedIOException()
         val c=URL(url).openConnection() as HttpURLConnection
         try{
-            c.connectTimeout=6000;c.readTimeout=9000;c.instanceFollowRedirects=false;c.setRequestProperty("Accept","application/json")
-            val code=c.responseCode;if(code!=200)throw IOException("HTTP $code")
+            c.connectTimeout=5000;c.readTimeout=7000;c.instanceFollowRedirects=false
+            c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Nocturne/9 Android script catalogue")
+            val code=c.responseCode;if(code!=200)throw CatalogueHttp(code)
+            if(c.contentType?.lowercase(Locale.ROOT)?.contains("application/json")!=true)throw InvalidCatalogue("Unexpected response type")
             val out=ByteArrayOutputStream()
-            c.inputStream.use{input->val b=ByteArray(4096);while(true){val len=input.read(b);if(len<0)break;if(out.size()+len>2_000_000)throw IOException("Response too large");out.write(b,0,len)}}
+            c.inputStream.use{input->val b=ByteArray(8192);while(true){if(Thread.currentThread().isInterrupted)throw java.io.InterruptedIOException();val len=input.read(b);if(len<0)break;if(out.size()+len>2_000_000)throw InvalidCatalogue("Response too large");out.write(b,0,len)}}
             return JSONObject(out.toString("UTF-8"))
         }finally{c.disconnect()}
     }

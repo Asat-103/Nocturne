@@ -150,14 +150,14 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         (root ?: return@with).addView(desk,bounds)
         val stationShell=vertical().apply {
             tag="adaptive-home-station"
-            setPadding(dp(12f),dp(12f),dp(4f),dp(12f))
+            setPadding(dp(12f),if(AdaptiveHeaderChrome.flatRail(w))AdaptiveHeaderChrome.controlTop(h,w)else dp(12f),dp(4f),dp(12f))
         }
         desk.addView(stationShell,LinearLayout.LayoutParams(adaptiveHomeLeftPx(w),-1))
         val station=vertical().apply{
             setPadding(dp(4f),0,dp(4f),dp(4f))
             if(quietDesk)gravity=Gravity.CENTER_VERTICAL
         }
-        val header=row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(dp(4f),0,dp(4f),0)}
+        val header=row().apply{tag="adaptive-home-header";gravity=Gravity.CENTER_VERTICAL;setPadding(dp(4f),0,dp(4f),0)}
         val label=text("Storyteller",13f,MUTED,false)
         header.addView(label,LinearLayout.LayoutParams(0,-1,1f))
         val buttonSize=maxOf(touchSize(),dp(48f))

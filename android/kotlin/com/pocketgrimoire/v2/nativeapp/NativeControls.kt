@@ -90,7 +90,11 @@ internal class NativeControls(private val h:MainActivity) {
         override fun afterTextChanged(s:Editable?){}
     })}
     fun card()=vertical().apply{setPadding(dp(12),dp(12),dp(12),dp(12));background=h.bg(MainActivity.SURFACE,MainActivity.LINE,16f)}
-    fun section(l:LinearLayout,s:String){add(l,h.title(s,16f),-1,-2,8)}
+    fun section(l:LinearLayout,s:String){
+        val heading=h.title(s,16f)
+        if(CharacterTypeArtwork.applyHeader(heading,s,dp(22),dp(5)))heading.gravity=Gravity.CENTER_VERTICAL
+        add(l,heading,-1,-2,8)
+    }
     fun sectionLine(parent:LinearLayout,label:String,glyph:String?,gap:Int){
         val band=row().apply{gravity=Gravity.CENTER_VERTICAL}
         val hasIcon=!glyph.isNullOrEmpty()

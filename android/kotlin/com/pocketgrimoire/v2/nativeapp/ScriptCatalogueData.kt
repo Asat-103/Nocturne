@@ -177,12 +177,17 @@ internal open class NativeCatalogueCache{
         const val MAX_ENTRIES=6
         const val MAX_PAGE_CHARS=2_000_000
         const val TTL_MS=15*60_000L
+        const val STALE_TTL_MS=7*24*60*60_000L
         fun capacity(viewport:Int,rowHeight:Int)=Math.max(4,Math.min(50,4*Math.ceil(Math.max(1,viewport).toDouble()/Math.max(1,rowHeight)).toInt()))
     }
     @JvmField val entries=LinkedHashMap<String,CataloguePage>(8,.75f,true)
     @Synchronized fun get(key:String,now:Long):CataloguePage?{
+        val p=stale(key,now)
+        return p?.takeIf{now-it.storedAt<=TTL_MS}
+    }
+    @Synchronized fun stale(key:String,now:Long):CataloguePage?{
         val p=entries[key]
-        if(p!=null&&(now-p.storedAt>TTL_MS||now<p.storedAt)){entries.remove(key);return null}
+        if(p!=null&&(now<p.storedAt||now-p.storedAt>STALE_TTL_MS)){entries.remove(key);return null}
         return p
     }
     @Synchronized fun put(key:String,page:Int,count:Int,previous:String?,next:String?,cards:List<JSONObject>,limit:Int,now:Long){

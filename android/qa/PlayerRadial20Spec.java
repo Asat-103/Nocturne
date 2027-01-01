@@ -17,10 +17,12 @@ import org.robolectric.annotation.*;
 public class PlayerRadial20Spec {
   MainActivity a; GrimoireBoard board; Host host; long down; float x,y;
   static class Host implements GrimoireBoard.Host {
-    int taps=0,actions=0; String action="";
+    int taps=0,actions=0,supportTaps=0,reminderActions=0,supportActions=0; String action="";
     public void select(int i){taps++;} public void swap(int a,int b){} public void moveReminder(int a,int b,int c){}
-    public void selectReminder(int a,int b){} public void selectSupport(String id){} public void haptic(){}
+    public void selectReminder(int a,int b){} public void selectSupport(String id){supportTaps++;} public void haptic(){}
     public void radialAction(int seat,String action){actions++;this.action=action;}
+    public void radialReminderAction(int owner,int index,String action){reminderActions++;this.action=action;}
+    public void radialSupportAction(String id,String action){supportActions++;this.action=action;}
   }
   void idle(long ms){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));}
   void layout(){View root=a.getWindow().getDecorView();int w=a.getResources().getDisplayMetrics().widthPixels,h=a.getResources().getDisplayMetrics().heightPixels;root.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));root.layout(0,0,w,h);idle(100);}
@@ -71,6 +73,36 @@ public class PlayerRadial20Spec {
     a.board=board;var traveller=new GrimoireData.Player("Traveller","bureaucrat","bureaucrat",false);
     SeatRosterEditor.INSTANCE.insert(a,1,traveller);Assert.assertEquals(firstUid,a.data.players.get(0).uid);Assert.assertSame(traveller,a.data.players.get(1));Assert.assertSame(next,a.data.players.get(2));Assert.assertEquals(2,a.data.arrangeFirst);Assert.assertSame(r,initial.reminders.get(0));Assert.assertEquals(.33f,loose.x,.0001f);
     SeatRosterEditor.INSTANCE.remove(a,1);Assert.assertEquals(firstUid,a.data.players.get(0).uid);Assert.assertSame(next,a.data.players.get(1));Assert.assertEquals(1,a.data.arrangeFirst);Assert.assertSame(r,initial.reminders.get(0));Assert.assertTrue(a.data.undoBoard());Assert.assertEquals(6,a.data.players.size());
+  }
+  @Test public void reminderAndSupportHoldShortcutsPreserveTapAndDrag(){
+    var r=new GrimoireData.Reminder("Loose","chef",0xffd9c89b);r.x=.5f;r.y=.5f;a.data.orphan.add(r);board.reload();layout();
+    GrimoireBoard.Chip chip=null;for(int i=0;i<board.getChildCount();i++)if(board.getChildAt(i) instanceof GrimoireBoard.Chip c&&c.reminder==r)chip=c;
+    Assert.assertNotNull(chip);float cx=chip.getX()+chip.getWidth()/2f,cy=chip.getY()+chip.getHeight()/2f;
+    var p=PlayerRadialMenu.INSTANCE.plan(board.getWidth(),board.getHeight(),a.getResources().getDisplayMetrics().density,cx,cy,chip.boardVisualSize*.5f,PlayerRadialMenu.INSTANCE.reminderActions(a,-1));Assert.assertNotNull(p);
+    var target=p.getTargets().get(0);event(MotionEvent.ACTION_DOWN,cx,cy);idle(PlayerRadialMenu.INSTANCE.holdDelay()+50);event(MotionEvent.ACTION_MOVE,target.getX(),target.getY());event(MotionEvent.ACTION_UP,target.getX(),target.getY());Assert.assertEquals(1,host.reminderActions);Assert.assertEquals("attach",host.action);
+    a.data.fabled.add("sentinel");a.data.supportPositions.put("sentinel",new float[]{.5f,.68f});board.reload();layout();View support=null;
+    for(int i=0;i<board.getChildCount();i++){View v=board.getChildAt(i);if(v.getContentDescription()!=null&&v.getContentDescription().toString().startsWith("Support token"))support=v;}
+    Assert.assertNotNull(support);cx=support.getX()+support.getWidth()/2f;cy=support.getY()+support.getHeight()/2f;
+    event(MotionEvent.ACTION_DOWN,cx,cy);idle(100);event(MotionEvent.ACTION_UP,cx,cy);Assert.assertEquals(1,host.supportTaps);
+    p=PlayerRadialMenu.INSTANCE.plan(board.getWidth(),board.getHeight(),a.getResources().getDisplayMetrics().density,cx,cy,Math.max(support.getWidth(),support.getHeight())*.5f,PlayerRadialMenu.INSTANCE.supportActions(a,a.data,"sentinel"));Assert.assertNotNull(p);target=p.getTargets().get(0);
+    event(MotionEvent.ACTION_DOWN,cx,cy);idle(PlayerRadialMenu.INSTANCE.holdDelay()+50);event(MotionEvent.ACTION_MOVE,target.getX(),target.getY());event(MotionEvent.ACTION_UP,target.getX(),target.getY());Assert.assertEquals(1,host.supportActions);Assert.assertEquals("show",host.action);
+  }
+  @Test public void rapidArrangementRotationKeepsSeatsSeparated(){
+    a.data.reduceMotion=false;float[][] original=board.publicSeatCenters();int n=original.length;
+    for(int i=1;i<=3;i++){
+      a.data.arrangeFirst=i;board.animateArrangementRotation(i-1,i,1);layout();float[][] current=board.publicSeatCenters();
+      for(int j=0;j<n;j++)for(int k=0;k<j;k++)Assert.assertTrue(Math.hypot((current[j][0]-current[k][0])*board.getWidth(),(current[j][1]-current[k][1])*board.getHeight())>board.actualTokenDiameterPx()*.60f);
+    }
+    idle(1000);layout();float[][] done=board.publicSeatCenters();for(int i=0;i<n;i++){Assert.assertEquals(original[(i+3)%n][0],done[i][0],.005f);Assert.assertEquals(original[(i+3)%n][1],done[i][1],.005f);}
+  }
+  @Test public void privateTravellerNameUsesOnlyTruthfulColour(){
+    var role=a.data.role("bureaucrat");Assert.assertNotNull(role);int size=240;a.data.grayscaleIcons=false;
+    for(String alignment:List.of("good","evil")){
+      var token=new GrimoireBoard.TokenView(a,a.data,role,alignment,false,false,-1);token.measure(View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY));token.layout(0,0,size,size);
+      android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(size,size,android.graphics.Bitmap.Config.ARGB_8888);token.draw(new android.graphics.Canvas(b));int blue=0,red=0;
+      for(int y=(int)(size*.72);y<size;y++)for(int x=0;x<size;x++){int color=b.getPixel(x,y),rr=android.graphics.Color.red(color),g=android.graphics.Color.green(color),v=android.graphics.Color.blue(color);if(x<size/2&&Math.abs(rr-0x24)<16&&Math.abs(g-0x5b)<16&&Math.abs(v-0x85)<16)blue++;if(x>=size/2&&Math.abs(rr-0x98)<16&&Math.abs(g-0x2f)<16&&Math.abs(v-0x3c)<16)red++;}
+      b.recycle();if(alignment.equals("good")){Assert.assertTrue(blue>5);Assert.assertEquals(0,red);}else{Assert.assertEquals(0,blue);Assert.assertTrue(red>5);}
+    }
   }
   @After public void finish(){a.finish();}
 }

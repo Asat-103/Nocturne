@@ -45,7 +45,10 @@ internal class CharacterViewer(
         }
 
         @JvmStatic fun controlGap(h: MainActivity): Int =
-            maxOf(1, Math.round(3 * h.resources.displayMetrics.density))
+            // NativeControls.ControlRow enforces a 4dp scaled gap for adjacent controls.
+            // Use that same effective gap in the width contract so END alignment never
+            // moves the menu outside its allotted row at non-default UI scales.
+            maxOf(1, Math.round(3 * h.resources.displayMetrics.density), h.dp(4f))
         @JvmStatic fun menuWidth(h: MainActivity): Int =
             ExpressiveChoices.touch(h) + h.dp(11f)
         @JvmStatic fun compactWidth(h: MainActivity): Int =
@@ -271,6 +274,7 @@ internal class CharacterViewer(
         val art=card.art as? ImageView?:return
         RoleArtwork.unbind(art);art.animate().cancel();art.setImageDrawable(null)
         card.boundRole=null
+        (card.view as? CharacterTypeTile)?.bindType(null)
     }
     fun rebindBare(card: Card, role: GrimoireData.Role, activate: Runnable,
                    reference: Runnable?, showInfo: Boolean, displayName: String,
@@ -284,6 +288,7 @@ internal class CharacterViewer(
             card.boundRole = role
         }
         if (h.data.grayscaleIcons) art.colorFilter = GrimoireBoard.MONO else art.clearColorFilter()
+        (card.view as? CharacterTypeTile)?.bindType(role.team)
         val color = teamColor(role)
         if (card.name.currentTextColor != color) card.name.setTextColor(color)
         TravellerInk.name(card.name,role,displayName)
@@ -306,7 +311,8 @@ internal class CharacterViewer(
     fun card(role: GrimoireData.Role, bare: Boolean, activate: Runnable, reference: Runnable?, showInfo: Boolean): Card {
         val tall = mode == ICONS || mode == TILES
         val doubleColumn = mode == DOUBLE
-        val tile = if (tall || doubleColumn) h.vertical() else h.row()
+        val tile = if(bare&&(tall||doubleColumn))CharacterTypeTile(h,true,true).apply{bindType(role.team)}
+            else if (tall || doubleColumn) h.vertical() else h.row()
         tile.gravity = when { tall -> Gravity.TOP or Gravity.CENTER_HORIZONTAL; doubleColumn -> Gravity.TOP; else -> Gravity.CENTER_VERTICAL }
         tile.setPadding(dp(if (tall) 4f else 6f), dp(5f), dp(if (tall) 4f else 6f), dp(5f))
         tile.background = h.bg(MainActivity.SURFACE, MainActivity.LINE, 10f)

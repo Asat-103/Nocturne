@@ -27,10 +27,11 @@ internal class ReminderTrayController(private val h:MainActivity) {
             gravity=Gravity.CENTER;setPadding(dp(2f),dp(3f),dp(2f),dp(3f));minimumHeight=touchSize();background=bg(SURFACE,0,7f)
         }
         tile.addView(GrimoireBoard.Chip(h,data,preview,index,-1),LinearLayout.LayoutParams(size,size))
-        val sourceName=text(role?.name?:"Custom",10f,MUTED,false).apply{gravity=Gravity.CENTER;maxLines=2}
+        val general=ReminderCatalog.generalKind(preview)!=null
+        val sourceName=text(role?.name?:if(general)"General" else "Custom",10f,MUTED,false).apply{gravity=Gravity.CENTER;maxLines=2}
         if(role!=null&&!role.name.contains(" ")){sourceName.isSingleLine=true;fitLine(sourceName,8f,10f)}
         sourceName.includeFontPadding=false;add(tile,sourceName,-1,-2,0)
-        tile.contentDescription="Add "+(role?.name?:"custom")+" "+preview.text
+        tile.contentDescription="Add "+(role?.name?:if(general)"general" else "custom")+" "+preview.text
         tile.setOnClickListener{v->choose.accept(preview);v.background=bg(RAISED,GOLD,7f)
             v.postDelayed({if(v.isAttachedToWindow)v.background=bg(SURFACE,0,7f)},if(data.reduceMotion)0L else 180L)}
         pressFeedback(tile);tile
@@ -81,7 +82,7 @@ internal class ReminderTrayController(private val h:MainActivity) {
                 for(preview in recent){
                     val role=data.role(preview.roleId)
                     val chip=GrimoireBoard.Chip(h,data,preview,index,-1)
-                    chip.contentDescription="Add "+(role?.name?:"custom")+" "+preview.text
+                    chip.contentDescription="Add "+(role?.name?:if(ReminderCatalog.generalKind(preview)!=null)"general" else "custom")+" "+preview.text
                     chip.setOnClickListener{place.accept(preview)};pressFeedback(chip)
                     val side=maxOf(dp(54f),touchSize())
                     recentTiles.addView(chip,LinearLayout.LayoutParams(side,side).apply{rightMargin=dp(5f)})

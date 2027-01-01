@@ -43,7 +43,8 @@ internal class GrimBoardScreen(private val h:MainActivity) {
         val chrome=h.vertical();h.chrome=chrome
         val initialWindow=AdaptiveWindow.of(h);val plan=AdaptiveGrimLayout.plan(initialWindow);h.grimLayoutPlan=plan
         val chromeRegion=FrameLayout.LayoutParams(-1,-1);chromeRegion.leftMargin=plan.railWidth;chromeRegion.bottomMargin=plan.bottomReserve;h.root!!.addView(chrome,chromeRegion)
-        val top=h.row();top.setPadding(dp(11),dp(5),dp(11),dp(5));top.background=h.gradient(PANEL,BG,0f,LINE)
+        val separatedHeader=plan.railWidth>0&&initialWindow.separatingHinge()==null
+        val top=h.row();top.tag="grim-header";top.gravity=Gravity.CENTER_VERTICAL;top.setPadding(dp(11),dp(5),dp(11),dp(5));top.background=h.gradient(PANEL,BG,if(separatedHeader)15f else 0f,LINE)
         val name=h.vertical();name.tag="grim-script-header-holder";val mark=ScriptIdentity.header(h,h.data.scriptName);mark.contentDescription=h.data.scriptName+", script options";h.add(name,mark,-1,46,0)
         val headerWindow=AdaptiveWindow.of(h);val hinge=if(headerWindow.horizontalHinge()) null else headerWindow.separatingHinge()
         val n=LinearLayout.LayoutParams(if(hinge==null) 0 else maxOf(dp(160),hinge.left-plan.railWidth-dp(20)),-2,if(hinge==null) 1f else 0f);n.leftMargin=dp(2);top.addView(name,n)
@@ -68,7 +69,9 @@ internal class GrimBoardScreen(private val h:MainActivity) {
         val settingsSize=h.lp(48,48);settingsSize.leftMargin=dp(6)
         top.addView(h.vectorButton("settings","Settings") { h.closeSheet();h.settingsReturnTab=8;h.settingsReturnCovered=h.data.covered;h.currentHomeTab=4;h.resetSettingsRoute();h.showHome() },settingsSize)
         if(h.townUi?.linked()==true) { val townSize=h.lp(48,48);townSize.leftMargin=dp(6);top.addView(h.vectorButton("users","Return to Town") { h.townUi?.openLinkedTown() },townSize) }
-        chrome.addView(top,LinearLayout.LayoutParams(-1,maxOf(dp(60),h.touchSize()+dp(12))))
+        chrome.addView(top,LinearLayout.LayoutParams(-1,maxOf(dp(60),h.touchSize()+dp(12))).apply {
+            if(separatedHeader){val inset=AdaptiveHeaderChrome.railInset(initialWindow);setMargins(inset,inset,inset,0)}
+        })
         val frame=object:FrameLayout(h) {
             val sealedRim=Paint(Paint.ANTI_ALIAS_FLAG);val interior=Path();val pullClip=Path()
             override fun drawChild(c:Canvas,child:View,drawingTime:Long):Boolean {

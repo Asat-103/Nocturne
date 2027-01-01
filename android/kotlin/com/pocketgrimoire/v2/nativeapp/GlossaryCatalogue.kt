@@ -105,13 +105,18 @@ internal open class GlossaryCatalogue(
         order.background=a.innerBg(MainActivity.PANEL,MainActivity.LINE,12f,3f)
         group.addView(order,LinearLayout.LayoutParams(tap,touch()))
         val layout=viewer.controls(12f,3f){refreshViewOptions();animateList()}
-        group.addView(layout,LinearLayout.LayoutParams(2*tap+dp(14),touch()).apply{leftMargin=dp(4)})
+        // The shared chooser includes an unscaled physical gap; use its exact measured width.
+        // Reconstructing this width with dp(14) clips its left edge at fractional UI scales.
+        group.addView(layout,LinearLayout.LayoutParams(CharacterViewer.compactWidth(a),touch()).apply{leftMargin=dp(4)})
         toolbar.addView(group,LinearLayout.LayoutParams(-2,-2))
         if(savedHomebrew){
-            toolbar.addView(View(a),LinearLayout.LayoutParams(0,1,1f))
+            val extraCount=if(data.homebrewDiscovery)2 else 1
+            val groupWidth=tap+CharacterViewer.compactWidth(a)+dp(4)+dp(3)*2
+            val actions=if(groupWidth+extraCount*(tap+dp(5))>localWidth-dp(28))row().apply{gravity=Gravity.END or Gravity.CENTER_VERTICAL;setPadding(0,0,0,dp(3))}else toolbar
+            actions.addView(View(a),LinearLayout.LayoutParams(0,1,1f))
             if(data.homebrewDiscovery){
                 val browse=button("external-link","Browse public Homebrew Wiki",Runnable(::browseWikiMenu))
-                toolbar.addView(browse,LinearLayout.LayoutParams(tap,touch()).apply{leftMargin=dp(5)})
+                actions.addView(browse,LinearLayout.LayoutParams(tap,touch()).apply{leftMargin=dp(5)})
             }
             val importRole=button("file-up","Import homebrew characters",Runnable{
                 ui.showHomebrewImport{
@@ -121,9 +126,10 @@ internal open class GlossaryCatalogue(
                     options.query="";search.setText("");refresh(false)
                 }
             })
-            toolbar.addView(importRole,LinearLayout.LayoutParams(tap,touch()).apply{leftMargin=dp(5)})
+            actions.addView(importRole,LinearLayout.LayoutParams(tap,touch()).apply{leftMargin=dp(5)})
+            if(actions!==toolbar){add(host,toolbar,-2,2);add(host,actions,-2,4)}
         }else if(picking)toolbar.addView(View(a),LinearLayout.LayoutParams(0,1,1f))
-        add(host,toolbar,-2,4);add(host,count,-2,3)
+        if(toolbar.parent==null)add(host,toolbar,-2,4);add(host,count,-2,3)
         list=if(picking)ListView(a) else CharactersUi.CatalogueList(ui)
         list.divider=null;list.dividerHeight=0;list.selector=ColorDrawable(Color.TRANSPARENT)
         PanelScrollbars.style(list);list.isVerticalScrollBarEnabled=false;list.isHorizontalScrollBarEnabled=false

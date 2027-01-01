@@ -421,7 +421,10 @@ internal open class NativeRosterOverview(
             // rows below this block and remain available via ordinary scroll.
             val target=if(k<4)roster else supplemental
             val headingRow=row(a).apply{gravity=Gravity.CENTER_VERTICAL}
-            headingRow.addView(compactText(a,LABELS[k].uppercase(Locale.ROOT),12,MainActivity.GOLD,true),LinearLayout.LayoutParams(-2,dp(a,19f)))
+            val heading=compactText(a,LABELS[k].uppercase(Locale.ROOT),12,MainActivity.GOLD,true)
+            CharacterTypeArtwork.applyHeader(heading,TEAMS[k],dp(a,17f),dp(a,4f))
+            heading.gravity=Gravity.CENTER_VERTICAL
+            headingRow.addView(heading,LinearLayout.LayoutParams(-2,dp(a,19f)))
             val rule=View(a);rule.setBackgroundColor(MainActivity.LINE)
             headingRow.addView(rule,LinearLayout.LayoutParams(0,Math.max(1,dp(a,1f)),1f).apply{leftMargin=dp(a,7f)})
             headingRow.addView(compactText(a,group.size.toString(),11,MainActivity.MUTED,false),LinearLayout.LayoutParams(-2,dp(a,19f)).apply{leftMargin=dp(a,6f)})

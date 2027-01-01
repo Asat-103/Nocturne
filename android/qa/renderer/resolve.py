@@ -21,7 +21,7 @@ def fetch(g,a,v,ext,dst):
  if dst.exists() and dst.stat().st_size>100:return dst
  temp=dst.with_suffix(dst.suffix+'.'+str(threading.get_ident())+'.tmp')
  for repo in ([GOOGLE]+CENTRAL_MIRRORS if g.startswith('androidx.') else CENTRAL_MIRRORS+[GOOGLE]):
-  p=subprocess.run(['curl','-fsSL','--retry','1','--connect-timeout','15','--max-time','240',repo+'/'+path(g,a,v,ext),'-o',str(temp)],stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
+  p=subprocess.run(['curl','-fsSL','--connect-timeout','12','--max-time','60','--speed-time','20','--speed-limit','1024',repo+'/'+path(g,a,v,ext),'-o',str(temp)],stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
   if p.returncode==0:
    try:temp.replace(dst)
    except FileExistsError:
@@ -88,6 +88,7 @@ def install(coords):
  g,a,v,typ=coords
  if typ not in ('jar','aar'):return
  dst=DEPS/f'{g}.{a}-{v}.{typ}'
+ if typ=='aar' and dst.with_suffix('.jar').is_file():return
  f=fetch(g,a,v,typ,dst)
  if typ=='aar':
   jar=f.with_suffix('.jar')

@@ -107,6 +107,12 @@ class TableLayout {
             nodeH = max(1,min(height-2*inset,max(unit,face+dp(labelHeight()))))
             position(nodeW,nodeH)
             if (face > baseline) spread()
+            // Resolve collisions in canonical order before assigning seat numbers.
+            // Rotating at a large manual scale must not change the underlying geometry.
+            if(bounds.absolute&&count>1&&bounds.first!=0){
+                points.copyInto(automatic)
+                for(i in 0 until count){val target=Math.floorMod(i-bounds.first,count);put(target,automatic[i*2],automatic[i*2+1])}
+            }
             points.copyInto(automatic)
             zoom = p
         } else {
@@ -282,7 +288,7 @@ class TableLayout {
             } else if (count>1) {
                 px+=rx*cosine[i]; py+=ry*sine[i]
             }
-            put(if(bounds.absolute&&count>1)Math.floorMod(i-bounds.first,count) else i,px,py)
+            put(i,px,py)
         }
     }
 

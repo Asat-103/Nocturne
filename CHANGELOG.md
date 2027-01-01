@@ -4,6 +4,18 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 22: Board interaction polish
+
+- Live board and fine-tune preview share a continuous seat-rotation phase, with larger controls and stable handling of rapid taps.
+- Faster hold-to-open radial shortcuts, curved full labels, contextual actions for reminders and support tokens, and standard character reference for support tokens.
+- Visual seat insertion preview, including Travellers, with explicit confirmation and stable player identities.
+- General Is good and Is evil reminders restored in both tray scopes. Private Traveller tokens keep assigned alignment in colour and the opposite half in grayscale; public reveals remain dual-coloured.
+- Animated arrangement disclosures, proportional In game chip corners and a corrected Glossary view chooser. Landscape rail/header alignment and Town's two-column feature grid improve use of space.
+- Script discovery uses bounded cancellable requests, transient retry, cached results and clear Saved fallback while preserving strict HTTPS validation.
+- Seven illustrated character-type marks appear in grouping, filters, script references, support sections and faint tile accents.
+
+**Verification:** 100 native renderer tests passed on the final signed build. Pure geometry included 6,624 rotation permutations and 25,920 board configurations. Fourteen fresh README images reviewed. Live catalogue API returned 50 scripts in 1.43s from the development PC; device-specific connectivity and frame timing remain physical checks. [Detailed results](android/qa/ALPHA22-INTEGRATED-RESULT.md).
+
 ## 9.0.0 Alpha 21: Tactile interface polish
 
 - Radial shortcuts fan out from the actual character token with staggered animation, directional selection and real reminder artwork.

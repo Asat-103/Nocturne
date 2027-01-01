@@ -75,15 +75,32 @@ internal class TownUi(h:MainActivity):TownGameController(h){
     private fun tinyBadge(text:String,tone:Int)=label(text,11,tone).apply{setPadding(h.dp(8f),h.dp(4f),h.dp(8f),h.dp(4f));gravity=Gravity.CENTER;background=h.bg(SURFACE,LINE,8f)}
     override fun page()=col().apply{background=h.gradFelt();setPadding(h.dp(2f),h.dp(1f),h.dp(2f),h.dp(4f))}
     override fun top(page:LinearLayout,title:String,subtitle:String,back:Boolean,secondary:Runnable?,glyph:String,spoken:String){
-        val r=h.row();r.gravity=Gravity.CENTER_VERTICAL;if(back)r.addView(h.vectorButton("chevron-left","Back",::goBack),h.lp(48,48))
+        val r=h.row();r.tag="adaptive-town-header";r.gravity=Gravity.CENTER_VERTICAL;if(back)r.addView(h.vectorButton("chevron-left","Back",::goBack),h.lp(48,48))
         val info=col();val t=heading(title,22)
         if(!back&&title=="Town"&&LOCAL_ONLY){val titleRow=h.row();titleRow.gravity=Gravity.CENTER_VERTICAL;t.setSingleLine(true);t.ellipsize=null;t.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);val titleWidth=kotlin.math.ceil(t.paint.measureText(title)).toInt()+h.dp(4f);titleRow.addView(t,LinearLayout.LayoutParams(titleWidth,-2));val details=h.bareIcon("info","About Town",Runnable{});IconGlyph.apply(details,"info",GOLD,17,false);details.setPadding(0,0,0,0);details.tag="towns-info";details.setOnClickListener(::showTownsInfo);titleRow.addView(details,LinearLayout.LayoutParams(h.touchSize(),h.touchSize()));add(info,titleRow,-2,0)}else{h.fitLine(t,13f,22f);add(info,t,29,0)}
         if(subtitle.isNotEmpty()){val sub=label(subtitle,11,MUTED);h.fitLine(sub,10f,11f);add(info,sub,19,0)}
         r.addView(info,LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(h.dp(if(back)9f else 0f),0,h.dp(7f),0)});if(secondary!=null)r.addView(h.vectorButton(glyph,spoken,secondary),h.lp(48,48));add(page,r,55,9)
     }
     override fun townsFeatures(compact:Boolean):LinearLayout{
-        val features=col();features.tag="towns-features";features.gravity=Gravity.CENTER_HORIZONTAL;features.setPadding(h.dp(12f),h.dp(2f),h.dp(12f),h.dp(2f));val labels=arrayOf("Draw roles simultaneously","Share game script","Live town square info","No app needed");val glyphs=arrayOf("dice-5","file-text","users","scan-qr");val block=col()
-        for(i in labels.indices){val line=h.row();line.gravity=Gravity.CENTER_VERTICAL;line.tag="town-feature-$i";line.minimumHeight=h.dp(if(compact)30f else 36f);val icon=image(glyphs[i],GOLD,if(compact)18 else 22);val size=if(compact)26 else 32;line.addView(icon,h.lp(size,size));val word=label(labels[i],if(compact)12 else 14,TEXT);word.maxLines=2;word.gravity=Gravity.CENTER_VERTICAL;word.typeface=AppTypography.body(h,h.data.bodyFont);line.addView(word,LinearLayout.LayoutParams(-2,-2).apply{leftMargin=h.dp(7f)});block.addView(line,LinearLayout.LayoutParams(-1,-2))};features.addView(block,LinearLayout.LayoutParams(-2,-2));return features
+        val features=col().apply{
+            tag="towns-features";gravity=Gravity.CENTER_HORIZONTAL
+            setPadding(h.dp(8f),h.dp(4f),h.dp(8f),h.dp(4f))
+        }
+        val labels=arrayOf("Draw roles simultaneously","Share game script","Live town square info","No app needed")
+        val glyphs=arrayOf("dice-5","file-text","users","scan-qr")
+        for(i in labels.indices step 2){
+            val row=h.row().apply{gravity=Gravity.TOP;tag="town-feature-row-${i/2}"}
+            for(j in i..i+1){
+                val cell=h.row().apply{gravity=Gravity.CENTER_VERTICAL;tag="town-feature-$j";minimumHeight=h.dp(if(compact)32f else 38f);setPadding(h.dp(4f),h.dp(4f),h.dp(4f),h.dp(4f))}
+                val icon=image(glyphs[j],GOLD,if(compact)17 else 20)
+                val size=if(compact)24 else 28;cell.addView(icon,h.lp(size,size))
+                val word=label(labels[j],if(compact)12 else 14,TEXT).apply{gravity=Gravity.CENTER_VERTICAL;typeface=AppTypography.body(h,h.data.bodyFont)}
+                cell.addView(word,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=h.dp(5f)})
+                row.addView(cell,LinearLayout.LayoutParams(0,-2,1f).apply{if(j>i)leftMargin=h.dp(7f)})
+            }
+            features.addView(row,LinearLayout.LayoutParams(-1,-2).apply{if(i>0)topMargin=h.dp(3f)})
+        }
+        return features
     }
     private fun showTownsInfo(anchor:View){
         closeTownsInfo();val body=sectionCard();body.tag="towns-info-popup";body.setPadding(h.dp(14f),h.dp(12f),h.dp(14f),h.dp(12f));add(body,heading("Town",18),-2,0);add(body,label("A local game for players around your table. Host over shared Wi-Fi or a hotspot; players scan a QR in their browsers to draw roles, read the script and follow the live town square.",14,TEXT),-2,8);note(body,"Your Storyteller grimoire stays private.")

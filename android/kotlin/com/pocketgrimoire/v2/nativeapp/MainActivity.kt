@@ -1181,6 +1181,42 @@ override fun radialAction(seat:Int,action:String){
         }
     }
 }
+override fun radialReminderAction(owner:Int,index:Int,action:String){
+    if(owner< -1||owner>=data.players.size)return
+    val list=reminderList(owner);val reminder=list.getOrNull(index)?:return
+    when(action){
+        "attach"->if(data.players.indices.any{it!=owner})moveReminderPicker(owner,index)
+        "detach"->if(owner>=0){
+            val live=board
+            if(live!=null)live.detachReminder(owner,reminder)
+            else{data.checkpoint();list.remove(reminder);reminder.inGutter=false;data.orphan.add(reminder);data.save()}
+            haptic()
+        }
+        "delete"->{data.checkpoint();if(list.remove(reminder)){data.save();board?.reload();toast("Reminder removed");haptic()}}
+    }
+}
+private fun removeSupportFromBoard(id:String){
+    if(id !in data.fabled)return
+    data.checkpoint();data.fabled.remove(id);data.supportPositions.remove(id);data.save();board?.reload();haptic()
+}
+override fun radialSupportAction(id:String,action:String){
+    if(id !in data.fabled)return
+    val role=data.role(id)?:return
+    when(action){
+        "read"->selectSupport(id)
+        "show"->TokenStudio.presentRole(this,data,role)
+        "reminder"->reminderPicker(-1)
+        "remove","delete"->removeSupportFromBoard(id)
+        else->if(action.startsWith("reminder:")){
+            val label=action.removePrefix("reminder:")
+            if(label !in role.reminders)return
+            val reminder=GrimoireData.Reminder(label,id,0xffd9c89b.toInt())
+            reminder.inGutter=uiPersonalization.reminderGutterMode()!="off"&&uiPersonalization.reminderGutterOpen()
+            data.checkpoint();data.orphan.add(reminder);ReminderCatalog.remember(data,reminder);data.save()
+            board?.let{it.reload();if(reminder.inGutter)it.goToLatestGutterPage()};toast("Reminder added: $label");haptic()
+        }
+    }
+}
 override fun swap(a:Int,b:Int){data.checkpoint();data.swap(a,b);board?.reload();toast("Seats swapped")}
 override fun moveReminder(from:Int,index:Int,to:Int){
     if(from !in data.players.indices||to !in data.players.indices)return
@@ -1246,12 +1282,9 @@ fun addPlayerMenu(){
     }
 }
 override fun selectSupport(id:String){
-    val r=data.role(id)?:return
-    openBottom(r.name,370){l->
-        val hero=row();hero.addView(GrimoireBoard.TokenView(this,data,r,"good",false,false,0),lp(85,85))
-        hero.addView(text(r.ability,15f,TEXT,false),LinearLayout.LayoutParams(0,-2,1f));add(l,hero,-1,-2,14)
-        add(l,pill("Remove support token",false){data.checkpoint();data.fabled.remove(id);data.supportPositions.remove(id);data.save();closeSheet();showBoard()},-1,48,0)
-    }
+    val role=data.role(id)?:return
+    if(id !in data.fabled)return
+    CharacterPanel.show(this,role,"Remove support token",Runnable{removeSupportFromBoard(id)})
 }
 fun fabledMenu(){
     val roles=data.roles.values.filter{it.team=="fabled"||it.team=="loric"}
@@ -1263,7 +1296,7 @@ fun fabledMenu(){
             for(team in listOf("fabled","loric")){
                 val filtered=roles.filter{it.team==team&&(all||it.id in data.scriptIds)&&it.name.lowercase(Locale.US).contains(query)}
                 if(filtered.isEmpty())continue
-                section(list,if(team=="fabled")"Fabled" else "Loric")
+                add(list,ScriptTools.sectionHeading(this,if(team=="fabled")"Fabled" else "Loric",null,filtered.size.toString(),GOLD),-1,-2,6)
                 NativePicker.rows(this,list,filtered,true,{r->
                     data.checkpoint()
                     if(r.id in data.fabled){data.fabled.remove(r.id);data.supportPositions.remove(r.id)}else{data.fabled.add(r.id);setupPing(r)}

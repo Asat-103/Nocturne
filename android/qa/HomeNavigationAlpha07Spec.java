@@ -47,6 +47,19 @@ public class HomeNavigationAlpha07Spec {
         Assert.assertEquals(tab.getHeight(),outline.getHeight());Assert.assertNotNull(chip.getBackground());Assert.assertNotNull(outline.getBackground());int[] c=new int[2],o=new int[2],t=new int[2];chip.getLocationOnScreen(c);outline.getLocationOnScreen(o);tab.getLocationOnScreen(t);
         Assert.assertEquals(c[0],o[0]);Assert.assertEquals(t[0],o[0]);Assert.assertEquals(t[1],o[1]);Assert.assertTrue("Separate chip overlaps behind tab outline",c[1]+chip.getHeight()>t[1]);int overlap=c[1]+chip.getHeight()-t[1];float radius=((android.graphics.drawable.GradientDrawable) outline.getBackground()).getCornerRadius();Assert.assertTrue("Chip reaches the curved edge without covering the tab",overlap>=Math.min(radius,tab.getHeight()/2f)-1&&overlap<=tab.getHeight()/2+1);Assert.assertTrue("Chip drawn behind the tab outline",((ViewGroup)chip.getParent()).indexOfChild(chip)<((ViewGroup)outline.getParent()).indexOfChild(outline));snap(a,"attached-status-chip");
     }
+    @Test public void attachedChipFollowsCornerPresetAndKeepsOpenJoin()throws Exception{
+        Assert.assertEquals(0f,HomeNavigationUi.attachedChipTopRadius("square",9f,70f,16f),.01);
+        Assert.assertEquals(3.6f,HomeNavigationUi.attachedChipTopRadius("soft",9f,70f,16f),.01);
+        Assert.assertEquals(9f,HomeNavigationUi.attachedChipTopRadius("rounded",9f,70f,16f),.01);
+        Assert.assertEquals(16f,HomeNavigationUi.attachedChipTopRadius("pill",9f,70f,16f),.01);
+        Assert.assertEquals(5f,HomeNavigationUi.attachedChipTopRadius("pill",9f,10f,16f),.01);
+        MainActivity a=launch();a.data.players.add(new GrimoireData.Player("Ada","chef","chef",false));
+        a.data.cornerStyle="pill";a.showHome();View v=layout(a);View chip=v.findViewWithTag("grimoire-in-game-chip");Assert.assertNotNull(chip);
+        Bitmap bitmap=Bitmap.createBitmap(chip.getWidth(),chip.getHeight(),Bitmap.Config.ARGB_8888);chip.getBackground().setBounds(0,0,bitmap.getWidth(),bitmap.getHeight());chip.getBackground().draw(new Canvas(bitmap));
+        Assert.assertEquals(0,Color.alpha(bitmap.getPixel(0,0)));Assert.assertTrue(Color.alpha(bitmap.getPixel(bitmap.getWidth()/2,1))>100);
+        Assert.assertTrue(Color.alpha(bitmap.getPixel(bitmap.getWidth()/2,bitmap.getHeight()-2))>100);
+        snap(a,"attached-status-chip-pill");a.finish();
+    }
     @Test public void homeScriptActionsBrowseWithoutOpeningImport()throws Exception{
         MainActivity a=launch();
         View manage=layout(a).findViewWithTag("home-manage-scripts");Assert.assertNotNull(manage);Assert.assertEquals("Manage scripts",manage.getContentDescription());Assert.assertTrue(manage.performClick());

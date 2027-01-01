@@ -1,6 +1,5 @@
 package com.pocketgrimoire.v2.nativeapp
 
-import java.util.function.Consumer
 
 /** Roster editing keeps identities and reminders attached while reflowing the numbered table. */
 internal object SeatRosterEditor {
@@ -9,8 +8,8 @@ internal object SeatRosterEditor {
         if(players.size>=20){h.toast("20 seats supported");return}
         val newPlayer=GrimoireData.Player("Player ${players.size+1}",role.id,role.id,role.evil())
         if(players.isEmpty()){insert(h,0,newPlayer);return}
-        val choices=(players.mapIndexed{i,p->"Seat ${i+1} · Before ${p.name.ifBlank{"Player ${i+1}"}}"}+"Seat ${players.size+1} · After ${players.last().name.ifBlank{"last player"}}").toTypedArray()
-        h.chooseSheet("Choose seat for ${role.name}",choices,Consumer{index->insert(h,index,newPlayer)},null)
+        SeatInsertionPicker.open(h,newPlayer)
+
     }
     fun insert(h:MainActivity,index:Int,player:GrimoireData.Player){
         if(index !in 0..h.data.players.size||h.data.players.size>=20)return

@@ -142,7 +142,15 @@ internal object HomeNavigationUi {
     /** Open-bottom inked chip: the independently outlined grimoire cell titles
      * the lower seam. Draw behind that cell rather than connecting two outlines
      * into one pill or adding a visible gap. */
-    private fun attachedChipBackground(h:MainActivity)=object:Drawable(){
+    @JvmStatic fun attachedChipTopRadius(style:String?,nominal:Float,width:Float,exposedHeight:Float):Float {
+        // A top-only capsule has no lower corner: it can round up to its full
+        // exposed height, while keeping a straight open join behind the tab.
+        val desired=if(style=="pill")exposedHeight else CornerStyles.cardRadius(style,nominal)
+        return minOf(desired,width*.5f,exposedHeight).coerceAtLeast(0f)
+    }
+    private class AttachedChipBackground(private val h:MainActivity):Drawable(){
+        var exposedTopPx=0f
+            set(value){if(field!=value){field=value;invalidateSelf()}}
         private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
         private val path=Path()
         private var opacity=255
@@ -150,11 +158,14 @@ internal object HomeNavigationUi {
             val w=bounds.width().toFloat();val height=bounds.height().toFloat()
             if(w<=0f||height<=0f)return
             val line=maxOf(1f,h.dp(1f).toFloat());val x=line*.5f
-            val radius=minOf(h.dp(8f).toFloat(),w*.5f-x,height*.6f).coerceAtLeast(0f)
+            val visible=(if(exposedTopPx>0f)exposedTopPx else height)-x
+            val radius=attachedChipTopRadius(h.data.cornerStyle,h.dp(9f).toFloat(),w-2*x,visible)
             c.save();c.translate(bounds.left.toFloat(),bounds.top.toFloat())
             path.reset();path.moveTo(x,height);path.lineTo(x,x+radius)
-            path.quadTo(x,x,x+radius,x);path.lineTo(w-x-radius,x)
-            path.quadTo(w-x,x,w-x,x+radius);path.lineTo(w-x,height)
+            if(radius>0f)path.arcTo(x,x,x+2*radius,x+2*radius,180f,90f,false)
+            path.lineTo(w-x-radius,x)
+            if(radius>0f)path.arcTo(w-x-2*radius,x,w-x,x+2*radius,270f,90f,false)
+            path.lineTo(w-x,height)
             paint.style=Paint.Style.FILL;paint.color=PANEL;paint.alpha=opacity;c.drawPath(path,paint)
             paint.style=Paint.Style.STROKE;paint.strokeCap=Paint.Cap.BUTT;paint.strokeWidth=line;paint.color=GOLD;paint.alpha=opacity
             c.drawPath(path,paint);c.restore()
@@ -303,7 +314,7 @@ internal object HomeNavigationUi {
         frame.addView(tabs,FrameLayout.LayoutParams(-1,dp(70),Gravity.BOTTOM))
         val chip=if(inGame)h.text("In game",10f,GOLD,false).apply{
             tag="grimoire-in-game-chip";gravity=Gravity.CENTER;includeFontPadding=false;setPadding(0,0,0,0)
-            typeface=AppTypography.body(h,h.data.bodyFont);background=attachedChipBackground(h);setSingleLine(true);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            typeface=AppTypography.body(h,h.data.bodyFont);background=AttachedChipBackground(h);setSingleLine(true);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }else null
         chip?.let{frame.addView(it,1,FrameLayout.LayoutParams(dp(58),dp(20),Gravity.TOP or Gravity.LEFT));tabs.bringToFront()}
         val selectedRoute=h.currentHomeTab
@@ -334,6 +345,7 @@ internal object HomeNavigationUi {
                     val radius=shape?.cornerRadii?.getOrNull(0)?:shape?.cornerRadius?:dp(8).toFloat()
                     val seam=(kotlin.math.ceil(radius).toInt()+dp(1)).coerceIn(dp(2),maxOf(dp(2),grim.height/2))
                     place(chip,0,tabTop+seam)
+                    (chip.background as? AttachedChipBackground)?.exposedTopPx=tabTop.toFloat()
                     chip.setPadding(0,0,0,seam)
                     val max=dp(10).toFloat();val font=TextPaint(chip.paint);font.textSize=max
                     val needed=font.measureText("In game");chip.setTextSize(TypedValue.COMPLEX_UNIT_PX,minOf(max,max*maxOf(1,width-dp(6))/maxOf(1f,needed)))

@@ -97,6 +97,29 @@ public class ReminderTray05 {
     idle(180);ScrollView nested=(ScrollView)tagged(a,"qa-nested-scroll");noBars(layout(a));nested.scrollTo(0,a.dp(300));idle(100);Assert.assertTrue(nested.getScrollY()>0);a.dismissUserSheet();idle(180);Assert.assertSame(scope,tagged(a,"reminder-scope"));noBars(layout(a));
     a.closeSheet();a.finish();
   }
+  View described(View root,String value){
+    if(value.equals(root.getContentDescription()))return root;
+    if(root instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View result=described(g.getChildAt(i),value);if(result!=null)return result;}
+    return null;
+  }
+  @Test public void generalAlignmentMarkersCanBePlacedAndFoundInRecents(){
+    MainActivity a=app();a.reminderPicker(-1);idle(200);
+    LinearLayout inPlay=(LinearLayout)tagged(a,"reminder-in-play");
+    View good=described(inPlay,"Add general Is good"),evil=described(inPlay,"Add general Is evil");
+    Assert.assertNotNull(good);Assert.assertNotNull(evil);Assert.assertTrue(good.performClick());layout(a);
+    Assert.assertEquals(1,a.data.orphan.size());Assert.assertEquals("Is good",a.data.orphan.get(0).text);Assert.assertEquals("",a.data.orphan.get(0).roleId);
+    View recent=described(tagged(a,"reminder-recents"),"Add general Is good");Assert.assertNotNull(recent);
+    Assert.assertTrue(recent.performClick());layout(a);Assert.assertEquals(2,a.data.orphan.size());
+    Assert.assertNotEquals(a.data.orphan.get(0).uid,a.data.orphan.get(1).uid);
+    AnimatedSegments scope=(AnimatedSegments)tagged(a,"reminder-scope");
+    scope.getChildAt(1).performClick();idle(130);layout(a);
+    Assert.assertNotNull(described(tagged(a,"reminder-in-play"),"Add general Is evil"));
+    tagged(a,"reminder-search-toggle").performClick();idle(100);layout(a);
+    EditText search=(EditText)tagged(a,"reminder-search-field");search.setText("IS EVIL");layout(a);
+    Assert.assertNotNull(described(tagged(a,"reminder-in-play"),"Add general Is evil"));
+    Assert.assertNull(described(tagged(a,"reminder-in-play"),"Add general Is good"));
+    a.closeSheet();a.finish();
+  }
   @Test @Config(sdk=34,qualifiers="w960dp-h600dp-land-xhdpi") public void tabletGroupsAndSizes(){
     MainActivity a=app();
     a.data.players.add(new GrimoireData.Player("Demon","imp","imp",true));

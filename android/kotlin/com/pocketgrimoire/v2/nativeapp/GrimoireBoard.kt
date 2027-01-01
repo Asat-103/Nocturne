@@ -36,15 +36,23 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         fun haptic()
         fun statusChanged() {}
         fun radialAction(seat:Int,action:String) {}
+        fun radialReminderAction(owner:Int,index:Int,action:String) {}
+        fun radialSupportAction(id:String,action:String) {}
     }
     private val nodes=ArrayList<LinearLayout>()
+    private var arrangementAnimator:ValueAnimator?=null
+    private var arrangementPhase=0f
+    private var arrangementTarget=0f
+    private var arrangementLayoutFirst=0
+    private var arrangementFade=false
+    private var arrangementAnimating=false
     private var radialPlan:PlayerRadialMenu.Plan?=null
     private var radialSelected=-1
     private var radialProgress=0f
     private var radialAnimator:ValueAnimator?=null
     private var radialIcons:List<android.graphics.drawable.Drawable?> = emptyList()
     private var radialChips:List<Chip?> = emptyList()
-    private var radialSeat=-1
+    private var radialSource:View?=null
     private var pendingHold:Runnable?=null
     private val radialLocation=IntArray(2)
     private val reminderNodes=ArrayList<Chip>()
@@ -98,6 +106,68 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         val pixels=IntArray(96*96){Color.argb(random.nextInt(35),90,43,132)}
         bitmap.setPixels(pixels,0,96,0,0,96,96)
         return bitmap
+    }
+
+    /** One shared unwrapped offset advances every seat together along the board path.
+     * Repeated input retargets the current phase, never starts independent token tweens. */
+    @JvmOverloads fun animateArrangementRotation(oldFirst:Int,newFirst:Int,signedDelta:Int=0){
+        val count=nodes.size
+        val inferred=if(count>0){val forward=Math.floorMod(newFirst-oldFirst,count);if(forward*2>count)forward-count else forward}else 0
+        val delta=if(signedDelta!=0)signedDelta else inferred
+        if(count<2||data.reduceMotion||delta==0||!isLaidOut){finishArrangementRotation();requestLayout();invalidate();return}
+        clearRadial()
+        if(!arrangementAnimating){arrangementPhase=oldFirst.toFloat();arrangementTarget=arrangementPhase}
+        val previous=arrangementAnimator;arrangementAnimator=null;previous?.cancel();arrangementTarget+=delta
+        arrangementAnimating=true
+        arrangementFade=data.arrangeMode=="columns"||!isPolarArrangement()
+        if(arrangementFade){
+            // Column joins and the grid fallback may geometrically cross. A compact
+            // shared fade makes the new seat order clear without ever stacking tokens.
+            nodes.forEach{it.translationX=0f;it.translationY=0f;it.alpha=.28f}
+            reminderNodes.filter{it.owner>=0}.forEach{it.translationX=0f;it.translationY=0f;it.alpha=.28f}
+            requestLayout()
+        }else{applyArrangementPhase();requestLayout()}
+        val start=arrangementPhase;val target=arrangementTarget
+        val animation=ValueAnimator.ofFloat(0f,1f).apply{
+            duration=if(arrangementFade)160L else (165+min(280f,kotlin.math.abs(target-start)*52f)).toLong()
+            interpolator=DecelerateInterpolator(1.35f)
+            addUpdateListener{driver->if(arrangementAnimator===driver){
+                val t=driver.animatedValue as Float;arrangementPhase=start+(target-start)*t
+                if(arrangementFade){val alpha=.28f+.72f*t;nodes.forEach{it.alpha=alpha};reminderNodes.filter{it.owner>=0}.forEach{it.alpha=alpha}}
+                else applyArrangementPhase()
+                invalidate()
+            }}
+            addListener(object:AnimatorListenerAdapter(){override fun onAnimationEnd(animation:Animator){if(arrangementAnimator===animation){finishArrangementRotation();requestLayout()}}})
+        }
+        arrangementAnimator=animation;animation.start()
+    }
+    fun animateArrangementChange(change:()->Unit){val old=data.arrangeFirst;change();animateArrangementRotation(old,data.arrangeFirst)}
+    private fun finishArrangementRotation(){
+        val active=arrangementAnimating;arrangementAnimating=false;val animation=arrangementAnimator;arrangementAnimator=null;animation?.cancel()
+        if(active){nodes.forEach{it.translationX=0f;it.translationY=0f;it.alpha=1f};reminderNodes.filter{it.owner>=0}.forEach{it.translationX=0f;it.translationY=0f;it.alpha=1f}}
+        arrangementPhase=data.arrangeFirst.toFloat();arrangementTarget=arrangementPhase;arrangementFade=false
+    }
+    private fun canonicalNode(slot:Int):View=nodes[Math.floorMod(slot-arrangementLayoutFirst,nodes.size)]
+    private fun isPolarArrangement():Boolean{
+        if(nodes.size<3)return true
+        val cx=gutter.play.centerX();val cy=gutter.play.centerY();var total=0.0
+        fun angle(slot:Int):Double{val v=canonicalNode(slot);return kotlin.math.atan2((v.top+v.height*.5f-cy).toDouble(),(v.left+v.width*.5f-cx).toDouble())}
+        for(i in nodes.indices){var delta=angle((i+1)%nodes.size)-angle(i);while(delta<0)delta+=2*Math.PI;total+=delta}
+        return total<2.6*Math.PI&&total>1.4*Math.PI
+    }
+    private fun applyArrangementPhase(){
+        if(!arrangementAnimating||arrangementFade||nodes.size<2)return
+        val cx=gutter.play.centerX();val cy=gutter.play.centerY();val n=nodes.size
+        for(i in nodes.indices){
+            val slot=i+arrangementPhase;val base=kotlin.math.floor(slot).toInt();val t=slot-base
+            val a=canonicalNode(Math.floorMod(base,n));val b=canonicalNode(Math.floorMod(base+1,n));val v=nodes[i]
+            val ax=a.left+a.width*.5f-cx;val ay=a.top+a.height*.5f-cy;val bx=b.left+b.width*.5f-cx;val by=b.top+b.height*.5f-cy
+            val aa=kotlin.math.atan2(ay.toDouble(),ax.toDouble());var delta=kotlin.math.atan2(by.toDouble(),bx.toDouble())-aa;while(delta<0)delta+=2*Math.PI
+            val radius=kotlin.math.hypot(ax,ay)+(kotlin.math.hypot(bx,by)-kotlin.math.hypot(ax,ay))*t
+            val theta=aa+delta*t;val fit=playCenter(cx+radius*kotlin.math.cos(theta).toFloat(),cy+radius*kotlin.math.sin(theta).toFloat(),v.width,v.height)
+            v.translationX=fit[0]-(v.left+v.width*.5f);v.translationY=fit[1]-(v.top+v.height*.5f)
+        }
+        for(ch in reminderNodes)if(ch.owner in nodes.indices){val owner=nodes[ch.owner];ch.translationX=owner.translationX;ch.translationY=owner.translationY}
     }
 
     fun animateRotationForPlayer(index:Int,priorRotation:Int) {
@@ -167,7 +237,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
 
     /** Rebuild the physical seats from authoritative game state. */
     fun reload() {
-        clearRadial();clearAttachmentHover();attachmentPulse?.cancel();particleMotion?.cancel()
+        finishArrangementRotation();clearRadial();clearAttachmentHover();attachmentPulse?.cancel();particleMotion?.cancel()
         particleSeat=-1;settledParent=-1;settlementPulse=0f
         removeAllViews();nodes.clear();reminderNodes.clear();supports.clear()
         gutterGrip=null;gutterSurface=null;gutterGripGlyph="";gutterOpening=false;gutterClosing=false
@@ -411,7 +481,9 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         GrimoireData.clamp((v.top+v.height/2f+v.translationY)/max(1,height))
     )
     private fun bindSupport(node:Support){node.setOnTouchListener(SupportDrag(node))}
-    private inner class SupportDrag(private val node:Support):DragGesture() {
+    private inner class SupportDrag(private val node:Support):RadialDrag() {
+        override fun actions()=PlayerRadialMenu.supportActions(context,data,node.supportId)
+        override fun commit(action:String){if(node.supportId in data.fabled)host.radialSupportAction(node.supportId,action)}
         override fun start(v:View){v.bringToFront();host.haptic()}
         override fun move(v:View,dx:Float,dy:Float){fitDrag(v,dx,dy)}
         override fun drop(v:View,dx:Float,dy:Float){
@@ -450,28 +522,30 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         v.scaleX=1f;v.scaleY=1f;v.elevation=0f
     }
     private fun cancelHold(){pendingHold?.let{removeCallbacks(it)};pendingHold=null}
-    private fun clearRadial(){cancelHold();radialAnimator?.cancel();radialAnimator=null;radialPlan=null;radialSelected=-1;radialSeat=-1;radialIcons=emptyList();radialChips=emptyList();invalidate()}
-    private fun openRadial(index:Int):Boolean {
-        if(index !in nodes.indices||index !in data.players.indices||data.covered||!isShown)return false
+    private fun clearRadial(){cancelHold();radialAnimator?.cancel();radialAnimator=null;radialPlan=null;radialSelected=-1;radialSource=null;radialIcons=emptyList();radialChips=emptyList();invalidate()}
+    private fun openRadial(source:View,centerX:Float,centerY:Float,tokenRadius:Float,actions:List<PlayerRadialMenu.Action>):Boolean {
+        if(data.covered||!isShown||source.parent!==this)return false
         (context as? MainActivity)?.let{if(it.currentFolder()!=null||(it.hasActiveSheet()&&!it.adaptiveGrim()))return false}
         getLocationOnScreen(radialLocation)
-        val actions=PlayerRadialMenu.actions(context,data,data.players[index]);val center=parentCenter(index)
-        val face=nodes[index].getChildAt(0);val tokenRadius=max(face.width,face.height)*.56f
-        val plan=PlayerRadialMenu.plan(width.toFloat(),height.toFloat(),density,center[0],center[1],tokenRadius,actions)?:return false
-        radialPlan=plan;radialSelected=-1;radialSeat=index;radialIcons=actions.map{if(it.reminder!=null)null else IconGlyph.drawable(context,it.icon,MainActivity.TEXT,18)};radialChips=PlayerRadialMenu.reminderChips(context,data,plan);host.haptic()
+        val plan=PlayerRadialMenu.plan(width.toFloat(),height.toFloat(),density,centerX,centerY,tokenRadius,actions)?:return false
+        radialPlan=plan;radialSelected=-1;radialSource=source;radialIcons=actions.map{if(it.reminder!=null)null else IconGlyph.drawable(context,it.icon,MainActivity.TEXT,18)};radialChips=PlayerRadialMenu.reminderChips(context,data,plan);host.haptic()
         radialProgress=if(data.reduceMotion)1f else 0f
         if(!data.reduceMotion)radialAnimator=ValueAnimator.ofFloat(0f,1f).apply{duration=250L+(plan.targets.size-1)*42L;interpolator=android.view.animation.LinearInterpolator();addUpdateListener{radialProgress=it.animatedValue as Float;invalidate()};start()}
         invalidate();return true
     }
-    private fun bindPlayerDrag(node:View,index:Int){node.setOnTouchListener(PlayerDrag(index))}
-    private inner class PlayerDrag(private val index:Int):DragGesture() {
+    /** Uniform hold/drag arbitration for actual board tokens, never triggering on an unselected lift. */
+    private abstract inner class RadialDrag:DragGesture() {
         private var downX=0f;private var downY=0f;private var cancelled=false;private var menuOpened=false
+        protected abstract fun actions():List<PlayerRadialMenu.Action>
+        protected open fun center(v:View)=floatArrayOf(v.left+v.translationX+v.width*.5f,v.top+v.translationY+v.height*.5f)
+        protected open fun tokenRadius(v:View)=max(v.width,v.height)*.5f
+        protected abstract fun commit(action:String)
         override fun intercept(v:View,e:MotionEvent):Boolean{
             when(e.actionMasked){
                 MotionEvent.ACTION_DOWN->{clearRadial();cancelled=false;menuOpened=false;downX=e.rawX;downY=e.rawY
                     if(PlayerRadialMenu.enabled(context)){
-                        val hold=Runnable{pendingHold=null;if(!cancelled&&v.isAttachedToWindow){menuOpened=openRadial(index);if(menuOpened){v.isPressed=false;v.parent?.requestDisallowInterceptTouchEvent(true)}}}
-                        pendingHold=hold;postDelayed(hold,1000)
+                        val hold=Runnable{pendingHold=null;if(!cancelled&&v.isAttachedToWindow){val point=center(v);menuOpened=openRadial(v,point[0],point[1],tokenRadius(v),actions());if(menuOpened){v.isPressed=false;v.parent?.requestDisallowInterceptTouchEvent(true)}}}
+                        pendingHold=hold;postDelayed(hold,PlayerRadialMenu.holdDelay())
                     };return false}
                 MotionEvent.ACTION_POINTER_DOWN,MotionEvent.ACTION_CANCEL->{cancelled=true;clearRadial();cancel(v);return true}
                 MotionEvent.ACTION_MOVE->{
@@ -488,13 +562,20 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
                         val plan=radialPlan;getLocationOnScreen(radialLocation)
                         val hit=plan?.direction(e.rawX-radialLocation[0],e.rawY-radialLocation[1])?:-1
                         val action=if(hit>=0&&hit==radialSelected)plan?.targets?.getOrNull(hit)?.action?.key else null
-                        val seat=radialSeat;clearRadial();v.isPressed=false
-                        if(action!=null&&seat==index&&index in data.players.indices&&!data.covered)host.radialAction(index,action)
+                        val valid=radialSource===v&&v.parent===this@GrimoireBoard&&!data.covered;clearRadial();v.isPressed=false
+                        if(action!=null&&valid)commit(action)
                         return true
                     }
                 }
             };return false
         }
+    }
+    private fun bindPlayerDrag(node:View,index:Int){node.setOnTouchListener(PlayerDrag(index))}
+    private inner class PlayerDrag(private val index:Int):RadialDrag() {
+        override fun actions()=data.players.getOrNull(index)?.let{PlayerRadialMenu.actions(context,data,it)}?:emptyList()
+        override fun center(v:View)=parentCenter(index)
+        override fun tokenRadius(v:View):Float {val face=(v as ViewGroup).getChildAt(0);return max(face.width,face.height)*.56f}
+        override fun commit(action:String){if(index in data.players.indices)host.radialAction(index,action)}
         override fun down(v:View){v.isPressed=true}
         override fun start(v:View){cancelHold();
             v.bringToFront();v.elevation=dp(14f).toFloat()
@@ -612,7 +693,13 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         c.setOnClickListener{host.selectReminder(c.owner,c.index)}
         c.setOnTouchListener(ReminderDrag(c))
     }
-    private inner class ReminderDrag(private val c:Chip):DragGesture() {
+    private inner class ReminderDrag(private val c:Chip):RadialDrag() {
+        override fun actions()=PlayerRadialMenu.reminderActions(context,c.owner)
+        override fun tokenRadius(v:View)=max(1,c.boardVisualSize)*.5f
+        override fun commit(action:String){
+            val list=if(c.owner<0)data.orphan else data.players.getOrNull(c.owner)?.reminders?:return
+            if(list.getOrNull(c.index)===c.reminder)host.radialReminderAction(c.owner,c.index,action)
+        }
         override fun down(v:View){
             v.animate().cancel();v.scaleX=1f;v.scaleY=1f;v.elevation=if(gutter.overlay&&c.owner<0&&c.reminder.inGutter)dp(3f).toFloat()else 0f;clearAttachmentHover()
         }
@@ -644,7 +731,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         override fun cancel(v:View){resetDrag(v);clearAttachmentHover()}
     }
     override fun onDetachedFromWindow(){
-        clearRadial();attachmentPulse?.cancel();particleMotion?.cancel();particleSeat=-1;super.onDetachedFromWindow()
+        finishArrangementRotation();clearRadial();attachmentPulse?.cancel();particleMotion?.cancel();particleSeat=-1;super.onDetachedFromWindow()
     }
     private fun drawAttachmentHalo(canvas:Canvas,seat:Int,radius:Float,strength:Float){
         if(seat !in nodes.indices||radius<=0||strength<=0)return
@@ -657,6 +744,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         canvas.drawCircle(x,y,radius*.97f,attachmentPaint);attachmentPaint.style=Paint.Style.FILL
     }
     override fun dispatchTouchEvent(e:MotionEvent):Boolean{
+        if(e.actionMasked==MotionEvent.ACTION_DOWN&&arrangementAnimating)return true
         if(e.actionMasked==MotionEvent.ACTION_DOWN){
             val x=e.x;val y=e.y;var closest:Chip?=null;var best=Float.MAX_VALUE
             for(ch in reminderNodes){
@@ -772,6 +860,8 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
                 }
             };gutterStart.clear()
         }
+        arrangementLayoutFirst=if(nodes.isEmpty())0 else Math.floorMod(data.arrangeFirst,nodes.size)
+        if(arrangementAnimating&&!arrangementFade)applyArrangementPhase()
     }
     private fun layoutCentered(view:View,size:Int,x:Float,y:Float){
         val center=playCenter(x,y,size,size);val left=(center[0]-size/2f).toInt();val top=(center[1]-size/2f).toInt()
@@ -942,14 +1032,27 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             }
             val artExpansion=min(1f,abilityExpansion/.70f);val ar=r*(.90f-.55f*artExpansion);val ay=y-r*.57f*artExpansion
             data.roleArtAt(role,alignment,Math.ceil((ar*2).toDouble()).toInt())?.let{art->
-                if(data.grayscaleIcons)p.colorFilter=MONO
-                c.drawBitmap(art,null,RectF(x-ar,ay-ar,x+ar,ay+ar),p);p.colorFilter=null
+                val artBox=RectF(x-ar,ay-ar,x+ar,ay+ar)
+                if(role?.team=="traveller"&&seat!=0&&!data.grayscaleIcons&&(alignment=="good"||alignment=="evil")){
+                    // Private seat tokens retain the truthful half in colour. The other
+                    // half is desaturated; public/show tokens (seat zero) remain dual.
+                    for(left in listOf(true,false)){
+                        val clipSide=c.save();c.clipRect(if(left)artBox.left else x,artBox.top,if(left)x else artBox.right,artBox.bottom)
+                        p.colorFilter=if(left==(alignment=="good"))null else MONO
+                        c.drawBitmap(art,null,artBox,p);c.restoreToCount(clipSide)
+                    }
+                }else{
+                    if(data.grayscaleIcons)p.colorFilter=MONO
+                    c.drawBitmap(art,null,artBox,p)
+                };p.colorFilter=null
             }
             drawAbility(c,x,y,r)
             if(role!=null&&d>35){
                 p.color=0xff12100d.toInt();p.typeface=gothic;p.textSize=max(7f,d*.128f);p.textAlign=Paint.Align.LEFT
                 if(role.team=="traveller"&&!data.grayscaleIcons){
-                    val blue=0xff245b85.toInt();val red=0xff982f3c.toInt()
+                    val gray=0xff55514b.toInt();val privateSeat=seat!=0
+                    val blue=if(privateSeat&&alignment=="evil")gray else 0xff245b85.toInt()
+                    val red=if(privateSeat&&alignment=="good")gray else 0xff982f3c.toInt()
                     p.shader=LinearGradient(x-r,y,x+r,y,intArrayOf(blue,blue,red,red),floatArrayOf(0f,.48f,.52f,1f),Shader.TileMode.CLAMP)
                 }
                 curvedLabel(c,p,role.name,x,y,r,6f,.35f);p.shader=null
@@ -1036,7 +1139,8 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
                 (context as? MainActivity)?.textureRound(c,RectF(x-r,y-r,x+r,y+r),r,0xff101128.toInt())
             }
             val role=publicRole?:data.role(reminder.roleId)
-            val art=data.roleArtAt(role,if(role?.evil()==true)"evil" else "good",Math.ceil((r*1.40f).toDouble()).toInt())
+            val general=ReminderCatalog.generalKind(reminder)
+            val art=if(general!=null)data.image("characters/generic_${general}.webp")else data.roleArtAt(role,if(role?.evil()==true)"evil" else "good",Math.ceil((r*1.40f).toDouble()).toInt())
             if(art!=null){
                 if(data.grayscaleIcons)p.colorFilter=MONO
                 c.drawBitmap(art,null,RectF(x-r*.70f,y-r*.70f,x+r*.70f,y+r*.70f),p);p.colorFilter=null

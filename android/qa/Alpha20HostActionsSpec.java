@@ -58,6 +58,24 @@ public class Alpha20HostActionsSpec {
         a.radialAction(1,"change");layout(a,true);Assert.assertTrue(a.hasActiveSheet());
         a.closeSheet();a.finish();
     }
+    private boolean hasText(View root,String text){
+        if(root instanceof TextView tv&&tv.getText().toString().equals(text))return true;
+        if(root instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++)if(hasText(g.getChildAt(i),text))return true;return false;
+    }
+    @Test public void reminderAndSupportActionsUseExistingStateAndCharacterPanel(){
+        MainActivity a=start();var p=a.data.players.get(0);var r=new GrimoireData.Reminder("Test reminder","chef",0xffd9c89b);
+        p.reminders.add(r);a.board.reload();layout(a,false);
+        a.radialReminderAction(0,0,"detach");Assert.assertFalse(p.reminders.contains(r));Assert.assertTrue(a.data.orphan.contains(r));
+        int index=a.data.orphan.indexOf(r);a.radialReminderAction(-1,index,"attach");Assert.assertTrue(a.hasActiveSheet());a.closeSheet();
+        a.radialReminderAction(-1,index,"delete");Assert.assertFalse(a.data.orphan.contains(r));
+        a.radialReminderAction(999,0,"delete");
+        var support=a.data.official.values().stream().filter(x->(x.team.equals("fabled")||x.team.equals("loric"))&&!x.reminders.isEmpty()).findFirst().orElseThrow();
+        a.data.fabled.add(support.id);a.board.reload();int count=a.data.orphan.size();
+        a.radialSupportAction(support.id,"reminder:INVALID");Assert.assertEquals(count,a.data.orphan.size());
+        a.radialSupportAction(support.id,"reminder:"+support.reminders.get(0));Assert.assertEquals(count+1,a.data.orphan.size());Assert.assertEquals(support.id,a.data.orphan.get(count).roleId);
+        a.selectSupport(support.id);View sheet=layout(a,true);Assert.assertTrue(a.hasActiveSheet());Assert.assertTrue(hasText(sheet,"Overview"));Assert.assertTrue(hasText(sheet,"Token"));a.closeSheet();
+        a.radialSupportAction(support.id,"remove");Assert.assertFalse(a.data.fabled.contains(support.id));a.finish();
+    }
     @Test public void demonArtIsSmallLegibleTransparentMask(){
         MainActivity a=start();
         Bitmap b=a.data.image(InfoEngraving.assetPath("demon"));

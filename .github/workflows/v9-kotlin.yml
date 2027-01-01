@@ -18,7 +18,7 @@ permissions:
 jobs:
   session:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -85,25 +85,33 @@ jobs:
             android/out/work/classes.jar
           compression-level: 0
           retention-days: 1
+      - name: Cache pinned native renderer dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            android/qa/renderer/android-runtime
+            android/qa/renderer/deps
+            android/qa/renderer/poms
+          key: native-renderer-${{ runner.os }}-${{ hashFiles('android/qa/renderer/runtime.sha256', 'android/qa/renderer/resolve.py') }}
       - name: Run native Storyteller regression and render screenshots
         shell: bash
         run: |
           bash android/qa/renderer/bootstrap.sh
-          NATIVE_RUN_ID=storyteller-alpha21 bash android/qa/renderer/run-native.sh AppTour19Spec ReadmeScreenshotsSpec PlayerRadial20Spec Alpha21PresentationSpec Alpha20HostActionsSpec PullStack19Spec ReminderGutter19Spec GrimCoverSpec ReminderTray05
+          NATIVE_RUN_ID=storyteller-alpha22 bash android/qa/renderer/run-native.sh AppTour19Spec ReadmeScreenshotsSpec PlayerRadial20Spec Alpha21PresentationSpec Alpha20HostActionsSpec SeatInsertion22Spec TabletChrome22Spec TownGameDrawControllerSpec TownsAdaptiveAlpha15Spec CharacterTypeArtwork22Spec PullStack19Spec ReminderGutter19Spec GrimCoverSpec ReminderTray05 ReminderGroups15Spec
       - name: Run native setup, controls and PDF reference regressions
         shell: bash
         run: |
-          NATIVE_RUN_ID=controls-alpha21 bash android/qa/renderer/run-native.sh SetupDetail08 SetupShare07 SettingsOnboardingAlpha08Spec AppearanceAlpha21Spec HomeNavigationAlpha07Spec ConcentricCornerSpec StatePersistenceSpec GrimControls03 GrimMore15Spec ArrangementInteraction11Spec PlayerControls08Spec GrimLayout07 NightOrder19Spec PdfReferences20Spec LocalDrawReveal16Spec TownGameDrawControllerSpec
+          NATIVE_RUN_ID=controls-alpha22 bash android/qa/renderer/run-native.sh SetupDetail08 SetupShare07 SettingsOnboardingAlpha08Spec AppearanceAlpha21Spec HomeNavigationAlpha07Spec CatalogueExplorerParity06 ScriptWindowDataParity06 AdaptiveCatalogueControllerSpec ConcentricCornerSpec StatePersistenceSpec GrimControls03 GrimMore15Spec ArrangementInteraction11Spec PlayerControls08Spec GrimLayout07 NightOrder19Spec PdfReferences20Spec LocalDrawReveal16Spec TownGameDrawControllerSpec
       - name: Preserve renderer evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: native-renderer-evidence
           path: |
-            android/qa/renderer/runs/storyteller-alpha21/result.log
-            android/qa/renderer/runs/storyteller-alpha21/screens/
-            android/qa/renderer/runs/controls-alpha21/result.log
-            android/qa/renderer/runs/controls-alpha21/screens/
+            android/qa/renderer/runs/storyteller-alpha22/result.log
+            android/qa/renderer/runs/storyteller-alpha22/screens/
+            android/qa/renderer/runs/controls-alpha22/result.log
+            android/qa/renderer/runs/controls-alpha22/screens/
           if-no-files-found: ignore
           retention-days: 1
       - uses: actions/upload-artifact@v4

@@ -75,7 +75,7 @@ public class CatalogueExplorerParity06 {
         Assert.assertArrayEquals(new int[]{10,11,12},Explorer.numberedPages(12,12,3));
         MainActivity a=app();Explorer e=new Explorer(a,a.data,s->{},s->{},null,null);
         String valid=ORIGIN+"/api/scripts/?page=2";Assert.assertEquals(valid,e.pageUrl(valid));
-        for(String bad:new String[]{"http://www.botcscripts.com/api/scripts/","https://botcscripts.com/api/scripts/","https://www.botcscripts.com/wrong","https://www.botcscripts.com.evil/api/scripts/","https://evil@www.botcscripts.com.evil/api/scripts/",""})Assert.assertNull(e.pageUrl(bad));
+        for(String bad:new String[]{"http://www.botcscripts.com/api/scripts/","https://botcscripts.com/api/scripts/","https://www.botcscripts.com/wrong","https://www.botcscripts.com.evil/api/scripts/","https://evil@www.botcscripts.com.evil/api/scripts/","https://evil@www.botcscripts.com/api/scripts/","https://www.botcscripts.com:443/api/scripts/","https://www.botcscripts.com/api/scripts/#fragment",""})Assert.assertNull(e.pageUrl(bad));
         a.finish();
     }
     @Test public void scopedAuthorNeverLeaksOtherAuthors()throws Exception{
@@ -132,5 +132,18 @@ public class CatalogueExplorerParity06 {
         ConnectivityManager cm=(ConnectivityManager)a.getSystemService(Context.CONNECTIVITY_SERVICE);Shadows.shadowOf(cm).setActiveNetworkInfo(null);e.runSearch();idle(200);layout(a);
         Assert.assertNotNull(text(host,"Offline — connect to the internet"));snap(layout(a),"discover-offline");
         a.finish();
+    }
+    @Test public void secureFailureKeepsStaleMatchingPageAndSavedEscape()throws Exception{
+        MainActivity a=app();LinearLayout host=a.vertical();a.setContentView(host);layout(a);
+        AtomicReference<String> request=new AtomicReference<>();AtomicReference<Exception> failure=new AtomicReference<>();
+        Explorer e=new Explorer(a,a.data,s->{},s->{},host,()->{},url->{request.set(url);if(failure.get()!=null)throw failure.get();return fixture(a,url);});
+        e.start();waitFor(a,()->request.get()!=null&&ready(host)!=null,"First page ready");String url=request.get();
+        CataloguePage previous=CATALOGUE_CACHE.get(url,System.currentTimeMillis());Assert.assertNotNull(previous);
+        CATALOGUE_CACHE.put(url,previous.page,previous.count,previous.previous,previous.next,previous.cards(),50,System.currentTimeMillis()-16*60_000L);
+        failure.set(new javax.net.ssl.SSLHandshakeException("Trust path unavailable"));e.load(url,1);
+        waitFor(a,()->text(host,"123 results \u00b7 Cached \u00b7 Secure connection failed")!=null,"Cached page with explicit TLS failure");
+        waitFor(a,()->ready(host)!=null,"Cached cards remain ready");Assert.assertNotNull(text(host,"Retry refresh"));Assert.assertNotNull(text(host,"Open Saved scripts"));
+        Assert.assertNull("A server TLS failure is not offline",text(host,"Offline - connect to the internet"));
+        failure.set(null);text(host,"Retry refresh").performClick();waitFor(a,()->text(host,"123 results \u00b7 Page 1 of 3")!=null&&text(host,"Retry refresh")==null,"Refresh recovers");a.finish();
     }
 }

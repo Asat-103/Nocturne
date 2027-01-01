@@ -42,4 +42,13 @@ public class AdaptiveCatalogueControllerSpec {
         int safety=Math.max(4,Math.round(w.density*8)),expected=w.leftPanePx()-w.railWidthPx()-a.dp(14)-safety;
         Assert.assertEquals(expected,p.listWidth);LinearLayout.LayoutParams right=(LinearLayout.LayoutParams)p.detail.getLayoutParams();Assert.assertEquals(w.hingeGapPx()+2*safety,right.leftMargin);snap(a,"hinge-pane");
     }
+    private View findDescription(View v,String prefix){if(v.getContentDescription()!=null&&v.getContentDescription().toString().startsWith(prefix))return v;if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View child=findDescription(g.getChildAt(i),prefix);if(child!=null)return child;}return null;}
+    @Test public void glossaryControlNeverClipsItsOwnLeftEdge(){
+        MainActivity a=launch();a.currentHomeTab=6;a.data.cornerStyle="pill";
+        for(int scale:new int[]{75,85,100,125}){a.data.uiScale=scale;a.applyTheme();a.showHome();View root=layout(a);View menu=findDescription(root,"Character view:");Assert.assertNotNull(menu);
+            ViewGroup bar=(ViewGroup)menu.getParent();Assert.assertEquals("Chooser width at scale "+scale,CharacterViewer.compactWidth(a),bar.getWidth());Assert.assertTrue("Menu left edge at scale "+scale+": "+menu.getLeft(),menu.getLeft()>=0);Assert.assertTrue("Menu right edge at scale "+scale,menu.getRight()<=bar.getWidth());
+            Assert.assertEquals("Shared row gap at scale "+scale,CharacterViewer.controlGap(a),bar.getChildAt(1).getLeft()-menu.getRight());
+            Rect visible=new Rect();Assert.assertTrue(menu.getGlobalVisibleRect(visible));Assert.assertEquals(menu.getWidth(),visible.width());
+        }a.finish();
+    }
 }

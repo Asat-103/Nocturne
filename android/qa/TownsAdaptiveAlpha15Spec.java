@@ -41,6 +41,16 @@ public class TownsAdaptiveAlpha15Spec {
  private void landing(MainActivity a,View root,String name)throws Exception{
   for(String s:new String[]{"Start town","Start using hotspot"}){View control=desc(root,s);Assert.assertNotNull(s,control);Assert.assertTrue(s,control.getHeight()>=a.touchSize());}
   View engraving=root.findViewWithTag("town-engraving");Assert.assertNotNull(engraving);Assert.assertTrue("Engraving uses a meaningful visual area",engraving.getHeight()>=a.dp(125));
+  ViewGroup features=(ViewGroup)root.findViewWithTag("towns-features");Assert.assertNotNull(features);Assert.assertEquals("Two compact rows",2,features.getChildCount());
+  for(int row=0;row<2;row++){
+   ViewGroup group=(ViewGroup)features.getChildAt(row);Assert.assertEquals("Two feature columns",2,group.getChildCount());
+   View left=group.getChildAt(0),right=group.getChildAt(1);
+   Assert.assertTrue("Feature gutter",right.getLeft()-left.getRight()>=a.dp(4));Assert.assertTrue("Equal column widths",Math.abs(left.getWidth()-right.getWidth())<=1);
+   for(int col=0;col<2;col++){
+    ViewGroup cell=(ViewGroup)group.getChildAt(col);TextView label=(TextView)cell.getChildAt(1);
+    Assert.assertTrue("Text has remaining room",label.getWidth()>a.dp(24));Assert.assertEquals("Full visible text",label.getText().length(),label.getLayout().getLineEnd(label.getLineCount()-1));
+   }
+  }
   Bitmap art=a.data.image("historical-ink/town.webp");Assert.assertNotNull(art);Assert.assertTrue(art.hasAlpha());Assert.assertTrue(art.getWidth()>art.getHeight());
   snap(root,name);
  }

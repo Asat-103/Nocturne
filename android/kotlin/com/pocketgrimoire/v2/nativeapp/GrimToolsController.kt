@@ -15,8 +15,8 @@ import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.BLUE
 internal class GrimToolsController(private val h:MainActivity){
     fun open()=with(h){
         openBottom("Grimoire tools",740,Consumer{outer->
-            val body=vertical();val sections=LinkedHashMap<String,LinearLayout>()
-            fun section(id:String):LinearLayout=vertical().also{sections[id]=it}
+            val body=vertical().apply{tag="grim-more-body"};val sections=LinkedHashMap<String,LinearLayout>()
+            fun section(id:String):LinearLayout=vertical().also{it.tag="grim-more-section-$id";sections[id]=it}
             val history=section("history")
             val actions=row()
             val undo=playerAction("undo-2","Undo",false,Runnable{if(data.undoBoard()){closeSheet();showBoard()}else toast("Nothing to undo")})
@@ -37,7 +37,16 @@ internal class GrimToolsController(private val h:MainActivity){
             }
             disclosure.setOnClickListener{
                 arrangementExpanded=!arrangementExpanded
-                if(!data.reduceMotion)android.transition.TransitionManager.beginDelayedTransition(arrangementSection,android.transition.AutoTransition().setDuration(170))
+                if(!data.reduceMotion){
+                    // Animate bounds across the entire scroll content. Capturing
+                    // just arrangementSection leaves every section below it jumping.
+                    val easing=android.view.animation.DecelerateInterpolator()
+                    val transition=android.transition.TransitionSet()
+                        .setOrdering(android.transition.TransitionSet.ORDERING_TOGETHER)
+                        .addTransition(android.transition.ChangeBounds().setDuration(220).setInterpolator(easing))
+                        .addTransition(android.transition.Fade().addTarget(expanded).setDuration(150).setInterpolator(easing))
+                    android.transition.TransitionManager.beginDelayedTransition(body,transition)
+                }
                 refreshArrangement()
             }
             add(arrangementSection,disclosure,-1,48,4)
