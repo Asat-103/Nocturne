@@ -138,7 +138,7 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
     companion object {
         private val GUTTER_MODES=listOf("off","fixed","pull")
         private val GUTTER_SIDES=listOf("auto","bottom","right","left","top")
-        private val MORE=immutable(listOf("history","arrangement","reference","game","script","layout"))
+        private val MORE=immutable(listOf("history","reference","arrangement","game","script","layout"))
         private val PLAYER=immutable(listOf("hero","name","status","show","reminders","role_actions","placement","notes","remove"))
         private val PULL=immutable(listOf("Cover","Night","Notes"))
         private val PULL_ALLOWED=immutable(listOf("Cover","Night","Notes","Show","Add","Script","Undo","More"))

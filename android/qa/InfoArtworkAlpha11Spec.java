@@ -73,7 +73,7 @@ public class InfoArtworkAlpha11Spec {
     }
     @Test public void createEditAndOfflinePersistence() throws Exception{
         MainActivity a=app();
-        Assert.assertEquals("Seven curated plates plus automatic/none",9,InfoEngraving.choices().size());
+        Assert.assertEquals("Eight curated plates plus automatic/none",10,InfoEngraving.choices().size());
         TokenStudio.showHub(a,a.data);
         View hub=current(a);tap(desc(hub,"Add custom info token"));View editor=current(a);
         Assert.assertTrue(field(editor,"Front").isShown());Assert.assertFalse(field(editor,"Reverse (optional)").isShown());Assert.assertFalse(editor.findViewWithTag("info-reverse-artwork").isShown());
@@ -138,7 +138,7 @@ public class InfoArtworkAlpha11Spec {
             Assert.assertTrue("Readable native plate dimensions",Math.max(art.getWidth(),art.getHeight())>=180&&Math.min(art.getWidth(),art.getHeight())>=100);
             images++;
         }
-        Assert.assertEquals("Seven curated plates",7,images);
+        Assert.assertEquals("Eight curated plates",8,images);
         System.out.println("Offline info artwork choices: "+images);
         a.finish();
     }

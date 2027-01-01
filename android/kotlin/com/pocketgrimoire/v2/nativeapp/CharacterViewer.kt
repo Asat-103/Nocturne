@@ -287,7 +287,7 @@ internal class CharacterViewer(
             CharacterPanel.bindArt(h, role, art, dp(artSize(true).toFloat()))
             card.boundRole = role
         }
-        if (h.data.grayscaleIcons) art.colorFilter = GrimoireBoard.MONO else art.clearColorFilter()
+        ArtworkDesaturation.apply(art,h.data.grayscaleIcons)
         val color = teamColor(role)
         if (card.name.currentTextColor != color) card.name.setTextColor(color)
         TravellerInk.name(card.name,role,displayName)
@@ -322,7 +322,7 @@ internal class CharacterViewer(
             img.scaleType = ImageView.ScaleType.FIT_CENTER
             CharacterPanel.bindArt(h, role, img, size)
             img.tag = "v8-role-art"
-            if (h.data.grayscaleIcons) img.colorFilter = GrimoireBoard.MONO
+            ArtworkDesaturation.apply(img,h.data.grayscaleIcons)
             img
         } else GrimoireBoard.TokenView(h, h.data, role, if (role.evil()) "evil" else "good", false, false, 0)
         art.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO

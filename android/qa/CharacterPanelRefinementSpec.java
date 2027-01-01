@@ -19,7 +19,7 @@ public class CharacterPanelRefinementSpec extends AlmanacVisualSpec {
   new CharactersUi(a).detailRole(role);
   Assert.assertTrue(a.hasActiveSheet());
   View root=surface(a);
-  Assert.assertNotNull(findText(root,"Add to draft"));
+  Assert.assertNotNull(findText(root,"Add To Draft"));
   checkTabOrder(root);
   TextView flavour=(TextView)waitTag(a,"character-flavour");
   Assert.assertEquals(MainActivity.MUTED,flavour.getCurrentTextColor());
@@ -58,7 +58,7 @@ public class CharacterPanelRefinementSpec extends AlmanacVisualSpec {
   surface(a);
   Assert.assertTrue(script.d.isShowing());Assert.assertTrue(row.performClick());
   Assert.assertTrue(a.hasActiveSheet());Assert.assertTrue(script.d.isShowing());
-  root=surface(a);checkTabOrder(root);Assert.assertNotNull(findText(root,role.ability));Assert.assertNull(findText(root,"Add to draft"));
+  root=surface(a);checkTabOrder(root);Assert.assertNotNull(findText(root,role.ability));Assert.assertNull(findText(root,"Add To Draft"));
   waitTag(a,"character-flavour");snap(a,"script_character");
   Assert.assertNotNull(tag(root,"character-panel-hero"));
   a.dismissUserSheet();surface(a);

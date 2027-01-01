@@ -83,12 +83,12 @@ internal object ScriptTools {
         else if(bold)typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL)
     }
     @JvmStatic fun button(a:Activity,text:String,primary:Boolean,fn:Runnable):Button=Button(a).apply{
-        setText(text);isAllCaps=false;setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(a,14).toFloat())
+        setText(UiLabels.titleCase(text));isAllCaps=false;setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(a,14).toFloat())
         typeface=if(a is MainActivity)AppTypography.bold(a,a.data.bodyFont)else Typeface.create("sans-serif-medium",0)
         val ink=if(primary)ON_ACCENT else TEXT
         setTextColor(ink);minHeight=touch(a);setPadding(dp(a,8),dp(a,7),dp(a,8),dp(a,7))
         background=RippleDrawable(ColorStateList.valueOf(0x22ffffff),shape(a,if(primary)GOLD else PANEL,if(primary)0 else LINE,12),null)
-        IconGlyph.buttonIcon(text)?.let{IconGlyph.apply(this,it,ink,18,true)}
+        IconGlyph.buttonIcon(text)?.let{contentDescription=text;IconGlyph.apply(this,it,ink,18,true)}
         setOnClickListener{fn.run()};press(a,this)
     }
     @JvmStatic fun iconAction(a:Activity,icon:String,label:String,fn:Runnable):View=t(a,"",14,GOLD,false).apply{

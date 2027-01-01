@@ -157,6 +157,7 @@ internal class WikiUi @JvmOverloads constructor(
                 TravellerInk.name(title,role,t.title)
                 art.setImageBitmap(data.roleArtAt(role,if(role.evil())"evil" else "good",dp(38)))
                 (art.drawable as? BitmapDrawable)?.isFilterBitmap=true
+                ArtworkDesaturation.apply(art,data.grayscaleIcons)
                 glyph.visibility=GONE;art.visibility=VISIBLE
             }else{
                 art.setImageDrawable(null);art.visibility=GONE;glyph.visibility=VISIBLE

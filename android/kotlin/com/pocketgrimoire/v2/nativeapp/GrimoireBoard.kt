@@ -908,7 +908,6 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     }
 
     companion object {
-        @JvmField val MONO=ColorMatrixColorFilter(ColorMatrix().apply{setSaturation(0f)})
         @JvmStatic fun outlineInset(density:Float)=Math.round(5*density)
         @JvmStatic fun outlineStroke(density:Float)=max(1,Math.round(density))
         @JvmStatic fun outlineRadius(data:GrimoireData?,density:Float):Float {
@@ -1052,21 +1051,21 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
                     // half is desaturated; public/show tokens (seat zero) remain dual.
                     for(left in listOf(true,false)){
                         val clipSide=c.save();c.clipRect(if(left)artBox.left else x,artBox.top,if(left)x else artBox.right,artBox.bottom)
-                        p.colorFilter=if(left==(alignment=="good"))null else MONO
-                        c.drawBitmap(art,null,artBox,p);c.restoreToCount(clipSide)
+                        val pigment=if(left==(alignment=="good"))art else ArtworkDesaturation.bitmap(art)
+                        c.drawBitmap(pigment,null,artBox,p);c.restoreToCount(clipSide)
                     }
                 }else{
-                    if(data.grayscaleIcons)p.colorFilter=MONO
-                    c.drawBitmap(art,null,artBox,p)
+                    c.drawBitmap(if(data.grayscaleIcons)ArtworkDesaturation.bitmap(art) else art,null,artBox,p)
                 };p.colorFilter=null
             }
             drawAbility(c,x,y,r)
             if(role!=null&&d>35){
                 p.color=if(role.team=="loric"&&!data.grayscaleIcons)TravellerInk.loricColor(true) else 0xff12100d.toInt();p.typeface=gothic;p.textSize=max(7f,d*.128f);p.textAlign=Paint.Align.LEFT
                 if(role.team=="traveller"&&!data.grayscaleIcons){
-                    val gray=0xff55514b.toInt();val privateSeat=seat!=0
-                    val blue=if(privateSeat&&alignment=="evil")gray else 0xff245b85.toInt()
-                    val red=if(privateSeat&&alignment=="good")gray else 0xff982f3c.toInt()
+                    val privateSeat=seat!=0
+                    val blueInk=0xff245b85.toInt();val redInk=0xff982f3c.toInt()
+                    val blue=if(privateSeat&&alignment=="evil")ArtworkDesaturation.pixel(blueInk) else blueInk
+                    val red=if(privateSeat&&alignment=="good")ArtworkDesaturation.pixel(redInk) else redInk
                     p.shader=LinearGradient(x-r,y,x+r,y,intArrayOf(blue,blue,red,red),floatArrayOf(0f,.48f,.52f,1f),Shader.TileMode.CLAMP)
                 }
                 curvedLabel(c,p,role.name,x,y,r,6f,.35f);p.shader=null
@@ -1156,8 +1155,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             val general=ReminderCatalog.generalKind(reminder)
             val art=if(general!=null)data.image("characters/generic_${general}.webp")else data.roleArtAt(role,if(role?.evil()==true)"evil" else "good",Math.ceil((r*1.40f).toDouble()).toInt())
             if(art!=null){
-                if(data.grayscaleIcons)p.colorFilter=MONO
-                c.drawBitmap(art,null,RectF(x-r*.70f,y-r*.70f,x+r*.70f,y+r*.70f),p);p.colorFilter=null
+                c.drawBitmap(if(data.grayscaleIcons)ArtworkDesaturation.bitmap(art) else art,null,RectF(x-r*.70f,y-r*.70f,x+r*.70f,y+r*.70f),p);p.colorFilter=null
             }
             if(art==null&&role==null){drawCustomLabel(c,x,y,r);c.restore();return}
             p.color=0xffffffff.toInt();p.textAlign=Paint.Align.LEFT;p.typeface=gothic;p.textSize=max(8f,r*.35f)

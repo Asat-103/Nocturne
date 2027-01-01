@@ -36,7 +36,7 @@ public class AlmanacCompactSpec extends AlmanacVisualSpec {
    findDesc(surface(a),"Collapse Information").performClick();surface(a);
    scroll(summary).scrollTo(0,0);surface(a);
   }
-  View contents=tag(surface(a),"almanac-contents");Assert.assertNotNull(contents);Assert.assertNotNull(findText(contents,"In this page"));
+  View contents=tag(surface(a),"almanac-contents");Assert.assertNotNull(contents);Assert.assertNotNull(findText(contents,"In This Page"));
   Assert.assertTrue("Whole contents card toggles",contents.performClick());surface(a);Assert.assertNotNull(findDesc(surface(a),"Collapse almanac contents"));
   Assert.assertTrue(contents.performClick());surface(a);Assert.assertNotNull(findDesc(surface(a),"Expand almanac contents"));
   contents.performClick();surface(a);

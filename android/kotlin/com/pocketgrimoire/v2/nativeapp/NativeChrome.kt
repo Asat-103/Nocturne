@@ -235,7 +235,8 @@ internal class NativeChrome(private val h: MainActivity) {
         val mask=CornerSurface().apply{setColor(Color.WHITE);cornerRadius=dp(corner(radius)).toFloat()}
         return RippleDrawable(ColorStateList.valueOf((ink and 0xffffff) or 0x24000000),content,mask)
     }
-    fun pill(s:String?,filled:Boolean,action:Runnable):TextView{
+    fun pill(s:String?,filled:Boolean,action:Runnable):TextView=pillRaw(UiLabels.display(s),filled,action).also{if(s!=null&&it.contentDescription?.toString()==UiLabels.display(s))it.contentDescription=s}
+    fun pillRaw(s:String?,filled:Boolean,action:Runnable):TextView{
         val key=s?.trim()?.lowercase(Locale.ROOT)?:""
         val quiet=!filled&&(key=="cancel"||key=="back"||key=="done"||key=="discard"||key=="close")
         val danger=!filled&&(key=="delete"||key=="end without saving"||key.startsWith("remove player")||key.startsWith("clear "))

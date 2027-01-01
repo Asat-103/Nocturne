@@ -15,7 +15,7 @@ internal object ReminderGutterSettings {
             h.board?.reload()
         }.apply{tag="reminder-gutter-mode"}
         h.add(panel,mode,-1,48,8)
-        h.add(panel,h.text("Preferred edge",13f,MainActivity.GOLD,false),-1,-2,4)
+        h.add(panel,h.text("Preferred Edge",13f,MainActivity.GOLD,false),-1,-2,4)
         // A local popover is unnecessary for five options: two compact lines
         // maintain readable labels even on a small folded viewport.
         val edge=TextViewEdgeChooser(h,sides)

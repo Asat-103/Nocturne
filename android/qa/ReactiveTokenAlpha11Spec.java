@@ -115,9 +115,9 @@ public class ReactiveTokenAlpha11Spec {
         dispatch(sc,start,MotionEvent.ACTION_MOVE,cx+radius,cy-radius);
         dispatch(sc,start,MotionEvent.ACTION_CANCEL,cx,cy);
         Assert.assertEquals("Reduced motion",0f,token.getRotationY(),.01f);
-        tap(a,"Overview");Assert.assertNotNull(findText(surface(a),"Open in Wiki"));
+        tap(a,"Overview");Assert.assertNotNull(findText(surface(a),"Open In Wiki"));
         tap(a,"Token");Assert.assertNotNull(findTag(surface(a),"character-token-hit"));
-        Assert.assertNull("Wiki button must not crowd token tab",findText(surface(a),"Open in Wiki"));
+        Assert.assertNull("Wiki button must not crowd token tab",findText(surface(a),"Open In Wiki"));
         try{
             View image=surface(a);Bitmap bitmap=Bitmap.createBitmap(image.getWidth(),image.getHeight(),Bitmap.Config.ARGB_8888);image.draw(new Canvas(bitmap));
             String name="reactive-token-"+a.getResources().getConfiguration().screenWidthDp+"x"+a.getResources().getConfiguration().screenHeightDp+".png";

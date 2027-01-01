@@ -103,7 +103,7 @@ internal abstract class NearbyTownController(@JvmField protected val h:MainActiv
     }
     protected fun col():LinearLayout=h.vertical()
     protected fun action(label:String,glyph:String?,primary:Boolean,run:Runnable):TextView {
-        val t=h.pill(label,primary){safely(run)}
+        val t=h.pill(UiLabels.titleCase(label),primary){safely(run)}
         t.setPadding(h.dp(8f),h.dp(2f),h.dp(8f),h.dp(2f));t.minimumHeight=h.touchSize();h.fitLine(t,11f,14f)
         if(glyph!=null)IconGlyph.apply(t,glyph,if(primary)MainActivity.ON_ACCENT else MainActivity.TEXT,18,true)
         t.contentDescription=label;return t

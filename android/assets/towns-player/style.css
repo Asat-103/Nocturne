@@ -298,3 +298,53 @@ header .header-end #phase{max-width:76px;font-size:12px;line-height:1.15}
   #role-overlay{padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(58px,env(safe-area-inset-bottom))}
   #private-token .token-face{padding:3%}
 }
+
+/* Alpha24: the public town square is a physical felt mat, independent of the
+   app chrome's theme. Public life/vote state only; no seat exposes alignment. */
+:root #town-board {
+  border:1px solid #927947;
+  border-radius:50%;
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse at 42% 35%,#52415e,#1e132a 76%,#100b19),
+    url('/assets/token/background-img.webp') center/180px 180px repeat,
+    #2a1e38;
+  background-blend-mode:multiply,normal,normal;
+  box-shadow:0 5px 16px #0005,inset 0 0 0 5px #201728,inset 0 0 0 6px #8b765d80,inset 0 0 26px 9px #0005;
+}
+.town-board::before,.town-board::after {
+  content:"";position:absolute;border-radius:50%;pointer-events:none;z-index:-1;
+}
+.town-board::before{inset:4%;border:1px solid #b3945b4d}
+.town-board::after{inset:24%;border:1px solid #b3945b26;box-shadow:0 0 0 2px #110d1a24}
+.town-hub{color:#e1c48e;text-shadow:0 1px 3px #0007}
+:root .town-board .seat-name{color:#f5f0fa;text-shadow:0 1px 2px #000a}
+:root .town-board .seat.me .seat-name{color:#e8ca90}
+:root .town-board .seat-token{
+  background:radial-gradient(circle at 34% 27%,#fff 0%,#faf9f8 68%,#e2e0db 88%,#c5c3c0 100%);
+  border:1px solid #e5e1d9;
+  box-shadow:0 3px 6px #0008,inset 0 0 0 1px #fff8,inset 0 -2px 3px #79716c40;
+}
+:root .town-board .seat-token::before{opacity:.11}
+:root .town-board .seat-token::after{border:1px solid #b1aeaa50}
+:root .town-board .seat.traveller .seat-token{
+  border:clamp(2px,calc(var(--seat-face)*.055),4px) solid #d5ac5e;
+  box-shadow:0 3px 6px #0008,inset 0 0 0 1px #ab843b,inset 0 -2px 3px #79716c40;
+}
+:root .town-board .seat.dead .seat-token{
+  background:radial-gradient(circle at 34% 27%,#9477b2 0%,#785696 62%,#4b3166 93%);
+  border-color:#ab95c0;
+  box-shadow:0 3px 6px #0008,inset 0 0 0 1px #e4cfff40,inset 0 -2px 4px #25123480;
+}
+:root .town-board .seat.dead.traveller .seat-token{border-color:#d5ac5e}
+:root .town-board .seat.dead .seat-token::after{border-color:#d3b9e32d}
+:root .town-board .seat.me .seat-token{outline:1px solid #f3d88d;outline-offset:3px}
+:root .town-board .seat-token .vote-available{
+  position:absolute;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);
+  width:55%;height:55%;background:radial-gradient(circle at 35% 27%,#fff 0%,#f8f5ee 65%,#d5cbb4 94%);
+  border:1px solid #ccb887;box-shadow:0 3px 5px #0009,inset 0 0 0 1px #fff9;
+}
+:root .town-board .seat-token .vote-available::after{
+  content:"";position:absolute;inset:12%;border:1px solid #9f947d6e;border-radius:50%;
+}
+:root .town-board .seat.dead.traveller .seat-token .vote-available{left:68%;top:72%;width:48%;height:48%}

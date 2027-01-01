@@ -52,9 +52,9 @@ public class ScriptWindowDataParity06 {
   @Test @Config(sdk=34,qualifiers="w1000dp-h800dp-land-mdpi") public void tabletWindow()throws Exception{windows("tablet");}
   TextView findText(View v,String value){if(v instanceof TextView t&&t.getText().toString().replaceFirst("^[\\uFFFC\\s\\u2009]+","").equals(value))return t;if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){TextView hit=findText(g.getChildAt(i),value);if(hit!=null)return hit;}return null;}
   @Test public void contextualCharacterAction()throws Exception{
-    MainActivity a=app();AtomicInteger action=new AtomicInteger();CharacterPanel.showInWindow(a,a.data.official.get("chef"),"Add to draft",action::incrementAndGet);
+    MainActivity a=app();AtomicInteger action=new AtomicInteger();CharacterPanel.showInWindow(a,a.data.official.get("chef"),"Add To Draft",action::incrementAndGet);
     Dialog d=org.robolectric.shadows.ShadowDialog.getLatestDialog();Assert.assertNotNull(d);layout(a,d);View root=d.getWindow().getDecorView();
-    TextView add=findText(root,"Add to draft");Assert.assertNotNull(add);Assert.assertNotNull(findText(root,"Almanac"));snap(root,"context-character");
+    TextView add=findText(root,"Add To Draft");Assert.assertNotNull(add);Assert.assertNotNull(findText(root,"Almanac"));snap(root,"context-character");
     add.performClick();idle(100);Assert.assertEquals(1,action.get());Assert.assertFalse(d.isShowing());a.finish();
   }
   @Test public void catalogueModelParity()throws Exception{

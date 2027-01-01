@@ -19,7 +19,7 @@ internal object InfoEngraving {
     private val catalogue=listOf(
         Choice("auto","Automatic"),Choice("none","No Artwork"),
         Choice("eye","Eye"),Choice("eyes","Eyes"),Choice("hands","Open Hands"),
-        Choice("demon","Skull and Crossbones"),Choice("minion","Skull"),Choice("compass","Radiant Star"),Choice("pray","Praying Hands")
+        Choice("demon","Skull And Crossbones"),Choice("minion","Skull"),Choice("compass","Compass Rose"),Choice("pray","Praying Hands"),Choice("sun_eye","Radiant Eye")
     )
     @JvmStatic fun choices():List<Choice> = catalogue
     @JvmStatic fun symbols():List<Pair<String,String>> = catalogue.map{it.id to it.label}

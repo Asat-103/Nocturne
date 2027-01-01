@@ -64,7 +64,7 @@ public class SettingsOnboardingAlpha08Spec {
         a.navigateHomeTab(4);layout(a);a.settingsHub.gotoPage("appearance",1);View root=layout(a);
         for(String name:List.of("Nocturne","Sapphire","Rosewood","Druid","Amethyst","Amber","Monochrome","Verdigris"))Assert.assertNotNull(root.findViewWithTag("theme-preset:"+name));
         View controls=root.findViewWithTag("theme-custom-controls");Assert.assertNotNull(controls);Assert.assertEquals(View.GONE,controls.getVisibility());
-        click(root,"Custom theme");root=layout(a);Assert.assertEquals(View.VISIBLE,root.findViewWithTag("theme-custom-controls").getVisibility());
+        click(root,"Custom Theme");root=layout(a);Assert.assertEquals(View.VISIBLE,root.findViewWithTag("theme-custom-controls").getVisibility());
         click(root,"Light");root=layout(a);Assert.assertEquals("light",a.data.theme);click(root,"Rosewood");root=layout(a);Assert.assertEquals("light",a.data.theme);Assert.assertEquals("coral",a.data.accent);Assert.assertEquals("oxblood",a.data.backgroundPalette);
         Assert.assertEquals(View.GONE,root.findViewWithTag("theme-custom-controls").getVisibility());
     }
@@ -106,13 +106,13 @@ public class SettingsOnboardingAlpha08Spec {
         Assert.assertEquals(5,HomeGridEditor.columns(5,320,360,false,3));
         HomeGridEditor.chooseColumns(a,0,n->{a.uiPersonalization.setHomeColumns(n);});
         View s=sheet(a);
-        for(String name:List.of("Auto, selected","2 columns","3 columns","4 columns","5 columns")){
+        for(String name:List.of("Auto, selected","2 Columns","3 Columns","4 Columns","5 Columns")){
             View r=desc(s,name);Assert.assertTrue(name,r instanceof LinearLayout);
             ImageView first=(ImageView)((LinearLayout)r).getChildAt(0);
             Assert.assertNotNull(first.getDrawable());
             Assert.assertTrue(first.getDrawable().getClass().getName().contains("ColumnsGlyph"));
             Assert.assertEquals(name.equals("Auto, selected"),((ImageView)((LinearLayout)r).getChildAt(2)).getDrawable()!=null);
         }
-        click(s,"4 columns");Assert.assertEquals(4,a.uiPersonalization.homeColumns());Assert.assertNull(a.sheet);
+        click(s,"4 Columns");Assert.assertEquals(4,a.uiPersonalization.homeColumns());Assert.assertNull(a.sheet);
     }
 }

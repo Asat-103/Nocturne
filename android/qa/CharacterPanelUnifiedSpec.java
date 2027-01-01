@@ -57,7 +57,7 @@ public class CharacterPanelUnifiedSpec {
   MainActivity a=launch("dark",100);GrimoireData.Role role=a.data.official.get("fortuneteller");
   new CharactersUi(a).detailRole(role);
   Assert.assertTrue(a.hasActiveSheet());View glossary=surface(a);visibleTabs(glossary);
-  Assert.assertNotNull(findText(glossary,"Add to draft"));Assert.assertNotNull(findText(glossary,role.ability));
+  Assert.assertNotNull(findText(glossary,"Add To Draft"));Assert.assertNotNull(findText(glossary,role.ability));
   View hero=tag(glossary,"character-panel-hero");int heroWidth=hero.getWidth(),tabHeight=findText(glossary,"Overview").getHeight();
   snap(a,"glossary");a.dismissUserSheet();surface(a);Assert.assertFalse(a.hasActiveSheet());
   a.getSharedPreferences("character-viewer",0).edit().putInt("script.mode",CharacterViewer.SINGLE).putBoolean("script.info",true).commit();
@@ -67,7 +67,7 @@ public class CharacterPanelUnifiedSpec {
   View roleRow=findDesc(parentSurface,role.name);Assert.assertNotNull("Actual script roster role",roleRow);
   ViewParent originalParent=roleRow.getParent();Assert.assertTrue(roleRow.performClick());Assert.assertTrue(a.hasActiveSheet());
   Assert.assertNotSame("Character is a stacked native sheet",parent,a.sheet);
-  View script=surface(a);visibleTabs(script);Assert.assertNotNull(findText(script,role.ability));Assert.assertNull(findText(script,"Add to draft"));
+  View script=surface(a);visibleTabs(script);Assert.assertNotNull(findText(script,role.ability));Assert.assertNull(findText(script,"Add To Draft"));
   Assert.assertEquals(heroWidth,tag(script,"character-panel-hero").getWidth());Assert.assertEquals(tabHeight,findText(script,"Overview").getHeight());
   snap(a,"script");a.dismissUserSheet();Assert.assertSame(parent,a.sheet);Assert.assertTrue(parent.isShowing());Assert.assertSame(originalParent,roleRow.getParent());surface(a);a.dismissUserSheet();Assert.assertFalse(a.hasActiveSheet());
  }
@@ -89,7 +89,7 @@ public class CharacterPanelUnifiedSpec {
   int restoreY=scroll.getScrollY();
   GrimoireData.Role child=a.data.official.get("boffin");
   CharacterPanel.showInWindow(a,child,null,null,false);surface(a);Assert.assertNotSame(first,a.sheet);Assert.assertTrue(first.isShowing());
-  Assert.assertNotNull(findText(surface(a),child.ability));Assert.assertNull(findText(surface(a),"Open in Wiki"));
+  Assert.assertNotNull(findText(surface(a),child.ability));Assert.assertNull(findText(surface(a),"Open In Wiki"));
   a.dismissUserSheet();Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350));surface(a);Assert.assertSame(first,a.sheet);
   Assert.assertSame(summary,tag(surface(a),"almanac-section:Summary"));Assert.assertEquals(restoreY,scroll.getScrollY());
   System.out.println("fit heights overview="+overview+" token="+token+" almanac="+almanac+" retainedScroll="+restoreY);

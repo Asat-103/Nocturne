@@ -4,6 +4,16 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 24: Interaction and physical detail
+
+- Token scale controls have step buttons, shorter travel, fewer redraws, and defer persistence until a gesture ends. Script surfaces fade along with Arrange and Display during adjustment.
+- Script Reference renders visible roster rows rather than the entire script at once. Share actions remain stable through the panel lifecycle, and search updates are coalesced.
+- Information tokens animate reordering, use a larger 9:16 standalone presentation, and offer native floating text formatting. Demon and compass use owner-supplied ink references; Radiant Eye joins the artwork options.
+- Draw controls are raised. Desaturation preserves pigment lightness, including the inactive Traveller alignment artwork. Contextual hints are spaced apart and interface labels use Title Case.
+- Town feature details are centered. The browser Town Square uses white life markers, a gold Traveller border, purple dead markers and a separate available ghost-vote disc.
+
+**Verification:** 109 native cases passed on the final signed build after a broader 195-case first pass; five browser screen sizes passed. Original signing identity preserved. [Detailed results](android/qa/ALPHA24-INTEGRATED-RESULT.md).
+
 ## 9.0.0 Alpha 23: Physical navigation and token polish
 
 - Back follows the visited tab history. Settings opens and closes toward the top, with in-place animated subpages and Saved Games & Archives in the same settings scene.

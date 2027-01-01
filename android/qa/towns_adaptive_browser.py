@@ -6,16 +6,34 @@ from pathlib import Path
 import re, sys, subprocess, tempfile, json, html
 ROOT=Path(__file__).resolve().parents[1]
 CSS=(ROOT/'assets/towns-player/style.css').read_text(encoding='utf-8-sig')
+JS=(ROOT/'assets/towns-player/app.js').read_text(encoding='utf-8-sig')
+TOWN_JS=JS[JS.index('function layout(){'):JS.index('function ownSeat(')]
+NODE_JS=JS[JS.index('function node('):JS.index('function show(')]
 HTML=(ROOT/'assets/towns-player/index.html').read_text(encoding='utf-8')
 HTML=re.sub(r'<script.*?</script>', '', HTML)
 HTML=re.sub(r'<link rel="stylesheet"[^>]*>', '<style>'+CSS+'</style>', HTML)
 # No authority or browser requests: stub images, no app.js or network, public UI fixture only.
 HTML=re.sub(r'\bsrc="/assets/[^"]+"','src="data:image/gif;base64,R0lGODlhAQABAAAAACw="',HTML)
 HTML=HTML.replace('</body>', '''<script>
+'''+NODE_JS+TOWN_JS+'''
+let current={round:1},townKey='',archiveKey='';const key=(id,team)=>id+'|'+team;const icon=()=>{};
 const $=id=>document.getElementById(id); const show=(id,v=true)=>$(id).hidden=!v;
 const rect=id=>{const r=$(id).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}}
 document.documentElement.style.setProperty("scroll-behavior","auto"); const data={viewport:[innerWidth,innerHeight],hinge:matchMedia("(horizontal-viewport-segments:2)").matches,issues:[]}
-show('table-panel');show('tabs');show('counts');$('counts').textContent='7 alive · 4 votes needed';show('public-travellers');$('public-travellers').textContent='Public travellers';
+show('table-panel');show('tabs');show('counts');
+const seats=Array.from({length:20},(_,i)=>({peer:String(i),name:'Seat '+(i+1),alive:i!==2&&i!==3,vote:i===2,traveller:i===1?{id:'traveller',name:'Traveller',ability:'Public ability'}:undefined}));
+renderTown({title:'Public Fixture',seats},null,'0');layout();
+const marker=$('seats').children,n=marker.length;
+if(n!==20||marker[1].classList.contains('traveller')!==true||marker[2].classList.contains('dead')!==true||marker[2].querySelectorAll('.vote-available').length!==1||marker[3].querySelector('.vote')!==null)data.issues.push('public life/ghost vote markers')
+if(document.querySelectorAll('.seat .traveller-mark').length!==1||marker[0].querySelector('img')!==null)data.issues.push('ordinary seats must not reveal character art')
+const appearance={};for(const theme of ['dark','light','amoled']){
+ document.documentElement.dataset.theme=theme;
+ const face=i=>getComputedStyle(marker[i].querySelector('.seat-token'));
+ appearance[theme]={alive:face(0).backgroundImage,traveller:face(1).borderTopColor,dead:face(2).backgroundImage,mat:getComputedStyle($('town-board')).backgroundImage};
+ if(!appearance[theme].alive.includes('rgb(255, 255, 255)')||appearance[theme].traveller!=='rgb(213, 172, 94)'||!appearance[theme].dead.includes('rgb(148, 119, 178)')||!appearance[theme].mat.includes('background-img.webp'))data.issues.push('physical token color '+theme)
+}
+data.appearance=appearance;
+document.documentElement.dataset.theme='dark';
 const board=rect('town-board'),counts=rect('counts');data.board=board;data.counts=counts;
 if(board.w<160||board.right>innerWidth+1||counts.right>innerWidth+1)data.issues.push('town horizontal bounds')
 if(!data.hinge&&innerWidth>=700&&innerWidth>innerHeight&&counts.x<board.right)data.issues.push('landscape lanes overlap')

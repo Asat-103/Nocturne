@@ -138,6 +138,10 @@ public class TokenRevealParity {
         a.closePrivateOverlay();idle();
         TokenStudio.present(a,a.data,"These characters are not in play","These are your minions");idle();
         View card=captureDialog(a,"card-only");Assert.assertEquals(0,countTokens(card));
+        View physical=card.findViewWithTag("info-reveal-card");
+        Assert.assertNotNull(physical);
+        Assert.assertTrue("Physical 9:16 standalone card",physical.getHeight()>=physical.getWidth()*16f/9f-2);
+        Assert.assertTrue("Nearly physical ratio",physical.getHeight()<=physical.getWidth()*1.9f);
         View flipOnly=described(card,"Flip info token");Assert.assertNotNull(flipOnly);flipOnly.performClick();idle();captureDialog(a,"card-only-reverse");
         a.closePrivateOverlay();idle();
         a.finish();

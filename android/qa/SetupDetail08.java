@@ -168,7 +168,7 @@ public class SetupDetail08 {
   @Test @Config(qualifiers="w640dp-h360dp-land-hdpi") public void shortEndConfirmKeepsActionsVisible(){
     MainActivity a=app();a.data.uiScale=125;a.data.selectEdition("tb",false);Assert.assertTrue(a.data.addBag("washerwoman"));
     a.endGameMenu();idle(220);View root=surface(a);
-    View discard=textMatch(root,"End without saving");Assert.assertNotNull(discard);
+    View discard=textMatch(root,"End Without Saving");Assert.assertNotNull(discard);
     discard.performClick();idle(220);root=surface(a);
     View cancel=textMatch(root,"Cancel"),proceed=textMatch(root,"Continue");Assert.assertNotNull(cancel);Assert.assertNotNull(proceed);
     android.graphics.Rect bounds=new android.graphics.Rect();Assert.assertTrue("Confirmation action visible",proceed.getGlobalVisibleRect(bounds));Assert.assertEquals(proceed.getHeight(),bounds.height());

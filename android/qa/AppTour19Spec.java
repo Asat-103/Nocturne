@@ -22,7 +22,7 @@ import org.robolectric.annotation.*;
 public class AppTour19Spec {
     MainActivity a;
     org.robolectric.android.controller.ActivityController<MainActivity> controller;
-    void idle(){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600));}
+    void idle(){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(3600));}
     MainActivity launch(boolean prior){
         Context c=RuntimeEnvironment.getApplication();
         for(String key:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))c.getSharedPreferences(key,0).edit().clear().commit();
@@ -51,10 +51,10 @@ public class AppTour19Spec {
         launch(true);a.currentHomeTab=0;a.showHome();View root=home();
         // Some renderer builds leave the home deck below the fold. In that case use the actual card when it appears naturally after scroll.
         View card=root.findViewWithTag("context-hint-home_tiles");
-        if(card==null){View edit=text(root,"Edit tiles");Assert.assertNotNull("Home edit affordance exists",edit);edit.requestRectangleOnScreen(new Rect(0,0,edit.getWidth(),edit.getHeight()));root=home();card=root.findViewWithTag("context-hint-home_tiles");}
+        if(card==null){View edit=text(root,"Edit Tiles");Assert.assertNotNull("Home edit affordance exists",edit);edit.requestRectangleOnScreen(new Rect(0,0,edit.getWidth(),edit.getHeight()));root=home();card=root.findViewWithTag("context-hint-home_tiles");}
         Assert.assertNotNull("Anchored hint",card);Assert.assertEquals(1f,card.getAlpha(),.01f);
-        View anchor=text(root,"Edit tiles");Rect aRect=new Rect(),cRect=new Rect();anchor.getGlobalVisibleRect(aRect);card.getGlobalVisibleRect(cRect);Assert.assertFalse("Card must not cover its anchor",Rect.intersects(aRect,cRect));
-        click(card,"Got it");Assert.assertNull(home().findViewWithTag("context-hint-home_tiles"));
+        View anchor=text(root,"Edit Tiles");Rect aRect=new Rect(),cRect=new Rect();anchor.getGlobalVisibleRect(aRect);card.getGlobalVisibleRect(cRect);Assert.assertFalse("Card must not cover its anchor",Rect.intersects(aRect,cRect));
+        click(card,"Got It");Assert.assertNull(home().findViewWithTag("context-hint-home_tiles"));
         Assert.assertTrue(FirstRunHelp.prefs(a).getBoolean("context_seen_home_tiles",false));
         FirstRunHelp.setHintsEnabled(a,false);Assert.assertFalse(FirstRunHelp.hintsEnabled(a));FirstRunHelp.reset(a);Assert.assertTrue(FirstRunHelp.hintsEnabled(a));
         Assert.assertNotNull(home().findViewWithTag("context-hint-home_tiles"));
@@ -68,10 +68,26 @@ public class AppTour19Spec {
     @Test public void characterHintMentionsAndAnchorsAlmanac(){
         launch(true);FirstRunHelp.reset(a);CharacterPanel.show(a,a.data.official.get("imp"));
         View root=sheet();View hint=root.findViewWithTag("context-hint-character_almanac");
-        Assert.assertNotNull("Character reference cue",hint);Assert.assertNotNull(text(hint,"Read the almanac"));
+        Assert.assertNotNull("Character reference cue",hint);Assert.assertNotNull(text(hint,"Read The Almanac"));
         View anchor=text(root,"Almanac");Assert.assertNotNull(anchor);Rect anchorRect=new Rect(),hintRect=new Rect();
         Assert.assertTrue(anchor.getGlobalVisibleRect(anchorRect));Assert.assertTrue(hint.getGlobalVisibleRect(hintRect));
         Assert.assertFalse(Rect.intersects(anchorRect,hintRect));
+    }
+    @Test public void pacingRequiresStableEncounterAndGlobalQuietPeriod(){
+        Assert.assertFalse(ContextHints.ready(1000L,0L,1399L));
+        Assert.assertTrue(ContextHints.ready(1000L,0L,1400L));
+        Assert.assertFalse(ContextHints.ready(179999L,1000L,1600L));
+        Assert.assertTrue(ContextHints.ready(181000L,1000L,1600L));
+        Assert.assertTrue(ContextHints.ready(100L,1000L,1600L));
+    }
+    @Test public void labelCaseDoesNotMutateContent(){
+        Assert.assertEquals("Confirm & Hide",UiLabels.display("Confirm & hide"));
+        Assert.assertEquals("Open JSON File",UiLabels.display("Open JSON file"));
+        Assert.assertEquals("find a new story",UiLabels.display("find a new story"));
+        Assert.assertEquals("https://botcscripts.com",UiLabels.display("https://botcscripts.com"));
+        launch(true);
+        Assert.assertEquals("Edit Tiles",a.pill("Edit tiles",false,()->{}).getText().toString().replace("\uFFFC", "").replace("\u2009", "").trim());
+        Assert.assertEquals("edit tiles",a.pillRaw("edit tiles",false,()->{}).getText().toString().replace("\uFFFC", "").replace("\u2009", "").trim());
     }
     @Test public void placementNeverCrossesAnchorOrSafePane(){
         Rect area=new Rect(12,12,400,760),anchor=new Rect(60,690,130,735);

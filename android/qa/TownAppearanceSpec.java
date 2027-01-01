@@ -45,13 +45,13 @@ public class TownAppearanceSpec {
   View features=v.findViewWithTag("towns-features");Assert.assertNotNull(features);
   int previous=-1;
   for(int i=0;i<4;i++){View cell=features.findViewWithTag("town-feature-"+i);Assert.assertNotNull(cell);Assert.assertTrue(cell.getHeight()>0);Assert.assertTrue(((ImageView)((ViewGroup)cell).getChildAt(0)).getDrawable()!=null);Assert.assertSame(features.findViewWithTag("town-feature-row-"+i/2),cell.getParent());}
-  for(String label:new String[]{"Draw roles simultaneously","Share game script","Live town square info","No app needed"})Assert.assertNotNull(text(features,label));
-  View start=text(v,"Start town"),hotspot=text(v,"Start using hotspot");Assert.assertNotNull(start);Assert.assertNotNull(hotspot);
+  for(String label:new String[]{"Draw Roles Simultaneously","Share Game Script","Live Town Square Info","No App Needed"})Assert.assertNotNull(text(features,label));
+  View start=text(v,"Start Town"),hotspot=text(v,"Start Using Hotspot");Assert.assertNotNull(start);Assert.assertNotNull(hotspot);
   Assert.assertTrue(start.getHeight()>=a.touchSize());Assert.assertTrue(hotspot.getHeight()>=a.touchSize());
   snap(v,shot+"-towns");
   if(!"square".equals(shape)){GradientDrawable rounded=(GradientDrawable)((View)start.getParent()).getBackground();Assert.assertTrue("Joined card visibly rounded",rounded.getCornerRadius()>=a.dp("soft".equals(shape)?6:15));}
   View info=v.findViewWithTag("towns-info");Assert.assertNotNull(info);Assert.assertTrue(info.getWidth()>=a.touchSize());info.performClick();idle();
-  Field fld=TownUi.class.getDeclaredField("townInfoPopup");fld.setAccessible(true);PopupWindow popup=(PopupWindow)fld.get(a.townUi);Assert.assertNotNull(popup);Assert.assertTrue(popup.isShowing());Assert.assertNotNull(text(popup.getContentView(),"Your Storyteller grimoire stays private."));popup.dismiss();
+  Field fld=TownUi.class.getDeclaredField("townInfoPopup");fld.setAccessible(true);PopupWindow popup=(PopupWindow)fld.get(a.townUi);Assert.assertNotNull(popup);Assert.assertTrue(popup.isShowing());Assert.assertNotNull(text(popup.getContentView(),"Host a local game over shared WiFi or a Hotspot; Players scan a QR in their browsers to draw roles, read the script, and follow the live town square. Grimoire stays private."));popup.dismiss();
   Assert.assertNull(fld.get(a.townUi));
  }
  @Test public void portraitDark()throws Exception{town("dark",100,"rounded","phone");}

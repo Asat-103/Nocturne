@@ -186,7 +186,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         }
         val title=requireNotNull(detailTitle)
         title.layoutParams=(title.layoutParams as LinearLayout.LayoutParams).apply { this.width=detailWidth;gravity=Gravity.CENTER_HORIZONTAL }
-        title.text=caption(route);title.contentDescription=caption(route)+" settings";title.typeface=h.titleFont
+        title.text=UiLabels.titleCase(caption(route));title.contentDescription=caption(route)+" settings";title.typeface=h.titleFont
         detailTitleListener?.let(title::removeOnLayoutChangeListener);detailTitleListener=h.fitMeasuredHeading(title,21f)
         val categories=requireNotNull(categoryScroll)
         val nav=requireNotNull(splitNav)
@@ -236,7 +236,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
             val back=h.vectorButton("chevron-left","Back to "+caption(parent(h.settingsRoute)),Runnable{back()}).apply{tag="settings-header-back";background=h.bg(MainActivity.SURFACE,MainActivity.LINE,15f)}
             val target=maxOf(dp(48),h.touchSize());header.addView(back,0,size(target,target).apply{rightMargin=dp(8)})
         }
-        text.typeface=h.titleFont;text.text=display;text.contentDescription=display
+        text.typeface=h.titleFont;text.text=UiLabels.titleCase(display);text.contentDescription=display
         fittedListener?.let{fittedHeader?.removeOnLayoutChangeListener(it)}
         fittedHeader=text;fittedListener=h.fitMeasuredHeading(text,if(child())22f else 23f)
         return true
@@ -277,7 +277,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         val tile=h.row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(dp(9),dp(6),dp(9),dp(6));background=h.bg(if(hero)MainActivity.PANEL else MainActivity.SURFACE,if(hero)MainActivity.GOLD else MainActivity.LINE,16f)}
         tile.addView(ImageView(h).apply{setImageDrawable(IconGlyph.drawable(h,glyph,MainActivity.GOLD,22));background=h.bg(MainActivity.RAISED,0,10f);setPadding(dp(5),dp(5),dp(5),dp(5))},h.lp(34,36))
         val words=h.vertical()
-        add(words,h.text(name,14f,MainActivity.GOLD,false).apply{typeface=AppTypography.bold(h,h.data.bodyFont);setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(13).toFloat());maxLines=2;h.fitTwoLines(this,10f,13f)},gap=3)
+        add(words,h.text(UiLabels.titleCase(name),14f,MainActivity.GOLD,false).apply{typeface=AppTypography.bold(h,h.data.bodyFont);setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(13).toFloat());maxLines=2;h.fitTwoLines(this,10f,13f)},gap=3)
         add(words,h.text(details,11f,MainActivity.MUTED,false).apply{h.fitTwoLines(this,9f,11f)})
         tile.addView(words,size(0,-2,1f).apply{leftMargin=dp(7)});activate(tile,name,details,action);return tile
     }
@@ -287,7 +287,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         line.addView(ImageView(h).apply{setImageDrawable(IconGlyph.drawable(h,glyph,MainActivity.GOLD,24));background=h.bg(MainActivity.RAISED,0,12f);setPadding(dp(7),dp(7),dp(7),dp(7))},h.lp(40,40))
         line.addView(View(h),size(0,1,1f));line.addView(ImageView(h).apply{setImageDrawable(IconGlyph.drawable(h,"chevron-right",MainActivity.MUTED,16))},h.lp(18,24))
         add(tile,line,40,4)
-        add(tile,h.text(name,14f,MainActivity.GOLD,false).apply{typeface=AppTypography.bold(h,h.data.bodyFont);setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(14).toFloat());maxLines=2;breakStrategy=Layout.BREAK_STRATEGY_SIMPLE},32,2)
+        add(tile,h.text(UiLabels.titleCase(name),14f,MainActivity.GOLD,false).apply{typeface=AppTypography.bold(h,h.data.bodyFont);setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(14).toFloat());maxLines=2;breakStrategy=Layout.BREAK_STRATEGY_SIMPLE},32,2)
         tile.addView(h.text(details,12f,MainActivity.MUTED,false).apply{h.fitTwoLines(this,9f,12f);gravity=Gravity.TOP},size(-1,0,1f))
         tile.isClickable=true;activate(tile,name,details,action);return tile
     }
@@ -295,7 +295,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     fun rowTile(target:LinearLayout,glyph:String,title:String,description:String,action:Runnable,grouped:Boolean){
         val row=h.row().apply{gravity=Gravity.CENTER_VERTICAL;setPadding(dp(10),dp(8),dp(9),dp(8));background=if(grouped)h.innerBg(MainActivity.SURFACE,0,16f,12f)else h.bg(MainActivity.SURFACE,MainActivity.LINE,13f)}
         row.addView(ImageView(h).apply{setImageDrawable(IconGlyph.drawable(h,glyph,MainActivity.GOLD,22));setPadding(dp(6),dp(6),dp(6),dp(6));background=h.bg(MainActivity.RAISED,0,10f)},h.lp(38,38))
-        val words=h.vertical();add(words,h.text(title,15f,MainActivity.TEXT,false).apply{typeface=AppTypography.bold(h,h.data.bodyFont);h.fitTwoLines(this,11f,15f)},gap=2)
+        val words=h.vertical();add(words,h.text(UiLabels.titleCase(title),15f,MainActivity.TEXT,false).apply{typeface=AppTypography.bold(h,h.data.bodyFont);h.fitTwoLines(this,11f,15f)},gap=2)
         add(words,h.text(description,12f,MainActivity.MUTED,false).apply{h.fitTwoLines(this,10f,12f)})
         row.addView(words,size(0,-2,1f).apply{leftMargin=dp(9)})
         row.addView(ImageView(h).apply{setImageDrawable(IconGlyph.drawable(h,"chevron-right",MainActivity.MUTED,18))},h.lp(22,30))

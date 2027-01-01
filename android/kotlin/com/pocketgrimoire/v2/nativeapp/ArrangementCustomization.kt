@@ -79,7 +79,7 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
     fun view():LinearLayout=with(h){
         val root=vertical()
         val detail=vertical().apply{visibility=View.GONE;setPadding(dp(4f),dp(6f),dp(4f),dp(6f))}
-        val expand=pill("Fine-tune arrangement",false,Runnable{})
+        val expand=pill("Fine-Tune Arrangement",false,Runnable{})
         fun paintHeader(){
             val open=detail.visibility==View.VISIBLE
             IconGlyph.apply(expand,if(open)"chevron-up" else "chevron-down",MainActivity.TEXT,18,true)
@@ -118,7 +118,6 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
             val control=controls.getChildAt(i);control.layoutParams=control.layoutParams.apply{height=dp(56f)}
         }
         add(detail,controls,-1,56,5)
-        add(detail,text("Drag Seat 1 or the gold rotation grip across the preview to rotate. Drag the diagonal grip to stretch. Swipe elsewhere to scroll.",12f,MainActivity.MUTED,false),-1,-2,7)
         add(detail,preview,-1,305,5)
         dimensions=text("",11f,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER}
         add(detail,dimensions,-1,-2,5)

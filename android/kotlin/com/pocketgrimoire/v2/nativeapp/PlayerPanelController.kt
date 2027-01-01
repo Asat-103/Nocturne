@@ -67,14 +67,22 @@ internal class PlayerPanelController(private val h:MainActivity){
         val ticks=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(MUTED);setSize(dp(3f),dp(3f))}
         scale.tickMark=ticks
         var syncing=false
+        var draggingScale=false
+        var pendingScaleSave=false
+        var autoPainted:Boolean?=null
         syncScale=Runnable{
             syncing=true
             val enabled=uiPersonalization.automaticTokenScale()
             val suggested=board?.suggestedTokenScale()?:100
-            scaleLabel.text="Token scale · ${data.tokenSize}%"
-            auto.text=if(enabled)"Auto · ✓" else "Fit · ${suggested}%"
-            auto.isSelected=enabled;auto.setTextColor(if(enabled)ON_ACCENT else TEXT);auto.background=bg(if(enabled)GOLD else RAISED,if(enabled)0 else LINE,12f)
-            scale.progress=Math.round((data.tokenSize-20)/10f).coerceIn(0,14)
+            val label="Token Scale: ${data.tokenSize}%"
+            if(scaleLabel.text.toString()!=label)scaleLabel.text=label
+            val autoLabel=if(enabled)"Auto · ✓" else "Fit · ${suggested}%"
+            if(auto.text.toString()!=autoLabel)auto.text=autoLabel
+            if(autoPainted!=enabled){
+                autoPainted=enabled;auto.isSelected=enabled;auto.setTextColor(if(enabled)ON_ACCENT else TEXT);auto.background=bg(if(enabled)GOLD else RAISED,if(enabled)0 else LINE,12f)
+            }
+            val nearest=Math.round((data.tokenSize-20)/10f).coerceIn(0,14)
+            if(scale.progress!=nearest)scale.progress=nearest
             syncing=false
         }
         auto.setOnClickListener{
@@ -82,19 +90,31 @@ internal class PlayerPanelController(private val h:MainActivity){
             board?.let{data.tokenSize=it.suggestedTokenScale();it.requestLayout()}
             data.save();syncScale.run();haptic()
         }
+        fun finishScale(){
+            draggingScale=false
+            if(pendingScaleSave){pendingScaleSave=false;data.save()}
+        }
+        fun changeScale(target:Int,feedback:Boolean){
+            val changed=data.tokenSize!=target
+            if(uiPersonalization.automaticTokenScale())uiPersonalization.setAutomaticTokenScale(false)
+            if(changed){
+                data.tokenSize=target
+                if(feedback)haptic()
+                if(draggingScale)pendingScaleSave=true else data.save()
+                board?.requestLayout()
+            }
+            syncScale.run()
+        }
         val peek=ScalePanelPeek(h,scale)
         scale.setOnTouchListener{_,event-> when(event.actionMasked){MotionEvent.ACTION_DOWN->peek.begin();MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->peek.finish()};false}
-        scale.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{override fun onViewAttachedToWindow(v:View){};override fun onViewDetachedFromWindow(v:View){peek.finish(immediate=true)}})
+        scale.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{override fun onViewAttachedToWindow(v:View){};override fun onViewDetachedFromWindow(v:View){peek.finish(immediate=true);finishScale()}})
         scale.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
-            override fun onStartTrackingTouch(b:SeekBar){peek.begin();if(uiPersonalization.automaticTokenScale()){uiPersonalization.setAutomaticTokenScale(false);syncScale.run()}}
+            override fun onStartTrackingTouch(b:SeekBar){draggingScale=true;peek.begin();if(uiPersonalization.automaticTokenScale()){uiPersonalization.setAutomaticTokenScale(false);syncScale.run()}}
             override fun onProgressChanged(b:SeekBar,n:Int,u:Boolean){
                 if(syncing)return
-                val target=20+n*10
-                if(uiPersonalization.automaticTokenScale())uiPersonalization.setAutomaticTokenScale(false)
-                if(target!=data.tokenSize){data.tokenSize=target;if(u)haptic();data.save()}
-                syncScale.run();board?.requestLayout()
+                changeScale(20+n*10,u)
             }
-            override fun onStopTrackingTouch(b:SeekBar){peek.finish();data.save()}
+            override fun onStopTrackingTouch(b:SeekBar){peek.finish();finishScale()}
         })
         syncScale.run()
         // Layout width/arrangement changes derive a new auto-fit; the slider mirrors the actual scale.
@@ -102,14 +122,26 @@ internal class PlayerPanelController(private val h:MainActivity){
             observed.watchTokenScale(Runnable{if(arrange.isAttachedToWindow)syncScale.run()else observed.watchTokenScale(null)})
         }
         val scaleRow=row();scaleRow.gravity=Gravity.CENTER_VERTICAL
-        fun sizeMarker(diameter:Int,tagName:String):View=View(this).apply{
-            tag=tagName;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(android.graphics.Color.TRANSPARENT);setStroke(dp(1.5f),MUTED);setSize(dp(diameter.toFloat()),dp(diameter.toFloat()))}
+        // The outline markers are actual controls, with full 48dp touch areas.
+        // A one-step tap also switches automatic fit to the chosen manual scale.
+        fun sizeMarker(diameter:Int,tagName:String,delta:Int):View=FrameLayout(this).apply{
+            tag=tagName;isFocusable=true;isClickable=true;contentDescription=if(delta<0)"Decrease Token Scale" else "Increase Token Scale"
+            val marker=View(h).apply{
+                importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(android.graphics.Color.TRANSPARENT);setStroke(dp(1.5f),MUTED);setSize(dp(diameter.toFloat()),dp(diameter.toFloat()))}
+            }
+            addView(marker,FrameLayout.LayoutParams(dp(diameter.toFloat()),dp(diameter.toFloat()),Gravity.CENTER))
+            setOnClickListener{
+                val step=(scale.progress+delta).coerceIn(0,scale.max)
+                if(step!=scale.progress)changeScale(20+step*10,true)
+            }
+            pressFeedback(this)
         }
-        scaleRow.addView(sizeMarker(10,"grim-token-size-smaller"),lp(10,10))
+        val markerWidth=maxOf(touchSize(),dp(48f))
+        scaleRow.addView(sizeMarker(10,"grim-token-size-smaller",-1),LinearLayout.LayoutParams(markerWidth,markerWidth))
         val sliderParams=LinearLayout.LayoutParams(0,dp(48f),1f);sliderParams.leftMargin=dp(3f);sliderParams.rightMargin=dp(3f);scaleRow.addView(scale,sliderParams)
-        scaleRow.addView(sizeMarker(21,"grim-token-size-larger"),lp(21,21))
-        add(scaleGroup,scaleRow,-1,48,0);add(arrange,scaleGroup,-1,-2,6)
+        scaleRow.addView(sizeMarker(21,"grim-token-size-larger",1),LinearLayout.LayoutParams(markerWidth,markerWidth))
+        scaleGroup.addView(scaleRow,LinearLayout.LayoutParams(-1,markerWidth));add(arrange,scaleGroup,-1,-2,6)
         add(detail,displayToggles(arrayOf("Player names","Seat numbers"),intArrayOf(0,1)),-1,48,5)
         add(detail,displayToggles(arrayOf("First night numbers","Other night numbers"),intArrayOf(2,3)),-1,48,0)
         add(arrange,detail,-1,-2,0)
@@ -122,8 +154,7 @@ internal class PlayerPanelController(private val h:MainActivity){
         private val views=LinkedHashMap<View,Float>()
         private val backgrounds=LinkedHashMap<android.graphics.drawable.Drawable,Int>()
         private var surface:View?=null
-        private var window:Window?=null
-        private var originalDim=0f
+        private val windowDims=LinkedHashMap<Window,Float>()
         private var fraction=1f
         private var animation:android.animation.ValueAnimator?=null
         private var peeking=false
@@ -160,7 +191,16 @@ internal class PlayerPanelController(private val h:MainActivity){
                 val modal=h.sheet?.window?.takeIf{contains(it.decorView)}
                 val dock=h.dockSurface?.takeIf{contains(it)}
                 val target=modal?.decorView?:dock?:return
-                surface=target;window=modal;originalDim=modal?.attributes?.dimAmount?:0f
+                surface=target
+                modal?.let{windowDims[it]=it.attributes.dimAmount}
+                // The Script header retains its panel and touch-blocking dim
+                // layer under Arrange. Fade both; transparent Arrange alone
+                // cannot reveal the board behind those layers.
+                h.sheetHistory.forEach{page->
+                    page.retainedSurface?.let{v->views.putIfAbsent(v,v.alpha)}
+                    page.shield?.let{v->views.putIfAbsent(v,v.alpha)}
+                    page.retainedDialog?.window?.let{w->windowDims.putIfAbsent(w,w.attributes.dimAmount)}
+                }
                 var branch:View=scale
                 while(branch!==target){
                     val parent=branch.parent as? ViewGroup?:break
@@ -174,7 +214,7 @@ internal class PlayerPanelController(private val h:MainActivity){
                 }
             }
             peeking=true
-            window?.setDimAmount(0f)
+            windowDims.keys.forEach{it.setDimAmount(0f)}
             animateTo(0f){}
         }
         fun finish(immediate:Boolean=false){
@@ -184,8 +224,8 @@ internal class PlayerPanelController(private val h:MainActivity){
             animateTo(1f){if(!peeking)restore()}
         }
         private fun restore(){
-            paint(1f);window?.setDimAmount(originalDim);views.clear();backgrounds.clear()
-            surface=null;window=null
+            paint(1f);windowDims.forEach{(w,dim)->w.setDimAmount(dim)};windowDims.clear();views.clear();backgrounds.clear()
+            surface=null
         }
     }
     private fun displayOn(key:Int)=when(key){0->h.data.showNames;1->h.data.showSeats;2->h.data.showFirst;else->h.data.showOther}
@@ -196,7 +236,7 @@ internal class PlayerPanelController(private val h:MainActivity){
             b.tag="grim-display-$key";b.contentDescription=label;b.setPadding(dp(5f),dp(2f),dp(5f),dp(2f));b.gravity=Gravity.CENTER
             b.setSingleLine(false);b.maxLines=2;b.includeFontPadding=false;fitTwoLines(b,10f,12f)
             val paint=Runnable{
-                val on=displayOn(key);b.isSelected=on;b.text=label+(if(on)"  ✓" else "  ○")
+                val on=displayOn(key);b.isSelected=on;b.text=UiLabels.titleCase(label)+(if(on)"  ✓" else "  ○")
                 b.setTextColor(if(on)ON_ACCENT else TEXT);transitionSurface(b,bg(if(on)GOLD else RAISED,if(on)0 else LINE,12f))
                 if(Build.VERSION.SDK_INT>=30)b.stateDescription=if(on)"On" else "Off"
             }

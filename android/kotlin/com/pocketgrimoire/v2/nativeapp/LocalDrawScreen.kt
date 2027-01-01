@@ -59,7 +59,7 @@ internal class LocalDrawScreen(private val h:MainActivity) {
     }
     fun mountBW(frame:FrameLayout,changed:Runnable):TextView {
         val bw=h.grayscaleButton(changed);val target=maxOf(h.touchSize(),dp(48));val p=FrameLayout.LayoutParams(target,target,Gravity.BOTTOM or Gravity.RIGHT)
-        p.setMargins(0,0,dp(14),dp(12));frame.addView(bw,p);return bw
+        p.setMargins(0,0,dp(14),dp(24));frame.addView(bw,p);return bw
     }
     fun handover() {
         val d=h.data;d.drawRevealed=false;d.covered=true;d.save();h.resetRoot("draw")

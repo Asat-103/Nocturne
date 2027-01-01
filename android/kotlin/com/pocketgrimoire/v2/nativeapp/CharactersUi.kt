@@ -234,7 +234,7 @@ internal class CharactersUi(@JvmField val a:MainActivity){
                 }
             }else Catalog(catalogueHost,state.glossary,false,null)
         }else{
-            val head=row();val heading=text("Create script",17f,MainActivity.GOLD,true)
+            val head=row();val heading=text("Create Script",17f,MainActivity.GOLD,true)
             head.addView(heading,LinearLayout.LayoutParams(0,-2,1f))
             val back=action("Back to glossary","arrow-left",false,Runnable(::returnToList));back.contentDescription="Back to glossary"
             back.setPadding(dp(8f),dp(6f),dp(8f),dp(6f))
@@ -276,7 +276,7 @@ internal class CharactersUi(@JvmField val a:MainActivity){
         val bitmap=data.roleArtAt(r,if(r.evil())"evil" else "good",dp(size.toFloat()))
         if(bitmap==null&&isHomebrew(r))image.setImageDrawable(IconGlyph.drawable(a,"user-round",roleColor(r),size))else image.setImageBitmap(bitmap)
         if(bitmap==null)RoleArtwork.watch(image,data,r)else RoleArtwork.unbind(image)
-        (image.drawable as? BitmapDrawable)?.let{it.isFilterBitmap=true;it.setAntiAlias(true)};image.clearColorFilter()
+        (image.drawable as? BitmapDrawable)?.let{it.isFilterBitmap=true;it.setAntiAlias(true)};ArtworkDesaturation.apply(image,data.grayscaleIcons)
     }
     fun hideKeyboard(v:View){try{(a.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(v.windowToken,0)}catch(_:Exception){}}
     fun surface(radius:Int)=column().apply{background=a.bg(MainActivity.SURFACE,MainActivity.LINE,radius.toFloat())}

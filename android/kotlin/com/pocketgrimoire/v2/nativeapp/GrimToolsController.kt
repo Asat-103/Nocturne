@@ -110,7 +110,7 @@ internal class GrimToolsController(private val h:MainActivity){
                 holder.removeAllViews()
                 val reorder=ReorderLayout(h,1,52,true,Consumer{ids->draft=ArrayList(ids)})
                 draft.forEach{id->
-                    val tile=playerAction(glyphs.getValue(id),names.getValue(id),false,Runnable{})
+                    val tile=playerAction(glyphs.getValue(id),UiLabels.titleCase(names.getValue(id)),false,Runnable{})
                     tile.contentDescription="Reorder "+names.getValue(id)
                     reorder.addTile(id,tile,tile,true)
                 }

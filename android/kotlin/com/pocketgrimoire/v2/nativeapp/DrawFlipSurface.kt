@@ -81,12 +81,12 @@ internal object LocalDrawReveal {
         for(i in 0 until frame.childCount-1)frame.getChildAt(i).importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         val flip=DrawFlipSurface(h,slot,role,startX,startY,startSize);flip.tag="local-draw-token";stage.addView(flip,FrameLayout.LayoutParams(-1,-1))
         val details=h.vertical();details.gravity=Gravity.CENTER_HORIZONTAL;details.setPadding(h.dp(18f),h.dp(8f),h.dp(18f),h.dp(8f))
-        val title=h.title(role.name,24f);title.setTextColor(0xfff5e8ce.toInt());title.text=TravellerInk.text(role.name,role.team,false);h.add(details,title,-2,-2,6)
+        val title=h.titleRaw(role.name,24f);title.setTextColor(0xfff5e8ce.toInt());title.text=TravellerInk.text(role.name,role.team,false);h.add(details,title,-2,-2,6)
         val ability=h.text(role.ability,15f,0xfff5e8ce.toInt(),false);ability.tag="local-draw-ability";ability.gravity=Gravity.CENTER;h.add(details,ability,-1,-2,10)
-        val actions=h.vertical();actions.setPadding(h.dp(18f),h.dp(4f),h.dp(18f),h.dp(24f))
+        val actions=h.vertical();actions.setPadding(h.dp(18f),h.dp(4f),h.dp(18f),h.dp(12f))
         val name=h.edit("Player name",data.seats[data.drawIndex]);name.tag="local-draw-name";actions.addView(name,LinearLayout.LayoutParams(-1,h.setupTouch(48)).apply{bottomMargin=h.dp(8f)})
         name.setSingleLine(true);name.imeOptions=android.view.inputmethod.EditorInfo.IME_ACTION_DONE
-        val confirm=h.pill("Confirm & hide",true){if(h.data.drawRevealed&&h.drawStage===stage){
+        val confirm=h.pill("Confirm & Hide",true){if(h.data.drawRevealed&&h.drawStage===stage){
             (h.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.hideSoftInputFromWindow(name.windowToken,0)
             data.seats[data.drawIndex]=name.text.toString().trim{it<=' '};data.drawIndex++;data.drawChosen=false;data.drawRevealed=false;data.save();h.showDrawHandover()
         }};confirm.tag="local-draw-confirm";confirm.visibility=View.INVISIBLE
@@ -102,18 +102,20 @@ internal object LocalDrawReveal {
         // On portrait the same lower-right control belongs to the confirm row,
         // so the name and confirm remain adjacent even with a short viewport.
         if(!sideReveal){stage.removeView(privacy);controls.addView(privacy,LinearLayout.LayoutParams(h.setupTouch(48),h.setupTouch(48)).apply{leftMargin=h.dp(8f)})}
-        else {val bwP=privacy.layoutParams as FrameLayout.LayoutParams;bwP.gravity=Gravity.BOTTOM or Gravity.LEFT;bwP.leftMargin=h.dp(12f);bwP.rightMargin=0;privacy.layoutParams=bwP}
+        else {val bwP=privacy.layoutParams as FrameLayout.LayoutParams;bwP.gravity=Gravity.BOTTOM or Gravity.LEFT;bwP.leftMargin=h.dp(12f);bwP.rightMargin=0;bwP.bottomMargin=h.dp(32f);privacy.layoutParams=bwP}
         actions.addView(controls,LinearLayout.LayoutParams(-1,-2));privacy.isEnabled=false
         name.setOnEditorActionListener{_,action,_ -> if(action==android.view.inputmethod.EditorInfo.IME_ACTION_DONE){(h.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.hideSoftInputFromWindow(name.windowToken,0);name.clearFocus();true}else false}
         var lastViewportHeight=-1
         measureStage={width,height->
             val actionW=maxOf(1,if(sideReveal){if(wideReveal)minOf(h.dp(520f),Math.round(width*.46f)) else Math.round(width*.46f)}else minOf(width,h.dp(620f)))
             actions.measure(View.MeasureSpec.makeMeasureSpec(actionW,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
-            val actionH=minOf(actions.measuredHeight,maxOf(1,if(sideReveal)height else height*45/100)).coerceAtLeast(1)
-            actionP.width=actionW;actionP.height=actionH;actionP.rightMargin=if(sideReveal)0 else maxOf(0,(width-actionW)/2)
+            val bottomInset=h.dp(if(height>=h.dp(500f))24f else 8f)
+            if(sideReveal)(privacy.layoutParams as? FrameLayout.LayoutParams)?.bottomMargin=bottomInset+h.dp(8f)
+            val actionH=minOf(actions.measuredHeight,maxOf(1,if(sideReveal)height-bottomInset else (height-bottomInset)*45/100)).coerceAtLeast(1)
+            actionP.width=actionW;actionP.height=actionH;actionP.bottomMargin=bottomInset;actionP.rightMargin=if(sideReveal)0 else maxOf(0,(width-actionW)/2)
             val artworkW=maxOf(1,if(sideReveal)width-actionW else width)
             val detailW=maxOf(1,minOf(artworkW,h.dp(620f)))
-            val artworkH=maxOf(1,if(sideReveal)height-h.setupTouch(48)-h.dp(16f) else height-actionH-h.dp(12f))
+            val artworkH=maxOf(1,if(sideReveal)height-h.setupTouch(48)-h.dp(16f)-bottomInset else height-actionH-bottomInset-h.dp(12f))
             details.measure(View.MeasureSpec.makeMeasureSpec(detailW,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
             val roleH=minOf(details.measuredHeight,maxOf(1,artworkH*47/100))
             val roleGap=h.dp(4f)

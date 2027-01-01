@@ -35,7 +35,7 @@ public class GrimLayout07 {
   MainActivity a=start();a.openPlayer(0);View page=layout(a,true);page=layout(a,true);
   View plus=desc(page,"Add reminder");Assert.assertNotNull(plus);Assert.assertEquals(0,((ViewGroup)plus.getParent()).indexOfChild(plus));
   View header=desc(page,"Read Chef character");Assert.assertTrue(header instanceof TextView);Assert.assertTrue(header.getMeasuredWidth()<=((View)header.getParent()).getMeasuredWidth());Assert.assertNotNull(((TextView)header).getCompoundDrawables()[2]);
-  View edit=text(page,"Edit panel");Assert.assertNotNull(edit);Assert.assertEquals(Gravity.CENTER,((LinearLayout)edit.getParent()).getGravity());
+  View edit=text(page,"Edit Panel");Assert.assertNotNull(edit);Assert.assertEquals(Gravity.CENTER,((LinearLayout)edit.getParent()).getGravity());
   edit.performClick();View editor=layout(a,true);editor=layout(a,true);View side=desc(editor,"Move add reminder button to opposite side");Assert.assertNotNull(side);side.performClick();
   View done=desc(editor,"Save layout");Assert.assertNotNull(done);done.performClick();page=layout(a,true);page=layout(a,true);plus=desc(page,"Add reminder");Assert.assertNotNull(plus);Assert.assertEquals(1,((ViewGroup)plus.getParent()).indexOfChild(plus));Assert.assertTrue(a.uiPersonalization.reminderAddRight());
   a.closeSheet();layout(a,false);

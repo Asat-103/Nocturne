@@ -69,12 +69,15 @@ class RoleRepository(private val context:Context) {
     }
     fun roleArtAt(official:Map<String,GrimoireData.Role>,role:GrimoireData.Role?,alignment:String,targetPx:Int):Bitmap? {
         if(role==null)return null
-        val key="role|"+role.id+"|"+(if(role.team=="traveller")"neutral" else alignment)+"|"+targetPx+"|"+(if(role.id in official)"" else HomebrewCatalog.artSampleKey(role.raw))
-        samples.get(key)?.let{return it}
+        // The sampled raster already uses 8px buckets. Key by that same
+        // bucket so a token-scale animation reuses the actual bitmap (and its
+        // desaturated companion) instead of resampling every distinct pixel.
         val original=roleArt(official,role,alignment) ?: return null
         val cap=max(original.width,original.height)
         if(targetPx>=cap)return original
         val edge=max(16,min(cap,((max(1,targetPx)+7)/8)*8))
+        val key="role|"+role.id+"|"+(if(role.team=="traveller")"neutral" else alignment)+"|"+edge+"|"+(if(role.id in official)"" else HomebrewCatalog.artSampleKey(role.raw))
+        samples.get(key)?.let{return it}
         return RoleArtSampler.fit(original,edge,edge,false)?.also{samples.put(key,it)}
     }
     fun scriptRoleArtAt(official:Map<String,GrimoireData.Role>,id:String,evil:Boolean,width:Int,height:Int,definition:JSONObject):Bitmap? {

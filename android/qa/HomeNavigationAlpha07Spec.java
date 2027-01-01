@@ -22,16 +22,16 @@ public class HomeNavigationAlpha07Spec {
     void clickText(View v,String key){View button=text(v,key);Assert.assertNotNull(key,button);while(!button.isClickable()&&button.getParent() instanceof View parent)button=parent;Assert.assertTrue(key,button.performClick());}
     @Test public void actualHomeEditAndSettingsColumnsPersistTransactionally()throws Exception{
         MainActivity a=launch();HomeScriptGrid viewing=grid(a);Assert.assertNotNull(viewing);int initial=viewing.columns;
-        Assert.assertTrue(viewing.order.contains("@manage"));clickText(layout(a),"Edit tiles");
+        Assert.assertTrue(viewing.order.contains("@manage"));clickText(layout(a),"Edit Tiles");
         HomeScriptGrid editor=grid(a);Assert.assertEquals(initial,editor.columns);Assert.assertFalse(editor.order.contains("@manage"));
         String key=editor.order.get(0);editor.setSpan(key,6);layout(a);Assert.assertEquals(6,(int)editor.sizes.get(key));
-        View chooser=byDesc(layout(a),"Home script columns:");Assert.assertNotNull(chooser);chooser.performClick();clickText(sheet(a),"2 columns");Assert.assertEquals(2,grid(a).columns);
+        View chooser=byDesc(layout(a),"Home script columns:");Assert.assertNotNull(chooser);chooser.performClick();clickText(sheet(a),"2 Columns");Assert.assertEquals(2,grid(a).columns);
         Assert.assertEquals(0,a.uiPersonalization.homeColumns());clickText(layout(a),"Discard");Assert.assertEquals(initial,grid(a).columns);
-        clickText(layout(a),"Edit tiles");byDesc(layout(a),"Home script columns:").performClick();clickText(sheet(a),"5 columns");Assert.assertEquals(5,grid(a).columns);clickText(layout(a),"Done");Assert.assertEquals(5,a.uiPersonalization.homeColumns());Assert.assertEquals(5,grid(a).columns);
+        clickText(layout(a),"Edit Tiles");byDesc(layout(a),"Home script columns:").performClick();clickText(sheet(a),"5 Columns");Assert.assertEquals(5,grid(a).columns);clickText(layout(a),"Done");Assert.assertEquals(5,a.uiPersonalization.homeColumns());Assert.assertEquals(5,grid(a).columns);
         JSONObject backup=new JSONObject(a.uiPersonalization.toJson());Assert.assertEquals(8,backup.getInt("version"));Assert.assertEquals(5,backup.getInt("homeColumns"));Assert.assertFalse(backup.getBoolean("reminderAddRight"));Assert.assertTrue(backup.getBoolean("automaticTokenScale"));Assert.assertEquals(15,backup.length());UiPersonalization.validateJson(backup.toString());
         snap(a,"home-five");
         a.navigateHomeTab(4);layout(a);a.settingsHub.gotoPage("personalization",1);layout(a);View setting=byDesc(layout(a),"Home script columns");
-        if(setting==null)setting=text(layout(a),"Home script columns");Assert.assertNotNull(setting);while(!setting.isClickable()&&setting.getParent() instanceof View parent)setting=parent;setting.performClick();clickText(sheet(a),"3 columns");Assert.assertEquals(3,a.uiPersonalization.homeColumns());
+        if(setting==null)setting=text(layout(a),"Home Script Columns");Assert.assertNotNull(setting);while(!setting.isClickable()&&setting.getParent() instanceof View parent)setting=parent;setting.performClick();clickText(sheet(a),"3 Columns");Assert.assertEquals(3,a.uiPersonalization.homeColumns());
         a.navigateHomeTab(0);Assert.assertEquals(3,grid(a).columns);
         a.uiPersonalization.setHomeColumns(0);JSONObject old=new JSONObject(a.uiPersonalization.toJson());Assert.assertEquals(7,old.getInt("version"));Assert.assertFalse(old.has("homeColumns"));UiPersonalization.validateJson(old.toString());
     }

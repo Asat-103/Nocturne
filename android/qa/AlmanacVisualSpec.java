@@ -44,8 +44,8 @@ public class AlmanacVisualSpec {
  void assertWrapped(View v){if(v.getVisibility()!=View.VISIBLE)return;if(v instanceof TextView t&&t.getLayout()!=null&&t.getLayout().getLineCount()>1&&t.getMaxLines()==Integer.MAX_VALUE){int wanted=t.getLayout().getHeight()+t.getCompoundPaddingTop()+t.getCompoundPaddingBottom();Assert.assertTrue("Clipped multiline text: "+t.getText()+" measured="+t.getHeight()+" expected="+wanted,t.getHeight()+1>=wanted);}if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++)assertWrapped(g.getChildAt(i));}
  void checkRole(String prefix,String mode,int scale,String id,boolean dialog)throws Exception{
   MainActivity a=launch(mode,scale);GrimoireData.Role role=a.data.official.get(id);Assert.assertNotNull(role);
-  if(dialog)CharacterPanel.showInWindow(a,role,"Add to draft",()->{});
-  else CharacterPanel.show(a,role,"Add to draft",()->{});
+  if(dialog)CharacterPanel.showInWindow(a,role,"Add To Draft",()->{});
+  else CharacterPanel.show(a,role,"Add To Draft",()->{});
   View surface=surface(a);Assert.assertNotNull(findText(surface,role.ability));Set<String> overview=sections(surface);
   snap(a,prefix+"_overview");
   tap(a,"Almanac"); 
@@ -75,7 +75,7 @@ public class AlmanacVisualSpec {
   Assert.assertNotNull(tag(surface,"almanac-section:How to Run"));
   Assert.assertNotNull(tag(surface,"almanac-section:Examples"));
   Assert.assertNotNull(tag(surface,"almanac-contents"));
-  Assert.assertNotNull(findText(surface,"Add to draft")); // contextual footer survives tab changes.
+  Assert.assertNotNull(findText(surface,"Add To Draft")); // contextual footer survives tab changes.
   assertContained(surface,tag(surface,"character-almanac-lead"));
   snap(a,prefix+"_almanac");
   View expand=findDesc(surface,"Expand almanac contents");Assert.assertNotNull(expand);expand.performClick();surface=surface(a);

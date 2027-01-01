@@ -40,7 +40,7 @@ public class GrimControls03 {
   boolean wide=a.dockTabs.getOrientation()==LinearLayout.VERTICAL;
   if(wide)Assert.assertTrue("add emerges behind side tab",p[0]+strip.getWidth()>q[0]);else Assert.assertTrue("drop-up overlaps add tab",p[1]+strip.getHeight()>q[1]);
   Assert.assertTrue("add remains behind nav",strip.getZ()<a.dockTabs.getZ());snap(a,key+"-add",false);Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ViewConfiguration.getDoubleTapTimeout()+50L));add.performClick();layout(a,false);
-  a.moreMenu();View panel=layout(a,true);Assert.assertNotNull(byDesc(panel,"Script reference"));Assert.assertNotNull(byText(panel,"Customize grimoire tabs"));View end=byDesc(panel,"End game");Assert.assertTrue(end instanceof ViewGroup);Assert.assertEquals(MainActivity.RED,((TextView)((ViewGroup)end).getChildAt(1)).getCurrentTextColor());
+  a.moreMenu();View panel=layout(a,true);Assert.assertNotNull(byDesc(panel,"Script reference"));Assert.assertNotNull(byText(panel,"Customize Grimoire Tabs"));View end=byDesc(panel,"End game");Assert.assertTrue(end instanceof ViewGroup);Assert.assertEquals(MainActivity.RED,((TextView)((ViewGroup)end).getChildAt(1)).getCurrentTextColor());
   View disclosure=panel.findViewWithTag("grim-more-arrangement-disclosure");Assert.assertNotNull(disclosure);if(!disclosure.isSelected())disclosure.performClick();panel=layout(a,true);
   SeekBar slider=panel.findViewWithTag("grim-token-scale");Assert.assertNotNull(slider);Assert.assertEquals(14,slider.getMax());
   slider.setProgress(10);Assert.assertEquals(120,a.data.tokenSize);layout(a,false);Assert.assertTrue(face(a)>=original);

@@ -239,7 +239,7 @@ internal object CharacterPanel {
             tag="character-section:Reminder tokens";background=h.bg(SURFACE,LINE,12)
             setPadding(h.dp(7),h.dp(if(short)3 else 5),h.dp(7),h.dp(if(short)4 else 6))
         }
-        val title=h.text("Reminder tokens",13,GOLD,true).apply{gravity=Gravity.CENTER;includeFontPadding=false}
+        val title=h.text("Reminder Tokens",13,GOLD,true).apply{gravity=Gravity.CENTER;includeFontPadding=false}
         h.add(card,title,-1,-2,0)
         val grid=TokenReminderGrid(h)
         reminders.forEach{(label,count)->
@@ -389,7 +389,7 @@ internal object CharacterPanel {
             if(FavoriteRoles.set(h,role.id,!selected)){favouritePainters.forEach{it.run()};h.haptic();changed?.run()}else h.toast("Could not update favourites")
         }
         val team=facts.team;val edition=facts.edition
-        val title=h.title(role.name,if(editorial){if(editorialShort||compact)19 else 21}else if(inlineHorizontal)22 else if(shortLandscape)21 else 24)
+        val title=h.titleRaw(role.name,if(editorial){if(editorialShort||compact)19 else 21}else if(inlineHorizontal)22 else if(shortLandscape)21 else 24)
         title.setTextColor(teamColor(role));TravellerInk.name(title,role,role.name)
         if(!editorial&&shortLandscape&&!role.name.contains(" ")){
             title.isSingleLine=true;title.ellipsize=TextUtils.TruncateAt.END
@@ -483,7 +483,7 @@ internal object CharacterPanel {
         val bitmap=h.data.roleArtAt(role,if(role.evil())"evil" else "good",edge)
         if(bitmap==null)art.setImageDrawable(IconGlyph.drawable(h,"user-round",teamColor(role),maxOf(32,edge/2)))else art.setImageBitmap(bitmap)
         (art.drawable as? BitmapDrawable)?.let{it.isFilterBitmap=true;it.setAntiAlias(true)}
-        art.clearColorFilter()
+        ArtworkDesaturation.apply(art,h.data.grayscaleIcons)
         if(bitmap==null)RoleArtwork.watch(art,h.data,role)else RoleArtwork.unbind(art)
     }
     private fun teamColor(role:GrimoireData.Role)=CharacterViewer.teamColor(role)

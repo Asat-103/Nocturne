@@ -64,6 +64,37 @@ public class TokenStudioParity {
         ByteBuffer bb=ByteBuffer.allocate(p.length*4);for(int c:p)bb.putInt(c);md.update(bb.array());digests.put(name,HexFormat.of().formatHex(md.digest()));
         File o=new File(System.getProperty("probe.output"),name+".png");try(FileOutputStream f=new FileOutputStream(o)){b.compress(Bitmap.CompressFormat.PNG,100,f);}b.recycle();
     }
+    @Test public void liveInfoGridReorderUsesStableViewsAndPersists(){
+        MainActivity a=app();
+        TokenStudio.showHub(a,a.data);View hub=current(a);
+        View before=hub.findViewWithTag("info-order:builtin:0");
+        View second=hub.findViewWithTag("info-order:builtin:1");
+        Assert.assertNotNull(before);Assert.assertNotNull(second);
+        Assert.assertTrue(second.performAccessibilityAction(0x1021070,null));
+        Assert.assertEquals("builtin:1",a.data.infoTokenOrder.get(0));
+        Assert.assertSame(before,hub.findViewWithTag("info-order:builtin:0"));
+        Assert.assertSame(second,hub.findViewWithTag("info-order:builtin:1"));
+        current(a);Assert.assertTrue(second.getLeft()<before.getLeft());
+        a.finish();
+    }
+    @Test public void nativeSelectionFormattingKeepsEditableAndCanRestyle(){
+        MainActivity a=app();TokenStudio.showHub(a,a.data);
+        tap(desc(current(a),"Add custom info token"));
+        EditText front=edit(current(a),"Front");
+        Assert.assertNotNull(front.getCustomSelectionActionModeCallback());
+        front.setText("Choose wisely");front.requestFocus();front.setSelection(0,6);
+        android.text.Editable identity=front.getText();
+        InfoTextStyle.Edit bold=InfoTextStyle.formatSelection(identity.toString(),0,6,"**");
+        Assert.assertNotNull(bold);
+        identity.replace(bold.getStart(),bold.getEnd(),bold.getReplacement());
+        front.setSelection(bold.getSelectionStart(),bold.getSelectionEnd());
+        InfoTextStyle.Edit plain=InfoTextStyle.formatSelection(identity.toString(),front.getSelectionStart(),front.getSelectionEnd(),"");
+        Assert.assertNotNull(plain);
+        identity.replace(plain.getStart(),plain.getEnd(),plain.getReplacement());
+        Assert.assertEquals("Choose wisely",front.getText().toString());
+        Assert.assertSame(identity,front.getText());
+        a.finish();
+    }
     @Test public void nativeInfoCatalogueEditorAttachAndBluff()throws Exception{
         MainActivity a=app();
         TokenStudio.showHub(a,a.data);
@@ -83,7 +114,7 @@ public class TokenStudioParity {
         a.closeSheet();idle();a.data.verticalInfoTokens=false;TokenStudio.showHub(a,a.data);hub=current(a);Assert.assertNotNull(hub.findViewWithTag("info-token-carousel"));record(hub,"09-horizontal-catalogue");
         a.closeSheet();idle();
         TokenStudio.studio(a,a.data);View reminders=current(a);record(reminders,"10-reminder-empty");
-        View launch=text(reminders,"New reminder");Assert.assertNotNull("New reminder action",launch);tap(launch);View rem=current(a);EditText e=edit(rem,"e.g. Knows");Assert.assertNotNull(e);e.setText("Test reminder");idle();View save=text(rem,"Save reminder");Assert.assertNotNull("Save reminder action",save);tap(save);
+        View launch=text(reminders,"New reminder");Assert.assertNotNull("New reminder action",launch);tap(launch);View rem=current(a);EditText e=edit(rem,"e.g. Knows");Assert.assertNotNull(e);e.setText("Test reminder");idle();View save=text(rem,"Save Reminder");Assert.assertNotNull("Save reminder action",save);tap(save);
         reminders=current(a);Assert.assertEquals("Test reminder",a.data.customReminders.optJSONObject(0).optString("text"));record(reminders,"11-reminder-created");
         a.finish();
         File out=new File(System.getProperty("probe.output"),"studio-digests.txt");

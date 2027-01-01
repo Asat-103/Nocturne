@@ -175,7 +175,7 @@ internal object HomeNavigationUi {
         @Suppress("DEPRECATION") override fun getOpacity()=PixelFormat.TRANSLUCENT
     }
 
-    private fun statusChip(h:MainActivity)=h.text("In game",9f,GOLD,false).apply{
+    private fun statusChip(h:MainActivity)=h.text("In Game",9f,GOLD,false).apply{
         tag="grimoire-in-game-chip";gravity=Gravity.CENTER;includeFontPadding=false;setSingleLine(true)
         typeface=AppTypography.body(h,h.data.bodyFont)
         background=object:Drawable(){
@@ -312,7 +312,7 @@ internal object HomeNavigationUi {
         val outline=if(inGame)View(h).apply{tag="grimoire-tab-outline";background=h.innerBg(Color.TRANSPARENT,GOLD,15f,5f);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO}else null
         outline?.let{frame.addView(it,FrameLayout.LayoutParams(0,0,Gravity.TOP or Gravity.LEFT))}
         frame.addView(tabs,FrameLayout.LayoutParams(-1,dp(70),Gravity.BOTTOM))
-        val chip=if(inGame)h.text("In game",10f,GOLD,false).apply{
+        val chip=if(inGame)h.text("In Game",10f,GOLD,false).apply{
             tag="grimoire-in-game-chip";gravity=Gravity.CENTER;includeFontPadding=false;setPadding(0,0,0,0)
             typeface=AppTypography.body(h,h.data.bodyFont);background=AttachedChipBackground(h);setSingleLine(true);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }else null
@@ -348,7 +348,7 @@ internal object HomeNavigationUi {
                     (chip.background as? AttachedChipBackground)?.exposedTopPx=tabTop.toFloat()
                     chip.setPadding(0,0,0,seam)
                     val max=dp(10).toFloat();val font=TextPaint(chip.paint);font.textSize=max
-                    val needed=font.measureText("In game");chip.setTextSize(TypedValue.COMPLEX_UNIT_PX,minOf(max,max*maxOf(1,width-dp(6))/maxOf(1f,needed)))
+                    val needed=font.measureText("In Game");chip.setTextSize(TypedValue.COMPLEX_UNIT_PX,minOf(max,max*maxOf(1,width-dp(6))/maxOf(1f,needed)))
                 }
             }
         }

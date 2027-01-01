@@ -250,10 +250,13 @@ fun textureRound(canvas: Canvas, box: RectF, radius: Float, tone: Int) { uiChrom
 fun transitionSurface(view: View, next: Drawable) { uiChrome.transitionSurface(view,next) }
 fun pressFeedback(view: View) { uiChrome.pressFeedback(view) }
 fun text(s: String, size: Float, color: Int, gothic: Boolean): TextView = uiChrome.text(s,size,color,gothic)
-fun title(s: String, n: Float): TextView = text(s,n,GOLD,true)
+fun title(s: String, n: Float): TextView = titleRaw(UiLabels.display(s)?:s,n)
+fun titleRaw(s: String, n: Float): TextView = text(s,n,GOLD,true)
+fun titleRaw(s: String, n: Int): TextView = titleRaw(s,n.toFloat())
 fun actionSurface(face: Int, line: Int, radius: Float, ink: Int): Drawable = uiChrome.actionSurface(face,line,radius,ink)
 fun innerActionSurface(face: Int, line: Int, outerDp: Float, insetDp: Float, ink: Int): Drawable = uiChrome.innerActionSurface(face,line,outerDp,insetDp,ink)
 fun pill(s: String, filled: Boolean, action: Runnable): TextView = uiChrome.pill(s,filled,action)
+fun pillRaw(s: String, filled: Boolean, action: Runnable): TextView = uiChrome.pillRaw(s,filled,action)
 fun icon(s: String, label: String, action: Runnable): TextView = uiChrome.icon(s,label,action)
 fun vectorButton(glyph: String, label: String, on: Runnable): TextView = uiChrome.vectorButton(glyph,label,on)
 fun bareIcon(glyph: String, label: String, on: Runnable): TextView = uiChrome.bareIcon(glyph,label,on)
@@ -551,7 +554,7 @@ fun renderHomeScripts(base:LinearLayout){HomeGridEditor(this,base).mount()}
 fun setHomeGridDiscard(discard:Runnable?){homeEditDiscard=discard;updateBackRegistration()}
 fun openHomeScript(key:String,script:JSONArray?){if(script!=null)applyPublicScript(script,true,true)else useOfficialEdition(key,true)}
 fun openScriptCatalogue(){scriptsSaved=ScriptTools.definitelyOffline(this);scriptsHomebrew=false;if(currentHomeTab==1)showHome()else navigateHomeTab(1)}
-fun refreshIconPrivacy(v:View?){if(v==null)return;if(v is GrimoireBoard.TokenView||v is GrimoireBoard.Chip)v.invalidate();if(v is ImageView&&v.tag=="v8-role-art")v.colorFilter=if(data.grayscaleIcons)GrimoireBoard.MONO else null;if(v is ViewGroup)for(i in 0 until v.childCount)refreshIconPrivacy(v.getChildAt(i))}
+fun refreshIconPrivacy(v:View?){if(v==null)return;if(v is GrimoireBoard.TokenView||v is GrimoireBoard.Chip)v.invalidate();if(v is ImageView&&(v.tag=="v8-role-art"||ArtworkDesaturation.managed(v)))ArtworkDesaturation.refresh(v,data.grayscaleIcons);if(v is ViewGroup)for(i in 0 until v.childCount)refreshIconPrivacy(v.getChildAt(i))}
 fun grayscaleButton(refresh:Runnable):TextView{val b=vectorButton("grayscale","Character icons: "+if(data.grayscaleIcons)"grayscale" else "color",Runnable{});b.isSelected=data.grayscaleIcons;b.background=bg(if(data.grayscaleIcons)GOLD else RAISED,LINE,10);IconGlyph.apply(b,"grayscale",if(data.grayscaleIcons)ON_ACCENT else TEXT,21,false)
     b.setOnClickListener{data.grayscaleIcons=!data.grayscaleIcons;data.save();b.isSelected=data.grayscaleIcons;transitionSurface(b,bg(if(data.grayscaleIcons)GOLD else RAISED,LINE,10));IconGlyph.apply(b,"grayscale",if(data.grayscaleIcons)ON_ACCENT else TEXT,21,false);b.contentDescription="Character icons: "+if(data.grayscaleIcons)"grayscale" else "color";haptic();refresh.run();refreshIconPrivacy(root);if(sheet?.isShowing==true)refreshIconPrivacy(sheet?.window?.decorView)};return b}
 fun fontOptions(secondary:Boolean){
@@ -638,7 +641,7 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
         @JvmField val track:ToggleTrack
         init{
             gravity=Gravity.CENTER_VERTICAL;setPadding(dp(5f),0,dp(5f),0)
-            val caption=this@MainActivity.text(title,14f,TEXT,false);caption.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            val caption=this@MainActivity.text(UiLabels.display(title)?:title,14f,TEXT,false);caption.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
             addView(caption,LinearLayout.LayoutParams(0,-2,1f));track=ToggleTrack(ctx);addView(track,lp(54,34))
             isFocusable=true;isClickable=true;contentDescription=title;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES
             pressFeedback(this);setOnClickListener{
@@ -684,7 +687,7 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
     fun actionRow(glyph:String,label:String,action:Runnable):LinearLayout{
         val r=row();r.setPadding(dp(9f),dp(6f),dp(8f),dp(6f));r.minimumHeight=dp(50f);r.background=bg(SURFACE,0,9f)
         val icon=ImageView(this);icon.setImageDrawable(IconGlyph.drawable(this,glyph,GOLD,22));r.addView(icon,lp(29,29))
-        val title=text(label,15f,TEXT,false);fitLine(title,10.5f,15f)
+        val title=text(UiLabels.display(label)?:label,15f,TEXT,false);fitLine(title,10.5f,15f)
         val q=LinearLayout.LayoutParams(0,-2,1f);q.leftMargin=dp(9f);r.addView(title,q)
         val chevron=ImageView(this);chevron.setImageDrawable(IconGlyph.drawable(this,"chevron-right",MUTED,18));r.addView(chevron,lp(24,24));r.contentDescription=label
         r.isFocusable=true;r.setOnClickListener{haptic();action.run()};pressFeedback(r);return r

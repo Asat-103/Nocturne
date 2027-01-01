@@ -20,7 +20,7 @@ public class LocalDrawReveal16Spec {
  void verifyDraw(String name)throws Exception{
   MainActivity a=launch();GrimoireData d=a.data;d.count=5;d.bag=new ArrayList<>(List.of("chef","empath","washerwoman","poisoner","imp"));d.beginDraw(true);d.drawOrder.clear();d.drawOrder.addAll(d.bag);d.drawSlots.clear();d.drawSlots.addAll(List.of(1,2,3,4,5));
   a.showDrawHandover();layout(a);Assert.assertTrue(d.chooseDrawSlot(1));a.showDrawReveal();layout(a);Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(700));layout(a);
-  Assert.assertNotNull("draw stage",a.drawStage);Assert.assertTrue("reveal complete",d.drawRevealed);String shown=d.disguises.getOrDefault(d.drawOrder.get(0),d.drawOrder.get(0));String reveal="Revealed token "+d.role(shown).name;Assert.assertNotNull(reveal,findDescription(a.drawStage,reveal));View confirm=findText(a.drawStage,"Confirm & hide");if(confirm==null)confirm=findDescription(a.drawStage,"Confirm & hide");Assert.assertNotNull("confirm action",confirm);Assert.assertEquals(View.VISIBLE,confirm.getVisibility());
+  Assert.assertNotNull("draw stage",a.drawStage);Assert.assertTrue("reveal complete",d.drawRevealed);String shown=d.disguises.getOrDefault(d.drawOrder.get(0),d.drawOrder.get(0));String reveal="Revealed token "+d.role(shown).name;Assert.assertNotNull(reveal,findDescription(a.drawStage,reveal));View confirm=findText(a.drawStage,"Confirm & Hide");if(confirm==null)confirm=findDescription(a.drawStage,"Confirm & Hide");Assert.assertNotNull("confirm action",confirm);Assert.assertEquals(View.VISIBLE,confirm.getVisibility());
   View stage=a.drawStage;
   DrawFlipSurface face=(DrawFlipSurface)stage.findViewWithTag("local-draw-token");
   View details=stage.findViewWithTag("local-draw-details"),nameField=stage.findViewWithTag("local-draw-name");
@@ -44,6 +44,7 @@ public class LocalDrawReveal16Spec {
   if(landscape)Assert.assertTrue("Actions in separate pane",token.right<=actions.getLeft()+1);else Assert.assertTrue("Details and actions separate",details.getBottom()<=actions.getTop()+1);
   int[] n=new int[2],c=new int[2];name.getLocationOnScreen(n);confirm.getLocationOnScreen(c);
   Assert.assertTrue("Name and confirm have only a compact gap",c[1]-(n[1]+name.getHeight())<=a.dp(12));
+  Assert.assertTrue("Actions leave breathing room above bottom of scene",stage.getHeight()-actions.getBottom()>=a.dp(8));
  }
  @Test public void localDrawPhone()throws Exception{verifyDraw("phone");}
  @Test @Config(qualifiers="w960dp-h600dp-land-xhdpi") public void localDrawTablet()throws Exception{verifyDraw("tablet");}

@@ -49,6 +49,39 @@ public class SetupShare07 {
     chip.performClick();surface(a);Assert.assertEquals("Setup warnings",a.activePage.caption);
     a.dismissUserSheet();surface(a);Assert.assertSame(host,tag(a,"setup-warning-floating"));a.finish();
   }
+  @Test public void scriptReferenceVirtualRowsAndShareLifecycle(){
+    MainActivity a=app();
+    a.data.publicScript=ScriptTools.officialScript(a.data,"tb");
+    a.data.reduceMotion=false;
+    a.moreMenu();idle(280);surface(a);
+    a.reference();idle(280);surface(a);
+    ListView list=(ListView)tag(a,"grim-script-reference-list");
+    Assert.assertTrue("Roster has more adapter rows than mounted views",list.getCount()>list.getChildCount());
+    Assert.assertFalse("Reference stays scrollbar-free",list.isVerticalScrollBarEnabled());
+    EditText search=(EditText)tag(a,"grim-script-reference-search");
+    search.setText("imp");idle(120);surface(a);
+    Assert.assertTrue("Matching role and heading",list.getCount()>=2);
+    Assert.assertTrue("Search narrowed the roster",list.getCount()<10);
+    search.setText("");idle(120);surface(a);
+    Assert.assertTrue(list.getCount()>10);
+    View action=tag(a,"grim-script-reference-share");
+    Assert.assertTrue(action.performClick());idle(280);surface(a);
+    Assert.assertEquals("Share script",a.activePage.caption);
+    View json=tag(a,"share-json-action");
+    a.dismissUserSheet();
+    // Neither the outgoing share action nor the hidden retained reference
+    // can launch an external chooser or duplicate the share route.
+    json.performClick();action.performClick();
+    Assert.assertNull(Shadows.shadowOf(a).getNextStartedActivity());
+    idle(280);surface(a);
+    Assert.assertSame(action,tag(a,"grim-script-reference-share"));
+    Assert.assertSame(list,tag(a,"grim-script-reference-list"));
+    action.performClick();idle(280);surface(a);
+    Assert.assertEquals("Share script",a.activePage.caption);
+    a.dismissUserSheet();idle(280);surface(a);
+    Assert.assertSame(action,tag(a,"grim-script-reference-share"));
+    a.closeSheet();a.finish();
+  }
   @Test public void sourceMatchedOfficialTitlePalette(){
     Assert.assertEquals(0xff8e0413,ScriptIdentity.color("Trouble Brewing"));
     Assert.assertEquals(0xffe5872e,ScriptIdentity.color("Bad Moon Rising"));

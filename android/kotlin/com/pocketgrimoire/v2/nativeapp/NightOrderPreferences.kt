@@ -21,7 +21,7 @@ internal object NightOrderPreferences {
     @JvmStatic fun reset(c:Context){prefs(c).edit().clear().apply()}
     @JvmStatic fun mount(h:MainActivity,host:LinearLayout,changed:Runnable){
         val o=read(h)
-        h.add(host,h.text("Night order view",13f,MainActivity.GOLD,false),-1,-2,5)
+        h.add(host,h.text("Night Order View",13f,MainActivity.GOLD,false),-1,-2,5)
         val view=AnimatedSegments(h,arrayOf("Cards","Night sheet","Fit to screen"),null,o.mode){i->
             prefs(h).edit().putInt("mode",i).apply();changed.run()
         }.setContentDescriptions(arrayOf("Night order cards","Compact night sheet","Fit night order to screen"))

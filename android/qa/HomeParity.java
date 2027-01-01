@@ -48,7 +48,7 @@ public class HomeParity {
   }
   void home(String name,boolean wide)throws Exception{
     MainActivity a=app();View v=root(a);View mark=tag(v,"home-wordmark");Assert.assertNotNull(mark);
-    Assert.assertNotNull(text(v,"New game"));
+    Assert.assertNotNull(text(v,"New Game"));
     Assert.assertEquals(wide,tag(v,"adaptive-home-workspace")!=null);
     if(!wide){
       HeroScrollView scroll=(HeroScrollView)type(v,HeroScrollView.class);

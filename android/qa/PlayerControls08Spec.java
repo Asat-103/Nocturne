@@ -64,7 +64,7 @@ public class PlayerControls08Spec {
         Assert.assertFalse(name.hasFocus());Assert.assertEquals("Edited seat",a.data.players.get(0).name);
         notes.requestFocus();notes.setText("one\ntwo");tap(desc(p,"Finish editing player notes"));
         Assert.assertFalse(notes.hasFocus());Assert.assertEquals("one\ntwo",a.data.players.get(0).notes);
-        tap(findText(p,"Edit panel"));View editor=page(a,true);editor=page(a,true);
+        tap(findText(p,"Edit Panel"));View editor=page(a,true);editor=page(a,true);
         View side=desc(editor,"Move add reminder button to opposite side");
         Assert.assertNotNull(side);Assert.assertEquals(View.GONE,side.getVisibility());
         tap(desc(editor,"Reminders control. Hold to move. Use the side control to change add button placement."));
@@ -122,7 +122,7 @@ public class PlayerControls08Spec {
         List<String> ids=new ArrayList<>(u.controlOrder());ids.add(2,"divider-v:5");
         u.applyControls(ids,Map.of("divider-v:5",5),false);
         a.openPlayer(0);View p=page(a,true);Assert.assertNull(p.findViewWithTag("player-spacing-line:divider-v:5"));
-        Assert.assertNotNull(desc(p,"Add reminder"));tap(findText(p,"Edit panel"));View editor=page(a,true);
+        Assert.assertNotNull(desc(p,"Add reminder"));tap(findText(p,"Edit Panel"));View editor=page(a,true);
         Assert.assertNull(findText(editor,"Vertical"));tap(desc(editor,"Save layout"));
         Assert.assertFalse(u.controlOrder().contains("divider-v:5"));Assert.assertEquals(UiPersonalization.defaultControls(),u.controlOrder());a.finish();
     }

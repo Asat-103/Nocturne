@@ -180,8 +180,8 @@ internal object OfficialAlmanacs {
             val action=h.pill("Check for updates",true,Runnable{});IconGlyph.apply(action,"rotate-cw",ON_ACCENT,18,true);h.add(l,action,-1,48,12)
             var job:Future<*>?=null;var generation=0
             action.setOnClickListener{
-                if(job!=null){generation++;job?.cancel(true);job=null;status.text="Paused · existing pages retained";action.text="Check for updates";return@setOnClickListener}
-                val gen=++generation;action.text="Pause updates";status.text="Checking official Wiki…";bar.progress=0
+                if(job!=null){generation++;job?.cancel(true);job=null;status.text="Paused · existing pages retained";action.text="Check For Updates";return@setOnClickListener}
+                val gen=++generation;action.text="Pause Updates";status.text="Checking official Wiki…";bar.progress=0
                 job=UPDATES.submit{
                     var lastChecked=0;var lastChanged=0;var lastFailed=0
                     try{
@@ -196,7 +196,7 @@ internal object OfficialAlmanacs {
                     h.runOnUiThread{
                         if(gen!=generation||!l.isAttachedToWindow)return@runOnUiThread
                         job=null;status.text="$lastChecked / ${roles.size} checked · $lastChanged updated"+(if(lastFailed>0)" · $lastFailed unavailable" else "")+(if(lastChecked<roles.size)" · Check again when connected" else "")
-                        action.text="Check for updates"
+                        action.text="Check For Updates"
                     }
                 }
             }

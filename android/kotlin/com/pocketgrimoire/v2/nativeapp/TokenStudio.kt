@@ -1,9 +1,10 @@
 package com.pocketgrimoire.v2.nativeapp
 
 import android.graphics.*
-import android.content.ClipData
 import android.os.SystemClock
-import android.view.DragEvent
+import android.view.ActionMode
+import android.view.Menu
+import android.view.MenuItem
 import android.view.ViewConfiguration
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -86,7 +87,7 @@ internal object TokenStudio {
     @JvmStatic fun studio(h:MainActivity,data:GrimoireData)=studio(h,data,false)
     @JvmStatic fun studio(h:MainActivity,data:GrimoireData,cards:Boolean){
         if(cards){quickHub(h,data);return}
-        h.openBottom("Custom reminders",760){root->
+        h.openBottom("Custom Reminders",760){root->
             val body=h.vertical();body.setPadding(px(h,2),px(h,4),px(h,2),px(h,12));scrollBody(h,root,body)
             line(h,body,"YOUR REMINDER TOKENS","")
             h.add(body,h.pill("＋  New reminder",true){editReminder(h,data,-1)},-1,48,10)
@@ -129,7 +130,7 @@ internal object TokenStudio {
         h.openBottom("Place reminder",650){root->
             val l=h.vertical();scrollBody(h,root,l);h.add(l,chip(h,value),-1,52,12)
             h.add(l,h.pill("Place in unassigned token tray",true){data.orphan.add(GrimoireData.Reminder(value,"",0xffd9c89b.toInt()));data.save();h.showBoard()},-1,48,10)
-            for(p in data.players)h.add(l,h.pill(p.name,false){p.reminders.add(GrimoireData.Reminder(value,"",0xffd9c89b.toInt()));data.save();h.showBoard()},-1,48,5)
+            for(p in data.players)h.add(l,h.pillRaw(p.name,false){p.reminders.add(GrimoireData.Reminder(value,"",0xffd9c89b.toInt()));data.save();h.showBoard()},-1,48,5)
         }
     }
     // Original Pocket-Grimoire catalogue, retained exactly.
@@ -247,7 +248,6 @@ internal object TokenStudio {
             contentDescription="Information token colour: "+INFO_SWATCH_NAMES[index]
         }
     }
-    private data class InfoDrag(val key:String)
     private class QuickDraft {
         var front="";var back="";var custom=-1
         val attachments=LinkedHashSet<String>()
@@ -388,11 +388,12 @@ internal object TokenStudio {
             columns.gravity=Gravity.TOP;tokenCarousel.addView(columns,FrameLayout.LayoutParams(-2,-2))
             val tokenHeader=h.row();tokenHeader.gravity=Gravity.CENTER_VERTICAL
             val label=h.title(if(available<305)"Info Tokens" else "Information Tokens",17f)
+            label.gravity=Gravity.CENTER_VERTICAL or Gravity.START
             h.fitMeasuredHeading(label,17f)
             tokenHeader.addView(label,LinearLayout.LayoutParams(0,px(h,headerSize),1f))
             if(narrow){addCustom.getChildAt(1).visibility=View.GONE;addCustom.tooltipText="New Custom"}
             tokenHeader.addView(addCustom,LinearLayout.LayoutParams(px(h,if(narrow)headerSize else 110),px(h,headerSize)).apply{leftMargin=px(h,5)})
-            editLayout=h.pill("Edit panel",false,Runnable{
+            editLayout=h.pill("Edit Panel",false,Runnable{
                 remember.run();InfoLayoutEditor.show(h,Runnable{h.restoreInfoParent();quickHub(h,d,draft)})
             })
             editLayout.contentDescription="Customize info layout";editLayout.setSingleLine(true);editLayout.setPadding(px(h,3),0,px(h,3),0)
@@ -441,13 +442,13 @@ internal object TokenStudio {
             holder.addView(manage,FrameLayout.LayoutParams(h.touchSize(),-1,Gravity.END))
             manage.setOnClickListener{
                 remember.run()
-                val pop=ExpressiveChoices.Floating(h,manage,px(h,180),"Token actions")
+                val pop=ExpressiveChoices.Floating(h,manage,px(h,180),"Token Actions")
                 val edit=h.actionRow("pencil","Edit",Runnable{pop.dialog.dismiss();quickEdit(h,d,ix,draft,resume)})
                 edit.background=h.actionSurface(android.graphics.Color.TRANSPARENT,0,8f,MainActivity.TEXT)
                 h.add(pop.body,edit,-1,48,0);pop.divider()
                 val delete=h.actionRow("trash-2","Delete",Runnable{
                     pop.dialog.dismiss()
-                    h.openBottom("Delete info token?",360){box->
+                    h.openBottom("Delete Info Token?",360){box->
                         val confirm=h.vertical();h.add(confirm,label(h,InfoTextStyle.plain(phrase),17,MainActivity.TEXT,true),-1,-2,8)
                         h.add(confirm,h.pill("Delete",true,Runnable{
                             d.checkpoint();d.customInfo.remove(ix);d.infoTokenOrder=InfoTokenOrdering.deleted(d.infoTokenOrder,ix).toMutableList();d.save()
@@ -480,11 +481,19 @@ internal object TokenStudio {
                 }
                 keys.add(key)
             }
-            var lane:LinearLayout?=null
             val verticalColumns=if(narrow)1 else if(!wide&&available>=510)3 else 2
+            val height=if(d.verticalInfoTokens){
+                if(shortWindow)max(headerSize+4,physicalTarget)
+                else max(physicalTarget,if(h.uiPersonalization.infoSize("tokens")==6)82 else 66)
+            }else max(physicalTarget,if(h.uiPersonalization.infoSize("tokens")==6)62 else 50)
+            val grid=InfoCatalogueGrid(h,d.verticalInfoTokens,verticalColumns,rows,colWidth,height){order->
+                d.infoTokenOrder=order.toMutableList();d.save()
+            }
+            if(d.verticalInfoTokens)h.add(tokenGrid,grid,-1,-2,0)
+            else columns.addView(grid,LinearLayout.LayoutParams(-2,-2))
             for(i in fronts.indices){
                 val ix=custom[i];val phrase=fronts[i];val back=backs[i];val key=keys[i]
-                val tile=h.pill(InfoTextStyle.plain(phrase),false,Runnable{
+                val tile=h.pillRaw(InfoTextStyle.plain(phrase),false,Runnable{
                     val now=SystemClock.uptimeMillis()
                     val quick=lastTapKey==key&&now-lastTapAt in 0..ViewConfiguration.getDoubleTapTimeout().toLong()
                     lastTapKey=if(quick)"" else key;lastTapAt=now
@@ -498,40 +507,7 @@ internal object TokenStudio {
                 h.fitTwoLines(tile,10f,13f);tile.maxLines=3;tile.setPadding(px(h,5),px(h,2),px(h,5),px(h,2));tile.setTextColor(Color.WHITE);tiles.add(tile)
                 val cell=if(ix>=0)customCell(tile,phrase,ix) else tile
                 cell.transitionName=key;cell.tag="info-order:"+key
-                tile.setOnLongClickListener{
-                    lastTapKey="";h.haptic()
-                    tile.startDragAndDrop(ClipData.newPlainText("Information token",key),View.DragShadowBuilder(cell),InfoDrag(key),0)
-                }
-                cell.setOnDragListener{v,e->
-                    val from=e.localState as? InfoDrag?:return@setOnDragListener false
-                    when(e.action){
-                        DragEvent.ACTION_DRAG_ENTERED->v.alpha=.65f
-                        DragEvent.ACTION_DRAG_EXITED,DragEvent.ACTION_DRAG_ENDED->v.alpha=1f
-                        DragEvent.ACTION_DROP->{
-                            v.alpha=1f
-                            if(from.key!=key){
-                                val ordered=InfoTokenOrdering.reconcile(d.infoTokenOrder,UPSTREAM_MESSAGES.size,d.customInfo.length())
-                                d.infoTokenOrder=InfoTokenOrdering.move(ordered,from.key,key).toMutableList();d.save()
-                                if(!d.reduceMotion)android.transition.TransitionManager.beginDelayedTransition(if(d.verticalInfoTokens)tokenGrid else columns,android.transition.AutoTransition().setDuration(180))
-                                rebuildCatalog()
-                            }
-                        }
-                    };true
-                }
-                if(d.verticalInfoTokens){
-                    if(i%verticalColumns==0){
-                        lane=h.row();h.add(tokenGrid,lane,-1,if(shortWindow)max(headerSize+4,physicalTarget)
-                            else max(physicalTarget,if(h.uiPersonalization.infoSize("tokens")==6)82 else 66),if(shortWindow)3 else 8)
-                    }
-                    val cp=LinearLayout.LayoutParams(0,-1,1f);if(i%verticalColumns!=0)cp.leftMargin=px(h,5)
-                    lane!!.addView(cell,cp)
-                    if(i==fronts.lastIndex)for(missing in 1+(i%verticalColumns) until verticalColumns){
-                        val blank=LinearLayout.LayoutParams(0,-1,1f);blank.leftMargin=px(h,5);lane.addView(View(h),blank)
-                    }
-                }else{
-                    if(i%rows==0){lane=h.vertical();val cp=LinearLayout.LayoutParams(px(h,colWidth),-2);if(i!=0)cp.leftMargin=px(h,6);columns.addView(lane,cp)}
-                    h.add(lane!!,cell,-1,max(physicalTarget,if(h.uiPersonalization.infoSize("tokens")==6)62 else 50),5)
-                }
+                grid.addTile(key,cell,tile){lastTapKey=""}
             }
             refresh()
             val keepX=previousX;val keepY=previousY;val reveal=draft.revealNew;draft.revealNew=false
@@ -611,7 +587,8 @@ internal object TokenStudio {
                 IconGlyph.apply(show,"eye",MainActivity.ON_ACCENT,22,false);show.tooltipText="Show"
             }
             val liveActions=mapOf("attach" to if(micro)attach else attachBar,"character" to character,"show" to show)
-            val actionGrid=HomeScriptGrid(h,if(micro)4 else if(narrow)2 else 3,actionCell,Consumer{})
+            val compactDefault=h.uiPersonalization.infoSize("character")==1&&h.uiPersonalization.infoSize("show")==1
+            val actionGrid=HomeScriptGrid(h,if(micro)3 else if(narrow||compactDefault)2 else 3,actionCell,Consumer{})
             actionGrid.tag="info-action-grid"
             val actionOrder=ArrayList(h.uiPersonalization.infoOrder().subList(2,6)).apply{remove("custom")}
             if(shortWindow||narrow){
@@ -619,7 +596,7 @@ internal object TokenStudio {
                 if(micro&&h.uiPersonalization.infoAttachRight())actionOrder.add("attach") else actionOrder.add(0,"attach")
             }
             for(id in actionOrder)actionGrid.addTile(id,liveActions[id]?:continue,null,false,
-                if(micro)1 else if(narrow)if(id=="attach")2 else 1 else if(shortWindow)if(id=="attach")4 else 1 else h.uiPersonalization.infoSize(id))
+                if(micro)1 else if(narrow||compactDefault)if(id=="attach")2 else 1 else if(shortWindow)if(id=="attach")4 else 1 else h.uiPersonalization.infoSize(id))
             h.add(footer,actionGrid,-1,-2,0)
             val editFooter=h.row();editFooter.gravity=Gravity.CENTER;editLayout.tooltipText="Customize info layout"
             editFooter.addView(editLayout,h.lp(132,48));h.add(body,editFooter,-1,60,4)
@@ -663,29 +640,32 @@ internal object TokenStudio {
         box.layoutParams=LinearLayout.LayoutParams(px(h,width),px(h,bluffCardHeight(width))).apply{rightMargin=px(h,8)}
         return box
     }
-    private fun stylePopup(h:MainActivity,anchor:View,input:EditText){
-        val begin=min(input.selectionStart,input.selectionEnd).coerceAtLeast(0)
-        val end=max(input.selectionStart,input.selectionEnd).coerceAtLeast(0)
-        val text=input.text.toString()
-        val left=if(begin==end)0 else begin.coerceIn(0,text.length)
-        val right=if(begin==end)text.length else end.coerceIn(left,text.length)
-        if(right<=left){h.toast("Type or select text first");return}
-        val pop=ExpressiveChoices.Floating(h,anchor,px(h,196),"Text style")
-        for((label,marker) in listOf("Bold" to "**","Italic" to "*","Underline" to "__","Plain Text" to "")){
-            val row=h.actionRow("type",label,Runnable{
-                val selected=InfoTextStyle.plain(text.substring(left,right))
-                val replacement=marker+selected+marker
-                input.setText(text.substring(0,left)+replacement+text.substring(right))
-                input.setSelection(min(input.length(),left+replacement.length));pop.dialog.dismiss()
-            })
-            row.background=h.actionSurface(android.graphics.Color.TRANSPARENT,0,8f,MainActivity.TEXT)
-            h.add(pop.body,row,-1,48,0)
+    /** Android's own TYPE_FLOATING selection action mode remains in the IME
+     * window, so formatting does not steal focus or change sheet geometry. */
+    private fun installSelectionStyling(input:EditText){
+        val items=listOf("Bold" to "**","Italic" to "*","Underline" to "__","Plain Text" to "")
+        input.customSelectionActionModeCallback=object:ActionMode.Callback{
+            override fun onCreateActionMode(mode:ActionMode,menu:Menu):Boolean{
+                for((i,item) in items.withIndex())menu.add(0,0x6a100+i,i,item.first)
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+                return true
+            }
+            override fun onPrepareActionMode(mode:ActionMode,menu:Menu)=false
+            override fun onActionItemClicked(mode:ActionMode,item:MenuItem):Boolean{
+                val marker=items.getOrNull(item.itemId-0x6a100)?.second?:return false
+                val change=InfoTextStyle.formatSelection(input.text.toString(),input.selectionStart,input.selectionEnd,marker)?:return true
+                input.text.replace(change.start,change.end,change.replacement)
+                input.setSelection(change.selectionStart,change.selectionEnd)
+                // Keep ActionMode/selection, focus and keyboard intact.
+                mode.invalidate()
+                return true
+            }
+            override fun onDestroyActionMode(mode:ActionMode){}
         }
-        pop.show()
     }
     private fun quickEdit(h:MainActivity,d:GrimoireData,index:Int,draft:QuickDraft,resume:Runnable){
         val a=if(index<0)null else d.customInfo.optJSONArray(index)
-        h.openBottom(if(index<0)"New info token" else "Edit info token",660){root->
+        h.openBottom(if(index<0)"New Info Token" else "Edit Info Token",660){root->
             val body=h.vertical();val fields=h.vertical();val palette=h.vertical()
             val split=h.sheetWidthEstimateDp()>=410&&h.resources.configuration.screenHeightDp<500
             if(split){
@@ -707,7 +687,7 @@ internal object TokenStudio {
             h.add(reverseSection,reverseDetails,-1,-2,4)
             val reverseRow=h.row();reverseRow.gravity=Gravity.CENTER_VERTICAL
             reverseRow.addView(b,LinearLayout.LayoutParams(0,-2,1f));h.add(reverseDetails,reverseRow,-1,-2,3)
-            h.sectionLine(palette,"Card colour","palette",6)
+            h.sectionLine(palette,"Card Colour","palette",6)
             var chosen=initialSwatch(a)
             val tint=label(h,INFO_SWATCH_NAMES[chosen],13,MainActivity.MUTED,false)
             tint.gravity=Gravity.CENTER;h.add(palette,tint,-1,-2,4)
@@ -753,10 +733,7 @@ internal object TokenStudio {
                 val row=if(i==0)frontRow else reverseRow
                 row.addView(button,LinearLayout.LayoutParams(h.touchSize(),h.touchSize()).apply{leftMargin=px(h,4)})
                 val input=if(i==0)f else b
-                val style=h.vectorButton("type","Text style",Runnable{})
-                style.tag=if(i==0)"info-front-style" else "info-reverse-style"
-                style.setOnClickListener{stylePopup(h,style,input)}
-                row.addView(style,LinearLayout.LayoutParams(h.touchSize(),h.touchSize()).apply{leftMargin=px(h,4)})
+                installSelectionStyling(input)
             }
             sides=AnimatedSegments(h,arrayOf("Front","Reverse"),null,0){i->previewSide=i;update.run()}
             sides.visibility=View.GONE

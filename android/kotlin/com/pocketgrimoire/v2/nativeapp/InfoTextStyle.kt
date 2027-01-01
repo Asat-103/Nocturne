@@ -24,6 +24,27 @@ object InfoTextStyle {
         out.append(raw.substring(from));return out
     }
     @JvmStatic fun hasStyle(raw:String)=spans.containsMatchIn(raw)
+
+    data class Edit(val start:Int,val end:Int,val replacement:String,val selectionStart:Int,val selectionEnd:Int)
+    /** Convert the currently selected range without replacing the Editable or
+     * touching the IME. An already formatted complete word can be restyled or
+     * returned to plain text without leaving nested delimiter debris. */
+    @JvmStatic fun formatSelection(raw:String,from:Int,to:Int,marker:String):Edit?{
+        if(marker !in listOf("**","*","__",""))return null
+        var left=minOf(from,to)
+        var right=maxOf(from,to)
+        if(left<0||right>raw.length||right<=left)return null
+        for(m in spans.findAll(raw)){
+            val group=m.groups[1]?:m.groups[2]?:m.groups[3]?:continue
+            if(left==group.range.first&&right==group.range.last+1){
+                left=m.range.first;right=m.range.last+1;break
+            }
+        }
+        val chosen=plain(raw.substring(left,right))
+        val replacement=marker+chosen+marker
+        if(raw.length-(right-left)+replacement.length>500)return null
+        return Edit(left,right,replacement,left+marker.length,left+marker.length+chosen.length)
+    }
 }
 
 /** Saved independent ordering for built-in and custom card tiles. Existing

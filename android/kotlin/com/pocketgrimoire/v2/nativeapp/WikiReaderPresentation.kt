@@ -142,7 +142,7 @@ internal class WikiReaderPresentation(private val ui:WikiUi,private val reader:R
         val toc=column().apply{setPadding(dp(8),dp(2),dp(8),dp(7));background=a.bg(SURFACE,LINE,12f)}
         val header=row()
         header.addView(glyph("list",GOLD,20),LinearLayout.LayoutParams(dp(32),touch()))
-        header.addView(text("In this page",14,TEXT,true),LinearLayout.LayoutParams(0,-2,1f))
+        header.addView(text("In This Page",14,TEXT,true),LinearLayout.LayoutParams(0,-2,1f))
         val toggle=glyph("chevron-down",MUTED,20);header.addView(toggle,LinearLayout.LayoutParams(dp(38),touch()))
         header.contentDescription="Show article contents";header.isFocusable=true;add(toc,header,-2,0)
         reader.contents=column().apply{visibility=View.GONE}
@@ -544,6 +544,7 @@ internal class WikiReaderPresentation(private val ui:WikiUi,private val reader:R
         val v=ImageView(a).apply{scaleType=ImageView.ScaleType.FIT_CENTER;setImageBitmap(data.roleArtAt(role,if(role.evil())"evil" else "good",dp(size)))}
         if(v.drawable==null)RoleArtwork.watch(v,data,role)
         (v.drawable as? BitmapDrawable)?.isFilterBitmap=true
+        ArtworkDesaturation.apply(v,data.grayscaleIcons)
         v.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
         return v
     }

@@ -20,7 +20,7 @@ internal class GameSessionUi(private val h:MainActivity) {
         },-1,48,10)
         for(i in 0 until d.archives.length()) {
             val a=d.archives.optJSONObject(i) ?: continue
-            val card=h.card();h.add(card,h.title(a.optString("scriptName","Grimoire"),16f),-1,-2,6)
+            val card=h.card();h.add(card,h.titleRaw(a.optString("scriptName","Grimoire"),16f),-1,-2,6)
             val duration=GrimoireData.savedDurationMillis(a);val extra=if(duration>=0) " · "+GrimoireData.durationLabel(duration)+" · "+(if(GrimoireData.savedGameEnded(a)) "Ended" else "Snapshot") else ""
             h.add(card,h.text("Night / Day "+a.optInt("day")+" • "+(a.optJSONArray("players")?.length() ?: 0)+" players"+extra,13f,MUTED,false),-1,-2,8)
             val rr=h.row()

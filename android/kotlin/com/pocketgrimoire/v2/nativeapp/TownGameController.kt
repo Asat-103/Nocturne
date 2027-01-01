@@ -350,7 +350,7 @@ internal abstract class TownGameController(h:MainActivity):TownDrawController(h)
     }
     private fun roleArt(role:GrimoireData.Role?,label:String,team:Team?,size:Int):View{
         if(role!=null){val art=ImageView(h);art.setImageBitmap(h.data.roleArtAt(role,if(team==Team.DEMON||team==Team.MINION)"evil" else "good",h.dp(size.toFloat())))
-            if(art.drawable==null)RoleArtwork.watch(art,h.data,role);art.scaleType=ImageView.ScaleType.FIT_CENTER;(art.drawable as? BitmapDrawable)?.isFilterBitmap=true;art.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;return art}
+            if(art.drawable==null)RoleArtwork.watch(art,h.data,role);art.scaleType=ImageView.ScaleType.FIT_CENTER;(art.drawable as? BitmapDrawable)?.isFilterBitmap=true;ArtworkDesaturation.apply(art,h.data.grayscaleIcons);art.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;return art}
         val placeholder=heading(label.substring(0,minOf(1,label.length)),22);placeholder.gravity=Gravity.CENTER;placeholder.background=h.bg(MainActivity.RAISED,MainActivity.LINE,12f);return placeholder
     }
     private fun cancelGame(g:GameView){

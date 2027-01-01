@@ -24,7 +24,7 @@ import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.ON_ACCENT
 internal class HomeGridEditor(private val h:MainActivity,private val base:LinearLayout){
     companion object {
         private val choices=intArrayOf(0,2,3,4,5)
-        @JvmStatic fun columnsLabel(n:Int)=if(n==0)"Auto" else "$n columns"
+        @JvmStatic fun columnsLabel(n:Int)=if(n==0)"Auto" else "$n Columns"
         @JvmStatic fun columns(preference:Int,availableDp:Int,windowDp:Int,wide:Boolean,scriptCount:Int):Int=
             if(preference in 2..5) preference else if(!wide && windowDp>=600 && scriptCount<=3) 2 else if((wide || windowDp>=600) && availableDp>=820 && scriptCount>3) 5 else if((wide || windowDp>=600) && availableDp>=500) 4 else if(wide && (availableDp<350 || scriptCount<=3 && availableDp<470)) 2 else 3
         @JvmStatic fun chooseColumns(h:MainActivity,current:Int,changed:IntConsumer){

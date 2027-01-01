@@ -34,6 +34,11 @@ internal object ScriptExportController {
         val filename = snapshot.filename
         val name = snapshot.name
         host.openBottom("Share script", 680) { container ->
+            val page=host.activePage
+            // A parked dialog may still be attached, or may be sliding away.
+            // Never start a share chooser from such an obsolete panel.
+            fun current()=host.activePage===page&&container.isAttachedToWindow&&
+                host.sheetSurface?.importantForAccessibility!=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             val body = ScriptTools.column(activity).apply {
                 setPadding(0, host.dp(4f), 0, host.dp(8f))
             }
@@ -54,25 +59,27 @@ internal object ScriptExportController {
             }
             lateinit var repaint: Runnable
             val summary = SharePdfSummary(host, Runnable {
-                customize.visibility = if (customize.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-                host.refitActiveSheet(body)
-                repaint.run()
+                if(current()){
+                    val expand=customize.visibility!=View.VISIBLE
+                    if(expand&&customize.childCount==0)ScriptTools.add(customize,options.content(activity,Runnable{repaint.run();if(current())host.refitActiveSheet(body)}),0)
+                    customize.visibility=if(expand)View.VISIBLE else View.GONE
+                    repaint.run()
+                    host.refitActiveSheet(body)
+                }
             })
             repaint = Runnable {
                 summary.update(options.selection(), customize.visibility == View.VISIBLE)
-                if (customize.isShown) host.refitActiveSheet(body)
             }
             repaint.run()
             ScriptTools.add(body, summary, 7)
-            ScriptTools.add(customize, options.content(activity, repaint), 0)
             ScriptTools.add(body, customize, 5)
 
             val secondary = host.row()
-            val preview = host.pill("Preview PDF", false) { openPdfPreview(activity, data, script, options.selection()) }.apply {
+            val preview = host.pill("Preview PDF", false) { if(current())openPdfPreview(activity, data, script, options.selection()) }.apply {
                 contentDescription = "Preview PDF"
                 tag = "share-preview"
             }
-            val tool = host.pill("Open Script Tool", false) { ScriptTools.open(activity, "https://script.bloodontheclocktower.com/") }.apply {
+            val tool = host.pill("Open Script Tool", false) { if(current())ScriptTools.open(activity, "https://script.bloodontheclocktower.com/") }.apply {
                 contentDescription = "Open official Script Tool"
                 tag = "share-script-tool"
                 IconGlyph.apply(this, "external-link", MainActivity.TEXT, 17, true)
@@ -112,6 +119,7 @@ internal object ScriptExportController {
             ScriptTools.add(body, mediaActions, 6)
             ScriptTools.add(body, qrSection, 5)
             qrButton.setOnClickListener {
+                if(!current())return@setOnClickListener
                 host.haptic()
                 val expand = qrSection.visibility != View.VISIBLE
                 if(expand && qrSection.childCount == 0) {
@@ -139,6 +147,7 @@ internal object ScriptExportController {
                 host.fitLine(this, 11f, 15f)
             }
             pdf.setOnClickListener {
+                if(!current()||!pdf.isEnabled)return@setOnClickListener
                 host.haptic()
                 val selected = options.selection()
                 pdf.isEnabled = false
@@ -154,26 +163,23 @@ internal object ScriptExportController {
                     try {
                         val bytes = ScriptSheetPdf.render(activity, roles, metadata, selected)
                         activity.runOnUiThread {
-                            if (container.isAttachedToWindow) {
-                                pdf.isEnabled = true
-                                imageAction.isEnabled = true
-                                status.text = "PDF ready"
-                                ShareProvider.share(activity, "application/pdf", output, bytes)
-                            }
+                            pdf.isEnabled = true
+                            imageAction.isEnabled = true
+                            status.text = "PDF ready"
+                            if(current())ShareProvider.share(activity, "application/pdf", output, bytes)
                         }
                     } catch (_: Exception) {
                         activity.runOnUiThread {
-                            if (container.isAttachedToWindow) {
-                                pdf.isEnabled = true
-                                imageAction.isEnabled = true
-                                status.text = "Could not generate PDF."
-                            }
+                            pdf.isEnabled = true
+                            imageAction.isEnabled = true
+                            status.text = "Could not generate PDF."
                         }
                     }
                 }
             }
 
             imageAction.setOnClickListener {
+                if(!current()||!imageAction.isEnabled)return@setOnClickListener
                 host.haptic()
                 val selected=options.selection()
                 imageAction.isEnabled=false;pdf.isEnabled=false
@@ -184,17 +190,16 @@ internal object ScriptExportController {
                     try {
                         val uris=ScriptImageExport.prepare(activity,roles,metadata,selected,filename)
                         activity.runOnUiThread {
-                            if(container.isAttachedToWindow) {
-                                imageAction.isEnabled=true;pdf.isEnabled=true
-                                status.text=if(uris.size==1)"Image ready" else "${uris.size} images ready"
-                                try{ShareProvider.shareUris(activity,"image/png",uris,"Share script image")}catch(_:Exception){status.text="Could not open image sharing."}
-                            }
+                            imageAction.isEnabled=true;pdf.isEnabled=true
+                            status.text=if(uris.size==1)"Image ready" else "${uris.size} images ready"
+                            if(current())try{ShareProvider.shareUris(activity,"image/png",uris,"Share script image")}catch(_:Exception){status.text="Could not open image sharing."}
                         }
-                    }catch(_:Exception){activity.runOnUiThread{if(container.isAttachedToWindow){imageAction.isEnabled=true;pdf.isEnabled=true;status.text="Could not generate script image."}}}
+                    }catch(_:Exception){activity.runOnUiThread{imageAction.isEnabled=true;pdf.isEnabled=true;status.text="Could not generate script image."}}
                 }
             }
 
             val copy = ShareActions.json(host, "Copy JSON", "Copy JSON text", "copy") {
+                if(!current())return@json
                 val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 if (clipboard == null) ScriptTools.toast(activity, "Clipboard unavailable")
                 else {
@@ -203,7 +208,7 @@ internal object ScriptExportController {
                 }
             }.apply { tag = "share-copy-json" }
             val json = ShareActions.json(host, "Share JSON", "Share JSON file", "file-up") {
-                ShareProvider.share(activity, "application/json", "$filename.json", snapshot.json)
+                if(current())ShareProvider.share(activity, "application/json", "$filename.json", snapshot.json)
             }.apply { tag = "share-json-action" }
 
             val footer = host.row().apply {
@@ -361,7 +366,7 @@ internal object ScriptExportController {
             gravity = Gravity.CENTER
         }
         host.add(base, heading, -1, 24, 6)
-        val title = host.title(metadata.optString("name", "Character sheet"), 23f).apply {
+        val title = host.titleRaw(metadata.optString("name", "Character sheet"), 23f).apply {
             gravity = Gravity.CENTER
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END

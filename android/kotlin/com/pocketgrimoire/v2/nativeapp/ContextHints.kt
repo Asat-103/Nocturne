@@ -7,6 +7,7 @@ import android.graphics.Path
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -22,6 +23,11 @@ internal object ContextHints {
     private const val ENABLED="context_hints_enabled"
     private const val SNOOZED="context_hints_snoozed_until"
     private const val SEEN="context_seen_"
+    private const val LAST_SHOWN="context_hints_last_shown"
+    private const val DWELL_MS=1400L
+    private const val COOLDOWN_MS=180_000L
+    /** Pure timing rule keeps pacing deterministic, testable and safe if the wall clock changes. */
+    @JvmStatic fun ready(now:Long,lastShown:Long,stableFor:Long):Boolean = stableFor>=DWELL_MS && (lastShown<=0L || now-lastShown>=COOLDOWN_MS || now<lastShown)
     private val sessions=WeakHashMap<MainActivity,Session>()
     private data class Hint(val id:String,val title:String,val copy:String,val scene:(MainActivity)->Boolean,val target:(View)->Boolean)
     private fun label(v:View):String=(v.contentDescription?.toString()?.takeIf{it.isNotBlank()} ?: (v as? TextView)?.text?.toString()?.takeIf{it.isNotBlank()} ?: (v as? TextView)?.hint?.toString()).orEmpty().replace("\uFFFC","").replace("\u2009","").trim()
@@ -33,34 +39,21 @@ internal object ContextHints {
     private fun sheet(h:MainActivity,vararg titles:String)=titles.any{h.activePage?.caption?.equals(it,true)==true}
     private val ownHints=listOf(
         Hint("home_tiles","Your script shelf","Press and hold a tile to rearrange it. Edit tiles lets you resize the shelf.",{home(it)&&it.currentHomeTab==0},{v->v.tag=="hint-home-edit"||exact("Edit tiles")(v)}),
-        Hint("scripts_saved","Keep scripts offline","Save a script to keep it and its characters available without a connection.",{home(it)&&it.currentHomeTab==1},exact("Saved")),
         Hint("scripts_search","Find a script or author","Search by script title or use @ followed by the author's name.",{home(it)&&it.currentHomeTab==1},prefix("Search for Scripts","Search scripts")),
-        Hint("scripts_filters","Narrow the catalogue","Filter by role, script type and other criteria before browsing.",{home(it)&&it.currentHomeTab==1},exact("Filter scripts","Filters","Filter")),
         Hint("glossary_draft","Build a script","Make Script opens your draft. Add characters from their native reference panels.",{home(it)&&it.currentHomeTab==6},exact("Make Script","Open draft")),
-        Hint("glossary_homebrew","Community characters","Browse curated homebrew here. Saved characters and imported scripts remain usable offline.",{home(it)&&it.currentHomeTab==6},exact("Homebrew")),
-        Hint("setup_split","Player distribution","Tap the distribution to review the base team split before choosing roles.",{sheet(it,"Setup")&&it.setupStep==1},prefix("Players ")),
-        Hint("setup_random","A starting bag","Randomize picks roles for your group. You can still replace any selection before drawing.",{sheet(it,"Setup")&&it.setupStep==1},exact("Randomize","Randomise")),
-        Hint("setup_bag","Review the bag","Tap Bag to see selected characters and change the roles they will be shown.",{sheet(it,"Setup")&&it.setupStep==1},prefix("Bag, ")),
         Hint("grim_add","Quick Add gestures","Hold Add, slide to a choice and release. Double-tap Add to open reminders directly.",::board,tag("dock-add")),
         Hint("grim_radial","Player shortcuts","Hold a stationary player token, slide to a shortcut and release. Moving the token first drags it instead.",::board,{v->v is GrimoireBoard.TokenView&&(v.parent as? View)?.contentDescription?.toString()?.startsWith("Seat ")==true}),
         Hint("grim_gutter","Reminder gutter","Park spare reminders here; drag them onto the board or a player whenever you need them.",::board,tag("reminder-gutter-grip","reminder-gutter-surface")),
         Hint("grim_pull","Move pull tabs","Hold a pull tab and drag it to another edge. Tap to open or close its panel.",::board,{v->label(v).startsWith("Open ")&&(label(v).endsWith(" panel")||label(v).endsWith(" drawer"))}),
         Hint("grim_cover","Cover the grimoire","Use this handle to hide the board from players. You can open other pull tabs while it is covered.",::board,prefix("Cover grimoire","Cover the grimoire","Open cover","Show grimoire")),
-        Hint("grim_tools","Storyteller controls","More has board scale, arrangement, archive and customization controls.",::board,exact("More")),
-        Hint("reminder_search","Find reminders","Search the tray or switch between script reminders and all reminders.",{sheet(it,"Reminder tray","Reminder tokens")},tag("reminder-search-toggle")),
         Hint("reminder_custom","Make a reminder","Use Custom to write your own reminder. Drag a placed reminder toward a player to attach it.",{sheet(it,"Reminder tray","Reminder tokens")},tag("custom-reminder-add")),
         Hint("grim_finetune","Adjust the arrangement","Move the gold rotation grip or slider to choose Seat 1. Drag the diagonal grip to stretch the layout.",{sheet(it,"More","Grimoire tools")},tag("grim-arrangement-preview")),
-        Hint("grim_arrange","Fine-tune the board","Expand Arrange & display to change seat shape, token size or the first player's position.",{sheet(it,"More","Grimoire tools")},tag("grim-more-arrangement-disclosure")),
-        Hint("night_filters","Night order options","Choose the night and whether dead or not-in-play characters appear.",{sheet(it,"Night Order","Night order","Night")},exact("First night","Other nights")),
-        Hint("notes","Private notes","Tap the tick to finish editing; cancel leaves your previous notes unchanged.",{sheet(it,"Storyteller notes","Notes")},tag("notes-drawer-header")),
         Hint("character_almanac","Read the almanac","Almanac brings the character’s rules, examples and Storyteller advice into one reference, with offline pages when available.",{sheet(it,"Character")},exact("Almanac")),
-        Hint("town_start","Share a local table","Start a town on shared Wi-Fi or use a hotspot. Players join in their browsers with a QR code.",{home(it)&&it.currentHomeTab==5},exact("Start town","Start using hotspot")),
         Hint("town_seats","Seat order","Arrange the players' seats before the draw or when managing the game.",{home(it)&&it.currentHomeTab==5},prefix("Reorder seats","Order seats","Seat order")),
-        Hint("settings_help","Make Nocturne yours","Settings has appearance and interaction preferences. Turn these hints off whenever you like.",{home(it)&&it.currentHomeTab==4},exact("Contextual hints"))
     )
     fun enabled(h:MainActivity)=FirstRunHelp.prefs(h).getBoolean(ENABLED,true)
     fun setEnabled(h:MainActivity,on:Boolean){FirstRunHelp.prefs(h).edit().putBoolean(ENABLED,on).remove(SNOOZED).apply();sessions[h]?.restart()}
-    fun reset(h:MainActivity){val p=FirstRunHelp.prefs(h);val e=p.edit().putBoolean(ENABLED,true).remove(SNOOZED);p.all.keys.filter{it.startsWith(SEEN)}.forEach(e::remove);e.apply();sessions[h]?.restart()}
+    fun reset(h:MainActivity){val p=FirstRunHelp.prefs(h);val e=p.edit().putBoolean(ENABLED,true).remove(SNOOZED).remove(LAST_SHOWN);p.all.keys.filter{it.startsWith(SEEN)}.forEach(e::remove);e.apply();sessions[h]?.restart()}
     fun install(h:MainActivity){if(sessions.containsKey(h))return;val decor=h.window.decorView as? FrameLayout ?:return;Session(h,decor).also{sessions[h]=it;it.start()}}
     fun refresh(h:MainActivity){sessions[h]?.schedule()}
     fun foreground(h:MainActivity,visible:Boolean){sessions[h]?.foreground(visible)}
@@ -79,6 +72,7 @@ internal object ContextHints {
     private class Session(val h:MainActivity,val activityDecor:FrameLayout){
         private val handler=Handler(Looper.getMainLooper())
         private var posted=false;private var resumed=false;private var visit="";private var used=false
+        private var visitAt=0L;private var pendingAnchor:View?=null;private var anchorAt=0L
         private var host:FrameLayout=activityDecor;private var watch:ViewTreeObserver?=null
         private var card:HintCard?=null;private var anchor:View?=null;private var activeHint:Hint?=null
         private val listener=ViewTreeObserver.OnGlobalLayoutListener{schedule()}
@@ -87,9 +81,9 @@ internal object ContextHints {
         private val run=Runnable{posted=false;scan()}
         fun start(){activityDecor.viewTreeObserver.addOnGlobalLayoutListener(listener);activityDecor.viewTreeObserver.addOnScrollChangedListener(scrollListener);activityDecor.viewTreeObserver.addOnWindowFocusChangeListener(focusListener);activityDecor.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{override fun onViewAttachedToWindow(v:View){};override fun onViewDetachedFromWindow(v:View){stop();sessions.remove(h)}});schedule()}
         fun stop(){handler.removeCallbacks(run);posted=false;hide();watch?.takeIf{it.isAlive}?.apply{removeOnGlobalLayoutListener(listener);removeOnScrollChangedListener(scrollListener);removeOnWindowFocusChangeListener(focusListener)};activityDecor.viewTreeObserver.takeIf{it.isAlive}?.apply{removeOnGlobalLayoutListener(listener);removeOnScrollChangedListener(scrollListener);removeOnWindowFocusChangeListener(focusListener)}}
-        fun restart(){hide();used=false;visit="";schedule()}
-        fun foreground(visible:Boolean){resumed=visible;if(visible)schedule()else{handler.removeCallbacks(run);posted=false;hide()}}
-        fun schedule(){if(posted||h.isDestroyed||h.isFinishing)return;posted=true;handler.postDelayed(run,if(h.data.reduceMotion)120 else 360)}
+        fun restart(){hide();used=false;visit="";pendingAnchor=null;visitAt=SystemClock.uptimeMillis();schedule()}
+        fun foreground(visible:Boolean){resumed=visible;pendingAnchor=null;visit="";visitAt=SystemClock.uptimeMillis();if(visible)schedule()else{handler.removeCallbacks(run);posted=false;hide()}}
+        fun schedule(delay:Long=360L){if(posted||h.isDestroyed||h.isFinishing)return;posted=true;handler.postDelayed(run,delay)}
         private fun hide(){card?.let{(it.parent as? ViewGroup)?.removeView(it)};card=null;anchor=null;activeHint=null}
         private fun selectHost():FrameLayout = (h.sheet?.window?.decorView as? FrameLayout) ?: activityDecor
         private fun scan(){
@@ -97,15 +91,23 @@ internal object ContextHints {
             val p=FirstRunHelp.prefs(h);val next=selectHost()
             if(next!==host){hide();watch?.takeIf{it.isAlive}?.apply{removeOnGlobalLayoutListener(listener);removeOnScrollChangedListener(scrollListener);removeOnWindowFocusChangeListener(focusListener)};host=next;watch=if(next===activityDecor)null else next.viewTreeObserver.also{it.addOnGlobalLayoutListener(listener);it.addOnScrollChangedListener(scrollListener);it.addOnWindowFocusChangeListener(focusListener)}}
             val page=h.activePage?.caption.orEmpty();val signature="${h.screen}/${h.currentHomeTab}/$page/${if(page=="Setup")h.setupStep else -1}"
-            if(signature!=visit){hide();visit=signature;used=false}
-            if(h.root?.findViewWithTag<View>("nocturne-launch-wordmark")?.isShown==true||(android.os.Build.VERSION.SDK_INT>=30&&host.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime())==true)||!enabled(h)||p.getLong(SNOOZED,0L)>System.currentTimeMillis()||!p.getBoolean("intro_seen",false)||page=="Make Nocturne yours"||h.screen=="draw"||h.screen=="reveal"||h.screen=="private"||h.privateLayers.isNotEmpty()){hide();return}
+            val uptime=SystemClock.uptimeMillis()
+            if(signature!=visit){hide();visit=signature;used=false;visitAt=uptime;pendingAnchor=null}
+            if(h.root?.findViewWithTag<View>("nocturne-launch-wordmark")?.isShown==true||(android.os.Build.VERSION.SDK_INT>=30&&host.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime())==true)||!enabled(h)||p.getLong(SNOOZED,0L)>System.currentTimeMillis()||!p.getBoolean("intro_seen",false)||page=="Make Nocturne yours"||h.screen=="draw"||h.screen=="reveal"||h.screen=="private"||h.privateLayers.isNotEmpty()){hide();pendingAnchor=null;visitAt=uptime;return}
             val scope=if(page.isNotEmpty())h.sheetSurface?.takeIf{it.isAttachedToWindow} ?: return else h.root ?: return
             if(card!=null){val a=anchor?.takeIf(::visible) ?: activeHint?.let{find(scope,it.target)};if(a==null){hide();return};anchor=a;place(card!!,a);return}
             if(used)return
+            val lastShown=p.getLong(LAST_SHOWN,0L);val now=System.currentTimeMillis()
+            // A later encounter can surface a hint; do not queue a burst or scan during cooldown.
+            if(lastShown>0L && now>=lastShown && now-lastShown<COOLDOWN_MS)return
+            val remaining=DWELL_MS-(uptime-visitAt)
+            if(remaining>0L){schedule(remaining);return}
             for(hint in ownHints){if(p.getBoolean(SEEN+hint.id,false)||!hint.scene(h))continue;val target=find(scope,hint.target) ?: continue
+                if(pendingAnchor!==target){pendingAnchor=target;anchorAt=uptime;schedule(DWELL_MS);return}
+                if(!ready(now,lastShown,uptime-anchorAt)){schedule((DWELL_MS-(uptime-anchorAt)).coerceAtLeast(100L));return}
                 val shown=HintCard(h,hint,{hide()},{snooze(h);hide()});if(place(shown,target)){
                     anchor=target;card=shown;activeHint=hint;used=true;host.addView(shown,shown.layoutParams);shown.elevation=h.dp(32f).toFloat()
-                    p.edit().putBoolean(SEEN+hint.id,true).apply()
+                    p.edit().putBoolean(SEEN+hint.id,true).putLong(LAST_SHOWN,now).apply()
                     if(!h.data.reduceMotion&&ValueAnimator.areAnimatorsEnabled()){shown.alpha=0f;shown.animate().alpha(1f).setDuration(150L).start()}
                     shown.announceForAccessibility(hint.title+". "+hint.copy);return
                 }

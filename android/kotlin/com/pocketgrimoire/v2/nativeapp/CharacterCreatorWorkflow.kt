@@ -31,7 +31,7 @@ internal class CharacterCreatorWorkflow(private val ui:CharactersUi){
         scroll.addView(page);body.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         val metadata=ui.surface(14).apply{setPadding(dp(12),dp(7),dp(12),dp(12))}
         val titleBar=row()
-        val titleLabel=ui.label("Script details")
+        val titleLabel=ui.label("Script Details")
         IconGlyph.apply(titleLabel,"file-text",MainActivity.GOLD,18,true);titleLabel.gravity=Gravity.START or Gravity.CENTER_VERTICAL
         titleBar.addView(titleLabel,LinearLayout.LayoutParams(0,-2,1f))
         val reset=ui.icon("rotate-cw","Reset draft"){a.confirm("Clear this script draft? Saved scripts are not affected."){model.reset();ui.renderMode()}}

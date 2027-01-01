@@ -34,17 +34,17 @@ public class GrimMore15Spec {
  @After public void finish(){a.finish();}
  @Test public void editMorePanelCanSaveAndCancel(){
   a.data.reduceMotion=false;label(a.root,"More").performClick();layout();
-  View b=label(a.sheetBody,"Edit panel");Assert.assertNotNull(b);b.performClick();layout();
-  View first=label(a.sheetBody,"Undo and redo");Assert.assertNotNull(first);
+  View b=label(a.sheetBody,"Edit Panel");Assert.assertNotNull(b);b.performClick();layout();
+  View first=label(a.sheetBody,"Undo And Redo");Assert.assertNotNull(first);
   Assert.assertTrue(first.performAccessibilityAction(0x1021021,null));layout();
   View done=label(a.sheetBody,"Done");Assert.assertNotNull(done);done.performClick();layout();
-  Assert.assertNotNull(label(a.sheetBody,"Edit panel"));
-  Assert.assertEquals("arrangement",a.uiPersonalization.moreOrder().get(0));
-  label(a.sheetBody,"Edit panel").performClick();layout();
+  Assert.assertNotNull(label(a.sheetBody,"Edit Panel"));
+  Assert.assertEquals("reference",a.uiPersonalization.moreOrder().get(0));
+  label(a.sheetBody,"Edit Panel").performClick();layout();
   View reset=label(a.sheetBody,"Reset order");Assert.assertNotNull(reset);reset.performClick();layout();
   View discard=label(a.sheetBody,"Discard");Assert.assertNotNull(discard);discard.performClick();layout();
-  Assert.assertNotNull(label(a.sheetBody,"Edit panel"));
-  Assert.assertEquals("arrangement",a.uiPersonalization.moreOrder().get(0));
+  Assert.assertNotNull(label(a.sheetBody,"Edit Panel"));
+  Assert.assertEquals("reference",a.uiPersonalization.moreOrder().get(0));
  }
  View exact(View v,String s){
   if(v instanceof TextView&&s.contentEquals(((TextView)v).getText()))return v;
@@ -56,7 +56,7 @@ public class GrimMore15Spec {
   a.data.reduceMotion=false;
   for(int pass=0;pass<3;pass++){
    View more=exact(a.root,"More");Assert.assertNotNull("More tab",more);Assert.assertTrue(more.performClick());layout();
-   Assert.assertTrue(a.hasActiveSheet());Assert.assertNotNull(label(a.sheetBody,"Edit panel"));android.os.Bundle saved=new android.os.Bundle();a.captureGrimWorkspaceState(saved);Assert.assertEquals("More",saved.getString("nocturne-grim-pane"));
+   Assert.assertTrue(a.hasActiveSheet());Assert.assertNotNull(label(a.sheetBody,"Edit Panel"));android.os.Bundle saved=new android.os.Bundle();a.captureGrimWorkspaceState(saved);Assert.assertEquals("More",saved.getString("nocturne-grim-pane"));
    if(pass==1){View disclosure=exact(a.root,"Expand Arrange & display");Assert.assertNotNull(disclosure);disclosure.performClick();layout();SeekBar scale=(SeekBar)a.sheetBody.findViewWithTag("grim-token-scale");Assert.assertNotNull(scale);Shadows.shadowOf(scale).getOnSeekBarChangeListener().onStartTrackingTouch(scale);}
    View close=exact(a.root,"Hide Grimoire tools");if(close==null)close=exact(a.root,"Close Grimoire tools");Assert.assertNotNull("Close More X",close);Assert.assertTrue(close.performClick());layout();
    Assert.assertFalse("X closes the sheet",a.hasActiveSheet());Assert.assertFalse("Closing More must not finish the Activity",a.isFinishing());

@@ -106,7 +106,7 @@ internal class NativeControls(private val h:MainActivity) {
         band.minimumHeight=dp(28);add(parent,band,-1,-2,gap)
     }
     fun sectionSubheading(parent:LinearLayout,label:String){
-        val t=h.text(label,13f,MainActivity.GOLD,false).apply{typeface=AppTypography.bold(h,h.data.bodyFont);if(Build.VERSION.SDK_INT>=28)isAccessibilityHeading=true};add(parent,t,-1,-2,5)
+        val t=h.text(UiLabels.display(label)?:label,13f,MainActivity.GOLD,false).apply{typeface=AppTypography.bold(h,h.data.bodyFont);if(Build.VERSION.SDK_INT>=28)isAccessibilityHeading=true};add(parent,t,-1,-2,5)
     }
     fun insetDivider(parent:LinearLayout,gap:Int){add(parent,View(h).apply{setBackgroundColor(MainActivity.blend(MainActivity.SURFACE,MainActivity.LINE,.65f))},-1,1,gap)}
     fun toast(s:String?,w:Window?){

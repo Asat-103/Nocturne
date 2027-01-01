@@ -112,7 +112,7 @@ internal object HomeLibraryController {
                     eye.background=innerActionSurface(if(visible)RAISED else Color.TRANSPARENT,if(visible)GOLD else 0,12f,4f,if(visible)GOLD else MUTED)
                     IconGlyph.apply(eye,if(visible)"eye" else "eye_off",if(visible)GOLD else MUTED,21,false)
                     eye.contentDescription=if(visible)"Hide $name from Home" else "Show $name on Home"
-                    state.text=if(visible)"Pinned to Home" else "Saved only"
+                    state.text=if(visible)"Pinned To Home" else "Saved Only"
                     count.text="${keys.size} saved · ${homeKeys(data).size} on Home"
                 }
                 sync.run()

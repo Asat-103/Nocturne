@@ -24,12 +24,10 @@ plate XXVIII (Wellcome 33482i), engraving and etching. Public Domain Mark.
 https://wellcomecollection.org/works/wwyz85nm
 https://iiif.wellcomecollection.org/image/V0025817ER/full/full/0/default.jpg
 
-demon.webp / minion.webp / compass.webp - Christoffel van Sichem (I),
+minion.webp - Christoffel van Sichem (I),
 coat of arms depicting altar, coffin and skull and crossbones, woodcut.
-Wellcome Collection 33856i, Public Domain Mark. Crops isolate the printed
-skull-and-crossbones, a skeleton's skull, and the radiant star respectively.
-Local alpha masks extract existing strokes with transparent margins; compass
-retains its existing saved artwork identifier. No new illustrative drawing.
+Wellcome Collection 33856i, Public Domain Mark. Crop isolates the skeleton's skull.
+Local alpha mask extracts existing strokes with transparent margins. No new illustrative drawing.
 https://wellcomecollection.org/works/c952k8gg
 https://iiif.wellcomecollection.org/image/V0042073/full/full/0/default.jpg
 
@@ -44,3 +42,10 @@ https://creativecommons.org/licenses/by/4.0/
 Met Open Access: https://www.metmuseum.org/policies/image-resources
 CC0: https://creativecommons.org/publicdomain/zero/1.0/
 Public Domain Mark: https://creativecommons.org/publicdomain/mark/1.0/
+
+Alpha24: demon.webp (skull and crossbones), compass.webp (compass rose),
+and sun_eye.webp (radiant eye) are cropped from the three artwork references
+supplied by the project owner on January 1, 2027. Transparent ink extraction,
+contrast adjustment, and perimeter padding only; no AI-generated artwork.
+Original artist, source publication, and license were not supplied; no public-domain
+or CC license is asserted for these specific reference images.

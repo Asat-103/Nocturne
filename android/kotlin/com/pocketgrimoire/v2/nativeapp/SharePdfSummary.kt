@@ -28,7 +28,7 @@ internal class SharePdfSummary(private val host: MainActivity, showOptions: Runn
         setOnClickListener { host.haptic(); showOptions.run() }
         host.pressFeedback(this)
         val header = host.row().apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
-        val title = host.text(if (compact) "PDF" else "PDF options", 12f, MainActivity.GOLD, false).apply {
+        val title = host.text(if (compact) "PDF" else "PDF Options", 12f, MainActivity.GOLD, false).apply {
             typeface = AppTypography.bold(host, host.data.bodyFont)
             gravity = Gravity.CENTER_VERTICAL
             setPadding(unit(4f), 0, 0, 0)

@@ -105,45 +105,207 @@ internal class GrimReferencePanels(private val h:MainActivity) {
     }
     fun reference() {
         h.openBottom("Script reference",780) { l ->
-            val compact=h.activePage?.let { h.compactHorizontalSheet(it.edgePullKey) }==true
-            val searchHeight=if(compact) h.touchSize() else dp(48);val controls=h.row();val search=h.edit(if(h.sheetWidthEstimateDp()<340) "Find role" else "Find character","");search.contentDescription="Find character"
-            controls.addView(search,LinearLayout.LayoutParams(0,searchHeight,1f));val list=h.vertical();val viewer=CharacterViewer(h,"reference",CharacterViewer.SINGLE,false)
+            val page=h.activePage
+            val compact=page?.let { h.compactHorizontalSheet(it.edgePullKey) }==true
+            val searchHeight=if(compact) h.touchSize() else dp(48)
+            val controls=h.row()
+            val available=dp(h.sheetWidthEstimateDp())
+            val search=h.edit(if(available<dp(340)) "Find Role" else "Find Character","")
+            search.contentDescription="Find character";search.tag="grim-script-reference-search"
+            controls.addView(search,LinearLayout.LayoutParams(0,searchHeight,1f))
+            val viewer=CharacterViewer(h,"reference",CharacterViewer.SINGLE,false)
             val publicRoles=LinkedHashMap<String,GrimoireData.Role>()
-            for(line in ScriptTools.roleLines(h.data,h.data.publicScript)) { val role=ScriptTools.publicRole(h.data,line);publicRoles[role.id]=role }
-            val render=Runnable {
-                list.removeAllViews();val q=search.text.toString().lowercase(Locale.US);val m=GrimoireData.meta(h.data.publicScript)
-                if(m.has("author")) h.add(list,h.text("By "+m.optString("author"),12,MUTED,false),-1,-2,5)
-                val br=m.optJSONArray("bootlegger")
-                if(br!=null && q.isEmpty()) { h.section(list,"Bootlegger rules");for(i in 0 until br.length()) h.add(list,h.text(br.optString(i),13,GOLD,false),-1,-2,6) }
-                for(i in ScriptTools.TEAMS.indices) {
-                    val roles=publicRoles.values.filter { it.team==ScriptTools.TEAMS[i] && it.name.lowercase(Locale.US).contains(q) }
-                    if(roles.isEmpty()) continue
-                    if(compact) h.add(list,h.text(ScriptTools.LABELS[i],12,GOLD,true),-1,-2,2) else h.section(list,ScriptTools.LABELS[i])
-                    viewer.rows(list,roles,true,viewer.abilities,{ r->CharacterPanel.show(h,r) },null,null)
-                }
-                if(q.isEmpty()) {
-                    val jinxGroup=h.vertical()
-                    for(i in 0 until h.data.jinxes.length()) {
-                        val entry=h.data.jinxes.optJSONObject(i) ?: continue;val first=publicRoles[entry.optString("id")] ?: continue
-                        val j=entry.optJSONArray("jinx") ?: continue
-                        for(k in 0 until j.length()) {
-                            val x=j.optJSONObject(k) ?: continue;val second=publicRoles[x.optString("id")] ?: continue
-                            val jinx=h.card();jinx.setPadding(dp(8),dp(7),dp(8),dp(7));val pair=h.row();pair.gravity=Gravity.CENTER_VERTICAL
-                            for(r in listOf(first,second)) {
-                                val art=ImageView(h);CharacterPanel.bindArt(h,r,art,dp(39));art.scaleType=ImageView.ScaleType.FIT_CENTER;art.contentDescription="Read "+r.name+" character";art.isFocusable=true;art.isClickable=true;art.setOnClickListener { CharacterPanel.show(h,r) };if(h.data.grayscaleIcons) art.colorFilter=GrimoireBoard.MONO;pair.addView(art,h.lp(48,48))
-                            }
-                            val names=h.text(first.name+" x "+second.name,13,GOLD,true);val nameP=LinearLayout.LayoutParams(0,-2,1f);nameP.leftMargin=dp(5);pair.addView(names,nameP);h.add(jinx,pair,-1,-2,3);h.insetDivider(jinx,4);h.add(jinx,h.text(x.optString("reason"),13,TEXT,false),-1,-2,0);h.add(jinxGroup,jinx,-1,-2,6)
-                        }
-                    }
-                    if(jinxGroup.childCount>0) { h.sectionLine(list,"Jinxes","triangle-alert",6);h.add(list,jinxGroup,-1,-2,0) }
+            for(line in ScriptTools.roleLines(h.data,h.data.publicScript)) {
+                val role=ScriptTools.publicRole(h.data,line)
+                publicRoles[role.id]=role
+            }
+            // Project stable script metadata and relations once. The virtual roster only
+            // inflates visible rows, so opening the sheet never lays out the full script.
+            val meta=GrimoireData.meta(h.data.publicScript)
+            val author=meta.optString("author")
+            val rules=meta.optJSONArray("bootlegger")
+            val groups=ScriptTools.TEAMS.map { team -> publicRoles.values.filter { it.team==team } }
+            val jinxes=ArrayList<ReferenceItem.Jinx>()
+            for(i in 0 until h.data.jinxes.length()){
+                val entry=h.data.jinxes.optJSONObject(i)?:continue
+                val first=publicRoles[entry.optString("id")]?:continue
+                val links=entry.optJSONArray("jinx")?:continue
+                for(k in 0 until links.length()){
+                    val link=links.optJSONObject(k)?:continue
+                    val second=publicRoles[link.optString("id")]?:continue
+                    jinxes.add(ReferenceItem.Jinx(first,second,link.optString("reason")))
                 }
             }
-            val toolsWidth=CharacterViewer.compactWidth(h);val splitTools=h.sheetWidthEstimateDp()<265;val tools=if(splitTools) h.row() else controls;tools.gravity=Gravity.CENTER_VERTICAL or Gravity.END
-            tools.addView(viewer.controls { render.run();viewer.animate(list) },LinearLayout.LayoutParams(toolsWidth,searchHeight))
-            if(compact) { val share=h.vectorButton("share-2","Share public script") { ScriptTools.share(h,h.data,h.data.publicScript) };val sp=LinearLayout.LayoutParams(searchHeight,searchHeight);sp.leftMargin=dp(4);tools.addView(share,sp) }
-            val searchBar=LinearLayout.LayoutParams(-1,searchHeight);searchBar.bottomMargin=dp(3);l.addView(controls,searchBar);if(splitTools) l.addView(tools,LinearLayout.LayoutParams(-1,searchHeight))
-            h.watch(search) { render.run() };render.run();l.addView(h.scroll(list),LinearLayout.LayoutParams(-1,0,1f))
-            if(!compact) { val share=h.pill(if(splitTools) "Share" else "Share script",true) { ScriptTools.share(h,h.data,h.data.publicScript) };share.contentDescription="Share public script";h.fitLine(share,10f,14f);h.add(l,share,-1,48,4) }
+            val rosterAdapter=ReferenceAdapter(h,viewer,compact)
+            val list=object:ListView(h){
+                override fun onSizeChanged(w:Int,height:Int,oldw:Int,oldh:Int){
+                    super.onSizeChanged(w,height,oldw,oldh)
+                    if(w>0&&w!=oldw)post{if(isAttachedToWindow&&h.activePage===page) redrawReference()}
+                }
+                fun redrawReference(){
+                    val q=search.text.toString().trim().lowercase(Locale.US)
+                    val cols=viewer.columns(maxOf(dp(180),width.takeIf{it>0}?:available),true)
+                    val items=ArrayList<ReferenceItem>()
+                    if(author.isNotEmpty())items.add(ReferenceItem.Copy("By $author",false))
+                    if(rules!=null&&q.isEmpty()&&rules.length()>0){
+                        items.add(ReferenceItem.Heading("Bootlegger Rules"))
+                        for(i in 0 until rules.length())items.add(ReferenceItem.Copy(rules.optString(i),true))
+                    }
+                    for(i in groups.indices){
+                        val roles=groups[i].filter{it.name.lowercase(Locale.US).contains(q)}
+                        if(roles.isEmpty())continue
+                        items.add(ReferenceItem.Heading(ScriptTools.LABELS[i]))
+                        roles.chunked(cols).forEach{items.add(ReferenceItem.Roles(it,cols))}
+                    }
+                    if(q.isEmpty()&&jinxes.isNotEmpty()){
+                        items.add(ReferenceItem.Heading("Jinxes"))
+                        items.addAll(jinxes)
+                    }
+                    rosterAdapter.update(items)
+                }
+            }
+            list.apply{
+                tag="grim-script-reference-list"
+                setAdapter(rosterAdapter)
+                divider=null
+                dividerHeight=dp(5)
+                isFocusable=true
+                itemsCanFocus=true
+                setSelector(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+                PanelScrollbars.style(this)
+            }
+            val toolsWidth=CharacterViewer.compactWidth(h)
+            val shareWidth=if(compact)searchHeight+dp(4) else 0
+            // Preserve a usable search field even with the compact share icon.
+            val splitTools=available<toolsWidth+shareWidth+dp(125)
+            val tools=if(splitTools)h.row()else controls
+            tools.gravity=Gravity.CENTER_VERTICAL or Gravity.END
+            tools.addView(viewer.controls{list.redrawReference()},LinearLayout.LayoutParams(toolsWidth,searchHeight))
+            var sharing=false
+            fun share(){
+                // A retained page remains mounted behind its modal. Ignore extra
+                // presses during transitions instead of opening duplicate sheets.
+                if(sharing||h.activePage!==page||!l.isShown||h.sheetSurface?.importantForAccessibility==View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS)return
+                sharing=true
+                try{ScriptTools.share(h,h.data,h.data.publicScript)}
+                finally{sharing=false}
+            }
+            if(compact){
+                val action=h.vectorButton("share-2","Share public script",::share)
+                action.tag="grim-script-reference-share"
+                tools.addView(action,LinearLayout.LayoutParams(searchHeight,searchHeight).apply{leftMargin=dp(4)})
+            }
+            l.addView(controls,LinearLayout.LayoutParams(-1,searchHeight).apply{bottomMargin=dp(3)})
+            if(splitTools)l.addView(tools,LinearLayout.LayoutParams(-1,searchHeight))
+            l.addView(list,LinearLayout.LayoutParams(-1,0,1f))
+            if(!compact){
+                val action=h.pill(if(splitTools)"Share" else "Share Script",true,::share)
+                action.tag="grim-script-reference-share"
+                action.contentDescription="Share public script"
+                h.fitLine(action,10f,14f)
+                // A stationary footer has the same height during open/close.
+                l.addView(action,LinearLayout.LayoutParams(-1,searchHeight).apply{topMargin=dp(4)})
+            }
+            // Coalesce fast typing rather than rebuilding the roster for each key.
+            val refresh=Runnable{if(h.activePage===page&&list.isAttachedToWindow)list.redrawReference()}
+            h.watch(search){list.removeCallbacks(refresh);list.postDelayed(refresh,70)}
+            list.redrawReference()
+        }
+    }
+
+    private sealed class ReferenceItem {
+        data class Heading(val text:String):ReferenceItem()
+        data class Copy(val text:String,val accent:Boolean):ReferenceItem()
+        data class Roles(val roles:List<GrimoireData.Role>,val columns:Int):ReferenceItem()
+        data class Jinx(val first:GrimoireData.Role,val second:GrimoireData.Role,val reason:String):ReferenceItem()
+    }
+
+    private class ReferenceAdapter(
+        private val h:MainActivity,private val viewer:CharacterViewer,private val compact:Boolean
+    ):BaseAdapter(){
+        private var rows:List<ReferenceItem> = emptyList()
+        private var displayKey=""
+        fun update(next:List<ReferenceItem>){
+            val key="${viewer.mode}:${viewer.zoom}:${viewer.abilities}:${h.data.grayscaleIcons}"
+            if(next==rows&&key==displayKey)return
+            rows=next;displayKey=key;notifyDataSetChanged()
+        }
+        override fun getCount()=rows.size
+        override fun getItem(position:Int)=rows[position]
+        override fun getItemId(position:Int)=position.toLong()
+        override fun areAllItemsEnabled()=false
+        override fun isEnabled(position:Int)=rows[position] is ReferenceItem.Roles||rows[position] is ReferenceItem.Jinx
+        override fun getViewTypeCount()=4
+        override fun getItemViewType(position:Int)=when(rows[position]){
+            is ReferenceItem.Heading->0
+            is ReferenceItem.Copy->1
+            is ReferenceItem.Roles->2
+            is ReferenceItem.Jinx->3
+        }
+        private data class RoleRow(val key:String,val cards:MutableList<CharacterViewer.Card?>)
+        override fun getView(position:Int,convertView:View?,parent:ViewGroup):View{
+            val item=rows[position]
+            return when(item){
+                is ReferenceItem.Heading->{
+                    val view=(convertView as? TextView)?:if(compact)h.text("",12f,GOLD,true)else h.title("",16f)
+                    view.text=item.text;view.setCompoundDrawables(null,null,null,null)
+                    if(!compact&&CharacterTypeArtwork.applyHeader(view,item.text,h.dp(22f),h.dp(5f)))view.gravity=Gravity.CENTER_VERTICAL
+                    view.setPadding(0,h.dp(if(compact)2f else 8f),0,h.dp(3f));view
+                }
+                is ReferenceItem.Copy->{
+                    val view=(convertView as? TextView)?:h.text("",13f,MUTED,false)
+                    view.text=item.text;view.setTextColor(if(item.accent)GOLD else MUTED);view
+                }
+                is ReferenceItem.Roles->{
+                    val key="${viewer.mode}:${viewer.zoom}:${item.columns}"
+                    val old=convertView as? LinearLayout
+                    val existing=old?.tag as? RoleRow
+                    val row=if(existing?.key==key)old!! else h.row().apply{gravity=Gravity.TOP;tag=RoleRow(key,MutableList(item.columns){null})}
+                    val holder=row.tag as RoleRow
+                    if(row.childCount!=item.columns){
+                        row.removeAllViews()
+                        repeat(item.columns){col->
+                            val cell=FrameLayout(h)
+                            row.addView(cell,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=if(col>0)h.dp(5f)else 0})
+                        }
+                    }
+                    repeat(item.columns){col->
+                        val cell=row.getChildAt(col) as FrameLayout
+                        val role=item.roles.getOrNull(col)
+                        if(role==null){
+                            holder.cards[col]?.let(viewer::recycleBare)
+                            cell.visibility=View.INVISIBLE
+                        }else{
+                            cell.visibility=View.VISIBLE
+                            var card=holder.cards[col]
+                            val activate=Runnable{CharacterPanel.show(h,role)}
+                            if(card==null){
+                                card=viewer.card(role,true,activate,null,viewer.abilities)
+                                holder.cards[col]=card
+                                cell.addView(card.view,FrameLayout.LayoutParams(-1,-2))
+                            }else viewer.rebindBare(card,role,activate,null,viewer.abilities,role.name,null,role.name+if(viewer.abilities)", "+role.ability else "")
+                        }
+                    }
+                    row
+                }
+                is ReferenceItem.Jinx->{
+                    // Jinx cards are relatively uncommon and have two distinct art
+                    // subscriptions. Only instantiate the currently displayed pair.
+                    val jinx=h.card();jinx.setPadding(h.dp(8f),h.dp(7f),h.dp(8f),h.dp(7f))
+                    val pair=h.row();pair.gravity=Gravity.CENTER_VERTICAL
+                    for(r in listOf(item.first,item.second)){
+                        val art=ImageView(h);CharacterPanel.bindArt(h,r,art,h.dp(39f))
+                        art.scaleType=ImageView.ScaleType.FIT_CENTER;art.contentDescription="Read "+r.name+" character"
+                        art.isFocusable=true;art.isClickable=true;art.setOnClickListener{CharacterPanel.show(h,r)}
+                        ArtworkDesaturation.apply(art,h.data.grayscaleIcons)
+                        pair.addView(art,h.lp(48,48))
+                    }
+                    val names=h.text(item.first.name+" x "+item.second.name,13f,GOLD,true)
+                    pair.addView(names,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=h.dp(5f)})
+                    h.add(jinx,pair,-1,-2,3);h.insetDivider(jinx,4)
+                    h.add(jinx,h.text(item.reason,13f,TEXT,false),-1,-2,0);jinx
+                }
+            }
         }
     }
 }

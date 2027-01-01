@@ -111,7 +111,7 @@ internal object RoleArtwork {
 
     private fun show(view: View, bitmap: Bitmap,traveller:Boolean) {
         when (view) {
-            is ImageView -> view.setImageBitmap(if(traveller)TravellerArt.split(bitmap,null,null)else bitmap)
+            is ImageView -> {view.setImageBitmap(if(traveller)TravellerArt.split(bitmap,null,null)else bitmap);ArtworkDesaturation.refreshedArt(view)}
             is HomebrewArtCache.Preview -> view.ready(if(traveller)TravellerArt.split(bitmap,null,null)else bitmap, false)
             else -> view.invalidate()
         }

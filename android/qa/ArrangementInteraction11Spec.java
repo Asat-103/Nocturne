@@ -132,7 +132,7 @@ public class ArrangementInteraction11Spec {
     @Test public void disclosureMovesFollowingSectionsAndKeepsSlider(){
         MainActivity a=start();a.data.reduceMotion=false;a.moreMenu();View root=surface(a);
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350));root=surface(a);
-        View following=root.findViewWithTag("grim-more-section-reference"),disclosure=root.findViewWithTag("grim-more-arrangement-disclosure");
+        View following=root.findViewWithTag("grim-more-section-game"),disclosure=root.findViewWithTag("grim-more-arrangement-disclosure");
         View slider=root.findViewWithTag("grim-token-scale");
         Assert.assertNotNull(following);Assert.assertNotNull(disclosure);Assert.assertNotNull(slider);
         int collapsed=following.getTop();Assert.assertTrue(slider.isShown());
@@ -199,6 +199,44 @@ public class ArrangementInteraction11Spec {
         Assert.assertEquals(before,target.getAlpha(),.01f);
         gesture(slider,MotionEvent.ACTION_DOWN,x,y);Assert.assertEquals(0f,((View)label.getParent()).getAlpha(),.01f);
         gesture(slider,MotionEvent.ACTION_CANCEL,x,y);Assert.assertEquals(before,target.getAlpha(),.01f);Assert.assertEquals(1f,((View)label.getParent()).getAlpha(),.01f);Assert.assertEquals(labelBefore,label.getAlpha(),.01f);
+        a.closeSheet();
+    }
+
+    @Test public void markerButtonsAndDefaultMoreOrder(){
+        MainActivity a=start();a.uiPersonalization.setAutomaticTokenScale(false);a.data.tokenSize=100;
+        a.moreMenu();View root=surface(a);
+        View reference=root.findViewWithTag("grim-more-section-reference"),arrange=root.findViewWithTag("grim-more-section-arrangement");
+        Assert.assertNotNull(reference);Assert.assertNotNull(arrange);
+        Assert.assertTrue("Table Reference above scale by default",reference.getTop()<arrange.getTop());
+        View minus=root.findViewWithTag("grim-token-size-smaller"),plus=root.findViewWithTag("grim-token-size-larger");
+        Assert.assertNotNull(minus);Assert.assertNotNull(plus);
+        Assert.assertTrue("Marker is hand reachable",minus.getWidth()>=a.touchSize()&&plus.getWidth()>=a.touchSize());
+        tap(plus);Assert.assertEquals(110,a.data.tokenSize);
+        tap(minus);Assert.assertEquals(100,a.data.tokenSize);
+        for(int i=0;i<16;i++)tap(minus);
+        Assert.assertEquals(20,a.data.tokenSize);
+        a.closeSheet();
+    }
+    @Test public void headerArrangeScaleFadesRetainedScriptSheet(){
+        MainActivity a=start();View header=a.root.findViewWithTag("grim-script-header-holder");
+        tap(header);surface(a);MainActivity.SheetPage parent=a.activePage;
+        View original=a.sheetSurface;Assert.assertNotNull(original);
+        a.arrangeMenu();View root=surface(a);
+        Assert.assertSame("Header sheet retained",parent,a.sheetHistory.peekFirst());
+        float originalAlpha=original.getAlpha();
+        View shield=parent.shield;float shieldAlpha=shield==null?0f:shield.getAlpha();
+        float parentDim=parent.retainedDialog==null?0f:parent.retainedDialog.getWindow().getAttributes().dimAmount;
+        SeekBar slider=root.findViewWithTag("grim-token-scale");
+        Assert.assertNotNull(slider);float x=slider.getWidth()*.5f,y=slider.getHeight()*.5f;
+        gesture(slider,MotionEvent.ACTION_DOWN,x,y);
+        Assert.assertEquals(0f,original.getAlpha(),.01f);
+        if(shield!=null)Assert.assertEquals(0f,shield.getAlpha(),.01f);
+        if(parent.retainedDialog!=null)Assert.assertEquals(0f,parent.retainedDialog.getWindow().getAttributes().dimAmount,.01f);
+        Assert.assertEquals(1f,slider.getAlpha(),.01f);
+        gesture(slider,MotionEvent.ACTION_CANCEL,x,y);
+        Assert.assertEquals(originalAlpha,original.getAlpha(),.01f);
+        if(shield!=null)Assert.assertEquals(shieldAlpha,shield.getAlpha(),.01f);
+        if(parent.retainedDialog!=null)Assert.assertEquals(parentDim,parent.retainedDialog.getWindow().getAttributes().dimAmount,.01f);
         a.closeSheet();
     }
     @Test public void interactionDefaultsAndRotationSlider(){

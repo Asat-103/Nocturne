@@ -47,7 +47,7 @@ internal class NightPanelController(private val h:MainActivity){
         val host=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
         val buttons=ArrayList<TextView>()
         for(option in 0..1){
-            val title=if(option==0)"Dead" else "Not in play"
+            val title=if(option==0)"Dead" else "Not In Play"
             val access=if(option==0)"Show dead players" else "Show not-in-play characters"
             val button=pill("",false,Runnable{})
             button.tag=if(option==0)"night-filter-dead" else "night-filter-not-in-play"
@@ -59,7 +59,7 @@ internal class NightPanelController(private val h:MainActivity){
             val repaint=Runnable {
                 val selected=if(option==0)data.showDeadNight else showNotInPlay
                 button.isSelected=selected
-                button.text=if(compactLines)(if(option==0)"Dead\n" else "Not in\nplay ")+(if(selected)"✓" else "○")
+                button.text=if(compactLines)(if(option==0)"Dead\n" else "Not In\nPlay ")+(if(selected)"✓" else "○")
                     else title+"  "+(if(selected)"✓" else "○")
                 button.setTextColor(if(selected)ON_ACCENT else TEXT)
                 transitionSurface(button,bg(if(selected)GOLD else RAISED,if(selected)0 else LINE,12f))
@@ -298,7 +298,7 @@ internal class NightPanelController(private val h:MainActivity){
             if(art.drawable==null)RoleArtwork.watch(art,data,role)
             (art.drawable as? BitmapDrawable)?.apply{isFilterBitmap=true;setAntiAlias(true)}
             art.scaleType=ImageView.ScaleType.FIT_CENTER;art.tag="v8-role-art"
-            if(data.grayscaleIcons||dead)art.colorFilter=GrimoireBoard.MONO
+            ArtworkDesaturation.apply(art,data.grayscaleIcons,dead)
             if(dead)art.alpha=.65f
             art.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES
             art.contentDescription="Read ${role.name} character";art.isFocusable=true;art.isClickable=true

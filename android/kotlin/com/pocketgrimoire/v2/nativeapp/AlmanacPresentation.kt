@@ -166,7 +166,7 @@ internal object AlmanacPresentation {
         card.background = h.bg(MainActivity.PANEL, MainActivity.LINE, 14f)
         val head = h.row()
         head.gravity = Gravity.CENTER_VERTICAL
-        val title = h.text("In this page", 14f, MainActivity.GOLD, false)
+        val title = h.text("In This Page", 14f, MainActivity.GOLD, false)
         title.typeface = AppTypography.bold(h, h.data.bodyFont)
         IconGlyph.apply(title, "list", MainActivity.GOLD, 18, true)
         head.addView(title, LinearLayout.LayoutParams(0, -2, 1f))

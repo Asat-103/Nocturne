@@ -104,7 +104,7 @@ public class SettingsAdaptive12Spec {
                     Assert.assertTrue("long-content heading visible",heading.height()>=a.dp(40));
                     Assert.assertTrue("long settings can scroll",details.canScrollVertically(1));
                     View gutter=r.findViewWithTag("reminder-gutter-mode");
-                    View interactions=findText(r,"Interaction defaults");
+                    View interactions=findText(r,"Interaction Defaults");
                     Assert.assertNotNull("new reminder gutter controls",gutter);
                     Assert.assertNotNull("new interaction controls",interactions);
                     for(View control:List.of(gutter,interactions)){
@@ -117,7 +117,7 @@ public class SettingsAdaptive12Spec {
                 }
             }
         }
-        route(a,"appearance");tap(root(a),"Custom theme");root(a);
+        route(a,"appearance");tap(root(a),"Custom Theme");root(a);
         Assert.assertEquals(View.VISIBLE,root(a).findViewWithTag("theme-custom-controls").getVisibility());
         if(hub.usableWidthDp()/Math.max(1f,a.uiScale())>=560&&AdaptiveWindow.of(a).heightDp<700){
             Assert.assertTrue("revealed custom controls are brought into view",hub.scroller().getScrollY()>0);

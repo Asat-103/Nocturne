@@ -49,7 +49,7 @@ internal class GrimTabsEditor(private val h:MainActivity) {
                     h.appendControl(rr,edge,56,48,4);h.add(rows,rr,-1,48,3)
                 }
             };render.run();h.add(body,rows,-1,-2,8)
-            val orderPage=h.vertical();h.add(orderPage,h.text("Bottom tab order",15,GOLD,true),-1,-2,6);h.add(orderPage,h.text("Hold a pinned control and drag it into position. Home stays last.",12,MUTED,false),-1,-2,6)
+            val orderPage=h.vertical();h.add(orderPage,h.text("Bottom Tab Order",15,GOLD,true),-1,-2,6);h.add(orderPage,h.text("Hold a pinned control and drag it into position. Home stays last.",12,MUTED,false),-1,-2,6)
             val orderHost=h.vertical()
             val rebuildOrder=Runnable {
                 orderHost.removeAllViews();val reorder=ReorderLayout(h,maxOf(1,minOf(if(h.sheetWidthEstimateDp()<360) 3 else 5,pinned.size)),60,false) { ids->pinned.clear();pinned.addAll(ids) }

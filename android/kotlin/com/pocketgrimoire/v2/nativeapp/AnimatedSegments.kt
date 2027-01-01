@@ -166,7 +166,7 @@ internal class AnimatedSegments(a:Activity, options:Array<String>, icons:Array<S
             }
         }
         fun refreshText(){
-            val label=labels[index]
+            val label=UiLabels.display(labels[index])?:labels[index]
             val art=glyph
             text=if(art==null)label else SpannableString(if(label.isEmpty())"\uFFFC" else "\uFFFC\u2009 $label").apply{
                 setSpan(ImageSpan(art,ImageSpan.ALIGN_CENTER),0,1,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

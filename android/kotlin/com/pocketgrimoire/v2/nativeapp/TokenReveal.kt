@@ -167,14 +167,19 @@ internal object TokenReveal {
             }
             if(front.isNotEmpty()||back.isNotEmpty()){
                 val only=roles.isEmpty()
-                val landscape=h.resources.configuration.orientation==Configuration.ORIENTATION_LANDSCAPE
-                val cardW=if(side)cardSide else max(px(h,100),min(safe.width()-px(h,26),px(h,if(only)if(landscape)300 else 248 else 410)))
+                // Physical information cards use a 9:16 silhouette when shown alone.
+                // Bound width against the available safe height so short landscape
+                // views still leave generous access to flip/close controls.
+                val cardW=if(side)cardSide else if(only)
+                    max(px(h,100),minOf(safe.width()-px(h,26),px(h,320),((safe.height()-px(h,100))*9f/16f).toInt()))
+                else max(px(h,100),min(safe.width()-px(h,26),px(h,410)))
                 val horizontal=px(h,if(only)18 else 16)
                 val top=px(h,if(only)12 else 10)
                 val bottom=px(h,if(only)16 else 14)
-                val artHeight=px(h,if(only)if(landscape)74 else 90 else if(side)90 else 85)
+                val artHeight=if(only)max(px(h,60),(cardW*.62f).toInt()) else px(h,if(side)90 else 85)
                 val card=h.vertical()
                 card.gravity=Gravity.CENTER
+                card.tag="info-reveal-card"
                 card.setPadding(horizontal,top,horizontal,bottom)
                 card.isClickable=true
                 face=card
@@ -201,7 +206,7 @@ internal object TokenReveal {
                     text.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(h,sp).toFloat())
                     text.text=TokenStudio.infoWords(h,phrase,TokenStudio.UPSTREAM_MESSAGES.contains(phrase))
                 }
-                var required=px(h,if(only)if(landscape)164 else 214 else 104)
+                var required=if(only)kotlin.math.ceil(cardW*16f/9f).toInt() else px(h,104)
                 for((faceText,symbol) in arrayOf(front to frontArtwork,back to backArtwork))if(faceText.isNotEmpty()){
                     bind(faceText,symbol)
                     text.measure(View.MeasureSpec.makeMeasureSpec(max(1,cardW-horizontal*2),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
