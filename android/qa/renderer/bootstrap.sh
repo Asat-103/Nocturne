@@ -5,8 +5,15 @@ mkdir -p "$HERE/android-runtime"
 for v in 14-robolectric-10818077-i7 15-robolectric-12650502-i7; do
   dest="$HERE/android-runtime/android-all-instrumented-$v.jar"
   if [[ ! -f "$dest" ]]; then
-    curl -fsSL --retry 2 --max-time 300 "https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/$v/android-all-instrumented-$v.jar" -o "$dest.part"
-    mv "$dest.part" "$dest"
+    downloaded=false
+    for mirror in https://repo.maven.apache.org/maven2 https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2; do
+      if curl -fsSL --retry 1 --max-time 300 "$mirror/org/robolectric/android-all-instrumented/$v/android-all-instrumented-$v.jar" -o "$dest.part"; then
+        mv "$dest.part" "$dest"
+        downloaded=true
+        break
+      fi
+    done
+    [[ "$downloaded" == true ]] || { echo "Could not download pinned Android renderer $v"; exit 2; }
   fi
 done
 python3 "$HERE/resolve.py"

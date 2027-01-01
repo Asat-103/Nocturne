@@ -13,6 +13,8 @@ Back up your games and preferences before updating. APKs signed with the same in
 - Fine-tuning uses dedicated handles; Night Order and More controls use clearer and consistent interaction patterns. Draw confirmations have more breathing room.
 - Script export optionally includes first-night and other-night reference sheets and the base player split. The information-token demon icon is a clearer licensed mask.
 
+**Verification:** 60 exact-build native regression tests passed in the prioritized Grimoire, token, adaptive settings and contextual-hint suites. All 181 stored character definitions audited, 1,396 setup assertions and independent CI passed. Ten current README screenshots regenerated. Remaining exact controls/setup/PDF renderer checks are queued for CI retry (Maven rate-limited renderer bootstrap); Android PDF byte export, physical devices and radio links remain separate checks. [Detailed results](android/qa/ALPHA20-INTEGRATED-RESULT.md).
+
 ## 9.0.0 Alpha 19: Storyteller controls
 
 - All handwritten Android production code is now Kotlin, including the main Activity and Town transport contracts.

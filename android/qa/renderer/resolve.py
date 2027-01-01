@@ -9,6 +9,7 @@ ROOT=Path(__file__).resolve().parent
 DEPS=ROOT/'deps';POMS=ROOT/'poms';POMS.mkdir(exist_ok=True);DEPS.mkdir(exist_ok=True)
 CENTRAL='https://repo.maven.apache.org/maven2'
 GOOGLE='https://dl.google.com/dl/android/maven2'
+CENTRAL_MIRRORS=[CENTRAL,'https://maven-central.storage-download.googleapis.com/maven2','https://repo1.maven.org/maven2']
 N={'m':'http://maven.apache.org/POM/4.0.0'}
 def txt(node,name,default=''):
  if node is None:return default
@@ -19,7 +20,7 @@ def path(g,a,v,ext):
 def fetch(g,a,v,ext,dst):
  if dst.exists() and dst.stat().st_size>100:return dst
  temp=dst.with_suffix(dst.suffix+'.'+str(threading.get_ident())+'.tmp')
- for repo in ([GOOGLE,CENTRAL] if g.startswith('androidx.') else [CENTRAL,GOOGLE]):
+ for repo in ([GOOGLE]+CENTRAL_MIRRORS if g.startswith('androidx.') else CENTRAL_MIRRORS+[GOOGLE]):
   p=subprocess.run(['curl','-fsSL','--retry','1','--connect-timeout','15','--max-time','240',repo+'/'+path(g,a,v,ext),'-o',str(temp)],stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
   if p.returncode==0:
    try:temp.replace(dst)
