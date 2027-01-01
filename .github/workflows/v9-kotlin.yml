@@ -101,7 +101,7 @@ jobs:
       - name: Run native setup, controls and PDF reference regressions
         shell: bash
         run: |
-          NATIVE_RUN_ID=controls-alpha23 bash android/qa/renderer/run-native.sh SetupDetail08 SetupShare07 SettingsOnboardingAlpha08Spec NavigationHistory23Spec SettingsAdaptive12Spec AppearanceAlpha21Spec LogoShimmerSpec TownAppearanceSpec HomeNavigationAlpha07Spec CatalogueExplorerParity06 ScriptWindowDataParity06 AdaptiveCatalogueControllerSpec ConcentricCornerSpec StatePersistenceSpec GrimControls03 GrimMore15Spec ArrangementInteraction11Spec PlayerControls08Spec GrimLayout07 NightOrder19Spec PdfReferences20Spec LocalDrawReveal16Spec TownGameDrawControllerSpec
+          NATIVE_RUN_ID=controls-alpha23 bash android/qa/renderer/run-native.sh SetupDetail08 SetupShare07 SettingsOnboardingAlpha08Spec Visual NavigationHistory23Spec SettingsAdaptive12Spec AppearanceAlpha21Spec LogoShimmerSpec TownAppearanceSpec HomeNavigationAlpha07Spec CatalogueExplorerParity06 ScriptWindowDataParity06 AdaptiveCatalogueControllerSpec ConcentricCornerSpec StatePersistenceSpec GrimControls03 GrimMore15Spec ArrangementInteraction11Spec PlayerControls08Spec GrimLayout07 NightOrder19Spec PdfReferences20Spec LocalDrawReveal16Spec TownGameDrawControllerSpec
       - name: Preserve renderer evidence
         if: always()
         uses: actions/upload-artifact@v4
