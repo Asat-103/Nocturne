@@ -58,17 +58,27 @@ public class GrimMore15Spec {
    View more=exact(a.root,"More");Assert.assertNotNull("More tab",more);Assert.assertTrue(more.performClick());layout();
    Assert.assertTrue(a.hasActiveSheet());Assert.assertNotNull(label(a.sheetBody,"Customize More panel"));android.os.Bundle saved=new android.os.Bundle();a.captureGrimWorkspaceState(saved);Assert.assertEquals("More",saved.getString("nocturne-grim-pane"));
    if(pass==1){SeekBar scale=(SeekBar)a.sheetBody.findViewWithTag("grim-token-scale");Assert.assertNotNull(scale);Shadows.shadowOf(scale).getOnSeekBarChangeListener().onStartTrackingTouch(scale);}
-   View close=exact(a.root,"Hide Grimoire tools");Assert.assertNotNull("Close More X",close);Assert.assertTrue(close.performClick());layout();
-   Assert.assertFalse("X closes the sheet",a.hasActiveSheet());
+   View close=exact(a.root,"Hide Grimoire tools");if(close==null)close=exact(a.root,"Close Grimoire tools");Assert.assertNotNull("Close More X",close);Assert.assertTrue(close.performClick());layout();
+   Assert.assertFalse("X closes the sheet",a.hasActiveSheet());Assert.assertFalse("Closing More must not finish the Activity",a.isFinishing());
    more=exact(a.root,"More");Assert.assertNotNull(more);Assert.assertTrue(more.performClick());layout();
    Assert.assertTrue(a.hasActiveSheet());Assert.assertTrue(more.performClick());layout();
-   Assert.assertFalse("same tab closes the sheet",a.hasActiveSheet());
+   Assert.assertFalse("same tab closes the sheet",a.hasActiveSheet());Assert.assertFalse("Closing More via its tab must not finish the Activity",a.isFinishing());
    Assert.assertEquals(7,a.data.players.size());Assert.assertNotNull(a.board);
   }
   View more=exact(a.root,"More");Assert.assertTrue(more.performClick());Assert.assertTrue(more.performClick());layout();
-  Assert.assertFalse("rapid tap toggles cleanly",a.hasActiveSheet());
+  Assert.assertFalse("rapid tap toggles cleanly",a.hasActiveSheet());Assert.assertFalse("Rapid toggling must not finish Activity",a.isFinishing());
  }
  @Test public void landscapeCloseMoreBothWays(){closeRoundTrips();}
+ @Test @Config(qualifiers="w411dp-h891dp-port-mdpi") public void phoneCloseMoreBothWays(){closeRoundTrips();}
+ @Test @Config(qualifiers="w411dp-h891dp-port-mdpi") public void arrangementGesturesDoNotFinishActivity(){
+  exact(a.root,"More").performClick();layout();
+  View expand=exact(a.root,"Expand arrangement editor");Assert.assertNotNull(expand);expand.performClick();layout();
+  View reset=exact(a.root,"Reset");Assert.assertNotNull(reset);reset.performClick();layout();Assert.assertFalse("Reset must not finish Activity",a.isFinishing());
+  View spacing=exact(a.root,"Seat spacing, 70 to 100 percent");Assert.assertTrue(spacing instanceof SeekBar);
+  SeekBar slider=(SeekBar)spacing;SeekBar.OnSeekBarChangeListener listener=Shadows.shadowOf(slider).getOnSeekBarChangeListener();listener.onStartTrackingTouch(slider);listener.onProgressChanged(slider,4,true);listener.onStopTrackingTouch(slider);layout();
+  Assert.assertEquals(90,a.data.arrangeSpacing);Assert.assertFalse("Slider release must not finish Activity",a.isFinishing());
+  slider.setPressed(true);listener.onStartTrackingTouch(slider);listener.onProgressChanged(slider,5,true);a.closeGrimTool();layout();Assert.assertFalse("Closing mid-gesture must not finish Activity",a.isFinishing());Assert.assertEquals(95,a.data.arrangeSpacing);
+ }
  @Test @Config(qualifiers="w840dp-h1200dp-port-mdpi") public void portraitCloseMoreBothWays(){closeRoundTrips();}
  @Test @Config(qualifiers="w1280dp-h800dp-land-mdpi") public void expandedCloseMoreBothWays(){closeRoundTrips();}
 }

@@ -38,13 +38,14 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
         spacingLabel.text="Seat spacing · ${data.arrangeSpacing}%"
         h.board?.requestLayout()
     }
-    private fun finish(){
+    // Avoid the Activity.finish() implicit receiver in with(h) UI callbacks.
+    private fun finishArrangementGesture(){
         if(!initiated)return
         initiated=false
         data.save();h.board?.let{it.requestLayout();it.invalidate();it.post{if(h.board===it)h.statusChanged()}};onChange.run()
     }
     private fun rotate(by:Int){
-        begin();data.arrangeFirst=Math.floorMod(data.arrangeFirst+by,seatCount);changed();finish();h.haptic()
+        begin();data.arrangeFirst=Math.floorMod(data.arrangeFirst+by,seatCount);changed();finishArrangementGesture();h.haptic()
     }
     fun view():LinearLayout=with(h){
         val root=vertical()
@@ -69,7 +70,7 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
         weighted(controls,vectorButton("undo-2","Move first seat back",Runnable{rotate(-1)}),2)
         weighted(controls,pill("Reset",false,Runnable{
             begin();data.arrangeFirst=0;data.arrangeStretchX=100;data.arrangeStretchY=100;data.arrangeSpacing=100
-            spacing.progress=6;changed();finish();haptic()
+            spacing.progress=6;changed();finishArrangementGesture();haptic()
         }),2)
         weighted(controls,vectorButton("rotate-cw","Move first seat forward",Runnable{rotate(1)}),2)
         add(detail,controls,-1,44,8)
@@ -83,16 +84,16 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
             override fun onProgressChanged(b:SeekBar,value:Int,fromUser:Boolean){
                 if(!fromUser)return
                 begin();data.arrangeSpacing=70+value*5;changed()
-                if(!b.isPressed)finish()
+                if(!b.isPressed)finishArrangementGesture()
             }
-            override fun onStopTrackingTouch(b:SeekBar){finish()}
+            override fun onStopTrackingTouch(b:SeekBar){finishArrangementGesture()}
         })
         add(detail,spacing,-1,44,0);add(root,detail,-1,-2,0)
         dimensions.text="Width ${data.arrangeStretchX}%   ·   Height ${data.arrangeStretchY}%"
         spacingLabel.text="Seat spacing · ${data.arrangeSpacing}%"
         root.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{
             override fun onViewAttachedToWindow(v:View){}
-            override fun onViewDetachedFromWindow(v:View){finish()}
+            override fun onViewDetachedFromWindow(v:View){finishArrangementGesture()}
         })
         root
     }
@@ -187,10 +188,10 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
                     }
                     changed();return true
                 }
-                MotionEvent.ACTION_POINTER_UP->{if(e.getPointerId(e.actionIndex)==activePointer){activePointer=-1;if(moved)finish();moved=false};return true}
+                MotionEvent.ACTION_POINTER_UP->{if(e.getPointerId(e.actionIndex)==activePointer){activePointer=-1;if(moved)finishArrangementGesture();moved=false};return true}
                 MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{activePointer=-1;
                     parent?.requestDisallowInterceptTouchEvent(false)
-                    if(moved)finish()else if(e.actionMasked==MotionEvent.ACTION_UP)performClick()
+                    if(moved)finishArrangementGesture()else if(e.actionMasked==MotionEvent.ACTION_UP)performClick()
                     return true
                 }
             }

@@ -4,6 +4,11 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 17: Grimoire hotfix
+
+- Fixed an unintended Activity exit when closing More, resetting the visual arrangement editor or releasing its spacing slider.
+- Existing games, layouts and appearance preferences are preserved.
+
 ## 9.0.0 Alpha 16: Native polish and Kotlin migration
 
 - QR codes now use the active theme's accent and background, with a clear quiet zone and a maximum tablet display size. Tap a code to switch contrast if a phone camera needs conventional polarity.

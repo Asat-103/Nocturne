@@ -1,0 +1,8 @@
+Alpha17 focused regression hotfix
+
+Root cause: ArrangementCustomization.view() uses with(h). The unqualified finish() in the detach callback, reset action and spacing SeekBar callbacks resolved to MainActivity.finish(), not the editor's own method. The Alpha16 bytecode confirms the Activity invocation. The actual Android phone emulator reproduced an app-request Activity finish (not a fatal exception). The method now has an unambiguous name, finishArrangementGesture(), and compiled callbacks reference the editor method.
+
+Before: 5/6 targeted tests fail when asserting that Activity remains alive, including the arrangement reset and phone/three tablet close configurations.
+After: 17/17 native regression tests (GrimMore15Spec, GrimFocus13Spec, AdaptiveBoard12Spec) pass. Six real touch round trips on the Android 37 phone emulator (1080 x 2400, 420 dpi), using both the X and More tab, left the app foreground and preserved the game. This was an in-place installation over Alpha16, not a physical handset test.
+All seven README capture/renderer tests passed; all 14 newly generated raw PNGs were byte-identical to Alpha16, so existing public display assets were retained without adding redundant files.
+APK: 28,340,091 bytes; SHA256 5c520d296dd713bfe51ea2bdae6c4f6a2c10cc6c531264d9576f4dd5720457a2. Version 9.0.0-alpha17, code 80134. ZIP integrity and DEX validated, v2/v3 signing verified against original certificate ec53113257be0cdfaea89f3ef10d172776bf6021274d4e0c103b9bf63930dd94.
