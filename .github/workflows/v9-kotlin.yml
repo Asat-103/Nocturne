@@ -76,6 +76,15 @@ jobs:
       - name: Verify all 181 official setup rules and randomized legal bags
         shell: bash
         run: KOTLINC="$PWD/kotlinc/bin/kotlinc" bash android/qa/check-setup08.sh
+      - name: Preserve unsigned CI build for local signing and verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-native-verification-build
+          path: |
+            android/out/work/aligned.apk
+            android/out/work/classes.jar
+          compression-level: 0
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         with:
           name: verified-kotlin-toolchain
