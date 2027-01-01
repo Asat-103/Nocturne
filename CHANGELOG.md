@@ -13,6 +13,8 @@ Back up your games and preferences before updating. APKs signed with the same in
 - Draw layout adapts to the keyboard, bluffs can include in-play roles, and the Storyteller can arrange seats before a simultaneous Town draw. Town replaces Towns throughout the app.
 - A skippable, replayable animated app tour explains interaction gestures.
 
+**Verification:** All 149 integrated regression cases passed after targeted corrections and reruns; final signed build passed the 26-case controls/pull/screenshot suite and seven adaptive settings tests. All ten freshly rendered README screenshots match the integrated candidate. Six actual Android emulator More open/close cycles passed. APK: 28,774,267 bytes; SHA-256 `7f6d2ee88cacc55a4302073e45e1df53d0c51f39eca840363199899df7302fea`. Physical radio, foldable and ARM64 checks remain separate. [Detailed results](android/qa/ALPHA19-INTEGRATED-RESULT.md).
+
 ## 9.0.0 Alpha 18: Kotlin migration
 
 - Native production source passes 95% Kotlin by bytes, including after generated logo data is excluded. No duplicate Java implementations are retained.
