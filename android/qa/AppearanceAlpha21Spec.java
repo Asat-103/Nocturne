@@ -20,7 +20,8 @@ public class AppearanceAlpha21Spec {
         Assert.assertTrue(modes.getChildAt(0).performClick());r=layout(a);Assert.assertEquals("light",a.data.theme);
         Assert.assertTrue(get(r,"theme-preset:Druid").performClick());r=layout(a);Assert.assertEquals("light",a.data.theme);Assert.assertEquals("green",a.data.accent);Assert.assertEquals("forest",a.data.backgroundPalette);
         modes=(ViewGroup)get(r,"appearance-mode-selector");modes.getChildAt(2).performClick();r=layout(a);Assert.assertEquals("midnight",a.data.theme);Assert.assertTrue(get(r,"theme-preset:Druid").isSelected());
-        for(String palette:List.of("Nocturne","Sapphire","Rosewood","Druid","Amethyst","Amber","Monochrome","Verdigris"))
+        Assert.assertEquals("Monochrome",ThemePresets.INSTANCE.getVALUES().get(7).getName());
+        for(String palette:List.of("Nocturne","Sapphire","Rosewood","Druid","Amethyst","Amber","Verdigris","Monochrome"))
             Assert.assertNotNull(get(r,"theme-preset:"+palette));
         get(r,"theme-preset:Monochrome").performClick();r=layout(a);
         Assert.assertEquals("midnight",a.data.theme);Assert.assertEquals("monochrome",a.data.accent);Assert.assertEquals("grey",a.data.backgroundPalette);

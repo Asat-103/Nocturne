@@ -25,9 +25,10 @@ developer's edits. Source checkpoints and APKs belong in release archives, not c
   Do not put credentials, signing keys, private backups, game state or
   personal information in Git. Use the existing private key to preserve the
   installed application's identity. Confirm the certificate after signing.
-- The Windows developer can run the Bash recipe in WSL with a local SDK/JDK,
-  or use an equivalent clean Linux build/CI. Keep unpacked toolchains outside
-  the Git working tree. GitHub CI builds with an ephemeral test identity,
+- The maintained native Windows entry point is `python android/build-windows.py`;
+  see [Windows build and renderer](android/BUILD-WINDOWS.md). On the original
+  development PC the installed resource linker can be passed with `--aapt2`.
+  Keep toolchains outside the checkout. GitHub CI uses an ephemeral test signer,
   not the private update certificate.
 
 ## Architecture
@@ -42,7 +43,7 @@ create a second version of shared buttons, tokens, logos or character views.
 Extract a real feature with equivalent behavior when migrating Java to Kotlin;
 measure production source **bytes**, excluding generated logo profile data and
 QA fixtures, not filename counts. Run `python android/qa/kotlin-source-share.py --require-100`
-to check the source ratio with normalized line endings; Alpha19 is 100% Kotlin.
+to check the source ratio with normalized line endings; Alpha19 onward is 100% Kotlin.
 
 `GrimoireData` and its persistence helpers own saved games, roles and user
 preferences. `RoleRepository` shares artwork. `OfficialReleaseCatalog` and
@@ -94,6 +95,6 @@ same seven-second limit and no replay. Prior private archives remain private.
 
 Use `android/qa/check-setup08.sh` for the pure setup planner. For reproducible native renderer setup, run `bash android/qa/renderer/bootstrap.sh` once (downloads test-only dependencies), then `bash android/qa/renderer/run-native.sh TestClassName` with SDK configured and a matching compiled build. Do not commit the downloaded jars or test outputs. The QA
 classes cover actual Android/native and local-authority regressions. Inspect
-the previous `android/qa/ALPHA*-INTEGRATED-RESULT.txt` reports for scope;
+the previous `android/qa/ALPHA*-INTEGRATED-RESULT.md` reports for scope;
 do not mistake synthetic tests for a physical tablet, iPhone Safari or
 multi-device RF playtest.

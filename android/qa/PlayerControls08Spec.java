@@ -101,7 +101,7 @@ public class PlayerControls08Spec {
         View disclosure=tools.findViewWithTag("grim-more-arrangement-disclosure");Assert.assertNotNull(disclosure);if(!disclosure.isSelected())tap(disclosure);tools=page(a,true);
         View small=tools.findViewWithTag("grim-token-size-smaller"),large=tools.findViewWithTag("grim-token-size-larger"),slider=tools.findViewWithTag("grim-token-scale");
         Assert.assertNotNull(small);Assert.assertNotNull(large);Assert.assertNotNull(slider);
-        Assert.assertTrue(small.getMeasuredWidth()<large.getMeasuredWidth());Assert.assertEquals(0,((ViewGroup)slider.getParent()).indexOfChild(small));Assert.assertEquals(2,((ViewGroup)slider.getParent()).indexOfChild(large));
+        Assert.assertEquals("Equal accessible touch targets",small.getMeasuredWidth(),large.getMeasuredWidth());Assert.assertTrue(small.getMeasuredWidth()>=a.dp(48));Assert.assertTrue("Visual circle sizes remain distinct",((ViewGroup)small).getChildAt(0).getMeasuredWidth()<((ViewGroup)large).getChildAt(0).getMeasuredWidth());Assert.assertEquals(0,((ViewGroup)slider.getParent()).indexOfChild(small));Assert.assertEquals(2,((ViewGroup)slider.getParent()).indexOfChild(large));
         a.finish();
     }
     @Test public void largeHorizontalSpacingRemainsOneCompactRule(){

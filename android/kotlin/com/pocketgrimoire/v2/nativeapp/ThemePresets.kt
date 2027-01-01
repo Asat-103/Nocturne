@@ -18,8 +18,8 @@ internal object ThemePresets {
         Preset("Druid","green","forest"),
         Preset("Amethyst","violet","charcoal"),
         Preset("Amber","gold","sepia"),
-        Preset("Monochrome","monochrome","grey"),
-        Preset("Verdigris","teal","charcoal")
+        Preset("Verdigris","teal","charcoal"),
+        Preset("Monochrome","monochrome","grey")
     )
     fun index(mode:String,accent:String,background:String)=VALUES.indexOfFirst{it.accent==accent&&it.background==background}
     val MODES=arrayOf("light","dark","midnight")

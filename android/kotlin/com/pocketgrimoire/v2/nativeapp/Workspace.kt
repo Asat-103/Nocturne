@@ -26,11 +26,10 @@ internal class Workspace(private val host: MainActivity, private val geometry: A
         val base = vertical()
         val inset = dp(14f)
         val topInset=if(AdaptiveHeaderChrome.flatRail(geometry)&&page.ownsScroll){
-            if(page==Page.TOWNS)AdaptiveHeaderChrome.railInset(geometry) else AdaptiveHeaderChrome.controlTop(host,geometry)
+            AdaptiveHeaderChrome.controlTop(host,geometry)
         } else dp(when {
             !page.ownsScroll -> 4f
-            page == Page.GLOSSARY -> 6f
-            else -> 12f
+            else -> 8f
         })
         base.setPadding(inset,topInset,inset,dp(18f))
         val shell = if (page.ownsScroll) base else vertical()
@@ -74,7 +73,7 @@ internal class Workspace(private val host: MainActivity, private val geometry: A
             Page.WIKI -> "Wiki"
             else -> "Settings"
         }
-        val header = row().apply { if(AdaptiveHeaderChrome.flatRail(geometry))tag="adaptive-page-header" }
+        val header = row().apply { tag="adaptive-page-header" }
         val label = title(caption, 23f)
         if (page == Page.GLOSSARY) label.tag = "catalogue-page-title"
         fitLine(label, 10f, 23f)
@@ -91,8 +90,7 @@ internal class Workspace(private val host: MainActivity, private val geometry: A
             }
         })
         if (hinged) header.addView(View(host), LayoutParams(0, 1, 1f))
-        val action = if (page == Page.SETTINGS) vectorButton("x", "Close Settings") { closeSettings() }
-            else vectorButton("material:settings", "Settings") { navigateHomeTab(4) }
+        val action = sharedSettingsButton(page == Page.SETTINGS)
         val side = catalogueControlHeightPx()
         header.addView(action, LayoutParams(side, side))
         if (page == Page.SCRIPTS) bindScriptHeader(header, label)

@@ -47,8 +47,8 @@ public class TownsAdaptiveAlpha15Spec {
    View left=group.getChildAt(0),right=group.getChildAt(1);
    Assert.assertTrue("Feature gutter",right.getLeft()-left.getRight()>=a.dp(4));Assert.assertTrue("Equal column widths",Math.abs(left.getWidth()-right.getWidth())<=1);
    for(int col=0;col<2;col++){
-    ViewGroup cell=(ViewGroup)group.getChildAt(col);TextView label=(TextView)cell.getChildAt(1);
-    Assert.assertTrue("Centred icon and text",Math.abs(cell.getChildAt(0).getLeft()+label.getRight()-cell.getWidth())<=a.dp(2)); Assert.assertEquals(Gravity.CENTER,label.getGravity()); Assert.assertTrue("Text has remaining room",label.getWidth()>a.dp(24));Assert.assertEquals("Full visible text",label.getText().length(),label.getLayout().getLineEnd(label.getLineCount()-1));
+    ViewGroup cell=(ViewGroup)group.getChildAt(col);TextView label=(TextView)cell.getChildAt(0);
+    Assert.assertTrue("Centred icon and text",Math.abs(label.getLeft()+label.getRight()-cell.getWidth())<=a.dp(2)); Assert.assertEquals(Gravity.CENTER,label.getGravity());Assert.assertEquals(1,((android.text.Spanned)label.getText()).getSpans(0,label.length(),android.text.style.ImageSpan.class).length); Assert.assertTrue("Text has remaining room",label.getWidth()>a.dp(24));Assert.assertEquals("Full visible text",label.getText().length(),label.getLayout().getLineEnd(label.getLineCount()-1));
    }
   }
   Bitmap art=a.data.image("historical-ink/town.webp");Assert.assertNotNull(art);Assert.assertTrue(art.hasAlpha());Assert.assertTrue(art.getWidth()>art.getHeight());

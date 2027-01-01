@@ -46,7 +46,7 @@ internal class HomeScriptsScreen(private val h:MainActivity) {
             val index=base.indexOfChild(header)
             val previous=header.layoutParams
             base.removeView(header)
-            val morph=FrameLayout(h).apply{clipChildren=true;clipToPadding=true}
+            val morph=FrameLayout(h).apply{tag="stationary-header-group";clipChildren=true;clipToPadding=true}
             val shortHeader=aw.widthDp>=600&&aw.heightDp<480
             val area=LinearLayout.LayoutParams(-1,catalogueControlHeightPx()+(if(shortHeader)0 else catalogueHeaderTopPx()))
             if(previous is LinearLayout.LayoutParams)area.setMargins(previous.leftMargin,previous.topMargin,previous.rightMargin,previous.bottomMargin)

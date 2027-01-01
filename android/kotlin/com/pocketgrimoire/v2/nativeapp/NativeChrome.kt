@@ -80,7 +80,7 @@ internal class NativeChrome(private val h: MainActivity) {
     fun settingsTextureShader(type:String?,tone:Int):BitmapShader?{
         val material=AppearanceDesign.texture(type)
         val bright=brightSurface(tone)
-        if(material=="paper")return authenticParchment(bright)?:AppearanceDesign.shader(type,tone,density)
+        if(material=="paper")return authenticParchment(bright)
         if(material!="grain")return AppearanceDesign.shader(type,tone,density)
         if(bright)lightMaterialGrain?.let{return it}else darkMaterialGrain?.let{return it}
         val n=192;val lightPixels=IntArray(n*n);val darkPixels=IntArray(n*n);val random=Random(0x4e6f637475726e65L)
@@ -108,31 +108,41 @@ internal class NativeChrome(private val h: MainActivity) {
         return if(bright)ls else ds
     }
     /**
-     * Reuse the authentic paper texture already bundled for character tokens.
-     * The plain strip excludes the medallion and circular cutout. Mirrored
-     * tiling is seamless, and luminance relief adapts to the current theme.
+     * Real token stock's fine fibre grain, not the decorative/stained token face.
+     * Remove uneven local exposure and use a deliberately low-contrast range:
+     * maximum strength remains similar to the old parchment at 7%.
+     * Mirrored tiles are seamless without adding synthetic noise or new assets.
      */
     private fun authenticParchment(bright:Boolean):BitmapShader?{
         if(bright)lightParchment?.let{return it}else darkParchment?.let{return it}
-        val source=data.imageAt("token/nocturne-paper.webp",512)?:return null
-        val x=(source.width*.326f).toInt();val y=(source.height*.115f).toInt()
-        val width=(source.width*.326f).toInt().coerceAtLeast(1)
-        val height=(source.height*.091f).toInt().coerceAtLeast(1)
-        if(x+width>source.width||y+height>source.height)return null
+        val source=data.image("token/character-token-noise.webp")?:return null
+        val width=source.width;val height=source.height
+        if(width<5||height<5)return null
         val pixels=IntArray(width*height)
-        source.getPixels(pixels,0,width,x,y,width,height)
-        fun tone(pixel:Int)=(Color.red(pixel)*3+Color.green(pixel)*6+Color.blue(pixel))/10f
-        val mean=pixels.sumOf{tone(it).toDouble()}.toFloat()/pixels.size
-        val deviation=(pixels.sumOf{kotlin.math.abs(tone(it)-mean).toDouble()}.toFloat()/pixels.size*2.5f).coerceAtLeast(5f)
+        source.getPixels(pixels,0,width,0,0,width,height)
+        val lum=FloatArray(pixels.size){i->
+            val pixel=pixels[i]
+            (Color.red(pixel)*3+Color.green(pixel)*6+Color.blue(pixel))/10f
+        }
+        fun mirror(i:Int,n:Int):Int=when{ i<0->-i; i>=n->2*n-2-i;else->i }
+        val relief=FloatArray(pixels.size)
+        var absolute=0f
+        for(y in 0 until height)for(x in 0 until width){
+            var local=0f
+            for(dy in -2..2)for(dx in -2..2)local+=lum[mirror(y+dy,height)*width+mirror(x+dx,width)]
+            val i=y*width+x;val r=lum[i]-local/25f
+            relief[i]=r;absolute+=kotlin.math.abs(r)
+        }
+        val normal=(absolute/relief.size*2.5f).coerceAtLeast(10f)
         for(i in pixels.indices){
-            val relief=((tone(pixels[i])-mean)/deviation).coerceIn(-1f,1f)
-            val alpha=(4+kotlin.math.abs(relief)*110).toInt()
-            val tint=if(relief<0){if(bright)0x382d20 else 0x000000}else{if(bright)0xffffff else 0xeee3c9}
-            pixels[i]=(alpha shl 24) or tint
+            val r=(relief[i]/normal).coerceIn(-1f,1f)
+            val cap=if(bright){if(r>=0f)21 else 6}else{if(r>=0f)6 else 24}
+            val alpha=Math.round(kotlin.math.abs(r)*cap)
+            pixels[i]=(alpha shl 24) or if(r>=0f)0xffffff else 0
         }
         val bitmap=Bitmap.createBitmap(pixels,width,height,Bitmap.Config.ARGB_8888)
         val shader=BitmapShader(bitmap,Shader.TileMode.MIRROR,Shader.TileMode.MIRROR)
-        val scale=maxOf(.75f,density*1.55f)
+        val scale=maxOf(.80f,density*.95f)
         shader.setLocalMatrix(Matrix().apply{setScale(scale,scale)})
         if(bright)lightParchment=shader else darkParchment=shader
         return shader

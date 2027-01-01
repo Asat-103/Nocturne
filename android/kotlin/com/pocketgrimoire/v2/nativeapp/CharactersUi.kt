@@ -147,7 +147,7 @@ internal class CharactersUi(@JvmField val a:MainActivity){
         if(pageHeader!=null){
             (pageHeader.parent as? ViewGroup)?.removeView(pageHeader)
             headerTitle=pageHeader.findViewWithTag<TextView>("catalogue-page-title")
-            val morph=FrameLayout(a).apply{clipChildren=true}
+            val morph=FrameLayout(a).apply{tag="stationary-header-group";clipChildren=true}
             headerMorph=morph
             shell.addView(morph,LinearLayout.LayoutParams(-1,if(wideHeader||shortHeader)touch() else maxOf(dp(99f),touch()*2+dp(3f))))
             morph.addView(pageHeader,FrameLayout.LayoutParams(-1,touch(),Gravity.TOP))

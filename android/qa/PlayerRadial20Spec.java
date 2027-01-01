@@ -31,7 +31,12 @@ public class PlayerRadial20Spec {
   void press(){event(MotionEvent.ACTION_DOWN,x,y);}
   PlayerRadialMenu.Plan plan(){return PlayerRadialMenu.INSTANCE.plan(board.getWidth(),board.getHeight(),a.getResources().getDisplayMetrics().density,x,y,board.actualTokenDiameterPx()*.56f,PlayerRadialMenu.INSTANCE.actions(a,a.data,a.data.players.get(0)));}
   @Test public void quickTapAndMoveAndCancelledHold(){press();idle(200);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(1,host.taps);press();event(MotionEvent.ACTION_MOVE,x+70,y+65);idle(1300);event(MotionEvent.ACTION_UP,x+70,y+65);Assert.assertEquals(0,host.actions);layout();float[] center=board.publicSeatCenters()[0];x=center[0]*board.getWidth();y=center[1]*board.getHeight();press();idle(1100);event(MotionEvent.ACTION_CANCEL,x,y);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(0,host.actions);}
-  @Test public void deliberateSelectionAndNoActionOnStationaryRelease(){press();idle(1150);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(0,host.actions);Assert.assertEquals(0,host.taps);var plan=plan();Assert.assertNotNull(plan);var first=plan.getTargets().get(0);press();idle(1100);event(MotionEvent.ACTION_MOVE,first.getX(),first.getY());idle(10);event(MotionEvent.ACTION_UP,first.getX(),first.getY());Assert.assertEquals(1,host.actions);Assert.assertEquals("shroud",host.action);}
+  @Test public void fastHoldPolicyAndDeviceAccessibility(){
+    var menu=PlayerRadialMenu.INSTANCE;
+    Assert.assertEquals(280L,menu.holdDelay(400));Assert.assertEquals(280L,menu.holdDelay(500));
+    Assert.assertEquals(250L,menu.holdDelay(250));Assert.assertEquals(1000L,menu.holdDelay(1000));Assert.assertEquals(1500L,menu.holdDelay(1500));
+  }
+  @Test public void deliberateSelectionAndNoActionOnStationaryRelease(){long hold=PlayerRadialMenu.INSTANCE.holdDelay();press();idle(hold+25);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(0,host.actions);Assert.assertEquals(0,host.taps);var plan=plan();Assert.assertNotNull(plan);var first=plan.getTargets().get(0);press();idle(hold+25);event(MotionEvent.ACTION_MOVE,first.getX(),first.getY());idle(10);event(MotionEvent.ACTION_UP,first.getX(),first.getY());Assert.assertEquals(1,host.actions);Assert.assertEquals("shroud",host.action);}
   @Test public void offCentreHoldAndDirectionalRelease(){
     float near=x+board.actualTokenDiameterPx()*.16f;var p=plan();Assert.assertNotNull(p);
     var first=p.getTargets().get(0);float dx=first.getX()-p.getX(),dy=first.getY()-p.getY();float distance=(float)Math.hypot(dx,dy);

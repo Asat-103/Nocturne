@@ -4,6 +4,17 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 25: Stationary navigation and visual refinement
+
+- One retained navigation bar and Settings control follow Home routes across phone, tablet and fold-aware layouts. Page content moves underneath the stationary header, whose titles and route-specific controls crossfade. Settings retains its top-origin motion.
+- Quick predictive Back gestures finish the existing movement instead of jumping to the destination. Nested pages, panels and physical pull gestures use their actual transition paths; private reveal windows remain protected.
+- Radial menus open after a 280 ms default hold while longer system touch-and-hold accessibility settings remain respected. The drag threshold and selection semantics are unchanged.
+- The Home title gains a small Alpha stage chip, which sits beside the compact wordmark. Settings uses a single Theme heading; Monochrome is last. Parchment reuses quiet fine token-stock grain, with the maximum strength near the former 7% intensity.
+- Town feature icons are inline with centered text, including when the phrase wraps. The touch-target regression now checks equal accessible hit areas and distinct visible circle sizes.
+- Repository contributor guide and beta readiness checklist document the one-checkout workflow, physical-game checks and release verification.
+
+**Verification:** 173 final native cases passed; fourteen README captures refreshed. Original signing identity preserved. [Detailed results](android/qa/ALPHA25-INTEGRATED-RESULT.md).
+
 ## 9.0.0 Alpha 24: Interaction and physical detail
 
 - Token scale controls have step buttons, shorter travel, fewer redraws, and defer persistence until a gesture ends. Script surfaces fade along with Arrange and Display during adjustment.

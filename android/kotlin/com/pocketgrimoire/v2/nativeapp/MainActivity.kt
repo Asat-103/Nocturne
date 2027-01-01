@@ -513,12 +513,15 @@ fun toast(s:String){val w=if(privateLayers.isNotEmpty()) privateLayers.peek().di
 fun homeBackTab()=navigationScenes.previousRoute()
 fun hasTabHistory()=navigationScenes.hasPreviousRoute()
 fun goBackHomeRoute() { navigationScenes.backRoute(!completingPredictiveBack) }
+fun isCompletingPredictiveBack()=completingPredictiveBack
 fun layoutBackLayer(layer:View,host:View){if(host.width>0&&host.height>0){layer.measure(View.MeasureSpec.makeMeasureSpec(host.width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(host.height,View.MeasureSpec.EXACTLY));layer.layout(0,0,host.width,host.height)}}
 fun visibleHomeRoutes():ArrayList<Int>{val routes=arrayListOf(0);for(key in GrimoireData.normalizeHomeTabs(data.homeTabOrder)){val n=key.toInt();if(n!=2&&data.homeTabVisible(n))routes.add(n)};return routes}
 fun homeSlideDirection(from:Int,to:Int):Int{if(from==to)return 0;val routes=visibleHomeRoutes();val a=routes.indexOf(from);val b=routes.indexOf(to);if(a>=0&&b>=0)return b.compareTo(a);return when{to==4||to==3->1;from==4||from==3->-1;to==0->-1;else->1}}
 fun scroll(content:LinearLayout):ScrollView=PanelScrollbars.create(this).also{it.isFillViewport=false;it.clipToPadding=false;it.overScrollMode=View.OVER_SCROLL_IF_CONTENT_SCROLLS;it.addView(content,FrameLayout.LayoutParams(-1,-2))}
 fun ensureTownUi(){if(townUi==null){val ui=TownUi(this);townUi=ui;data.onSaved=Runnable{ui.onGrimSaved()}}}
-fun homeTabs(){val base=root?:return;liveHomeNav(base)?.let{if(it.parent===base)base.removeView(it)};val routes=visibleHomeRoutes();val inGame=data.hasActiveSession();val w=AdaptiveWindow.of(this);when{w.rail()->renderAdaptiveRail(routes,inGame);w.separatingHinge()!=null->renderFoldNavigation(routes,inGame,w);else->HomeNavigationUi.mountPhone(this,routes,inGame,w)}}
+fun homeTabs(){navigationScenes.mountHomeNavigation()}
+fun sharedSettingsButton(close:Boolean=false):TextView=navigationScenes.settingsButton(close)
+fun progressStationaryBack(f:Float):Boolean=navigationScenes.progressStationaryBack(f)
 fun commitHomeNavigationOrder(visible:List<Int>){data.homeTabOrder=HomeNavigationPolicy.mergeVisible(data.homeTabOrder,visible);homeLayers.clear();data.save();homeTabs()}
 fun homeTabLabel(id:Int)=when(id){0->"Home";8->"Grimoire";1->"Scripts";2->"Saved";5->"Town";6->"Glossary";else->"Wiki"}
 fun homeTabIcon(id:Int)=when(id){0->"material:home";8->"grimoire-book";1->"material:library_books";2->"material:bookmark_border";5->"users";6->"book-closed-marked";else->"book-open-text"}
@@ -1035,8 +1038,10 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
             var isFolder=false
             var tx=0f;var ty=0f
             var edge=android.window.BackEvent.EDGE_LEFT
+            var lastProgress=0f
+            var completion:android.animation.ValueAnimator?=null
             override fun onBackStarted(e:android.window.BackEvent){
-                local?.close();val p=target.get();preview=p;local=localPreview(p);label=currentFolder();isFolder=folder.get()&&label!=null;edge=e.swipeEdge
+                val priorCompletion=completion;completion=null;priorCompletion?.cancel();lastProgress=0f;local?.close();val p=target.get();preview=p;local=localPreview(p);label=currentFolder();isFolder=folder.get()&&label!=null;edge=e.swipeEdge
                 if(p!=null){
                     p.animate().cancel();p.alpha=1f;tx=p.translationX;ty=p.translationY
                     if(p===sheetSurface){prepareSheetBackLayer();if(sheetHistory.isNotEmpty())sheet?.window?.setDimAmount(.18f)}
@@ -1044,8 +1049,14 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
                 }
             }
             override fun onBackProgressed(e:android.window.BackEvent){
-                val p=preview?:return;if(data.reduceMotion)return
-                val f=e.progress;local?.let{it.move(f,if(edge==android.window.BackEvent.EDGE_LEFT)1 else -1);return}
+                val p=preview?:return;lastProgress=e.progress;if(data.reduceMotion)return
+                applyBackProgress(p,e.progress)
+            }
+            private fun applyBackProgress(p:View,f:Float){
+                // Private reveals are dismissed by their own secure window; never
+                // translate them away to preview the Storyteller's board.
+                if(p===privateOverlayView||screen=="private"||screen=="draw")return
+                local?.let{it.move(f,if(edge==android.window.BackEvent.EDGE_LEFT)1 else -1);return}
                 val folderLabel=label
                 if(isFolder&&folderLabel!=null){setFolderMotion(folderLabel,folderTravel(folderLabel,folderFor(folderLabel))*f);return}
                 val d=maxOf(1,if(p===sheetSurface)p.height else p.width).toFloat()
@@ -1053,11 +1064,12 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
                 val pull=activePage?.edgePullKey
                 when {
                     p===sheetSurface&&pull!=null->setMovingOffset(pull,p,folderTravel(pull,p)*f)
-                    p===sheetSurface->{p.translationY=ty+d*.65f*f;p.translationX=tx;if(p===dockSurface)positionDock(maxOf(0,Math.round(d*(1-f*.65f))),false)}
-                    p===root&&screen=="home"&&currentHomeTab==4->{p.translationY=ty-p.height*.17f*f;p.alpha=1f-f*.65f}
+                    p===sheetSurface->{p.translationY=ty+d*f;p.translationX=tx;if(p===dockSurface)positionDock(maxOf(0,Math.round(d*(1-f))),false)}
+                    p===root&&progressStationaryBack(f)->Unit
+                    p===root&&screen=="home"&&currentHomeTab==4->Unit
                     p===root&&slideContent!=null&&rootBackPreview!=null->{val dir=homeSlideDirection(currentHomeTab,homeBackTab());slideContent?.translationX=-dir*d*f;rootBackPreview?.translationX=dir*d*(1-f);slideIndicator?.x=slideIndicatorX+(slideIndicatorTarget-slideIndicatorX)*f}
                     p===root&&rootBackPreview==null||hasSettingsSubpage()&&p===settingsHub?.scroller()->Unit
-                    else->p.translationX=tx+direction*d*.80f*f
+                    else->p.translationX=tx+direction*d*f
                 }
             }
             override fun onBackCancelled(){
@@ -1073,16 +1085,33 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
                         slideIndicator?.animate()?.x(slideIndicatorX)?.setDuration(duration)?.start()
                     }
                     val oldRootLayer=rootBackPreview;val oldSheetLayer=sheetBackPreview
+                    if(p===root&&progressStationaryBack(0f))clearBackLayers()
                     p.animate().translationX(tx).translationY(ty).alpha(1f).setDuration(duration).withEndAction{if(rootBackPreview===oldRootLayer&&sheetBackPreview===oldSheetLayer)clearBackLayers()}.start()
                     if(p===dockSurface)positionDock(p.height,true)
                     if(p===sheetSurface)sheet?.window?.setDimAmount(if(sheetHistory.isEmpty()).64f else .30f)
                 };preview=null
             }
             override fun onBackInvoked(){
-                local?.close();local=null;val old=preview;preview=null
-                if(old!=null&&!isFolder&&old!==dockSurface&&old!==sheetSurface){old.translationX=tx;old.translationY=ty;old.alpha=1f}
-                clearBackLayers();completingPredictiveBack=old!=null
-                try{commit.run()}finally{completingPredictiveBack=false}
+                val old=preview;preview=null
+                val localScene=local;val stationary=old===root&&navigationScenes.hasStationaryBack();val visualCompletion=old!=null&&old!==privateOverlayView&&screen!="private"&&screen!="draw"&&(stationary||localScene!=null||old!==root&&!(hasSettingsSubpage()&&old===settingsHub?.scroller())||rootBackPreview!=null||isFolder)
+                fun finish(completed:Boolean){
+                    localScene?.close();local=null
+                    if(old!=null&&!isFolder&&old!==dockSurface&&old!==sheetSurface){old.translationX=tx;old.translationY=ty;old.alpha=1f}
+                    clearBackLayers();completingPredictiveBack=completed
+                    try{commit.run()}finally{completingPredictiveBack=false}
+                }
+                // Fast swipes often invoke Back at very low progress. Continue the
+                // same live transition to completion; do not reset to the start
+                // or replace the visible page with a hard cut.
+                if(!data.reduceMotion&&visualCompletion){
+                    val start=lastProgress.coerceIn(0f,1f)
+                    val animation=android.animation.ValueAnimator.ofFloat(start,1f);completion=animation
+                    animation.duration=(220f*(1f-start)).toLong().coerceIn(65L,220L);animation.interpolator=android.view.animation.DecelerateInterpolator()
+                    animation.addUpdateListener{if(completion===animation){val f=it.animatedValue as Float;old?.let{v->applyBackProgress(v,f)}}}
+                    animation.addListener(object:android.animation.AnimatorListenerAdapter(){override fun onAnimationEnd(animator:android.animation.Animator){if(completion===animation){completion=null;if(stationary&&root!==old){clearBackLayers();return};finish(true)}}})
+                    animation.start();return
+                }
+                finish(old!=null&&lastProgress>.85f)
             }
         }else android.window.OnBackInvokedCallback{commit.run()}
         w.onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,cb)

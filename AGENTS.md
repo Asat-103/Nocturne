@@ -1,0 +1,12 @@
+# Nocturne contributor and coding-agent guide
+
+Read `DEVELOPMENT.md`, `android/BUILD-WINDOWS.md`, and `android/docs/BETA-READINESS.md`. This repository's `v9/rebuild` branch is the Android app. Stay in the existing checkout and version control; do not create a duplicate project or replace the user's edits.
+
+- Android-first. Native Android production code is Kotlin, Views and Canvas. Browser player assets are intentional. Preserve local data, offline saved scripts/art, all game mechanics, privacy and package/signing compatibility.
+- Start with shared components rather than per-screen duplicates. Keep stationary navigation chrome, header action and predictable physical directions; animate content and keep touch targets and insets correct. Respect Reduce Motion and accessibility settings. Phone and tablet/foldable layouts are separately designed, not scaled copies.
+- No AI-generated artwork. Use supplied or verifiable licensed artwork and record provenance. Do not claim a user-supplied reference has a specific license if it is unknown. Keep the app compact.
+- Keep public copy succinct and descriptive, no em dashes. Use Title Case for app-owned buttons/headings but preserve authored names, abilities, URLs and saved/model keys. README images must be actual current renderer exports, not mockups.
+- Run native tests on a final matching build. Use the Windows recipe locally, or the repository workflow. Do not edit production while the integrated compile or renderer is using it. Review screenshots and test actual entry paths, including back, keyboard, animation, long presses and rapid repeated interactions. Record real hardware limitations honestly.
+- Versioned APKs and release tags are immutable. Never commit SDKs, APKs, private backups, active game state, credentials, or signing keys. Use the original signing key only within the authorized machine. Verify package, code, signer, hash and exact release asset before publication. Do not publish an unsigned or test-signed app as an update.
+- Public prerelease publication is authorized only for requested releases. Do not force push or overwrite existing releases; fetch and reconcile concurrent commits. Update README download link after publication. Keep `CHANGELOG.md`, QA report and current screenshots in sync with the exact tagged source.
+- Beta readiness: do not assume renderer success proves physical-device smoothness or network reliability. Confirm the real-game, keyboard, camera, foldable and multiplayer checklist before a beta release.

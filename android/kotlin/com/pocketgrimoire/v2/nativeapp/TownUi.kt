@@ -79,7 +79,7 @@ internal class TownUi(h:MainActivity):TownGameController(h){
         val info=col();val t=heading(title,22)
         if(!back&&title=="Town"&&LOCAL_ONLY){val titleRow=h.row();titleRow.gravity=Gravity.CENTER_VERTICAL;t.setSingleLine(true);t.ellipsize=null;t.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);val titleWidth=kotlin.math.ceil(t.paint.measureText(title)).toInt()+h.dp(4f);titleRow.addView(t,LinearLayout.LayoutParams(titleWidth,-2));val details=h.bareIcon("info","About Town",Runnable{});IconGlyph.apply(details,"info",GOLD,17,false);details.setPadding(0,0,0,0);details.tag="towns-info";details.setOnClickListener(::showTownsInfo);titleRow.addView(details,LinearLayout.LayoutParams(h.touchSize(),h.touchSize()));add(info,titleRow,-2,0)}else{h.fitLine(t,13f,22f);add(info,t,29,0)}
         if(subtitle.isNotEmpty()){val sub=label(subtitle,11,MUTED);h.fitLine(sub,10f,11f);add(info,sub,19,0)}
-        r.addView(info,LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(h.dp(if(back)9f else 0f),0,h.dp(7f),0)});if(secondary!=null)r.addView(h.vectorButton(glyph,spoken,secondary),h.lp(48,48));add(page,r,55,9)
+        r.addView(info,LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(h.dp(if(back)9f else 0f),0,h.dp(7f),0)});if(secondary!=null)r.addView(if(!back&&spoken=="Settings")h.sharedSettingsButton()else h.vectorButton(glyph,spoken,secondary),h.lp(48,48));add(page,r,55,9)
     }
     override fun townsFeatures(compact:Boolean):LinearLayout{
         val features=col().apply{
@@ -99,10 +99,15 @@ internal class TownUi(h:MainActivity):TownGameController(h){
             val row=h.row().apply{gravity=Gravity.CENTER_VERTICAL;tag="town-feature-row-${i/2}"}
             for(j in i..i+1){
                 val cell=h.row().apply{gravity=Gravity.CENTER;tag="town-feature-$j";minimumHeight=h.dp(if(compact)32f else 38f);setPadding(h.dp(4f),h.dp(4f),h.dp(4f),h.dp(4f))}
-                val icon=image(glyphs[j],GOLD,if(compact)17 else 20)
-                val size=if(compact)24 else 28;cell.addView(icon,h.lp(size,size))
-                val word=label(labels[j],if(compact)12 else 14,TEXT).apply{gravity=Gravity.CENTER;typeface=AppTypography.body(h,h.data.bodyFont)}
-                cell.addView(word,LinearLayout.LayoutParams(-2,-2).apply{leftMargin=h.dp(5f)})
+                val word=label(labels[j],if(compact)12 else 14,TEXT).apply{
+                    gravity=Gravity.CENTER;typeface=AppTypography.body(h,h.data.bodyFont)
+                    IconGlyph.apply(this,glyphs[j],GOLD,if(compact)17 else 20,true)
+                    // The icon and first word are one inline run; line wrapping
+                    // cannot strand the icon at the left edge of a centered cell.
+                    val inline=android.text.SpannableStringBuilder(text);if(inline.length>=3&&inline[0]=='\uFFFC')inline.replace(1,3,"\u00a0");text=inline
+                    contentDescription=labels[j]
+                }
+                cell.addView(word,LinearLayout.LayoutParams(-2,-2))
                 row.addView(cell,LinearLayout.LayoutParams(0,-2,1f).apply{if(j>i)leftMargin=h.dp(7f)})
             }
             block.addView(row,LinearLayout.LayoutParams(-1,-2).apply{if(i>0)topMargin=h.dp(3f)})
@@ -129,7 +134,11 @@ internal class TownUi(h:MainActivity):TownGameController(h){
     fun backTarget():View?=secureOverlay?:remoteDrawOverlay?:pages.peekLast()
     override fun goBack(){
         if(secureOverlay!=null){closeSecure();return};if(remoteDrawOverlay!=null){closeRemoteDraw(true);return};if(pages.size<=1)return
-        if(route==1)rememberChatAnchor();if(route==2)cancelDrawSecrets();val leaving=pages.removeLast();leaving.animate().cancel();host.removeView(leaving);pages.peekLast()?.apply{importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO;translationX=0f;translationY=0f;alpha=1f}
+        if(route==1)rememberChatAnchor();if(route==2)cancelDrawSecrets();val leaving=pages.removeLast();leaving.animate().cancel();val container=host
+        if(h.data.reduceMotion||h.isCompletingPredictiveBack())container.removeView(leaving)else{
+            leaving.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;leaving.isClickable=false
+            leaving.animate().translationX(maxOf(leaving.width,h.dp(80f)).toFloat()).alpha(0f).setDuration(190).withEndAction{if(leaving.parent===container)container.removeView(leaving)}.start()
+        };pages.peekLast()?.apply{importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO;translationX=0f;translationY=0f;alpha=1f}
         if(client===nearby){nearbyGame=selectedGame;client=remote;townId=nearbySocialTown;selectedGame=null};if(pages.size==1){route=0;refreshList()}else{route=1;refreshChat(false)}
     }
     fun onPause(){closeTownsInfo();foreground=false;closeScanner();cancelDrawSecrets();if(secureOverlay!=null)closeSecure()}

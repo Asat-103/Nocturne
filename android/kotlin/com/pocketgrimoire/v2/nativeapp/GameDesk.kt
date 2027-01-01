@@ -31,6 +31,11 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
     fun mount(bounds:FrameLayout.LayoutParams) {
         if(h.adaptiveHomeDesk(geometry)) wide(bounds) else if(geometry.workspace()&&geometry.separatingHinge()==null) portraitTablet(bounds) else compact(bounds)
     }
+    private fun releaseBadge():TextView=with(h){
+        val name=try{packageManager.getPackageInfo(packageName,0).versionName.orEmpty()}catch(_:Exception){""}
+        val stage=when{ name.contains("beta",true)->"Beta";name.contains("alpha",true)||name.isEmpty()->"Alpha";else->"" }
+        text(stage,10f,GOLD,false).apply{tag="release-stage-chip";gravity=Gravity.CENTER;includeFontPadding=false;setPadding(dp(7f),0,dp(7f),0);background=bg(PANEL,GOLD,7f);visibility=if(stage.isEmpty())View.GONE else View.VISIBLE;contentDescription="$stage release"}
+    }
     private fun addAction(parent:LinearLayout,v:View,width:Int,heightDp:Int,margin:Int,physical:Boolean) = with(h) {
         parent.addView(v,lp(width,heightDp).apply {
             this.height=if(physical)maxOf(touchSize(),Math.round(heightDp*resources.displayMetrics.density)) else maxOf(touchSize(),dp(heightDp.toFloat()))
@@ -46,7 +51,7 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         val shortScreen=resources.configuration.screenHeightDp<500
         val heroHeight=dp(if(shortScreen)104f else 142f)
         val header=FrameLayout(h).apply {
-            clipChildren=false;clipToPadding=false;elevation=dp(3f).toFloat()
+            tag="stationary-home-header";clipChildren=false;clipToPadding=false;elevation=dp(3f).toFloat()
         }
         val headerPlate=ColorDrawable(BG).apply{alpha=0}
         header.background=headerPlate
@@ -58,10 +63,12 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         header.addView(word,FrameLayout.LayoutParams(-1,heroHeight,Gravity.TOP or Gravity.START).apply{
             setMargins(dp(14f),0,dp(14f),0)
         })
-        val settings=vectorButton("material:settings","Settings"){navigateHomeTab(4)}
+        val settings=sharedSettingsButton()
         val control=maxOf(dp(48f),touchSize())
         header.addView(settings,FrameLayout.LayoutParams(control,control,Gravity.END or Gravity.CENTER_VERTICAL).apply{rightMargin=dp(14f)})
         settings.elevation=dp(4f).toFloat()
+        val stage=releaseBadge();val stageW=dp(46f);val stageH=dp(19f)
+        header.addView(stage,FrameLayout.LayoutParams(stageW,stageH,Gravity.TOP or Gravity.LEFT));stage.elevation=dp(4f).toFloat()
 
         val base=vertical().apply{setPadding(dp(14f),dp(4f),dp(14f),dp(16f))}
         val homeScroll=HeroScrollView(h,Math.round(maxOf(dp(56f).toFloat(),heroHeight*.82f))).apply {
@@ -72,7 +79,7 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         }
         shell.addView(homeScroll,LinearLayout.LayoutParams(-1,0,1f))
         val heroSlot=View(h).apply{importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO}
-        base.addView(heroSlot,LinearLayout.LayoutParams(-1,heroHeight))
+        base.addView(heroSlot,LinearLayout.LayoutParams(-1,heroHeight+stageH+dp(5f)))
         val subtitle=text("An Unofficial Grimoire App",13f,MUTED,false).apply{gravity=Gravity.CENTER}
         add(base,subtitle,-1,-2,18)
         if(session.active) add(base,homeResumeCard(),-1,84,10)
@@ -88,7 +95,7 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
                 val finish=maxOf(dp(56f).toFloat(),heroHeight*.82f)
                 var f=(y/finish).coerceIn(0f,1f)
                 if(data.reduceMotion)f=if(f<.5f)0f else 1f
-                val available=maxOf(dp(112f),header.width-settings.width-dp(38f)).toFloat()
+                val available=maxOf(dp(96f),header.width-settings.width-stageW-dp(43f)).toFloat()
                 val ink=maxOf(1f,word.inkWidth())
                 val finalScale=minOf(.62f,available/ink,dp(31f)/maxOf(1f,word.inkHeight())).coerceAtLeast(.15f)
                 val scale=1+(finalScale-1)*f
@@ -100,6 +107,11 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
                 word.scaleX=scale;word.scaleY=scale
                 word.translationX=targetX*f
                 word.translationY=heroY+(targetY-heroY)*f
+                val fullX=(header.width-stageW)*.5f
+                val compactX=(word.left+finalScale*ink+dp(9f)).coerceAtMost((header.width-settings.width-stageW-dp(17f)).toFloat())
+                val fullY=heroY+maxOf(0f,(heroHeight+word.inkHeight())*.5f)+dp(3f)
+                stage.translationX=fullX+(compactX-fullX)*f
+                stage.translationY=fullY+((header.height-stageH)*.5f-fullY)*f
             }
         }
         homeScroll.setOnScrollChangeListener{_,_,_,_,_->update.run()}
@@ -115,11 +127,12 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         val shell=vertical().apply{tag="portrait-home-workspace"}
         (root ?: return@with).addView(shell,bounds)
         val header=row().apply{
-            setPadding(dp(18f),dp(6f),dp(18f),dp(6f));gravity=Gravity.CENTER_VERTICAL
+            tag="stationary-home-header";setPadding(dp(18f),dp(6f),dp(18f),dp(6f));gravity=Gravity.CENTER_VERTICAL
         }
         val word=NocturneWordmark(h).apply{tag="home-wordmark"}
-        header.addView(word,LinearLayout.LayoutParams(0,dp(94f),1f))
-        val settings=vectorButton("material:settings","Settings"){navigateHomeTab(4)}
+        val brand=vertical().apply{gravity=Gravity.CENTER_HORIZONTAL};brand.addView(word,LinearLayout.LayoutParams(-1,dp(76f)));brand.addView(releaseBadge(),LinearLayout.LayoutParams(-2,dp(19f)))
+        header.addView(brand,LinearLayout.LayoutParams(0,-2,1f))
+        val settings=sharedSettingsButton()
         val size=maxOf(dp(48f),touchSize())
         header.addView(settings,LinearLayout.LayoutParams(size,size).apply{leftMargin=dp(12f)})
         shell.gravity=Gravity.CENTER_HORIZONTAL
@@ -158,7 +171,7 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         val label=text("Storyteller",13f,MUTED,false)
         header.addView(label,LinearLayout.LayoutParams(0,-1,1f))
         val buttonSize=maxOf(touchSize(),dp(48f))
-        header.addView(vectorButton("material:settings","Settings"){navigateHomeTab(4)},LinearLayout.LayoutParams(buttonSize,buttonSize))
+        header.addView(sharedSettingsButton(),LinearLayout.LayoutParams(buttonSize,buttonSize))
         addAction(stationShell,header,-1,48,12,tiny)
         stationShell.addView(scroll(station).apply{isVerticalScrollBarEnabled=false;isFillViewport=quietDesk},LinearLayout.LayoutParams(-1,0,1f))
         val brand=vertical().apply{
@@ -166,7 +179,8 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
             gravity=Gravity.CENTER;setPadding(dp(10f),dp(12f),dp(10f),dp(12f))
         }
         val mark=NocturneWordmark(h).apply{tag="home-wordmark"}
-        add(brand,mark,-1,if(tiny)48 else 72,6)
+        add(brand,mark,-1,if(tiny)48 else 72,3)
+        brand.addView(releaseBadge(),LinearLayout.LayoutParams(-2,dp(19f)).apply{gravity=Gravity.CENTER_HORIZONTAL;bottomMargin=dp(6f)})
         val subtitle=text("An Unofficial Grimoire App",12f,MUTED,false).apply{gravity=Gravity.CENTER}
         fitMeasuredHeading(subtitle,12f);subtitle.setHorizontallyScrolling(false)
         if(!tiny)add(brand,subtitle,-1,-2,0)

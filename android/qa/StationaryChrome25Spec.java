@@ -1,0 +1,59 @@
+package com.pocketgrimoire.v2.nativeapp;
+
+import android.graphics.Rect;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+import java.time.Duration;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.*;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=34,qualifiers="w411dp-h820dp-hdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@LooperMode(LooperMode.Mode.PAUSED)
+public class StationaryChrome25Spec extends Visual {
+  View layoutOnly(MainActivity a){
+    View v=a.getWindow().getDecorView();var m=a.getResources().getDisplayMetrics();
+    v.measure(View.MeasureSpec.makeMeasureSpec(m.widthPixels,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(m.heightPixels,View.MeasureSpec.EXACTLY));v.layout(0,0,m.widthPixels,m.heightPixels);return v;
+  }
+  View tagged(View v,String tag){View hit=v.findViewWithTag(tag);Assert.assertNotNull(tag,hit);return hit;}
+  int count(View v,String tag){int count=tag.equals(v.getTag())?1:0;if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++)count+=count(g.getChildAt(i),tag);return count;}
+  Rect bounds(View v){int[] xy=new int[2];v.getLocationOnScreen(xy);return new Rect(xy[0],xy[1],xy[0]+v.getWidth(),xy[1]+v.getHeight());}
+  void tick(MainActivity a,int ms){layoutOnly(a);Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));layoutOnly(a);}
+  void routeTest()throws Exception{
+    MainActivity a=launch("dark",100);a.data.reduceMotion=false;a.data.townsEnabled=true;a.scriptsSaved=true;a.data.hiddenHomeTabs.remove("7");a.navigateHomeTab(1);tick(a,260);
+    View nav=tagged(a.root,"home-nav-tabs"),gear=tagged(a.root,"stationary-settings-action");Rect navBounds=bounds(nav);Rect headBounds=bounds(gear);
+    for(int route:new int[]{6,5,7,4}){
+      a.navigateHomeTab(route);tick(a,70);View root=layoutOnly(a);
+      Assert.assertSame("One retained navigation instance",nav,tagged(a.root,"home-nav-tabs"));Assert.assertSame("One retained settings action",gear,tagged(a.root,"stationary-settings-action"));
+      Assert.assertEquals("Nav never translates with content",navBounds,bounds(nav));Assert.assertEquals(1f,nav.getAlpha(),.01f);Assert.assertEquals(1f,gear.getAlpha(),.01f);
+      Assert.assertEquals(1,count(root,"home-nav-tabs"));Assert.assertEquals(1,count(root,"stationary-settings-action"));
+      Rect current=bounds(gear);Assert.assertTrue("Stable header X "+headBounds+" -> "+current,Math.abs(headBounds.right-current.right)<=a.dp(5));Assert.assertTrue("Stationary header Y "+headBounds+" -> "+current,Math.abs(headBounds.centerY()-current.centerY())<=a.dp(8));
+      tick(a,250);
+      View indicator=nav.findViewWithTag("home-nav-indicator");int expected=route==4?7:route;View selected=nav.findViewWithTag("route-"+expected);
+      if(indicator!=null&&selected!=null)Assert.assertEquals("Live marker follows current tab",selected.getLeft(),indicator.getX(),1f);
+    }
+    Assert.assertEquals("Close Settings",gear.getContentDescription());a.prepareRootBackLayer();Assert.assertTrue(a.progressStationaryBack(.6f));Assert.assertEquals(navBounds,bounds(nav));Assert.assertEquals(1f,nav.getAlpha(),.01f);Assert.assertEquals(1f,gear.getAlpha(),.01f);a.clearBackLayers();a.closeSettings();tick(a,260);Assert.assertEquals(7,a.currentHomeTab);Assert.assertSame(nav,tagged(a.root,"home-nav-tabs"));a.finish();
+  }
+  @Test public void phoneHeaderNavigationAndPredictiveBackStayStationary()throws Exception{routeTest();}
+  @Test @Config(qualifiers="w960dp-h600dp-land-mdpi") public void tabletRailAndHeaderStayStationary()throws Exception{routeTest();}
+  @Test public void quickPredictiveBackCompletesInsteadOfCutting()throws Exception{
+    MainActivity a=launch("dark",100);a.data.reduceMotion=false;a.data.townsEnabled=true;a.navigateHomeTab(6);tick(a,260);a.navigateHomeTab(5);tick(a,260);
+    View nav=tagged(a.root,"home-nav-tabs");var cb=(android.window.OnBackAnimationCallback)a.registerBack(a.getWindow(),()->a.root,()->false,a::onBackPressed);
+    cb.onBackStarted(new android.window.BackEvent(0,120,0,android.window.BackEvent.EDGE_LEFT));cb.onBackProgressed(new android.window.BackEvent(6,120,.04f,android.window.BackEvent.EDGE_LEFT));cb.onBackInvoked();
+    Assert.assertEquals("Quick gesture still has an animated completion",5,a.currentHomeTab);tick(a,340);Assert.assertEquals(6,a.currentHomeTab);Assert.assertSame(nav,tagged(a.root,"home-nav-tabs"));a.getWindow().getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(cb);a.finish();
+  }
+  @Test public void quickSheetGestureFinishesWithoutHardCut()throws Exception{
+    MainActivity a=launch("dark",100);a.data.reduceMotion=false;a.navigateHomeTab(6);tick(a,260);CharacterPanel.show(a,a.data.official.get("imp"));surf(a);
+    Assert.assertTrue(a.hasActiveSheet());Assert.assertNotNull(a.sheet);var w=a.sheet.getWindow();var cb=(android.window.OnBackAnimationCallback)a.registerBack(w,()->a.sheetSurface,()->false,a::dismissUserSheet);
+    cb.onBackStarted(new android.window.BackEvent(0,120,0,android.window.BackEvent.EDGE_LEFT));cb.onBackProgressed(new android.window.BackEvent(8,120,.05f,android.window.BackEvent.EDGE_LEFT));cb.onBackInvoked();Assert.assertTrue(a.hasActiveSheet());
+    Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600));Assert.assertFalse(a.hasActiveSheet());a.finish();
+  }
+  @Test public void badgeIsVisibleAndMovesWithWordmark()throws Exception{
+    MainActivity a=launch("dark",100);View root=surf(a);View badge=tagged(root,"release-stage-chip"),word=tagged(root,"home-wordmark");Assert.assertTrue(badge instanceof TextView);Assert.assertEquals("Alpha",((TextView)badge).getText().toString());Assert.assertTrue(badge.isShown());Assert.assertTrue(badge.getWidth()>0&&badge.getHeight()>0);View subtitle=byText(root,"An Unofficial Grimoire App");Assert.assertNotNull(subtitle);Assert.assertTrue("Badge and subtitle must not overlap",bounds(badge).bottom<=bounds(subtitle).top);snap(a,"alpha-stage-home");a.finish();
+  }
+}

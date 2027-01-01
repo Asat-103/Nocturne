@@ -44,7 +44,7 @@ public class TownAppearanceSpec {
   MainActivity a=launch(theme,scale,shape);View v=layout(a);
   View features=v.findViewWithTag("towns-features");Assert.assertNotNull(features);
   int previous=-1;
-  for(int i=0;i<4;i++){View cell=features.findViewWithTag("town-feature-"+i);Assert.assertNotNull(cell);Assert.assertTrue(cell.getHeight()>0);Assert.assertTrue(((ImageView)((ViewGroup)cell).getChildAt(0)).getDrawable()!=null);Assert.assertSame(features.findViewWithTag("town-feature-row-"+i/2),cell.getParent());}
+  for(int i=0;i<4;i++){View cell=features.findViewWithTag("town-feature-"+i);Assert.assertNotNull(cell);Assert.assertTrue(cell.getHeight()>0);TextView label=(TextView)((ViewGroup)cell).getChildAt(0);Assert.assertTrue(label.getText() instanceof android.text.Spanned);Assert.assertEquals(1,((android.text.Spanned)label.getText()).getSpans(0,label.length(),android.text.style.ImageSpan.class).length);Assert.assertSame(features.findViewWithTag("town-feature-row-"+i/2),cell.getParent());}
   for(String label:new String[]{"Draw Roles Simultaneously","Share Game Script","Live Town Square Info","No App Needed"})Assert.assertNotNull(text(features,label));
   View start=text(v,"Start Town"),hotspot=text(v,"Start Using Hotspot");Assert.assertNotNull(start);Assert.assertNotNull(hotspot);
   Assert.assertTrue(start.getHeight()>=a.touchSize());Assert.assertTrue(hotspot.getHeight()>=a.touchSize());

@@ -320,10 +320,10 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     }
     fun label(keys:Array<String>,labels:Array<String>,key:String)=labels[maxOf(0,keys.indexOf(key))]
     private fun presetsCard(width:Int):LinearLayout {
-        val theme=card();headingText(theme,"Display mode")
+        val theme=card();headingText(theme,"Theme")
         val modes=ThemePresets.modeControl(h,h.data.theme){mode->h.data.theme=mode;h.data.save();h.applyTheme();h.refreshSettingsPage()}
         add(theme,modes,touchDp(h),5)
-        h.actionDivider(theme);headingText(theme,"Theme palette")
+        add(theme,View(h),4,0)
         ThemePresets.mount(h,theme,width,{ThemePresets.index(h.data.theme,h.data.accent,h.data.backgroundPalette)}){preset->
             if(ThemePresets.customExpanded(h)||ThemePresets.index(h.data.theme,h.data.accent,h.data.backgroundPalette)!=ThemePresets.VALUES.indexOf(preset)){
                 h.data.accent=preset.accent;h.data.backgroundPalette=preset.background

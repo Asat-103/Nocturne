@@ -139,6 +139,31 @@ internal class HomeNavigationDrag(private val h:MainActivity,private val root:Vi
 /** Compact native nav plate, using the exact existing width/overflow policy.
  * Rail/fold reuse the shared drag binder too. */
 internal object HomeNavigationUi {
+    fun selectedRoute(h:MainActivity)=when(h.currentHomeTab){4->h.settingsReturnTab;3->h.gamesReturnTab;else->h.currentHomeTab}
+    fun refreshSelection(h:MainActivity,nav:View,routes:List<Int>,inGame:Boolean,w:AdaptiveWindow){
+        val selectedRoute=selectedRoute(h)
+        for(n in routes){
+            val cell=nav.findViewWithTag<ViewGroup>("route-$n")?:continue
+            val selected=n==selectedRoute;val active=n==8&&inGame;val ink=if(selected)GOLD else MUTED
+            if(cell.isSelected==selected)continue
+            cell.isSelected=selected
+            val glyph=if(w.rail()&&railCellHeightPx(w,routes.size)==Math.round(52*w.density))20 else if(w.separatingHinge()!=null&&!w.rail())23 else 24
+            (cell.getChildAt(0) as? ImageView)?.setImageDrawable(IconGlyph.drawable(h,h.homeTabIcon(n),ink,glyph))
+            (cell.getChildAt(1) as? TextView)?.setTextColor(ink)
+            if(w.rail()||w.separatingHinge()!=null) cell.background=h.innerBg(if(selected)RAISED else Color.TRANSPARENT,if(active)GOLD else 0,if(w.rail())13f else 15f,if(w.rail())4f else 5f)
+        }
+        // A retained bar may keep exactly the same measured bounds, so its
+        // layout-change listener is not guaranteed to fire on a route change.
+        // Explicitly reposition the live phone indicator; never leave the old
+        // Home highlight beneath a newly selected Town/Glossary cell.
+        val marker=nav.findViewWithTag<View>("home-nav-indicator")
+        val selected=nav.findViewWithTag<View>("route-$selectedRoute")?:nav.findViewWithTag<View>("route-0")
+        if(marker!=null&&selected!=null){
+            fun position(){if(selected.width>0){val lp=marker.layoutParams as FrameLayout.LayoutParams;if(lp.width!=selected.width){lp.width=selected.width;marker.layoutParams=lp};marker.x=selected.left.toFloat()}}
+            position();nav.post{if(!h.isSlidingHomeIndicator(marker))position()}
+        }
+        nav.requestLayout()
+    }
     /** Open-bottom inked chip: the independently outlined grimoire cell titles
      * the lower seam. Draw behind that cell rather than connecting two outlines
      * into one pill or adding a visible gap. */
@@ -221,7 +246,7 @@ internal object HomeNavigationUi {
             plate.addView(mark,FrameLayout.LayoutParams(-1,Math.round(44*d),Gravity.TOP))
         }
         for(n in routes){
-            val name=h.homeTabLabel(n);val selected=n==h.currentHomeTab;val active=n==8&&inGame
+            val name=h.homeTabLabel(n);val selected=n==selectedRoute(h);val active=n==8&&inGame
             val cell=h.vertical().apply{gravity=Gravity.CENTER;tag="route-$n";contentDescription=if(active)"Grimoire, in game" else name;isSelected=selected;isFocusable=true}
             val color=if(selected)GOLD else MUTED;cell.background=h.innerBg(if(selected)RAISED else Color.TRANSPARENT,if(active)GOLD else 0,13f,4f)
             val icon=ImageView(h);val glyph=if(short)20 else 24;icon.setImageDrawable(IconGlyph.drawable(h,h.homeTabIcon(n),color,glyph))
@@ -258,7 +283,7 @@ internal object HomeNavigationUi {
             val plate=h.row().apply{gravity=Gravity.CENTER_VERTICAL;background=h.bg(PANEL,LINE,15f);setPadding(Math.round(4*w.density),h.dp(3f),Math.round(4*w.density),h.dp(3f))}
             val begin=if(group==0)0 else split;val end=if(group==0)split else count
             for(i in begin until end){
-                val n=routes[i];val selected=n==h.currentHomeTab;val active=n==8&&inGame
+                val n=routes[i];val selected=n==selectedRoute(h);val active=n==8&&inGame
                 val cell=h.vertical().apply{gravity=Gravity.CENTER;tag="route-$n";isSelected=selected;isFocusable=true;contentDescription=if(active)"Grimoire, in game" else h.homeTabLabel(n)}
                 cell.background=h.innerBg(if(selected)RAISED else Color.TRANSPARENT,if(active)GOLD else 0,15f,5f)
                 val art=ImageView(h);art.setImageDrawable(IconGlyph.drawable(h,h.homeTabIcon(n),if(selected)GOLD else MUTED,23));cell.addView(art,h.lp(23,23))
@@ -286,7 +311,7 @@ internal object HomeNavigationUi {
         val overflow=physicalWidth*density-2*side-2*inner-2*gap*routes.size<routes.size*Math.round(48*density)
         val tabs=h.row().apply{setPadding(inner,dp(4),inner,dp(4));clipChildren=false;clipToPadding=false;background=null}
         for(n in routes){
-            val name=h.homeTabLabel(n);val selected=n==h.currentHomeTab;val activeGrim=n==8&&inGame
+            val name=h.homeTabLabel(n);val selected=n==selectedRoute(h);val activeGrim=n==8&&inGame
             val cell=h.vertical().apply{gravity=Gravity.CENTER;minimumHeight=maxOf(dp(60),Math.round(48*density));background=null;tag="route-$n"}
             val icon=ImageView(h);icon.setImageDrawable(IconGlyph.drawable(h,if(n==2&&selected)"material:bookmark" else h.homeTabIcon(n),if(selected)GOLD else MUTED,24))
             cell.addView(icon,h.lp(24,24))
@@ -317,9 +342,8 @@ internal object HomeNavigationUi {
             typeface=AppTypography.body(h,h.data.bodyFont);background=AttachedChipBackground(h);setSingleLine(true);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }else null
         chip?.let{frame.addView(it,1,FrameLayout.LayoutParams(dp(58),dp(20),Gravity.TOP or Gravity.LEFT));tabs.bringToFront()}
-        val selectedRoute=h.currentHomeTab
         val update=Runnable{
-            val n=routes.indexOf(selectedRoute).coerceAtLeast(0);val v=tabs.getChildAt(n)?:return@Runnable
+            val n=routes.indexOf(selectedRoute(h)).coerceAtLeast(0);val v=tabs.getChildAt(n)?:return@Runnable
             if(v.width<=0)return@Runnable
             if(!h.isSlidingHomeIndicator(indicator)){
                 val mark=indicator.layoutParams as FrameLayout.LayoutParams
