@@ -43,16 +43,17 @@ class WikiClient : WikiClientSource {
         constructor(t:String,revision:Long,b:List<Block>,images:Boolean):this(t,revision,b,images,
             b.mapIndexedNotNull { i, block -> if (block.kind == Kind.HEADING) Section(block.text,block.anchor.ifEmpty{"section-$i"},block.level,i,block.semantic) else null },emptyList())
     }
-    class Cached(@JvmField val article: Article,@JvmField val time: Long)
+    class Cached @JvmOverloads constructor(@JvmField val article: Article,@JvmField val time: Long,@JvmField val fetchedAt:Long=time,@JvmField val offline:Boolean=false)
     class Cache {
         private val values = LinkedHashMap<String,Cached>(8,.75f,true)
-        @Synchronized fun get(title:String,now:Long):Article? {
+        @Synchronized fun entry(title:String,now:Long):Cached? {
             val cached = values[title] ?: return null
             if (now < cached.time || now-cached.time > CACHE_TTL) { values.remove(title);return null }
-            return cached.article
+            return cached
         }
-        @Synchronized fun put(title:String,article:Article,now:Long) {
-            values[title] = Cached(article,now)
+        @Synchronized fun get(title:String,now:Long):Article?=entry(title,now)?.article
+        @JvmOverloads @Synchronized fun put(title:String,article:Article,now:Long,fetchedAt:Long=now,offline:Boolean=false) {
+            values[title] = Cached(article,now,fetchedAt,offline)
             while(values.size>CACHE_SIZE) values.remove(values.keys.first())
         }
         @Synchronized fun size() = values.size

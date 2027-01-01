@@ -8,6 +8,7 @@ import android.os.SystemClock
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.*
 import android.widget.*
 import java.util.Locale
@@ -153,7 +154,7 @@ internal open class NativeScriptCard(
             setLineSpacing(-dp(a,1f).toFloat(),1f);ellipsize=TextUtils.TruncateAt.END
         }
         titleRow.addView(heading,LinearLayout.LayoutParams(0,-1,1f));heading.addOnLayoutChangeListener{_,_,_,_,_,_,_,_,_->fitHeading()}
-        likes=compactText(a,"",10,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER_VERTICAL or Gravity.START;compoundDrawablePadding=dp(a,3f)}
+        likes=compactText(a,"",10,MainActivity.MUTED,false).apply{tag="script-likes";gravity=Gravity.CENTER_VERTICAL or Gravity.START;compoundDrawablePadding=dp(a,3f)}
         footer=row(a);footer.gravity=Gravity.CENTER_VERTICAL
         c.addView(footer,LinearLayout.LayoutParams(-1,dp(a,footerHeight(a).toFloat())).apply{topMargin=dp(a,CARD_GAP.toFloat())})
         stats=column(a);stats.gravity=if(mode==0)Gravity.CENTER_VERTICAL else Gravity.TOP;stats.setPadding(0,if(mode==0)0 else dp(a,1f),0,0)
@@ -161,11 +162,12 @@ internal open class NativeScriptCard(
             setSingleLine(false);setLineSpacing(-dp(a,.65f).toFloat(),1f);breakStrategy=Layout.BREAK_STRATEGY_SIMPLE;hyphenationFrequency=Layout.HYPHENATION_FREQUENCY_NONE
             setSingleLine(true);maxLines=1
         }
-        details=compactText(a,"",10,MainActivity.MUTED,false)
+        details=compactText(a,"",10,MainActivity.MUTED,false).apply{tag="script-meta"}
         stats.addView(by,LinearLayout.LayoutParams(-1,-2))
         val detailParams=LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(a,1f)}
-        if(mode==0){stats.addView(details,detailParams);stats.addView(likes,LinearLayout.LayoutParams(-1,-2))}
-        else{val metrics=row(a);metrics.gravity=Gravity.CENTER_VERTICAL;metrics.addView(details,LinearLayout.LayoutParams(0,-2,1f));metrics.addView(likes,LinearLayout.LayoutParams(-2,-2).apply{leftMargin=space(a,6f)});stats.addView(metrics,detailParams)}
+        val metrics=row(a);metrics.gravity=Gravity.CENTER_VERTICAL
+        details.setSingleLine(true);details.setAutoSizeTextTypeUniformWithConfiguration(8,10,1,TypedValue.COMPLEX_UNIT_SP)
+        metrics.addView(details,LinearLayout.LayoutParams(0,-2,1f));metrics.addView(likes,LinearLayout.LayoutParams(-2,-2).apply{leftMargin=space(a,4f)});stats.addView(metrics,detailParams)
         footer.addView(stats,LinearLayout.LayoutParams(0,-1,1f))
         bookmarkBox=FrameLayout(a);footer.addView(bookmarkBox,LinearLayout.LayoutParams(touch(a),touch(a)).apply{leftMargin=space(a,4f)})
         c.visibility=INVISIBLE;c.importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -238,8 +240,13 @@ internal open class NativeScriptCard(
         if(type.isEmpty()&&script!=null)type=inferType(data,script)
         if(mode==0&&type.equals("Teensyville",true)&&cardLogicalWidth(a,mode)<175)type="Teensy"
         details.text=type+(if(version.isEmpty())"" else " · v"+version)
-        likes.visibility=if(item.has("score"))VISIBLE else GONE
-        if(item.has("score")){likes.text=compactLikes(item.optInt("score"));likes.contentDescription=item.optInt("score").toString()+" likes";likes.setCompoundDrawables(IconGlyph.drawable(a,"material:favorite",MainActivity.MUTED,11),null,null,null);likes.maxLines=1}
+        // Botcscripts VersionSerializer exposes score from script__num_votes;
+        // favourites are a distinct, unexposed count. Do not mislabel saves.
+        val score=item.optInt("score",0).coerceAtLeast(0)
+        likes.visibility=if(score>0)VISIBLE else GONE
+        likes.text=if(score>0)compactLikes(score) else ""
+        likes.contentDescription=if(score>0)"$score likes on botcscripts.com" else null
+        if(score>0){likes.setCompoundDrawables(IconGlyph.drawable(a,"material:favorite",MainActivity.MUTED,11),null,null,null);likes.maxLines=1}
         bookmarkBox.removeAllViews()
         val bookmark=saveIcon(a,data,script,save,refresh)
         bookmark.background=RippleDrawable(ColorStateList.valueOf(0x227f7f7f),null,shape(a,Color.WHITE,0,Math.round(concentric(a,16f,CARD_PAD.toFloat()))))

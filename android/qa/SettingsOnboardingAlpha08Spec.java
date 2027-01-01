@@ -44,8 +44,8 @@ public class SettingsOnboardingAlpha08Spec {
         FirstRunHelp.replay(a);View s=sheet(a);
         Assert.assertNotNull(s.findViewWithTag("onboarding-step-0"));Assert.assertNull(text(s,"Show homebrew"));
         for(String name:List.of("Nocturne","Midnight","Rosewood","Druid","Moonlight","Parchment"))Assert.assertNotNull(s.findViewWithTag("theme-preset:"+name));
-        Assert.assertNull(text(s,"Light"));Assert.assertNull(text(s,"Theme colour"));
-        click(s,"Moonlight");Assert.assertEquals("dark",a.data.theme);
+        Assert.assertNotNull(s.findViewWithTag("appearance-mode-selector"));Assert.assertNull(text(s,"Theme colour"));
+        click(s,"Moonlight");Assert.assertEquals("dark",a.data.theme);click(s,"Light");Assert.assertEquals("dark",a.data.theme);
         click(s,"Next");s=sheet(a);Assert.assertNotNull(s.findViewWithTag("onboarding-step-1"));
         Assert.assertNull(text(s,"Wiki"));click(s,"Show homebrew");Assert.assertFalse(a.data.homebrewDiscovery);
         click(s,"Next");s=sheet(a);Assert.assertNotNull(s.findViewWithTag("onboarding-step-2"));click(s,"Wiki");
@@ -65,7 +65,7 @@ public class SettingsOnboardingAlpha08Spec {
         for(String name:List.of("Nocturne","Midnight","Rosewood","Druid","Moonlight","Parchment"))Assert.assertNotNull(root.findViewWithTag("theme-preset:"+name));
         View controls=root.findViewWithTag("theme-custom-controls");Assert.assertNotNull(controls);Assert.assertEquals(View.GONE,controls.getVisibility());
         click(root,"Custom theme");root=layout(a);Assert.assertEquals(View.VISIBLE,root.findViewWithTag("theme-custom-controls").getVisibility());
-        click(root,"Rosewood");root=layout(a);Assert.assertEquals("dark",a.data.theme);Assert.assertEquals("coral",a.data.accent);Assert.assertEquals("oxblood",a.data.backgroundPalette);
+        click(root,"Light");root=layout(a);Assert.assertEquals("light",a.data.theme);click(root,"Rosewood");root=layout(a);Assert.assertEquals("light",a.data.theme);Assert.assertEquals("coral",a.data.accent);Assert.assertEquals("oxblood",a.data.backgroundPalette);
         Assert.assertEquals(View.GONE,root.findViewWithTag("theme-custom-controls").getVisibility());
     }
     @Test public void settingsCloseReturnsPreviousRoutesIncludingBoard(){

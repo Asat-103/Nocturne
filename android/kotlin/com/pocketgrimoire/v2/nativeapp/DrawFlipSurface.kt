@@ -81,7 +81,7 @@ internal object LocalDrawReveal {
         for(i in 0 until frame.childCount-1)frame.getChildAt(i).importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         val flip=DrawFlipSurface(h,slot,role,startX,startY,startSize);flip.tag="local-draw-token";stage.addView(flip,FrameLayout.LayoutParams(-1,-1))
         val details=h.vertical();details.gravity=Gravity.CENTER_HORIZONTAL;details.setPadding(h.dp(18f),h.dp(8f),h.dp(18f),h.dp(8f))
-        val title=h.title(role.name,24f);title.setTextColor(0xfff5e8ce.toInt());h.add(details,title,-2,-2,6)
+        val title=h.title(role.name,24f);title.setTextColor(0xfff5e8ce.toInt());title.text=TravellerInk.text(role.name,role.team,false);h.add(details,title,-2,-2,6)
         val ability=h.text(role.ability,15f,0xfff5e8ce.toInt(),false);ability.tag="local-draw-ability";ability.gravity=Gravity.CENTER;h.add(details,ability,-1,-2,10)
         val actions=h.vertical();actions.setPadding(h.dp(18f),h.dp(4f),h.dp(18f),h.dp(24f))
         val name=h.edit("Player name",data.seats[data.drawIndex]);name.tag="local-draw-name";actions.addView(name,LinearLayout.LayoutParams(-1,h.setupTouch(48)).apply{bottomMargin=h.dp(8f)})

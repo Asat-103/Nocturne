@@ -18,7 +18,8 @@ internal object RoleArtwork {
     private val workers = Executors.newFixedThreadPool(4) { job ->
         Thread(job, "Nocturne artwork").apply { isDaemon = true }
     }
-    private val pending = mutableMapOf<String, WeakHashMap<View, Boolean>>()
+    private data class Target(val exclusive:Boolean,val traveller:Boolean)
+    private val pending = mutableMapOf<String, WeakHashMap<View, Target>>()
     private val bindings = WeakHashMap<View, String>()
     private data class ActiveWarm(val keys: List<String>, val started: Long, val task: CompletableFuture<Int>)
     private val activeWarm = WeakHashMap<GrimoireData, ActiveWarm>()
@@ -39,27 +40,28 @@ internal object RoleArtwork {
         if (definition == null) return
         val uri = HomebrewCatalog.firstTrustedArt(definition) ?: return
         val key = uri.toString()
+        val traveller=definition.optString("team")=="traveller"
         val cache = HomebrewArtCache.get(data.context)
         val full = HomebrewCatalog.memoryArt(key)
-        if (full != null) { show(view, full); return }
+        if (full != null) { show(view, full,traveller); return }
         val preview = cache.hit(key)
         val retaining = HomebrewCatalog(data).pendingRetention(uri)
-        if (preview != null) { show(view, preview); if (retaining == null) return }
+        if (preview != null) { show(view, preview,traveller); if (retaining == null) return }
         if (single) bindings[view] = key
         pending[key]?.let {
-            it[view] = single
+            it[view] = Target(single,traveller)
             return
         }
-        val targets = WeakHashMap<View, Boolean>()
-        targets[view] = single
+        val targets = WeakHashMap<View, Target>()
+        targets[view] = Target(single,traveller)
         pending[key] = targets
         fun finish(bitmap: Bitmap?) {
             main.post {
                 pending.remove(key)
-                for ((target, exclusive) in targets) {
-                    if (exclusive && bindings[target] != key) continue
-                    if (exclusive) bindings.remove(target)
-                    if (bitmap != null) show(target, bitmap)
+                for ((target, binding) in targets) {
+                    if (binding.exclusive && bindings[target] != key) continue
+                    if (binding.exclusive) bindings.remove(target)
+                    if (bitmap != null) show(target, bitmap,binding.traveller)
                 }
             }
         }
@@ -107,10 +109,10 @@ internal object RoleArtwork {
         return null
     }
 
-    private fun show(view: View, bitmap: Bitmap) {
+    private fun show(view: View, bitmap: Bitmap,traveller:Boolean) {
         when (view) {
-            is ImageView -> view.setImageBitmap(bitmap)
-            is HomebrewArtCache.Preview -> view.ready(bitmap, false)
+            is ImageView -> view.setImageBitmap(if(traveller)TravellerArt.split(bitmap,null,null)else bitmap)
+            is HomebrewArtCache.Preview -> view.ready(if(traveller)TravellerArt.split(bitmap,null,null)else bitmap, false)
             else -> view.invalidate()
         }
     }

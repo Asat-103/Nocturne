@@ -25,7 +25,8 @@ internal class GrimToolsController(private val h:MainActivity){
             redo.isEnabled=data.canRedoBoard();redo.alpha=if(redo.isEnabled)1f else .45f
             weighted(actions,undo,2);weighted(actions,redo,2);add(history,actions,-1,48,8)
             val arrangementSection=section("arrangement")
-            val expanded=vertical();expanded.tag="grim-more-arrangement-content"
+            val controls=arrangementCard()
+            val expanded=controls.findViewWithTag<android.view.View>("grim-more-arrangement-content")
             val disclosure=pill("Arrange & display",false,Runnable{});disclosure.tag="grim-more-arrangement-disclosure"
             var arrangementExpanded=InteractionPreferences.arrangeExpanded(h)
             fun refreshArrangement(){
@@ -40,8 +41,7 @@ internal class GrimToolsController(private val h:MainActivity){
                 refreshArrangement()
             }
             add(arrangementSection,disclosure,-1,48,4)
-            add(expanded,arrangementCard(),-1,-2,0)
-            add(arrangementSection,expanded,-1,-2,4)
+            add(arrangementSection,controls,-1,-2,4)
             refreshArrangement()
             add(section("reference"),referenceCard(),-1,-2,8)
             val gameSection=section("game")
@@ -61,11 +61,11 @@ internal class GrimToolsController(private val h:MainActivity){
             add(section("script"),script,-1,60,12)
             val layout=section("layout")
             sectionLine(layout,"Navigation","layout-grid",5)
-            val tabs=pill("Customize tabs",false,Runnable{quickViews()})
+            val tabs=pill("Customize grimoire tabs",false,Runnable{quickViews()})
             tabs.setSingleLine(true);tabs.setPadding(dp(3f),0,dp(3f),0);fitLine(tabs,10f,13f)
             IconGlyph.apply(tabs,"layout-grid",MainActivity.TEXT,16,true)
-            tabs.contentDescription="Customize Grimoire tabs"
-            val tabsBar=row();tabsBar.gravity=Gravity.CENTER;tabsBar.addView(tabs,lp(166,48));add(layout,tabsBar,-1,60,0)
+            tabs.contentDescription="Customize grimoire tabs"
+            val tabsBar=row();tabsBar.gravity=Gravity.CENTER;tabs.maxWidth=dp(210f);tabsBar.addView(tabs,LinearLayout.LayoutParams(-2,dp(48f)));add(layout,tabsBar,-1,60,0)
             // The editor is an out-of-band affordance, not another reorderable tool.
             // Match the smaller centered Edit panel control in the player and info panels.
             val customize=pill("Edit panel",false,Runnable{})

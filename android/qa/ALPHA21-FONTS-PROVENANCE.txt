@@ -1,0 +1,45 @@
+Unmodified TTFs fetched from Google Fonts GitHub repository. Each Git blob SHA verified against exact bytes; SIL OFL licenses bundled.
+[
+  {
+    "name": "AlegreyaSans-Regular.ttf",
+    "source": "https://github.com/google/fonts/blob/main/ofl/alegreyasans/AlegreyaSans-Regular.ttf",
+    "blob": "2c9b0c50cd08e872a68d3b11587a40d59efc4fb9",
+    "sha256": "8fab634196007afca839f1e5a6fb300976daff55d8528b590ef032f01b14ea10",
+    "size": 263804
+  },
+  {
+    "name": "AlegreyaSans-Bold.ttf",
+    "source": "https://github.com/google/fonts/blob/main/ofl/alegreyasans/AlegreyaSans-Bold.ttf",
+    "blob": "5eb6c87008e255bb58a0488fed4641420d97ba1d",
+    "sha256": "a3055a1893759bdbd7504bb22abc583769e7974c49353176eac0b03792c9fb8e",
+    "size": 266856
+  },
+  {
+    "name": "AlegreyaSans-OFL.txt",
+    "source": "https://github.com/google/fonts/blob/main/ofl/alegreyasans/OFL.txt",
+    "blob": "93a573fab019d94171bad70205a71d5de9e843e8",
+    "sha256": "0677891e6a143f297350d260ad766ad33bfc18ed5fa4f213acf648d6b597ec1a",
+    "size": 4405
+  },
+  {
+    "name": "IBMPlexMono-Regular.ttf",
+    "source": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-Regular.ttf",
+    "blob": "0c9770d5183ba60dc4350d3e011b782a320761ae",
+    "sha256": "6a3412f058c7d8dfd9170c41e85ade48e5156ecb89356110ca57a0a27734af46",
+    "size": 135580
+  },
+  {
+    "name": "IBMPlexMono-Bold.ttf",
+    "source": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/IBMPlexMono-Bold.ttf",
+    "blob": "17b406d221e7f27179344707bd543fb8470728ac",
+    "sha256": "ac27abd6450a64dd94467580a02fe6235156d5b92f2926ebbc8e7489df64e0be",
+    "size": 137784
+  },
+  {
+    "name": "IBMPlexMono-OFL.txt",
+    "source": "https://github.com/google/fonts/blob/main/ofl/ibmplexmono/OFL.txt",
+    "blob": "c35c4c618fab33da8695177b3a6cefe0810b7b28",
+    "sha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+    "size": 4456
+  }
+]

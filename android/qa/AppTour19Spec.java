@@ -65,6 +65,14 @@ public class AppTour19Spec {
         a.screen="private";controller.resume();home();Assert.assertFalse(FirstRunHelp.prefs(a).getBoolean("context_seen_home_tiles",false));
         a.screen="home";a.showHome();Assert.assertNotNull(home().findViewWithTag("context-hint-home_tiles"));
     }
+    @Test public void characterHintMentionsAndAnchorsAlmanac(){
+        launch(true);FirstRunHelp.reset(a);CharacterPanel.show(a,a.data.official.get("imp"));
+        View root=sheet();View hint=root.findViewWithTag("context-hint-character_almanac");
+        Assert.assertNotNull("Character reference cue",hint);Assert.assertNotNull(text(hint,"Read the almanac"));
+        View anchor=text(root,"Almanac");Assert.assertNotNull(anchor);Rect anchorRect=new Rect(),hintRect=new Rect();
+        Assert.assertTrue(anchor.getGlobalVisibleRect(anchorRect));Assert.assertTrue(hint.getGlobalVisibleRect(hintRect));
+        Assert.assertFalse(Rect.intersects(anchorRect,hintRect));
+    }
     @Test public void placementNeverCrossesAnchorOrSafePane(){
         Rect area=new Rect(12,12,400,760),anchor=new Rect(60,690,130,735);
         var p=ContextHints.position(anchor,area,300,160,4);Assert.assertNotNull(p);Rect b=p.getBounds();Assert.assertTrue(area.contains(b));Assert.assertFalse(Rect.intersects(anchor,b));

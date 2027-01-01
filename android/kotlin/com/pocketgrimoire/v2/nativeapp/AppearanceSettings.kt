@@ -1,9 +1,7 @@
 package com.pocketgrimoire.v2.nativeapp
 
 import android.graphics.*
-import android.os.Bundle
 import android.view.*
-import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.*
 
 /** All settings sliders share the same deferred commit transaction; drag preview never remounts a page. */
@@ -148,71 +146,64 @@ internal object AppearanceSettings {
     @JvmStatic fun surface(h:MainActivity,appearance:LinearLayout)=surface(h,appearance,h.resources.configuration.screenWidthDp)
     @JvmStatic fun surface(h:MainActivity,appearance:LinearLayout,usable:Int)=surface(h,appearance,usable,false)
     @JvmStatic fun surface(h:MainActivity,appearance:LinearLayout,usable:Int,paired:Boolean){
-        val tiles=arrayOfNulls<MaterialTile>(AppearanceDesign.TEXTURES.size)
-        val refresh=Runnable{tiles.forEach{it?.update()}}
-        val cols=if(usable/maxOf(1f,h.uiScale())>=520)4 else 2
-        for(i in tiles.indices step cols){
+        val preview=MaterialPreview(h)
+        h.add(appearance,preview,-1,if(paired)84 else 108,7)
+        val label=h.text("",12f,MainActivity.GOLD,true).apply{gravity=Gravity.CENTER}
+        val slider=h.expressiveSlider().apply{tag="surface-texture-slider";max=100}
+        h.add(appearance,slider,-1,SettingsHub.touchDp(h),4);h.add(appearance,label,-1,-2,4)
+        val buttons=ArrayList<TextView>()
+        var changing=false;var dragging=false
+        val save=Runnable{h.data.save()}
+        fun render(){
+            val type=h.data.surfaceTexture;val intensity=h.data.materialIntensity(type)
+            changing=true;slider.progress=intensity;slider.isEnabled=type!="none";slider.alpha=if(type=="none") .45f else 1f;changing=false
+            label.text=if(type=="none")"Smooth · no texture" else "Texture intensity · $intensity%"
+            slider.contentDescription=if(type=="none")"Texture intensity unavailable for Smooth" else "Texture intensity $intensity percent"
+            buttons.forEachIndexed{i,v->
+                val selected=AppearanceDesign.TEXTURES[i]==type;v.isSelected=selected
+                v.contentDescription=AppearanceDesign.TEXTURE_LABELS[i]+" texture"+if(selected)", selected" else ""
+                v.background=h.bg(if(selected)MainActivity.RAISED else MainActivity.SURFACE,if(selected)MainActivity.GOLD else MainActivity.LINE,12f)
+                v.setTextColor(if(selected)MainActivity.GOLD else MainActivity.TEXT)
+            };preview.invalidate()
+        }
+        slider.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
+            override fun onStartTrackingTouch(b:SeekBar){dragging=true;b.removeCallbacks(save)}
+            override fun onProgressChanged(b:SeekBar,n:Int,user:Boolean){
+                if(!user||changing||h.data.surfaceTexture=="none")return
+                val type=h.data.surfaceTexture;h.data.setMaterialIntensity(type,n)
+                label.text="Texture intensity · ${h.data.materialIntensity(type)}%"
+                b.contentDescription="Texture intensity ${h.data.materialIntensity(type)} percent"
+                preview.invalidate();h.repaintSettingsMaterials(false);b.removeCallbacks(save)
+                if(!dragging)b.postDelayed(save,160)
+            }
+            override fun onStopTrackingTouch(b:SeekBar){dragging=false;b.removeCallbacks(save);save.run()}
+        })
+        val cols=if(usable/maxOf(1f,h.uiScale())>=248)4 else 2
+        for(i in AppearanceDesign.TEXTURES.indices step cols){
             val row=h.row()
-            for(j in i until minOf(i+cols,tiles.size)){
-                val tile=MaterialTile(h,AppearanceDesign.TEXTURES[j],AppearanceDesign.TEXTURE_LABELS[j],refresh);tiles[j]=tile
-                row.addView(tile,LinearLayout.LayoutParams(0,dp(h,if(cols==4||paired)100 else 120),1f).apply{if(j>i)leftMargin=dp(h,8)})
+            for(j in i until minOf(i+cols,AppearanceDesign.TEXTURES.size)){
+                val type=AppearanceDesign.TEXTURES[j]
+                val button=h.pill(AppearanceDesign.TEXTURE_LABELS[j],false,Runnable{
+                    slider.removeCallbacks(save);h.data.selectMaterial(type);h.data.save();render();h.repaintSettingsMaterials(true)
+                }).apply{tag="surface-texture:$type";setPadding(dp(h,3),0,dp(h,3),0);h.fitLine(this,9f,12f)}
+                buttons.add(button);row.addView(button,LinearLayout.LayoutParams(0,h.touchSize(),1f).apply{if(j>i)leftMargin=dp(h,5)})
             }
-            h.add(appearance,row,-1,-2,8)
+            h.add(appearance,row,-1,-2,7)
         }
-        h.add(appearance,h.text("Tap to select. Slide left or right to adjust texture.",12f,MainActivity.MUTED,false),-1,-2,0);tiles.forEach{it?.update()}
+        render()
     }
-    internal class MaterialTile(@JvmField val h:MainActivity,@JvmField val type:String,@JvmField val name:String,@JvmField val refresh:Runnable):View(h){
-        @JvmField val p=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        @JvmField var startX=0f;@JvmField var startY=0f;@JvmField var dragging=false;@JvmField var verticalGesture=false;@JvmField var startIntensity=0
-        @JvmField val config=ViewConfiguration.get(h)
-        init{isFocusable=true;isClickable=true}
-        fun smooth()=type=="none"
-        fun selected()=type==h.data.surfaceTexture
-        fun update(){isSelected=selected();contentDescription=name+(if(smooth())" texture" else " texture intensity ${h.data.materialIntensity(type)}%")+(if(selected())", selected" else "");invalidate()}
-        fun apply(n:Int){val changed=!selected();h.data.selectMaterial(type);h.data.setMaterialIntensity(type,n);refresh.run();h.repaintSettingsMaterials(changed)}
-        override fun performClick():Boolean{super.performClick();h.data.selectMaterial(type);h.data.save();refresh.run();h.repaintSettingsMaterials(true);h.haptic();return true}
-        override fun onTouchEvent(e:MotionEvent):Boolean{
-            when(e.actionMasked){
-                MotionEvent.ACTION_DOWN->{startX=e.x;startY=e.y;startIntensity=h.data.materialIntensity(type);dragging=false;verticalGesture=false;return true}
-                MotionEvent.ACTION_MOVE->{val dx=e.x-startX;val dy=e.y-startY
-                    if(!dragging&&!verticalGesture&&maxOf(kotlin.math.abs(dx),kotlin.math.abs(dy))>config.scaledTouchSlop){
-                        if(kotlin.math.abs(dy)>=kotlin.math.abs(dx)||smooth())verticalGesture=true else{dragging=true;parent.requestDisallowInterceptTouchEvent(true)}
-                    }
-                    if(dragging){val direction=if(layoutDirection==LAYOUT_DIRECTION_RTL)-1f else 1f;apply(Math.round(startIntensity+direction*dx*100f/maxOf(1,width-dp(h,10))))};return true
-                }
-                MotionEvent.ACTION_UP->{parent.requestDisallowInterceptTouchEvent(false);if(dragging){h.data.save();dragging=false;return true};if(verticalGesture)return true;return performClick()}
-                MotionEvent.ACTION_CANCEL->{parent.requestDisallowInterceptTouchEvent(false);if(dragging)h.data.save();dragging=false;return true}
-                else->return true
-            }
-        }
-        override fun onInitializeAccessibilityNodeInfo(info:AccessibilityNodeInfo){
-            super.onInitializeAccessibilityNodeInfo(info);info.isSelected=selected()
-            if(!smooth()){info.className="android.widget.SeekBar";info.rangeInfo=AccessibilityNodeInfo.RangeInfo.obtain(AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT,0f,100f,h.data.materialIntensity(type).toFloat());info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)}
-        }
-        override fun performAccessibilityAction(action:Int,args:Bundle?):Boolean{
-            if(!smooth()){
-                var n=h.data.materialIntensity(type)
-                when(action){AccessibilityNodeInfo.ACTION_SCROLL_FORWARD->n+=10;AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD->n-=10;AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id->if(args!=null)n=Math.round(args.getFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,n.toFloat()))else return super.performAccessibilityAction(action,args);else->return super.performAccessibilityAction(action,args)}
-                apply(n);h.data.save();return true
-            }
-            return super.performAccessibilityAction(action,args)
-        }
+    internal class MaterialPreview(private val h:MainActivity):View(h){
+        private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        init{tag="surface-texture-preview";importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO}
         override fun onDraw(c:Canvas){
-            val w=width.toFloat();val ht=height.toFloat();val pad=dp(h,5).toFloat();val r=CornerStyles.cap(h.cornerPixels(dp(h,14).toFloat()),w,ht)
-            val box=RectF(0f,0f,w,ht);p.shader=null;p.style=Paint.Style.FILL;p.color=if(selected())MainActivity.PANEL else MainActivity.SURFACE;c.drawRoundRect(box,r,r,p)
-            p.color=if(selected())MainActivity.GOLD else MainActivity.LINE;p.style=Paint.Style.STROKE;p.strokeWidth=dp(h,if(selected())2 else 1).toFloat();c.drawRoundRect(RectF(pad/3,pad/3,w-pad/3,ht-pad/3),maxOf(0f,r-pad/3),maxOf(0f,r-pad/3),p);p.style=Paint.Style.FILL
-            val swatch=RectF(pad,pad,w-pad,ht-dp(h,35));val ir=CornerStyles.cap(maxOf(0f,r-pad),swatch.width(),swatch.height());p.color=MainActivity.RAISED;c.drawRoundRect(swatch,ir,ir,p)
-            val material=h.settingsTextureShader(type,MainActivity.RAISED);val intensity=h.data.materialIntensity(type)
-            if(material!=null&&!smooth()){
-                p.shader=material;p.alpha=AppearanceDesign.alpha(255,intensity);c.drawRoundRect(swatch,ir,ir,p);p.shader=null;p.alpha=255
-                val clip=Path().apply{addRoundRect(swatch,ir,ir,Path.Direction.CW)};c.save();c.clipPath(clip);val rtl=layoutDirection==LAYOUT_DIRECTION_RTL
-                val fillX=if(rtl)swatch.right-swatch.width()*intensity/100f else swatch.left+swatch.width()*intensity/100f;p.color=(MainActivity.GOLD and 0xffffff) or 0x30000000
-                c.drawRect(if(rtl)fillX else swatch.left,swatch.top,if(rtl)swatch.right else fillX,swatch.bottom,p);p.color=MainActivity.GOLD;p.strokeWidth=dp(h,2).toFloat();c.drawLine(fillX,swatch.top,fillX,swatch.bottom,p);c.restore()
-            }
-            p.typeface=AppTypography.bold(h,h.data.bodyFont);p.textAlign=Paint.Align.CENTER;p.textSize=dp(h,13).toFloat()
-            if(p.measureText(name)>w-2*pad)p.textSize*=maxOf(0.7f,(w-2*pad)/p.measureText(name))
-            p.color=if(selected())MainActivity.GOLD else MainActivity.TEXT;c.drawText(name,w/2,ht-dp(h,19),p)
-            if(!smooth()){p.typeface=AppTypography.body(h,h.data.bodyFont);p.textSize=dp(h,11).toFloat();p.color=MainActivity.MUTED;c.drawText("$intensity%",w/2,ht-dp(h,6),p)}
+            val margin=dp(h,1).toFloat();val box=RectF(margin,margin,width-margin,height-margin)
+            val radius=CornerStyles.cap(h.cornerPixels(dp(h,15).toFloat()),box.width(),box.height())
+            val tone=MainActivity.RAISED;paint.shader=null;paint.color=tone;paint.style=Paint.Style.FILL;c.drawRoundRect(box,radius,radius,paint)
+            val shader=h.settingsTextureShader(h.data.surfaceTexture,tone)
+            if(shader!=null){paint.shader=shader;paint.alpha=AppearanceDesign.alpha(255,h.data.materialIntensity(h.data.surfaceTexture));c.drawRoundRect(box,radius,radius,paint);paint.shader=null;paint.alpha=255}
+            paint.color=MainActivity.LINE;paint.strokeWidth=dp(h,1).toFloat();paint.style=Paint.Style.STROKE;c.drawRoundRect(box,radius,radius,paint);paint.style=Paint.Style.FILL
+            paint.color=MainActivity.GOLD;paint.typeface=AppTypography.secondary(h,h.data.secondaryFont);paint.textSize=dp(h,17).toFloat()
+            paint.textAlign=Paint.Align.CENTER;c.drawText("Surface preview",width*.5f,height*.5f-(paint.ascent()+paint.descent())*.5f,paint)
         }
     }
 }

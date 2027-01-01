@@ -111,7 +111,7 @@ internal object AppearanceBackup {
         choice(p,"backgroundPalette",*AppearanceDesign.BACKGROUNDS)
         for(k in arrayOf("textureIntensity","velvetIntensity","parchmentIntensity","calfskinIntensity"))number(p,k,0,100)
         choice(p,"cornerStyle",*CornerStyles.KEYS);choice(p,"secondaryFont","Metamorphous","Vinque","Literata")
-        choice(p,"bodyFont",*AppearanceDesign.BODY_FONTS);choice(p,"pdfTheme","light","dark","amoled")
+        choice(p,"bodyFont",*AppearanceDesign.VALID_BODY_FONTS);choice(p,"pdfTheme","light","dark","amoled")
         choice(p,"pdfStyle","simple","fancy");choice(p,"pdfOutput",*PdfExportOptions.OUTPUTS)
         for(k in BOOL)checkValid(p.opt(k) is Boolean)
         number(p,"uiScale",80,140);number(p,"pickerView",0,3);number(p,"exploreView",0,2);number(p,"exploreSort",0,3);number(p,"reminderGridSize",0,2)

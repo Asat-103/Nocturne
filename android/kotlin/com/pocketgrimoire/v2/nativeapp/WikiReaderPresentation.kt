@@ -44,22 +44,16 @@ internal class WikiReaderPresentation(private val ui:WikiUi,private val reader:R
     private fun text(value:CharSequence,size:Int,color:Int,bold:Boolean)=ui.text(value,size,color,bold)
     private fun glyph(name:String,color:Int,size:Int)=reader.glyph(name,color,size)
 
-    fun render(article:Article,sessionCopy:Boolean){
+    fun render(article:Article,sessionCopy:Boolean,fetchedAt:Long?=null,offline:Boolean=false){
         reader.requested=article.title
         window.title.text=article.title;window.body.removeAllViews();window.scroll.scrollTo(0,0)
         reader.sectionViews.clear();reader.linkedArtBudget=30;reader.shownRelated.clear()
-        if(article.title.length>65)add(window.body,text(article.title,22,GOLD,true),-2,0)
         val role=officialRole(article.title);val edition=reader.officialEdition(article.title)
-        val illustrated=role!=null||edition!=null
+        role?.let{TravellerInk.name(window.title,it,article.title)}
+        if(article.title.length>65)add(window.body,text(article.title,22,GOLD,true).apply{role?.let{TravellerInk.name(this,it,article.title)}},-2,0)
         if(role!=null)add(window.body,reader.characterHero(role),-2,if(article.title.length>65)8 else 0)
         else if(edition!=null)add(window.body,reader.editionHero(edition,article.title),-2,if(article.title.length>65)8 else 0)
-        val sourceBox=row().apply{setPadding(dp(2),dp(3),dp(2),dp(3))}
-        sourceBox.addView(glyph("book-marked",MUTED,18),LinearLayout.LayoutParams(dp(24),dp(29)))
-        val sourceCopy=column()
-        add(sourceCopy,text(ATTRIBUTION,11,MUTED,false),-2,0)
-        add(sourceCopy,text("Revision "+article.revision+(if(sessionCopy)" · Read earlier this session" else ""),10,MUTED,false),-2,3)
-        sourceBox.addView(sourceCopy,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=dp(7)})
-        add(window.body,sourceBox,-2,if(illustrated||article.title.length>65)8 else 0)
+        AlmanacPresentation.attribution(a,window.body,article.revision,if(offline)"Available offline" else if(sessionCopy)"Cached this session" else "Online reference",fetchedAt)
         buildContents(article)
         var sectionBody=column();var hasSections=false;var sectionName="BODY"
         val links=LinkedHashMap<String,GrimoireData.Role>()
@@ -70,10 +64,9 @@ internal class WikiReaderPresentation(private val ui:WikiUi,private val reader:R
             if(b.kind==Kind.HEADING){
                 addRelated(sectionBody,links,role);links.clear()
                 val semantic=if(b.section==Semantic.BODY)b.semantic.name else b.section.name
-                val banner=sectionHeading(b,semantic)
-                add(window.body,banner,-2,if(hasSections)20 else 14)
-                reader.sectionViews[i]=banner
-                sectionBody=column();add(window.body,sectionBody,-2,0);sectionName=semantic;hasSections=true;i++;continue
+                sectionBody=AlmanacPresentation.section(a,window.body,b.text,semantic,semanticGlyph(semantic))
+                reader.sectionViews[i]=AlmanacPresentation.sectionAnchor(sectionBody)
+                sectionName=semantic;hasSections=true;i++;continue
             }
             if(!hasSections&&sectionBody.parent==null)add(window.body,sectionBody,-2,10)
             val sequence=roleSequence(blocks,i)
@@ -149,7 +142,7 @@ internal class WikiReaderPresentation(private val ui:WikiUi,private val reader:R
         val toc=column().apply{setPadding(dp(8),dp(2),dp(8),dp(7));background=a.bg(SURFACE,LINE,12f)}
         val header=row()
         header.addView(glyph("list",GOLD,20),LinearLayout.LayoutParams(dp(32),touch()))
-        header.addView(text("Contents",14,TEXT,true),LinearLayout.LayoutParams(0,-2,1f))
+        header.addView(text("In this page",14,TEXT,true),LinearLayout.LayoutParams(0,-2,1f))
         val toggle=glyph("chevron-down",MUTED,20);header.addView(toggle,LinearLayout.LayoutParams(dp(38),touch()))
         header.contentDescription="Show article contents";header.isFocusable=true;add(toc,header,-2,0)
         reader.contents=column().apply{visibility=View.GONE}
@@ -167,14 +160,14 @@ internal class WikiReaderPresentation(private val ui:WikiUi,private val reader:R
                 window.body.viewTreeObserver.addOnGlobalLayoutListener(object:ViewTreeObserver.OnGlobalLayoutListener{
                     override fun onGlobalLayout(){
                         if(window.body.viewTreeObserver.isAlive)window.body.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                        if(data.reduceMotion)window.scroll.scrollTo(0,target.top)else window.scroll.smoothScrollTo(0,target.top)
+                        AlmanacPresentation.jump(a,target)
                     }
                 })
                 window.body.requestLayout()
             }
             a.pressFeedback(jump);add(contents,jump,-2,0)
         }
-        header.setOnClickListener{
+        val toggleContents=View.OnClickListener{
             val show=contents.parent==null
             if(show){contents.visibility=View.VISIBLE;add(toc,contents,-2,0)}
             else{toc.removeView(contents);contents.visibility=View.GONE}
@@ -182,6 +175,7 @@ internal class WikiReaderPresentation(private val ui:WikiUi,private val reader:R
             val rotation=if(show)180f else 0f
             if(data.reduceMotion)toggle.rotation=rotation else toggle.animate().rotation(rotation).setDuration(150).start()
         }
+        header.setOnClickListener(toggleContents);toc.setOnClickListener(toggleContents);toc.isFocusable=false;toc.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
         a.pressFeedback(header);add(window.body,toc,-2,10)
     }
 
@@ -203,7 +197,7 @@ internal class WikiReaderPresentation(private val ui:WikiUi,private val reader:R
         if(runs.any{it.style==Style.LINK}){v.movementMethod=LinkMovementMethod.getInstance();v.setHighlightColor(0x337f7f7f)}
     }
     fun callout(b:Block,semantic:String):LinearLayout {
-        val card=row().apply{gravity=Gravity.TOP;setPadding(dp(0),dp(0),dp(9),dp(0));background=a.bg(SURFACE,LINE,10f)}
+        val card=row().apply{gravity=Gravity.TOP;setPadding(dp(0),dp(0),dp(9),dp(0));background=a.bg(SURFACE,LINE,10f);clipToOutline=true}
         card.addView(View(a).apply{setBackgroundColor(GOLD)},LinearLayout.LayoutParams(dp(3),-1).apply{rightMargin=dp(9)})
         val body=column().apply{setPadding(0,dp(10),0,dp(11))}
         val copy=paragraph(b,if(semantic=="ABILITY")16 else 14)
@@ -329,7 +323,7 @@ internal class WikiReaderPresentation(private val ui:WikiUi,private val reader:R
                     gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(3),dp(5),dp(3),dp(6));background=a.bg(SURFACE,0,8f)
                 }
                 tile.addView(reader.roleImage(item.role,46),LinearLayout.LayoutParams(dp(46),dp(46)))
-                val label=text(item.label,11,TEXT,true).apply{gravity=Gravity.CENTER}
+                val label=text(item.label,11,TEXT,true).apply{gravity=Gravity.CENTER;TravellerInk.name(this,item.role,item.label)}
                 fitSingleWord(label,item.label,maxOf(dp(44),(usable-dp(5)*(cols-1))/cols-dp(12)))
                 add(tile,label,-2,3);tile.minimumHeight=touch();tile.isFocusable=true
                 tile.contentDescription="Open character reference: "+item.role.name
@@ -461,7 +455,7 @@ internal class WikiReaderPresentation(private val ui:WikiUi,private val reader:R
             if(cell.text.isNotEmpty()){
                 val v=text(cell.text,if(almanacHost!=null)13 else 12,if(cell.header)GOLD else TEXT,cell.header)
                 v.text=spans(cell.text,cell.runs);enableLinks(v,cell.runs)
-                if(pureCell){v.gravity=Gravity.CENTER;if(pure.size==1)fitSingleWord(v,pure[0].label,dp(84))}
+                if(pureCell){v.gravity=Gravity.CENTER;if(pure.size==1){TravellerInk.name(v,pure[0].role,v.text);fitSingleWord(v,pure[0].label,dp(84))}}
                 v.setLineSpacing(dp(1).toFloat(),1.03f);add(copy,v,-2,0)
             }
             alternatives.forEach{add(copy,text(it,11,MUTED,false),-2,3)}
@@ -489,7 +483,7 @@ internal class WikiReaderPresentation(private val ui:WikiUi,private val reader:R
             reader.shownRelated.add(role.id)
             val card=column().apply{gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(5),dp(6),dp(5),dp(7));background=a.bg(SURFACE,LINE,9f)}
             card.addView(reader.roleImage(role,51),LinearLayout.LayoutParams(dp(51),dp(51)))
-            val name=text(role.name,11,TEXT,true).apply{gravity=Gravity.CENTER;maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END}
+            val name=text(role.name,11,TEXT,true).apply{gravity=Gravity.CENTER;maxLines=2;ellipsize=android.text.TextUtils.TruncateAt.END;TravellerInk.name(this,role,role.name)}
             add(card,name,-2,4);card.minimumHeight=dp(86);card.contentDescription="Open character reference: "+role.name;card.isFocusable=true
             card.setOnClickListener{CharacterPanel.showInWindow(a,role,"Read wiki article"){ui.openArticle(role.name)}}
             a.pressFeedback(card);cards.addView(card,LinearLayout.LayoutParams(dp(83),-2).apply{rightMargin=dp(6)})
@@ -510,9 +504,10 @@ internal class WikiReaderPresentation(private val ui:WikiUi,private val reader:R
             reader.token++;reader.job?.cancel(true);reader.job=null
             if(ui.pane==null)AdaptiveCataloguePane.closeCompact(a,"wiki",selectedKey,ticket)
         }
-        val cached=ui.cache.get(requested,System.currentTimeMillis())
-        if(cached!=null)render(cached,true)else fetch()
+        val cached=ui.cache.entry(requested,System.currentTimeMillis())
+        if(cached!=null)render(cached.article,true,cached.fetchedAt.takeIf{it>0L},cached.offline)else fetch()
     }
+    private data class Fetched(val article:Article,val fetchedAt:Long?,val offline:Boolean)
     fun fetch(){
         val current=++reader.token;reader.job?.cancel(true);window.body.removeAllViews()
         add(window.body,text(ATTRIBUTION,12,MUTED,false),-2,0)
@@ -523,12 +518,12 @@ internal class WikiReaderPresentation(private val ui:WikiUi,private val reader:R
         reader.job=WikiUi.IO.submit{
             val result=try{
                 val local=officialRole(reader.requested)
-                if(local!=null&&ui.source is WikiClient)OfficialAlmanacs.Store(a).load(local.name,OfficialAlmanacs.LIVE)else ui.source.article(reader.requested)
+                if(local!=null&&ui.source is WikiClient){val store=OfficialAlmanacs.Store(a);store.load(local.name,OfficialAlmanacs.LIVE);store.readSnapshot(local.name)?.let{Fetched(it.article,it.fetchedAt,true)}}else Fetched(ui.source.article(reader.requested),System.currentTimeMillis(),false)
             }catch(_:Exception){null}
             a.runOnUiThread{
                 if(current!=reader.token||!window.showing())return@runOnUiThread
                 reader.job=null
-                if(result==null)unavailable()else{ui.cache.put(reader.requested,result,System.currentTimeMillis());render(result,false)}
+                if(result==null)unavailable()else{ui.cache.put(reader.requested,result.article,System.currentTimeMillis(),result.fetchedAt ?: 0L,result.offline);render(result.article,false,result.fetchedAt,result.offline)}
             }
         }
     }

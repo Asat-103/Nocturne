@@ -390,7 +390,7 @@ internal object CharacterPanel {
         }
         val team=facts.team;val edition=facts.edition
         val title=h.title(role.name,if(editorial){if(editorialShort||compact)19 else 21}else if(inlineHorizontal)22 else if(shortLandscape)21 else 24)
-        title.setTextColor(teamColor(role))
+        title.setTextColor(teamColor(role));TravellerInk.name(title,role,role.name)
         if(!editorial&&shortLandscape&&!role.name.contains(" ")){
             title.isSingleLine=true;title.ellipsize=TextUtils.TruncateAt.END
             val originalSize=title.textSize
@@ -547,6 +547,7 @@ internal object CharacterPanel {
             row.addView(icon,h.lp(48,48))
             val copy=h.vertical()
             val title=h.text(name,15,if(target==null)GOLD else teamColor(target),false).apply{typeface=AppTypography.bold(h,h.data.bodyFont);isSingleLine=false}
+            target?.let{TravellerInk.name(title,it,name)}
             h.add(copy,title,-1,-2,3)
             val reason=h.text(entry.reason,14,TEXT,false).apply{isSingleLine=false;maxLines=Int.MAX_VALUE}
             h.add(copy,reason,-1,-2,0)

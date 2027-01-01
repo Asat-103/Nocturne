@@ -166,12 +166,16 @@ internal object AlmanacPresentation {
         card.background = h.bg(MainActivity.PANEL, MainActivity.LINE, 14f)
         val head = h.row()
         head.gravity = Gravity.CENTER_VERTICAL
-        val title = h.text("On this page", 14f, MainActivity.GOLD, false)
+        val title = h.text("In this page", 14f, MainActivity.GOLD, false)
         title.typeface = AppTypography.bold(h, h.data.bodyFont)
         IconGlyph.apply(title, "list", MainActivity.GOLD, 18, true)
         head.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
         val links = h.vertical()
-        val btn = h.vectorButton("chevron-down", "Expand almanac contents") { }
+        val btn = ImageView(h).apply {
+            scaleType=ImageView.ScaleType.CENTER_INSIDE
+            setImageDrawable(IconGlyph.drawable(h,"chevron-down",MainActivity.MUTED,20))
+            importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
         head.addView(btn, h.lp(44, 44))
         h.add(card, head, -1, -2, 3)
         val minWidth = h.dp(300f)
@@ -202,13 +206,25 @@ internal object AlmanacPresentation {
         }
         h.add(card, links, -1, -2, 0)
         links.visibility=View.GONE
-        btn.setOnClickListener {
+        val toggle = View.OnClickListener {
             val open = links.visibility != View.VISIBLE
             links.visibility = if (open) View.VISIBLE else View.GONE
-            btn.contentDescription = if (open) "Collapse almanac contents" else "Expand almanac contents"
-            IconGlyph.apply(btn, if(open) "chevron-up" else "chevron-down", MainActivity.TEXT, 20, false)
+            head.contentDescription = if (open) "Collapse almanac contents" else "Expand almanac contents"
+            head.isSelected=open
+            btn.setImageDrawable(IconGlyph.drawable(h,if(open) "chevron-up" else "chevron-down",MainActivity.MUTED,20))
         }
+        head.contentDescription="Expand almanac contents";head.isFocusable=true;head.setOnClickListener(toggle)
+        card.setOnClickListener(toggle);card.isFocusable=false;card.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        h.pressFeedback(head)
         h.add(host, card, -1, -2, 0)
+    }
+
+    @JvmStatic fun attribution(h:MainActivity,host:LinearLayout,revision:Long,status:String,fetchedAt:Long?) {
+        val source=h.vertical().apply{gravity=Gravity.CENTER_HORIZONTAL;tag="wiki-source-attribution";setPadding(h.dp(8f),h.dp(5f),h.dp(8f),h.dp(5f))}
+        val date=fetchedAt?.takeIf{it>0L}?.let{java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(it))}
+        val rows=listOf(WikiClient.ATTRIBUTION,"Revision $revision",status,if(date!=null)"Updated on $date" else "Updated date unavailable")
+        for((index,value) in rows.withIndex())h.add(source,h.text(value,12f,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER_HORIZONTAL},-1,-2,if(index==rows.lastIndex)0 else 3)
+        h.add(host,source,-1,-2,8)
     }
 
     @JvmStatic fun jump(h: MainActivity, target: View) {

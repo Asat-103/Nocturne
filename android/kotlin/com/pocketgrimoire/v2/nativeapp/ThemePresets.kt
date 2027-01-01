@@ -10,22 +10,26 @@ import java.util.WeakHashMap
 
 /** Named palettes share one source of truth between first run and Appearance. */
 internal object ThemePresets {
-    data class Preset(val name:String,val mode:String,val accent:String,val background:String)
+    data class Preset(val name:String,val accent:String,val background:String)
     val VALUES=listOf(
-        Preset("Nocturne","dark","gold","classic"),
-        Preset("Midnight","midnight","blue","navy"),
-        Preset("Rosewood","dark","coral","oxblood"),
-        Preset("Druid","dark","green","forest"),
-        Preset("Moonlight","light","violet","charcoal"),
-        Preset("Parchment","light","gold","sepia")
+        Preset("Nocturne","gold","classic"),
+        Preset("Midnight","blue","navy"),
+        Preset("Rosewood","coral","oxblood"),
+        Preset("Druid","green","forest"),
+        Preset("Moonlight","violet","charcoal"),
+        Preset("Parchment","gold","sepia")
     )
-    fun index(mode:String,accent:String,background:String)=VALUES.indexOfFirst{it.mode==mode&&it.accent==accent&&it.background==background}
+    fun index(mode:String,accent:String,background:String)=VALUES.indexOfFirst{it.accent==accent&&it.background==background}
+    val MODES=arrayOf("light","dark","midnight")
+    val MODE_LABELS=arrayOf("Light","Dark","AMOLED")
+    fun modeControl(h:MainActivity,mode:String,change:(String)->Unit)=AnimatedSegments(h,MODE_LABELS,null,maxOf(0,MODES.indexOf(mode))){i->change(MODES[i])}.apply{tag="appearance-mode-selector";setContentDescriptions(MODE_LABELS.map{"Mode $it"}.toTypedArray());setSelectionActionAfterAnimation(true)}
     private val customOpen=WeakHashMap<MainActivity,Boolean>()
     fun customExpanded(h:MainActivity)=customOpen[h]?: (index(h.data.theme,h.data.accent,h.data.backgroundPalette)<0)
     fun setCustomExpanded(h:MainActivity,open:Boolean){customOpen[h]=open}
 
     /** 2 or 3 stable columns at compact, scaled and expanded widths. */
-    fun mount(h:MainActivity,parent:LinearLayout,usableWidthDp:Int,selected:()->Int,onChoose:(Preset)->Unit){
+    fun mount(h:MainActivity,parent:LinearLayout,usableWidthDp:Int,selected:()->Int,onChoose:(Preset)->Unit){mount(h,parent,usableWidthDp,{h.data.theme},selected,onChoose)}
+    fun mount(h:MainActivity,parent:LinearLayout,usableWidthDp:Int,mode:()->String,selected:()->Int,onChoose:(Preset)->Unit){
         val tiles=ArrayList<LinearLayout>()
         val dpWidth=usableWidthDp/maxOf(1f,h.uiScale())
         val cols=if(dpWidth>=325)3 else 2
@@ -47,7 +51,7 @@ internal object ThemePresets {
                     setPadding(h.dp(6f),h.dp(6f),h.dp(6f),h.dp(5f))
                     isFocusable=true;isClickable=true
                 }
-                val sample=Sample(h,preset)
+                val sample=Sample(h,preset,mode)
                 h.add(tile,sample,-1,38,4)
                 val label=h.text(preset.name,13f,MainActivity.TEXT,true).apply{
                     gravity=Gravity.CENTER;isSingleLine=true;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -64,14 +68,15 @@ internal object ThemePresets {
         paint()
     }
 
-    private class Sample(val h:MainActivity,val preset:Preset):View(h){
+    fun refreshSamples(parent:android.view.ViewGroup){for(i in 0 until parent.childCount){val v=parent.getChildAt(i);if(v is Sample)v.invalidate()else if(v is android.view.ViewGroup)refreshSamples(v)}}
+    private class Sample(val h:MainActivity,val preset:Preset,val mode:()->String):View(h){
         private val p=Paint(Paint.ANTI_ALIAS_FLAG)
         init{importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO}
         override fun onDraw(c:Canvas){
             val w=width.toFloat();val ht=height.toFloat();val gap=h.dp(3f).toFloat()
             if(w<=gap*5||ht<=gap*5)return
-            val roles=AppearanceDesign.backgroundRoles(preset.mode,preset.background)
-            val accent=AppearanceDesign.accentFor(h,preset.accent,preset.mode,preset.background)
+            val roles=AppearanceDesign.backgroundRoles(mode(),preset.background)
+            val accent=AppearanceDesign.accentFor(h,preset.accent,mode(),preset.background)
             val r=h.dp(8f).toFloat()
             p.color=roles[0];c.drawRoundRect(0f,0f,w,ht,r,r,p)
             p.color=roles[2];c.drawRoundRect(gap,gap,w-gap,ht-gap,r-gap,r-gap,p)

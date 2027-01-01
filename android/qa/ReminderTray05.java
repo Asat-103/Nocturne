@@ -68,6 +68,19 @@ public class ReminderTray05 {
     View done=tagged(a,"reminder-done");Assert.assertEquals(View.VISIBLE,done.getVisibility());Assert.assertEquals(View.GONE,custom.getVisibility());
     Assert.assertEquals("Custom reminder",add.getContentDescription());int before=a.data.orphan.size();
     add.performClick();layout(a);Assert.assertEquals(View.GONE,done.getVisibility());Assert.assertEquals(View.VISIBLE,custom.getVisibility());
+    View footer=tagged(a,"reminder-footer");
+    Assert.assertTrue("Custom entry comes before weighted list while keyboard is shown",footer.getTop()<=scroll.getTop());
+    Assert.assertEquals("Space-consuming headers are hidden while typing",View.GONE,header.getVisibility());
+    View surface=a.sheetSurface;
+    if(surface!=null){
+      int width=surface.getWidth(),height=a.dp(165);
+      surface.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
+      surface.layout(0,0,width,height);
+      int[] at=new int[2],field=new int[2];surface.getLocationOnScreen(at);custom.getLocationOnScreen(field);
+      Assert.assertTrue("Editor remains in a very short IME-constrained sheet",field[1]>=at[1]&&field[1]+custom.getHeight()<=at[1]+height);
+      layout(a);
+    }
+
     custom.setText("   ");Assert.assertEquals("Cancel custom reminder",add.getContentDescription());
     custom.setText("Alpha QA marker");Assert.assertEquals("Confirm custom reminder",add.getContentDescription());snap(a,label+"-ready");
     add.performClick();idle(150);layout(a);Assert.assertEquals(before+1,a.data.orphan.size());Assert.assertEquals("Alpha QA marker",a.data.orphan.get(before).text);Assert.assertEquals("",custom.getText().toString());Assert.assertEquals("Custom reminder",add.getContentDescription());

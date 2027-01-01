@@ -77,7 +77,7 @@ internal class ReminderTrayController(private val h:MainActivity) {
             renderRecent=Runnable{
                 recentTiles.removeAllViews()
                 val recent=ReminderCatalog.recents(data,availableTokens,query())
-                recentRow.visibility=if(recent.isEmpty())View.GONE else View.VISIBLE
+                recentRow.visibility=if(recent.isEmpty()||bar.visibility==View.GONE)View.GONE else View.VISIBLE
                 for(preview in recent){
                     val role=data.role(preview.roleId)
                     val chip=GrimoireBoard.Chip(h,data,preview,index,-1)
@@ -172,9 +172,25 @@ internal class ReminderTrayController(private val h:MainActivity) {
             val entry=FrameLayout(h);entry.addView(done,FrameLayout.LayoutParams(-1,-1));entry.addView(custom,FrameLayout.LayoutParams(-1,-1))
             val footer=row().apply{tag="reminder-footer"};footer.addView(entry,LinearLayout.LayoutParams(0,height,1f))
             var customOpen=false
+            var customVisual=-1
+            fun anchorCustom(open:Boolean){
+                // In keyboard-constrained panes, fixed controls above the weighted list must
+                // never consume the editor's row. Reparent it first while it has no focus.
+                l.removeView(footer)
+                if(open){
+                    bar.visibility=View.GONE;placed.visibility=View.GONE;recentRow.visibility=View.GONE
+                    l.addView(footer,0,LinearLayout.LayoutParams(-1,height).apply{bottomMargin=dp(5f)})
+                }else{
+                    bar.visibility=View.VISIBLE;placed.visibility=View.VISIBLE
+                    l.addView(footer,LinearLayout.LayoutParams(-1,height));renderRecent.run()
+                }
+                l.requestLayout()
+            }
             val customAdd=pill("Custom",false){}.apply{tag="custom-reminder-add";contentDescription="Custom reminder"}
             val refreshCustom=Runnable{
                 val ready=customOpen&&custom.text.toString().trim{it<=' '}.isNotEmpty()
+                val state=if(ready)2 else if(customOpen)1 else 0
+                if(state==customVisual)return@Runnable;customVisual=state
                 customAdd.text=if(customOpen)"" else "Custom";customAdd.setTextColor(if(ready)ON_ACCENT else TEXT)
                 customAdd.background=bg(if(ready)GOLD else RAISED,LINE,11f)
                 IconGlyph.apply(customAdd,if(ready)"check" else if(customOpen)"x" else "plus",if(ready)ON_ACCENT else TEXT,if(ready)22 else 18,!customOpen)
@@ -182,7 +198,7 @@ internal class ReminderTrayController(private val h:MainActivity) {
             }
             val closeCustom=Runnable{
                 customOpen=false;keyboard?.hideSoftInputFromWindow(custom.windowToken,0);custom.clearFocus()
-                custom.setText("");custom.visibility=View.GONE;done.visibility=View.VISIBLE;refreshCustom.run()
+                custom.setText("");custom.visibility=View.GONE;done.visibility=View.VISIBLE;anchorCustom(false);refreshCustom.run()
             }
             val commitCustom=Runnable{
                 val label=custom.text.toString().trim{it<=' '}
@@ -192,8 +208,8 @@ internal class ReminderTrayController(private val h:MainActivity) {
             customAdd.setOnClickListener{
                 if(customOpen)commitCustom.run()else{
                     if(searchOpen)closeSearch.run()
-                    customOpen=true;done.visibility=View.GONE;custom.visibility=View.VISIBLE;refreshCustom.run()
-                    custom.requestFocus();custom.post{if(customOpen)keyboard?.showSoftInput(custom,InputMethodManager.SHOW_IMPLICIT)};haptic()
+                    customOpen=true;anchorCustom(true);done.visibility=View.GONE;custom.visibility=View.VISIBLE;refreshCustom.run()
+                    custom.requestFocus();custom.post{if(customOpen){custom.requestRectangleOnScreen(android.graphics.Rect(0,0,custom.width,custom.height),true);keyboard?.showSoftInput(custom,InputMethodManager.SHOW_IMPLICIT)}};haptic()
                 }
             }
             custom.setOnEditorActionListener{_,action,_->

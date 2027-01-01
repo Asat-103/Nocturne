@@ -4,6 +4,18 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 21: Tactile interface polish
+
+- Radial shortcuts fan out from the actual character token with staggered animation, directional selection and real reminder artwork.
+- Open pull tabs retain their icons; cover alignment, keyboard-safe custom reminders and compact overlay gutter grips are refined.
+- Fine-tune arrangement gets reachable rotate/reset controls and a first-seat handle. Token scale stays visible when arrangement details are collapsed.
+- Night Order uses clearer touch zones and resolves verifiable reminder placeholders to their real tokens, with deliberate quick placement.
+- Appearance and onboarding keep display mode separate from colour presets; a single material preview and slider, finer Leather texture and six distinct interface fonts simplify personalization.
+- Catalogue tiles show nonzero likes alongside edition and version; Grimoire status chip meets the cell outline, and Traveller references retain both alignments.
+- Almanac guidance, section collapsibility, source attribution and rounded Wiki callouts improve native reading. Saved games are now reachable directly from Settings.
+
+**Verification:** 130 native renderer test invocations passed across the Grimoire and appearance/catalogue/reference suites, including a corrected automatic sizing fixture. The anchored radial geometry passed 2,430 cases. All 181 official almanacs verified offline. APK signature preserved; fourteen README renderer exports refreshed. Physical touch/IME and foldable hardware remain separate checks. [Detailed results](android/qa/ALPHA21-INTEGRATED-RESULT.md).
+
 ## 9.0.0 Alpha 20: Storyteller polish
 
 - Contextual first-use callouts replace the separate app tour. Hints point to actual controls and can be paused, reset or disabled.

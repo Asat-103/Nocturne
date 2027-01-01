@@ -118,7 +118,8 @@ internal class CharacterViewer(
         }
     }
 
-    fun controls(changed: Runnable): LinearLayout {
+    fun controls(changed:Runnable):LinearLayout=controls(0f,0f,changed)
+    fun controls(outerRadius:Float,inset:Float,changed: Runnable): LinearLayout {
         val bar = h.row()
         bar.gravity = Gravity.END or Gravity.CENTER_VERTICAL
         val menu = h.vectorButton(GLYPHS[mode], "Character view: " + LABELS[mode]) {}
@@ -130,8 +131,10 @@ internal class CharacterViewer(
                 if (mode == FITTED) "" else ", " + SIZES[zoom] + " percent"
             info.isSelected = abilities
             info.contentDescription = if (abilities) "Hide character abilities" else "Show character abilities"
-            info.background = h.bg(if (abilities) MainActivity.RAISED else MainActivity.PANEL,
-                if (abilities) MainActivity.GOLD else MainActivity.LINE, 10f)
+            fun nested(fill:Int,border:Int)=if(outerRadius>0f)h.innerBg(fill,border,outerRadius,inset)else h.bg(fill,border,10f)
+            menu.background=nested(MainActivity.PANEL,MainActivity.LINE)
+            info.background=nested(if (abilities) MainActivity.RAISED else MainActivity.PANEL,
+                if (abilities) MainActivity.GOLD else MainActivity.LINE)
             IconGlyph.apply(info, "info", if (abilities) MainActivity.GOLD else MainActivity.TEXT, 21, false)
         }
         paint.run()
@@ -283,7 +286,7 @@ internal class CharacterViewer(
         if (h.data.grayscaleIcons) art.colorFilter = GrimoireBoard.MONO else art.clearColorFilter()
         val color = teamColor(role)
         if (card.name.currentTextColor != color) card.name.setTextColor(color)
-        if (card.name.text.toString() != displayName) card.name.text = displayName
+        TravellerInk.name(card.name,role,displayName)
         if (card.ability.text.toString() != role.ability) card.ability.text = role.ability
         card.ability.visibility = if(showInfo) View.VISIBLE else View.GONE
         card.badge.visibility = View.GONE
@@ -336,8 +339,8 @@ internal class CharacterViewer(
         val copy = h.vertical()
         val name = Name(h, if (tall) (if (mode == ICONS) 11 else 13) else if (mode == DOUBLE) 12 else 14)
         name.gravity = if (tall) Gravity.CENTER else Gravity.START
-        name.text = role.name
         name.setTextColor(teamColor(role))
+        TravellerInk.name(name,role,role.name)
         copy.addView(name, LinearLayout.LayoutParams(-1, -2))
 
         val ability = h.text(role.ability, if (mode == ICONS) 11f else 12f, MainActivity.TEXT, false)

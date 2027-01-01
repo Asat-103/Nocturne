@@ -34,7 +34,7 @@ public class Visual {
   options.performClick();shot(a,prefix+"expand");options.performClick();shot(a,prefix+"direct");
   a.closeSheet();a.data.resetGame();
   for(String id:new String[]{"chef","imp","empath","washerwoman","monk","spy","mayor"})a.data.players.add(new GrimoireData.Player(id,id,id,false));
-  a.showBoard();int prev=0;
+  a.uiPersonalization.setAutomaticTokenScale(false);a.showBoard();int prev=0;
   for(int scaleValue:new int[]{60,100,120,140}){
    a.data.tokenSize=scaleValue;a.board.requestLayout();shot(a,prefix+scaleValue);
    int size=((ViewGroup)a.board.getChildAt(0)).getChildAt(0).getWidth();

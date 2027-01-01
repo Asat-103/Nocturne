@@ -32,6 +32,14 @@ internal object PullStackOrder {
 internal class PullPanelSurface(private val h:MainActivity) {
     private val closeSides=java.util.WeakHashMap<TextView,Int>()
     private val flapArrows=java.util.WeakHashMap<TextView,Int>()
+    private val occlusionOpened=linkedMapOf<String,View>()
+    private val railLocation=IntArray(2)
+    private val panelLocation=IntArray(2)
+    private val canvasRect=Rect()
+    private val panelBounds=Rect()
+    private val flapBounds=Rect()
+    private val anchorBounds=Rect()
+    private val candidateBounds=Rect()
     fun stackOrder(view:View)=PullStackOrder.of(view)
     fun currentPhysicalFolder():String? = listOfNotNull(h.nightDrawer,h.notesDrawer).maxByOrNull(PullStackOrder::of)?.tag?.toString() ?: if(h.coverDrawer!=null) "Cover" else null
     fun physicalAboveSheet():Boolean {
@@ -40,12 +48,12 @@ internal class PullPanelSurface(private val h:MainActivity) {
         if(h.dockSurface!=null && !SheetController.isPullPage(h.activePage)) return false
         return PullStackOrder.of(h.folderFor(key))>PullStackOrder.of(h.dockSurface)
     }
-    private fun activeSurfaces():Map<String,View> {
-        val result=linkedMapOf<String,View>()
+    private fun activeSurfaces(result:MutableMap<String,View> = linkedMapOf()):Map<String,View> {
+        result.clear()
         h.coverDrawer?.let { result["Cover"]=it }
         h.notesDrawer?.let { result["Notes"]=it }
         h.nightDrawer?.let { result["Night"]=it }
-        for(page in h.sheetHistory.reversed()) page.edgePullKey?.let { id->page.retainedSurface?.let { result[id]=it } }
+        val history=h.sheetHistory.descendingIterator();while(history.hasNext()){val page=history.next();val id=page.edgePullKey;val surface=page.retainedSurface;if(id!=null&&surface!=null)result[id]=surface}
         h.activePage?.edgePullKey?.let { id->h.dockSurface?.let { result[id]=it } }
         return result
     }
@@ -265,19 +273,19 @@ internal class PullPanelSurface(private val h:MainActivity) {
     }
     fun updateOcclusion() {
         val railView=h.folderRail ?: return
-        val opened=activeSurfaces()
-        val rail=IntArray(2);railView.getLocationOnScreen(rail)
-        val canvas=Rect(rail[0],rail[1],rail[0]+h.pullRailWidth(),rail[1]+h.pullRailHeight())
-        for(id in h.visiblePullOrder()) {
-            val tab=h.tabFor(id) ?: continue;val pop=h.closeFor(id);val q=h.edgeSlots[id] ?: continue
+        val opened=activeSurfaces(occlusionOpened)
+        val rail=railLocation;railView.getLocationOnScreen(rail)
+        val canvas=canvasRect;canvas.set(rail[0],rail[1],rail[0]+h.pullRailWidth(),rail[1]+h.pullRailHeight())
+        for((id,q) in h.edgeSlots){
+            val tab=h.tabFor(id) ?: continue;val pop=h.closeFor(id)
             if(h.addStrip!=null && h.addStripPull && id=="Add")continue
             val panel=opened[id] ?: h.closingFolders[id]
             val closing=opened[id]==null && panel!=null
             val face=if(panel is LinearLayout) panel else h.movingFolder(panel)
             var show=true
             if(face!=null && face.width>0 && face.height>0 && !h.adaptiveGrim()) {
-                val loc=IntArray(2);face.getLocationOnScreen(loc)
-                val panelRect=Rect(loc[0],loc[1],loc[0]+face.width,loc[1]+face.height)
+                val loc=panelLocation;face.getLocationOnScreen(loc)
+                val panelRect=panelBounds;panelRect.set(loc[0],loc[1],loc[0]+face.width,loc[1]+face.height)
                 val offset=kotlin.math.abs(if(h.edgeVertical(id)) face.translationX else face.translationY)
                 val ready=!closing && !h.folderDragActive && offset<=maxOf(dp(12).toFloat(),h.folderTravel(id,panel)*.11f)
                 if(ready && pop!=null){
@@ -286,20 +294,20 @@ internal class PullPanelSurface(private val h:MainActivity) {
                     popClose(pop,id,true)
                     var x=q.x;var y=q.y
                     when(q.side){FourEdgePacking.RIGHT->x=panelRect.left-rail[0];FourEdgePacking.LEFT->x=panelRect.right-rail[0]-q.size;FourEdgePacking.BOTTOM->y=panelRect.top-rail[1];else->y=panelRect.bottom-rail[1]-q.size}
-                    val flap=Rect(rail[0]+x,rail[1]+y,rail[0]+x+q.size,rail[1]+y+q.size)
-                    val anchor=Rect(q.x,q.y,q.x+q.size,q.y+q.size)
-                    val candidate=Rect(x,y,x+q.size,y+q.size)
+                    val flap=flapBounds;flap.set(rail[0]+x,rail[1]+y,rail[0]+x+q.size,rail[1]+y+q.size)
+                    val anchor=anchorBounds;anchor.set(q.x,q.y,q.x+q.size,q.y+q.size)
+                    val candidate=candidateBounds;candidate.set(x,y,x+q.size,y+q.size)
                     show=Rect.intersects(canvas,flap)&&!Rect.intersects(anchor,candidate)
-                    // The moving flap remains an arrow; the stationary close pop carries the identifying icon.
+                    // Keep the identifying icon on the physical flap as well as the stationary close pop.
                     tab.x=x.toFloat();tab.y=y.toFloat()
-                    if(show && flapArrows[tab]!=q.side){flapArrows[tab]=q.side;tab.background=h.folderCloseSurface();IconGlyph.apply(tab,h.edgeArrow(id,true),GOLD,18,false)}
+                    if(show && flapArrows[tab]!=q.side){flapArrows[tab]=q.side;tab.background=h.folderCloseSurface();stackGlyph(tab,id,true)}
                 }else{
                     popClose(pop,id,false)
                     if(flapArrows.remove(tab)!=null)stackGlyph(tab,id,opened.containsKey(id))
                     var x=q.x;var y=q.y
                     when(q.side){FourEdgePacking.RIGHT->x=panelRect.left-rail[0];FourEdgePacking.LEFT->x=panelRect.right-rail[0]-q.size;FourEdgePacking.BOTTOM->y=panelRect.top-rail[1];else->y=panelRect.bottom-rail[1]-q.size}
                     tab.x=x.toFloat();tab.y=y.toFloat();tab.background=null;tab.alpha=1f;tab.elevation=dp(1).toFloat()
-                    val flap=Rect(rail[0]+x,rail[1]+y,rail[0]+x+q.size,rail[1]+y+q.size)
+                    val flap=flapBounds;flap.set(rail[0]+x,rail[1]+y,rail[0]+x+q.size,rail[1]+y+q.size)
                     show=h.folderDragActive || Rect.intersects(canvas,flap)
                 }
             }else{
@@ -367,13 +375,11 @@ internal class PullPanelSurface(private val h:MainActivity) {
             }
         }
         center.addView(logo);center.addView(caption);face.addView(center,LinearLayout.LayoutParams(-1,-1))
-        val boundary=mount("Cover",face,Runnable { toggleCover(true) });val ce=h.edgeFor("Cover");val reserve=if(h.edgeSlots.containsKey("Cover")) h.pullExtent() else 0;val gutter=h.closeClearance("Cover")
-        val sx=if(h.edgeVertical("Cover")) gutter else 0;val sy=if(h.edgeVertical("Cover")) 0 else gutter
-        if(!h.adaptiveGrim() && !h.edgeVertical("Cover") && h.pullRailHeight()-2*gutter<dp(126) && h.edgeSlots.containsKey("Cover")) {
-            val slot=h.edgeSlots["Cover"]!!;val left=slot.x;val right=h.pullRailWidth()-slot.x-slot.size;val padding=dp(8)
-            face.setPadding(if(left>=right) padding else slot.x+slot.size+padding,padding+(if(ce==FourEdgePacking.BOTTOM) reserve else 0),if(left>=right) h.pullRailWidth()-slot.x+padding else padding,padding+(if(ce==FourEdgePacking.TOP) reserve else 0))
-        } else if(h.adaptiveGrim()) face.setPadding(dp(16),dp(12),dp(16),dp(12))
-        else face.setPadding(dp(10)+sx+(if(ce==FourEdgePacking.RIGHT) reserve else 0),dp(8)+sy+(if(ce==FourEdgePacking.BOTTOM) reserve else 0),dp(10)+sx+(if(ce==FourEdgePacking.LEFT) reserve else 0),dp(8)+sy+(if(ce==FourEdgePacking.TOP) reserve else 0))
+        val boundary=mount("Cover",face,Runnable { toggleCover(true) });val ce=h.edgeFor("Cover");val reserve=if(h.edgeSlots.containsKey("Cover")) h.pullExtent() else 0
+        val horizontalCrop=if(!h.adaptiveGrim()&&h.edgeVertical("Cover"))reserve else 0
+        val verticalCrop=if(!h.adaptiveGrim()&&!h.edgeVertical("Cover"))reserve else 0
+        val px=dp(if(h.adaptiveGrim())16 else 10);val py=dp(if(h.adaptiveGrim())12 else 8)
+        face.setPadding(px+(if(ce==FourEdgePacking.RIGHT) horizontalCrop else 0),py+(if(ce==FourEdgePacking.BOTTOM) verticalCrop else 0),px+(if(ce==FourEdgePacking.LEFT) horizontalCrop else 0),py+(if(ce==FourEdgePacking.TOP) verticalCrop else 0))
         h.coverDrawer=boundary;val shutter=h.movingFolder(boundary) ?: boundary;board.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;h.emptyBoardAction?.visibility=View.INVISIBLE
         if(h.folderDragActive) {
             if(!h.adaptiveGrim()) board.visibility=View.VISIBLE;h.setMovingOffset("Cover",shutter,h.folderTravel("Cover",boundary))

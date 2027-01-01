@@ -317,7 +317,7 @@ class PreferencesSnapshot private constructor(
                     cornerStyle=CornerStyles.normalized(o.optString("cornerStyle","rounded")),
                     uiScale=normalizedUiScale(o.optInt("uiScale",100)),
                     secondaryFont=migrateFont(o.optString("secondaryFont","Metamorphous"))!!,
-                    bodyFont=migrateFont(o.optString("bodyFont","Lora"))?.takeIf { it in AppearanceDesign.BODY_FONTS } ?: "Lora",
+                    bodyFont=migrateFont(o.optString("bodyFont","Lora"))?.takeIf { it in AppearanceDesign.VALID_BODY_FONTS } ?: "Lora",
                     expressiveLogo=o.optBoolean("expressiveLogo",true),
                     scriptLogoShimmer=o.optBoolean("scriptLogoShimmer",true),
                     skullArtwork=o.optBoolean("skullArtwork",true),

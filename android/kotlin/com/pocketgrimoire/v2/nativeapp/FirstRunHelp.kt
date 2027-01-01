@@ -155,9 +155,11 @@ internal object FirstRunHelp {
             h.add(body,h.text(subtitle,13f,MainActivity.MUTED,false),-1,-2,10)
         }
         fun appearance(){
-            heading("Appearance","Choose a theme. Make it your own later in Settings.")
+            heading("Appearance","Choose the display mode and theme palette independently. Make it your own later in Settings.")
             val preview=Preview(h,draft)
             val presets=h.vertical()
+            val modes=ThemePresets.modeControl(h,draft.mode){mode->draft.mode=mode;preview.invalidate();ThemePresets.refreshSamples(presets)}
+            h.add(body,modes,-1,48,8)
             if(wide()){
                 val row=h.row().apply{gravity=Gravity.CENTER_VERTICAL}
                 row.addView(preview,LinearLayout.LayoutParams(0,h.dp(132f),1f))
@@ -167,8 +169,8 @@ internal object FirstRunHelp {
                 h.add(body,preview,-1,80,11);h.add(body,presets,-1,-2,0)
             }
             ThemePresets.mount(h,presets,if(wide())(usable()*2/3)-14 else usable(),
-                {ThemePresets.index(draft.mode,draft.accent,draft.background)}){preset->
-                draft.mode=preset.mode;draft.accent=preset.accent;draft.background=preset.background
+                {draft.mode},{ThemePresets.index(draft.mode,draft.accent,draft.background)}){preset->
+                draft.accent=preset.accent;draft.background=preset.background
                 preview.invalidate()
             }
         }

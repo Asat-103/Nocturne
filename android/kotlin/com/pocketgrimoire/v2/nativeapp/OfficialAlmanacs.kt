@@ -38,11 +38,14 @@ internal object OfficialAlmanacs {
     fun interface Provider { @Throws(Exception::class) fun retrieve(title:String):JSONObject }
     @JvmField val LIVE=Provider{title->WikiClient.request(WikiClient.articleUrl(title))}
 
+    data class Snapshot(val article:WikiClient.Article,val fetchedAt:Long?)
     class Store(context:Context){
         @JvmField val dir=File(context.filesDir,"official-almanacs-v1")
         private val context=context.applicationContext
         companion object {
             private const val BUNDLED="official-almanacs-v1/"
+            // Recorded in docs/private-official-almanac-manifest.json, not the app install/build date.
+            private val BUNDLED_FETCHED_AT=java.time.Instant.parse("2026-12-31T08:47:48Z").toEpochMilli()
             @JvmStatic @Throws(Exception::class)
             fun key(title:String):String {
                 val t=WikiClient.title(title)?:throw IOException("Invalid title")
@@ -74,12 +77,13 @@ internal object OfficialAlmanacs {
             return check(title,JSONObject(String(out.toByteArray(),Charsets.UTF_8)))
         }
         private fun asset(title:String)=BUNDLED+key(title)+".json.gz"
-        fun read(title:String):WikiClient.Article? {
-            val local=synchronized(DISK_LOCK){try{AtomicFile(file(title)).openRead().use{checkedStream(title,it)}}catch(_:Exception){null}}
+        fun readSnapshot(title:String):Snapshot? {
+            val local=synchronized(DISK_LOCK){try{val target=file(title);val article=AtomicFile(target).openRead().use{checkedStream(title,it)};Snapshot(article,target.lastModified().takeIf{it>0L})}catch(_:Exception){null}}
             if(Thread.currentThread().isInterrupted)return local
-            val bundled=try{context.assets.open(asset(title)).use{raw->GZIPInputStream(raw).use{checkedStream(title,it)}}}catch(_:Exception){null}
-            return when {local==null->bundled;bundled==null||local.revision>=bundled.revision->local;else->bundled}
+            val bundled=try{context.assets.open(asset(title)).use{raw->GZIPInputStream(raw).use{Snapshot(checkedStream(title,it),BUNDLED_FETCHED_AT)}}}catch(_:Exception){null}
+            return when {local==null->bundled;bundled==null||local.article.revision>=bundled.article.revision->local;else->bundled}
         }
+        fun read(title:String):WikiClient.Article?=readSnapshot(title)?.article
         @Throws(Exception::class) fun update(title:String,provider:Provider):Boolean {
             val previous=read(title)
             if(Thread.currentThread().isInterrupted)throw InterruptedIOException()
@@ -94,7 +98,7 @@ internal object OfficialAlmanacs {
                 }
             }
             val stored=write(title,reply)
-            WikiClient.CACHE.put(title,stored,System.currentTimeMillis())
+            val now=System.currentTimeMillis();WikiClient.CACHE.put(title,stored,now,readSnapshot(title)?.fetchedAt ?: 0L,true)
             return true
         }
         @Synchronized fun exists(title:String):Boolean {
@@ -210,7 +214,7 @@ internal object OfficialAlmanacs {
         h.add(host,block,-1,-2,0)
         val status=h.text("Reading offline almanac…",13f,MUTED,false);h.add(block,status,-1,-2,0)
         var job:Future<*>?=null;var gen=0;var selected=false;var drawn=false;var failed=false
-        var article:WikiClient.Article?=null
+        var article:WikiClient.Article?=null;var fetchedAt:Long?=null
         lateinit var request:Runnable
         val publish=Runnable {
             if(!selected||drawn)return@Runnable
@@ -219,7 +223,7 @@ internal object OfficialAlmanacs {
             block.removeAllViews()
             if(result!=null){
                 WikiUi.renderAlmanac(h,role,result,block,contents,referenceAnchor)
-                h.add(block,h.text(WikiClient.ATTRIBUTION+" · Revision "+result.revision+" · Available offline",12f,MUTED,false),-1,-2,9)
+                AlmanacPresentation.attribution(h,block,result.revision,"Available offline",fetchedAt)
                 drawn=true
             }else{
                 h.add(block,h.text("Official almanac unavailable offline",15f,GOLD,true),-1,-2,5)
@@ -237,13 +241,13 @@ internal object OfficialAlmanacs {
             if(job!=null||article!=null)return@Runnable
             val token=++gen;val online=status.tag=="online";status.tag=null
             job=IO.submit{
-                val ready=try{if(online)store.load(title,LIVE)else store.read(title)}catch(_:Exception){null}
+                val ready=try{if(online)store.load(title,LIVE);store.readSnapshot(title)}catch(_:Exception){null}
                 h.runOnUiThread{
                     if(token!=gen||!overviewFlavour.isAttachedToWindow)return@runOnUiThread
-                    job=null;article=ready;failed=ready==null;drawn=false
+                    job=null;article=ready?.article;fetchedAt=ready?.fetchedAt;failed=ready==null;drawn=false
                     if(ready!=null){
                         overviewFlavour.removeAllViews();almanacFlavour.removeAllViews()
-                        AlmanacPresentation.flavour(h,ready,overviewFlavour);AlmanacPresentation.flavour(h,ready,almanacFlavour)
+                        AlmanacPresentation.flavour(h,ready.article,overviewFlavour);AlmanacPresentation.flavour(h,ready.article,almanacFlavour)
                         h.refitCharacterSheet(overviewFlavour)
                     }
                     publish.run()

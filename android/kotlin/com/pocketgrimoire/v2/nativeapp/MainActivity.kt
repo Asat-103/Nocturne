@@ -552,7 +552,7 @@ fun grayscaleButton(refresh:Runnable):TextView{val b=vectorButton("grayscale","C
     b.setOnClickListener{data.grayscaleIcons=!data.grayscaleIcons;data.save();b.isSelected=data.grayscaleIcons;transitionSurface(b,bg(if(data.grayscaleIcons)GOLD else RAISED,LINE,10));IconGlyph.apply(b,"grayscale",if(data.grayscaleIcons)ON_ACCENT else TEXT,21,false);b.contentDescription="Character icons: "+if(data.grayscaleIcons)"grayscale" else "color";haptic();refresh.run();refreshIconPrivacy(root);if(sheet?.isShowing==true)refreshIconPrivacy(sheet?.window?.decorView)};return b}
 fun fontOptions(secondary:Boolean){
     val options=if(secondary)arrayOf("Metamorphous","Vinque","Literata")else AppearanceDesign.BODY_FONTS
-    openBottom(if(secondary)"Heading font" else "Interface font",if(secondary)340 else 460){l->
+    openBottom(if(secondary)"Heading font" else "Interface & text font",if(secondary)340 else 460){l->
         for(i in options.indices step 2){val group=row();for(j in i until minOf(i+2,options.size)){val option=options[j];val selected=option==(if(secondary)data.secondaryFont else data.bodyFont);val tile=vertical();tile.gravity=Gravity.CENTER;tile.setPadding(dp(8),dp(8),dp(8),dp(8));tile.background=bg(if(selected)PANEL else SURFACE,if(selected)GOLD else LINE,14)
             val sample=text("Nocturne",19,if(selected)GOLD else TEXT,false);sample.typeface=if(secondary)AppTypography.secondary(this,option)else AppTypography.body(this,option);fitLine(sample,13,19);sample.gravity=Gravity.CENTER;add(tile,sample,-1,34,3)
             val name=text(option+if(selected)"  ✓" else "",12,MUTED,false);fitTwoLines(name,10,12);name.gravity=Gravity.CENTER;add(tile,name,-1,30,0);tile.contentDescription=option+if(selected)", selected" else "";tile.isSelected=selected;tile.isFocusable=true;tile.setOnClickListener{if(secondary){data.secondaryFont=option;titleFont=AppTypography.secondary(this,option)}else data.bodyFont=option;data.save();closeSheet();refreshSettingsContent()};pressFeedback(tile);val p=LinearLayout.LayoutParams(0,dp(82),1f);if(j>i)p.leftMargin=dp(8);group.addView(tile,p)
@@ -1140,7 +1140,7 @@ fun roleLine(r:GrimoireData.Role,click:Runnable):LinearLayout{
     val item=row()
     item.setPadding(dp(7f),dp(4f),dp(7f),dp(4f));item.background=bg(BG,LINE,13f)
     item.addView(GrimoireBoard.TokenView(this,data,r,if(r.evil())"evil" else "good",false,false,0),lp(44,44))
-    val t=text(r.name,13f,TEXT,false);t.typeface=Typeface.DEFAULT_BOLD;fitLine(t,11f,13f);t.gravity=Gravity.CENTER_VERTICAL
+    val t=text(r.name,13f,TEXT,false);t.typeface=Typeface.DEFAULT_BOLD;TravellerInk.name(t,r,r.name);fitLine(t,11f,13f);t.gravity=Gravity.CENTER_VERTICAL
     item.addView(t,LinearLayout.LayoutParams(0,dp(40f),1f).apply{leftMargin=dp(8f)})
     item.contentDescription=r.name;item.setOnClickListener{click.run()};pressFeedback(item);return item
 }

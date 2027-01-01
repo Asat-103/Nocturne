@@ -40,6 +40,7 @@ public class OfflineReferencesSpec {
    Assert.assertTrue(name+" examples",sections.contains(WikiClient.Semantic.EXAMPLE));min=Math.min(min,page.revision);max=Math.max(max,page.revision);validated++;
   }
   String title="Imp";WikiClient.Article original=store.read(title);long revision=original.revision;
+  Assert.assertEquals(java.time.Instant.parse("2026-12-31T08:47:48Z").toEpochMilli(),store.readSnapshot(title).getFetchedAt().longValue());
   Assert.assertFalse(store.update(title,t->bundled(t)));Assert.assertEquals(revision,store.read(title).revision);
   Assert.assertFalse(store.update(title,t->{JSONObject raw=bundled(t);raw.getJSONObject("parse").put("revid",revision-1);return raw;}));
   try{store.update(title,t->{throw new IOException("offline");});Assert.fail("Network failure hidden");}catch(IOException expected){}
@@ -48,6 +49,7 @@ public class OfflineReferencesSpec {
   Assert.assertEquals(revision,store.read(title).revision);
   JSONObject updated=bundled(title);updated.getJSONObject("parse").put("revid",revision+100);
   Assert.assertTrue(store.update(title,t->updated));Assert.assertEquals(revision+100,new OfficialAlmanacs.Store(ctx()).read(title).revision);
+  Assert.assertEquals(store.file(title).lastModified(),store.readSnapshot(title).getFetchedAt().longValue());
   Assert.assertFalse(store.update(title,t->bundled(t)));Assert.assertEquals(revision+100,store.read(title).revision);
   try{store.update(title,t->{JSONObject bad=bundled(t);bad.getJSONObject("parse").put("revid",revision+101).put("text","<p>Incomplete!</p>");return bad;});Assert.fail("Incomplete update replaced full almanac");}catch(IOException expected){}
   Assert.assertEquals(revision+100,store.read(title).revision);

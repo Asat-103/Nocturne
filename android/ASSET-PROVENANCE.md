@@ -193,3 +193,6 @@ Final Alpha06 preference behavior: the restored existing PocketGrimoire leaf pat
 ## 9.0.0 Alpha 20
 
 The information-token Devil Mask by Delapouite (Game-icons.net) is licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The artist's vector was rasterized as a transparent mask, padded, and tinted by Nocturne. [Original artwork](https://game-icons.net/1x1/delapouite/devil-mask.html). The bundled historical-ink source notices also record this modification.
+
+## Alpha21 interface fonts
+Alegreya Sans (Juan Pablo del Peral / Huerta Tipografica) and IBM Plex Mono (IBM Corp.) are bundled as unmodified regular and bold TTFs from the [Google Fonts source repository](https://github.com/google/fonts). Their SIL Open Font License files accompany the fonts in the checksummed font pack. Exact source blob IDs and SHA-256 hashes are recorded in [font provenance](qa/ALPHA21-FONTS-PROVENANCE.txt). No font assets are duplicated outside the existing pack.

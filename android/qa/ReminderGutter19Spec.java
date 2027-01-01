@@ -88,6 +88,16 @@ public class ReminderGutter19Spec {
         a.board.findViewWithTag("reminder-gutter-grip").performClick();layout();
         Assert.assertEquals(View.VISIBLE,chip(r).getVisibility());Assert.assertEquals(saved.gutterX,r.gutterX,.001f);
     }
+    @Test public void compactGripLeavesStorageCanvasFree(){
+        for(String side:List.of("top","bottom","left","right"))for(String mode:List.of("fixed","pull")){
+            ReminderGutterLayout layout=ReminderGutterLayout.Companion.resolve(600,900,1f,mode,side,true);
+            var strip=layout.getStrip();var grip=layout.getGrip();var inner=layout.getInner();
+            Assert.assertFalse("Open grip does not reserve a first reminder column",android.graphics.RectF.intersects(grip,strip));
+            Assert.assertTrue(inner.width()>strip.width()-10f);Assert.assertTrue(inner.height()>strip.height()-10f);
+            Assert.assertEquals(48f,grip.width(),1f);Assert.assertEquals(48f,grip.height(),1f);
+            if(mode.equals("pull")){var closed=ReminderGutterLayout.Companion.resolve(600,900,1f,mode,side,false);Assert.assertEquals(layout.getPlay(),closed.getPlay());}
+        }
+    }
     @Test public void detachOutsideAttraction(){
         GrimoireData.Player p=a.data.players.get(0);GrimoireData.Reminder r=new GrimoireData.Reminder("Near","washerwoman",0xffd9c89b);p.reminders.add(r);a.board.reload();layout();
         a.board.detachReminder(0,r);layout();Assert.assertTrue(a.data.orphan.contains(r));Assert.assertFalse(p.reminders.contains(r));Assert.assertFalse(r.inGutter);

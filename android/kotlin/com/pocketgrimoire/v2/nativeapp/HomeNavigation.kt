@@ -166,7 +166,14 @@ internal object HomeNavigationUi {
 
     private fun statusChip(h:MainActivity)=h.text("In game",9f,GOLD,false).apply{
         tag="grimoire-in-game-chip";gravity=Gravity.CENTER;includeFontPadding=false;setSingleLine(true)
-        background=h.bg(PANEL,GOLD,8f);setPadding(h.dp(5f),h.dp(1f),h.dp(5f),h.dp(1f))
+        typeface=AppTypography.body(h,h.data.bodyFont)
+        background=object:Drawable(){
+            private val stroke=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=GOLD;strokeWidth=maxOf(1f,h.resources.displayMetrics.density)}
+            override fun draw(c:Canvas){c.drawLine(bounds.left.toFloat(),bounds.top+stroke.strokeWidth/2,bounds.right.toFloat(),bounds.top+stroke.strokeWidth/2,stroke)}
+            override fun setAlpha(alpha:Int){stroke.alpha=alpha;invalidateSelf()}
+            override fun setColorFilter(filter:ColorFilter?){stroke.colorFilter=filter;invalidateSelf()}
+            override fun getOpacity()=PixelFormat.TRANSLUCENT
+        };setPadding(h.dp(5f),h.dp(1f),h.dp(5f),h.dp(1f))
         importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
     /** Physical rail geometry is shared with the grimoire's last Home action so
@@ -217,7 +224,7 @@ internal object HomeNavigationUi {
                     setAutoSizeTextTypeUniformWithConfiguration(Math.round(7*d),Math.round(10*d),1,TypedValue.COMPLEX_UNIT_PX)
                 }
                 cell.addView(chip,LinearLayout.LayoutParams(-1,Math.round(13*d)).apply{
-                    topMargin=Math.round(d);leftMargin=Math.round(3*d);rightMargin=Math.round(3*d)
+                    topMargin=Math.round(d)
                 })
             }
             cell.setOnClickListener{h.haptic();h.navigateHomeTab(n)};h.pressFeedback(cell)
@@ -248,7 +255,7 @@ internal object HomeNavigationUi {
                 label.gravity=Gravity.CENTER;label.setSingleLine(true);label.includeFontPadding=false
                 label.setAutoSizeTextTypeUniformWithConfiguration(maxOf(1,Math.round(8*w.density)),maxOf(2,Math.round(12*w.density)),1,TypedValue.COMPLEX_UNIT_PX)
                 cell.addView(label,LinearLayout.LayoutParams(-1,-2))
-                if(active)cell.addView(statusChip(h),LinearLayout.LayoutParams(-2,-2).apply{topMargin=h.dp(2f)})
+                if(active)cell.addView(statusChip(h),LinearLayout.LayoutParams(-1,-2).apply{topMargin=h.dp(2f)})
                 cell.setOnClickListener{h.haptic();h.navigateHomeTab(n)};h.pressFeedback(cell)
                 plate.addView(cell,LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=Math.round(w.density);rightMargin=Math.round(w.density)})
             }
@@ -296,7 +303,7 @@ internal object HomeNavigationUi {
         frame.addView(tabs,FrameLayout.LayoutParams(-1,dp(70),Gravity.BOTTOM))
         val chip=if(inGame)h.text("In game",10f,GOLD,false).apply{
             tag="grimoire-in-game-chip";gravity=Gravity.CENTER;includeFontPadding=false;setPadding(0,0,0,0)
-            typeface=AppTypography.bold(h,h.data.bodyFont);background=attachedChipBackground(h);setSingleLine(true);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            typeface=AppTypography.body(h,h.data.bodyFont);background=attachedChipBackground(h);setSingleLine(true);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }else null
         chip?.let{frame.addView(it,1,FrameLayout.LayoutParams(dp(58),dp(20),Gravity.TOP or Gravity.LEFT));tabs.bringToFront()}
         val selectedRoute=h.currentHomeTab
@@ -320,8 +327,14 @@ internal object HomeNavigationUi {
                         view.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(hgt,View.MeasureSpec.EXACTLY))
                         view.layout(grim.left,top,grim.right,top+hgt)
                     }
-                    place(outline,tabTop,grim.height);place(chip,0,tabTop+dp(2))
-                    chip.setPadding(0,0,0,dp(2))
+                    place(outline,tabTop,grim.height)
+                    // Extend the open chip edges down behind the cell's true
+                    // rounded top so each edge meets the vertical tab outline.
+                    val shape=outline.background as? android.graphics.drawable.GradientDrawable
+                    val radius=shape?.cornerRadii?.getOrNull(0)?:shape?.cornerRadius?:dp(8).toFloat()
+                    val seam=(kotlin.math.ceil(radius).toInt()+dp(1)).coerceIn(dp(2),maxOf(dp(2),grim.height/2))
+                    place(chip,0,tabTop+seam)
+                    chip.setPadding(0,0,0,seam)
                     val max=dp(10).toFloat();val font=TextPaint(chip.paint);font.textSize=max
                     val needed=font.measureText("In game");chip.setTextSize(TypedValue.COMPLEX_UNIT_PX,minOf(max,max*maxOf(1,width-dp(6))/maxOf(1f,needed)))
                 }

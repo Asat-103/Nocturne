@@ -17,7 +17,7 @@ internal class GrimTabsEditor(private val h:MainActivity) {
     private fun dp(n:Int)=h.dp(n.toFloat())
     private fun MainActivity.text(value:String,size:Int,color:Int,bold:Boolean)=text(value,size.toFloat(),color,bold)
     fun show(fromPull:Boolean) {
-        h.openBottom("Customize tabs",680) { outer ->
+        h.openBottom("Customize grimoire tabs",680) { outer ->
             val pinned=ArrayList(h.data.quickTools);val pull=ArrayList(h.uiPersonalization.pullOrder());val anchors=LinkedHashMap(h.uiPersonalization.pullPositions())
             val body=h.vertical();h.add(body,h.text("Choose where controls appear. Home stays last. Hold a pull tab to move it.",12,MUTED,false),-1,-2,8)
             val heading=h.row();val name=h.text("Control",12,MUTED,false);heading.addView(name,LinearLayout.LayoutParams(0,dp(36),1f))

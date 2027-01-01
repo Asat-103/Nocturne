@@ -45,16 +45,18 @@ internal class PlayerPanelController(private val h:MainActivity){
 
     fun arrangementCard():LinearLayout=with(h){
         val arrange=card();arrange.setPadding(dp(12f),dp(12f),dp(12f),dp(12f));arrange.background=bg(SURFACE,LINE,20f)
-        sectionLine(arrange,"Arrange & display","layout-grid",4)
+        // The token size slider always stays mounted; only the infrequent
+        // placement and display controls are hidden by the More disclosure.
+        val detail=vertical().apply{tag="grim-more-arrangement-content"}
         val modes=arrayOf("circle","horseshoe","columns")
         lateinit var syncScale:Runnable
         lateinit var fineTune:ArrangementCustomization
         val placement=AnimatedSegments(this,arrayOf("","",""),arrayOf("circle-dot","moon","columns-2"),maxOf(0,modes.indexOf(data.arrangeMode)),IntConsumer{i->
             data.resetPositions();data.arrangeMode=modes[i];data.save();board?.let{it.requestLayout();it.invalidate()};fineTune.refresh();board?.post{syncScale.run();statusChanged()}
         }).setContentDescriptions(arrayOf("Arrange circle","Arrange horseshoe","Arrange columns"))
-        placement.setTrackRadius(innerRadius(20f,12f));add(arrange,placement,-1,48,6)
+        placement.setTrackRadius(innerRadius(20f,12f));add(detail,placement,-1,48,6)
         fineTune=ArrangementCustomization(h,Runnable{board?.post{syncScale.run()}})
-        add(arrange,fineTune.view(),-1,-2,6)
+        add(detail,fineTune.view(),-1,-2,6)
         val scaleGroup=vertical();scaleGroup.tag="grim-token-scale-group"
         val scaleHeader=row();scaleHeader.gravity=Gravity.CENTER_VERTICAL
         val scaleLabel=text("",13f,TEXT,false);scaleLabel.tag="grim-token-scale-label";scaleHeader.addView(scaleLabel,LinearLayout.LayoutParams(0,-2,1f))
@@ -108,8 +110,9 @@ internal class PlayerPanelController(private val h:MainActivity){
         val sliderParams=LinearLayout.LayoutParams(0,dp(48f),1f);sliderParams.leftMargin=dp(3f);sliderParams.rightMargin=dp(3f);scaleRow.addView(scale,sliderParams)
         scaleRow.addView(sizeMarker(21,"grim-token-size-larger"),lp(21,21))
         add(scaleGroup,scaleRow,-1,48,0);add(arrange,scaleGroup,-1,-2,6)
-        add(arrange,displayToggles(arrayOf("Player names","Seat numbers"),intArrayOf(0,1)),-1,48,5)
-        add(arrange,displayToggles(arrayOf("First night numbers","Other night numbers"),intArrayOf(2,3)),-1,48,0)
+        add(detail,displayToggles(arrayOf("Player names","Seat numbers"),intArrayOf(0,1)),-1,48,5)
+        add(detail,displayToggles(arrayOf("First night numbers","Other night numbers"),intArrayOf(2,3)),-1,48,0)
+        add(arrange,detail,-1,-2,0)
         arrange
     }
     /** Fade the owning panel's surfaces and every branch except the active
@@ -360,7 +363,7 @@ internal class PlayerPanelController(private val h:MainActivity){
                 val actual=data.role(p.roleId)?:return@Runnable
                 previewHolder.removeAllViews();val preview=GrimoireBoard.TokenView(this,data,data.displayRole(p),p.alignment,p.dead,p.ghost,index+1)
                 preview.rotation=p.rotation.toFloat();previewHolder.addView(preview,FrameLayout.LayoutParams(-1,-1))
-                setPanelTokenPreview(preview,index);roleHeading.text=actual.name;roleHeading.contentDescription="Read ${actual.name} character"
+                setPanelTokenPreview(preview,index);TravellerInk.name(roleHeading,actual,actual.name);roleHeading.contentDescription="Read ${actual.name} character"
                 val shown=data.role(p.perceived)
                 if(shown!=null&&p.perceived!=p.roleId){believes.visibility=View.VISIBLE;believes.text="Believes: ${shown.name}"}
                 else believes.visibility=View.GONE

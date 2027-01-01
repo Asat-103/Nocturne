@@ -150,10 +150,11 @@ internal class WikiUi @JvmOverloads constructor(
             a.pressFeedback(card)
         }
         fun bind(t:Topic){
-            bound=t;title.text=t.title;subtitle.text=t.subtitle
+            bound=t;title.text=t.title;title.paint.shader=null;subtitle.text=t.subtitle
             subtitle.visibility=if(t.subtitle.isEmpty())GONE else VISIBLE
             val role=t.role
             if(role!=null){
+                TravellerInk.name(title,role,t.title)
                 art.setImageBitmap(data.roleArtAt(role,if(role.evil())"evil" else "good",dp(38)))
                 (art.drawable as? BitmapDrawable)?.isFilterBitmap=true
                 glyph.visibility=GONE;art.visibility=VISIBLE

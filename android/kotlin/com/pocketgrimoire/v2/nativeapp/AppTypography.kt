@@ -16,6 +16,8 @@ internal object AppTypography {
     }
     @JvmStatic fun body(c: Context,name: String?): Typeface = when(normalizeFont(name)) {
         "Atkinson Hyperlegible" -> asset(c,"AtkinsonHyperlegible-Regular",Typeface.DEFAULT)
+        "Alegreya Sans" -> asset(c,"AlegreyaSans-Regular",Typeface.DEFAULT)
+        "IBM Plex Mono" -> asset(c,"IBMPlexMono-Regular",Typeface.MONOSPACE)
         "Eczar" -> asset(c,"Eczar-Regular",Typeface.SERIF)
         "Lora" -> asset(c,"Lora-Regular",Typeface.SERIF)
         "Classic serif" -> Typeface.SERIF
@@ -27,6 +29,8 @@ internal object AppTypography {
     @JvmStatic fun bold(c:Context,name:String?):Typeface = when(normalizeFont(name)) {
         "Literata" -> asset(c,"Literata-Bold",Typeface.create(Typeface.SERIF,Typeface.BOLD))
         "Atkinson Hyperlegible" -> asset(c,"AtkinsonHyperlegible-Bold",Typeface.DEFAULT_BOLD)
+        "Alegreya Sans" -> asset(c,"AlegreyaSans-Bold",Typeface.DEFAULT_BOLD)
+        "IBM Plex Mono" -> asset(c,"IBMPlexMono-Bold",Typeface.create(Typeface.MONOSPACE,Typeface.BOLD))
         "Eczar" -> asset(c,"Eczar-Bold",Typeface.create(Typeface.SERIF,Typeface.BOLD))
         "Lora" -> asset(c,"Lora-Bold",Typeface.create(Typeface.SERIF,Typeface.BOLD))
         else -> Typeface.create(body(c,name),Typeface.BOLD)

@@ -43,8 +43,8 @@ object CatalogueSortPopup {
                     val option=ScriptTools.t(a,labels[i],13,ink,true)
                     option.gravity=Gravity.CENTER;option.maxLines=2
                     option.setPadding(f.dp(3f),0,f.dp(3f),0)
-                    option.background=ScriptTools.shape(a,if(selected)MainActivity.GOLD else MainActivity.SURFACE,
-                        if(selected)0 else MainActivity.LINE,9)
+                    option.background=CornerSurface.concentric(ScriptTools.shape(a,if(selected)MainActivity.GOLD else MainActivity.SURFACE,
+                        if(selected)0 else MainActivity.LINE,9))
                     if(glyphs.size==labels.size)IconGlyph.apply(option,glyphs[i],ink,16,true)
                     option.isSelected=selected;option.isFocusable=true
                     option.contentDescription=labels[i]+if(selected)", selected" else ""

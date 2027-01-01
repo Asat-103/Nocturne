@@ -1138,7 +1138,7 @@ internal class ScriptSheetPdf private constructor(
             val raw=role.raw
             val reminder=if(raw.has(reminderKey)){if(raw.isNull(reminderKey))"" else raw.optString(reminderKey)}else if(first)known?.first.orEmpty() else known?.other.orEmpty()
             val reminderRole=if(raw.has("reminders"))GrimoireData.Role(raw) else known
-            return NightChecklist.instruction(reminder,reminderRole)
+            return NightReminderHints.format(reminder,reminderRole,first)
         }
         val entries=ArrayList<Entry>();val seen=HashSet<String>()
         var rank=0

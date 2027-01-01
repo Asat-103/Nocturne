@@ -24,6 +24,9 @@ public class AlmanacCompactSpec extends AlmanacVisualSpec {
   Assert.assertEquals(View.GONE,((LinearLayout)summary).getChildAt(1).getVisibility());
   View quick=tag(root,"almanac-section:Quick reference");
   Assert.assertNull("Almanac does not repeat overview quick facts",quick);
+  View source=tag(root,"wiki-source-attribution");Assert.assertNotNull(source);LinearLayout sourceRows=(LinearLayout)source;Assert.assertEquals(4,sourceRows.getChildCount());
+  float typeSize=((TextView)sourceRows.getChildAt(0)).getTextSize();for(int i=0;i<sourceRows.getChildCount();i++){TextView t=(TextView)sourceRows.getChildAt(i);Assert.assertEquals(typeSize,t.getTextSize(),.01);Assert.assertEquals(android.view.Gravity.CENTER_HORIZONTAL,t.getGravity()&android.view.Gravity.HORIZONTAL_GRAVITY_MASK);}
+  Assert.assertTrue(((TextView)sourceRows.getChildAt(3)).getText().toString().startsWith("Updated on "));
   snap(a,prefix+"_collapsed");
   View info=tag(surface(a),"almanac-section:Information");
   if(info!=null){
@@ -33,7 +36,10 @@ public class AlmanacCompactSpec extends AlmanacVisualSpec {
    findDesc(surface(a),"Collapse Information").performClick();surface(a);
    scroll(summary).scrollTo(0,0);surface(a);
   }
-  findDesc(surface(a),"Expand almanac contents").performClick();surface(a);
+  View contents=tag(surface(a),"almanac-contents");Assert.assertNotNull(contents);Assert.assertNotNull(findText(contents,"In this page"));
+  Assert.assertTrue("Whole contents card toggles",contents.performClick());surface(a);Assert.assertNotNull(findDesc(surface(a),"Collapse almanac contents"));
+  Assert.assertTrue(contents.performClick());surface(a);Assert.assertNotNull(findDesc(surface(a),"Expand almanac contents"));
+  contents.performClick();surface(a);
   findDesc(surface(a),"Jump to Summary").performClick();surface(a);
   Assert.assertEquals(View.VISIBLE,((LinearLayout)summary).getChildAt(1).getVisibility());Assert.assertTrue(scroll(summary).getScrollY()>0);
   Rect after=new Rect();View sticky=findText(surface(a),"Overview");Assert.assertNotNull(sticky);Assert.assertTrue(sticky.getGlobalVisibleRect(after));Assert.assertEquals(sticky.getHeight(),after.height());Assert.assertEquals(before.top,after.top);

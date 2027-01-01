@@ -56,6 +56,9 @@ public class ArrangementInteraction11Spec {
         MainActivity a=start();a.moreMenu();View root=surface(a);
         tap(desc(root,"Expand Arrange & display"));root=surface(a);tap(desc(root,"Expand arrangement editor"));root=surface(a);
         View preview=desc(root,"Visual arrangement editor");Assert.assertNotNull(preview);Assert.assertTrue(preview.getHeight()>=a.dp(280));draw(preview);
+        View controls=root.findViewWithTag("grim-arrangement-rotate-controls");
+        Assert.assertNotNull(controls);Assert.assertSame(preview.getParent(),controls.getParent());
+        Assert.assertTrue("Rotate/reset controls appear before the preview",controls.getBottom()<=preview.getTop());
         View back=desc(root,"Move first seat back");Assert.assertNotNull(back);Assert.assertTrue(((TextView)back).getText().toString().contains("\uFFFC"));tap(back);root=surface(a);Assert.assertEquals(10,a.data.arrangeFirst);
         tap(desc(root,"Move first seat forward"));root=surface(a);Assert.assertEquals(0,a.data.arrangeFirst);
         preview=desc(root,"Visual arrangement editor");draw(preview);
@@ -66,11 +69,45 @@ public class ArrangementInteraction11Spec {
         float pad=a.dp(21),factor=Math.min((preview.getWidth()-2*pad)/a.board.getWidth(),(preview.getHeight()-2*pad)/a.board.getHeight());
         float rx=x-(a.board.getWidth()*factor/2f-a.dp(9))*a.data.arrangeStretchX/100f;
         float ry=y-(a.board.getHeight()*factor/2f-a.dp(9))*a.data.arrangeStretchY/100f;
+        float scrub=rx+a.board.getWidth()*factor*.4f;
         gesture(preview,MotionEvent.ACTION_DOWN,rx,ry);
-        gesture(preview,MotionEvent.ACTION_MOVE,x+preview.getWidth()/3f,y);
-        gesture(preview,MotionEvent.ACTION_UP,x+preview.getWidth()/3f,y);surface(a);
+        gesture(preview,MotionEvent.ACTION_MOVE,scrub,ry);
+        gesture(preview,MotionEvent.ACTION_UP,scrub,ry);surface(a);
         Assert.assertTrue(a.data.arrangeFirst>0);
         Assert.assertTrue(a.data.canUndoBoard());
+    }
+    @Test public void seatOneGripAndEdgeToEdgeRotateWithoutScrolling(){
+        MainActivity a=start();a.moreMenu();View root=surface(a);
+        tap(desc(root,"Expand Arrange & display"));root=surface(a);
+        tap(desc(root,"Expand arrangement editor"));root=surface(a);
+        View preview=desc(root,"Visual arrangement editor");Assert.assertNotNull(preview);draw(preview);
+        float px=preview.getWidth()/2f,py=preview.getHeight()/2f,pad=a.dp(21);
+        float factor=Math.min((preview.getWidth()-2*pad)/a.board.getWidth(),(preview.getHeight()-2*pad)/a.board.getHeight());
+        float width=a.board.getWidth()*factor,height=a.board.getHeight()*factor;
+        float rx=px-(width/2f-a.dp(9))*a.data.arrangeStretchX/100f;
+        float ry=py-(height/2f-a.dp(9))*a.data.arrangeStretchY/100f;
+        int count=a.data.players.size(),initial=a.data.arrangeFirst;
+        gesture(preview,MotionEvent.ACTION_DOWN,rx,ry);
+        gesture(preview,MotionEvent.ACTION_MOVE,rx+width/2f,ry);
+        Assert.assertTrue("Half-width scrub rotates approximately half the seats",Math.floorMod(a.data.arrangeFirst-initial,count)>=count/2-1);
+        gesture(preview,MotionEvent.ACTION_MOVE,rx+width,ry);
+        gesture(preview,MotionEvent.ACTION_UP,rx+width,ry);surface(a);
+        Assert.assertEquals("One board-width scrub completes a full rotation",initial,a.data.arrangeFirst);
+        draw(preview);
+        com.nocturne.core.TableLayout table=new com.nocturne.core.TableLayout();
+        table.measureBoardCustomized(a.board.getWidth(),a.board.getHeight(),a.dp(8),a.getResources().getDisplayMetrics().density,count,
+           a.data.arrangeMode,a.data.tokenSize,a.data.showNames,a.uiPersonalization.automaticTokenScale(),a.data.arrangeFirst,
+           a.data.arrangeStretchX,a.data.arrangeStretchY,a.data.arrangeSpacing);
+        float sx=px-width/2f+table.x(0)*factor,sy=py-height/2f+table.y(0)*factor;
+        float dx=(sx<px?1:-1)*width*.25f;
+        gesture(preview,MotionEvent.ACTION_DOWN,sx,sy);
+        gesture(preview,MotionEvent.ACTION_MOVE,sx+dx,sy);
+        gesture(preview,MotionEvent.ACTION_UP,sx+dx,sy);
+        Assert.assertNotEquals("Dragging highlighted Seat 1 rotates",initial,a.data.arrangeFirst);
+        // Direct manipulations are independent of ordinary preview scrolling.
+        MotionEvent down=MotionEvent.obtain(10,20,MotionEvent.ACTION_DOWN,px,py,0);
+        try{Assert.assertFalse(preview.dispatchTouchEvent(down));}finally{down.recycle();}
+        a.closeSheet();
     }
     private View text(View v,String label){
         if(v instanceof TextView t&&t.getText().toString().replace("\uFFFC","").replace("\u2009","").trim().equals(label))return v;
@@ -138,7 +175,11 @@ public class ArrangementInteraction11Spec {
         InteractionPreferences.setDoubleTapOverride(a,0);Assert.assertEquals(ViewConfiguration.getDoubleTapTimeout(),InteractionPreferences.doubleTapTimeout(a));
         a.moreMenu();View root=surface(a);
         View detail=root.findViewWithTag("grim-more-arrangement-content");Assert.assertNotNull(detail);Assert.assertEquals(View.GONE,detail.getVisibility());
-        tap(desc(root,"Expand Arrange & display"));root=surface(a);tap(desc(root,"Expand arrangement editor"));root=surface(a);
+        SeekBar alwaysScale=root.findViewWithTag("grim-token-scale");
+        Assert.assertNotNull(alwaysScale);Assert.assertTrue("Token slider remains usable while collapsed",alwaysScale.isShown());
+        tap(desc(root,"Expand Arrange & display"));root=surface(a);
+        Assert.assertSame("Same slider instance retains gesture/state",alwaysScale,root.findViewWithTag("grim-token-scale"));
+        tap(desc(root,"Expand arrangement editor"));root=surface(a);
         SeekBar rotation=root.findViewWithTag("grim-seat-rotation");Assert.assertNotNull(rotation);Assert.assertEquals(10,rotation.getMax());
         SeekBar.OnSeekBarChangeListener listener=Shadows.shadowOf(rotation).getOnSeekBarChangeListener();
         listener.onStartTrackingTouch(rotation);listener.onProgressChanged(rotation,4,true);listener.onStopTrackingTouch(rotation);

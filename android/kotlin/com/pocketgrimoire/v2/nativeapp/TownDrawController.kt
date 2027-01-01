@@ -188,7 +188,7 @@ internal abstract class TownDrawController(h:MainActivity):LinkedTownController(
         val flip=DrawFlipSurface(h,number,role,startX,startY,startSize);privateFlip=flip;stage.addView(flip,0,FrameLayout.LayoutParams(-1,-1))
         val tokenSpacer=View(h);p.addView(tokenSpacer,LinearLayout.LayoutParams(-1,0,1f))
         val details=col();details.gravity=Gravity.CENTER_HORIZONTAL;details.setPadding(h.dp(12f),0,h.dp(12f),h.dp(6f))
-        val title=h.title(role.name,24f);title.setTextColor(0xfff5e8ce.toInt());title.gravity=Gravity.CENTER;add(details,title,-2,5)
+        val title=h.title(role.name,24f);title.setTextColor(0xfff5e8ce.toInt());title.text=TravellerInk.text(role.name,role.team,false);title.gravity=Gravity.CENTER;add(details,title,-2,5)
         val ability=h.text(role.ability,15f,0xfff5e8ce.toInt(),false);ability.gravity=Gravity.CENTER;add(details,ability,-2,6)
         val below=h.scroll(details);below.isFillViewport=false;below.visibility=View.INVISIBLE;below.alpha=0f;below.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         p.addView(below,LinearLayout.LayoutParams(-1,maxOf(h.dp(96f),((h.root?.height?:0)*.24f).toInt())))

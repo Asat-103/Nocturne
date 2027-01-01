@@ -102,8 +102,9 @@ internal open class GlossaryCatalogue(
         count=text("",11,MainActivity.MUTED,false).apply{setPadding(dp(2),0,dp(2),0);maxLines=1;ellipsize=TextUtils.TruncateAt.END}
         val group=row().apply{gravity=Gravity.CENTER_VERTICAL;background=a.bg(MainActivity.SURFACE,MainActivity.LINE,12f);setPadding(dp(3),dp(3),dp(3),dp(3))}
         order=button("material:sort_by_alpha","Character order",Runnable(::sort))
+        order.background=a.innerBg(MainActivity.PANEL,MainActivity.LINE,12f,3f)
         group.addView(order,LinearLayout.LayoutParams(tap,touch()))
-        val layout=viewer.controls{refreshViewOptions();animateList()}
+        val layout=viewer.controls(12f,3f){refreshViewOptions();animateList()}
         group.addView(layout,LinearLayout.LayoutParams(2*tap+dp(14),touch()).apply{leftMargin=dp(4)})
         toolbar.addView(group,LinearLayout.LayoutParams(-2,-2))
         if(savedHomebrew){
@@ -270,6 +271,7 @@ internal open class GlossaryCatalogue(
             group.text="Group · "+CharactersUi.GROUPS[options.grouping]
             group.contentDescription="Group by: "+CharactersUi.GROUPS[options.grouping]+", tap to cycle";refresh(false)
         }
+        group.background=CornerSurface.concentric(group.background)
         pop.body.addView(group,LinearLayout.LayoutParams(-1,touch()));pop.divider()
         val heading=text("Sort by",12,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER}
         pop.body.addView(heading,LinearLayout.LayoutParams(-1,-2))

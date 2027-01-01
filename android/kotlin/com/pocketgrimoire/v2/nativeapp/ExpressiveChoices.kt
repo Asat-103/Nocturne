@@ -104,7 +104,7 @@ internal object ExpressiveChoices {
                 val active=k==selected
                 val option=ScriptTools.t(f.a,labels[k],13,if(active)ON_ACCENT else TEXT,true).apply{
                     gravity=Gravity.CENTER;maxLines=2;setPadding(f.dp(3f),0,f.dp(3f),0)
-                    background=ScriptTools.shape(f.a,if(active)GOLD else SURFACE,if(active)0 else LINE,9)
+                    background=CornerSurface.concentric(ScriptTools.shape(f.a,if(active)GOLD else SURFACE,if(active)0 else LINE,9))
                     if(glyphs!=null&&glyphs.size==labels.size)IconGlyph.apply(this,glyphs[k],if(active)ON_ACCENT else TEXT,16,true)
                     isSelected=active;contentDescription=labels[k]+if(active)", selected" else "";isFocusable=true
                     setOnClickListener{f.dialog.dismiss();if(k!=selected)changed?.accept(k)}

@@ -189,6 +189,8 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         val categories=requireNotNull(categoryScroll)
         val nav=requireNotNull(splitNav)
         val y=categories.scrollY;nav.removeAllViews()
+        val saved=compactTile("folder-open","Saved games & archives",archiveSubtitle(),Runnable{h.navigateHomeTab(3)},false)
+        saved.tag="settings-archives";nav.addView(saved,size(-1,-2).apply{topMargin=dp(3);gravity=Gravity.CENTER_HORIZONTAL})
         for(i in ROUTES.indices){
             val chosen=ROUTES[i]==selectedCategory()
             val row=h.row().apply { gravity=Gravity.CENTER_VERTICAL;setPadding(dp(8),dp(9),dp(7),dp(9));background=h.innerBg(if(chosen)MainActivity.RAISED else MainActivity.SURFACE,if(chosen)MainActivity.GOLD else 0,14f,5f);isSelected=chosen }
@@ -248,7 +250,10 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         add(target,group,gap=10)
     }
 
+    private fun archiveSubtitle():String = when(val count=h.data.archives.length()){0->"No archived games";1->"1 saved game";else->"$count saved games"}
     fun root(){
+        val saved=compactTile("folder-open","Saved games & archives",archiveSubtitle(),Runnable{h.navigateHomeTab(3)},false)
+        saved.tag="settings-archives";saved.minimumHeight=maxOf(h.touchSize(),dp(64));add(body,saved,gap=10)
         val usable=usableWidthDp()/maxOf(1f,h.uiScale())
         val cols=if(usable>=560)3 else if(usable>=300)2 else 1
         val rows=h.landscape()||usable>=520;val short=h.resources.configuration.screenHeightDp<420
@@ -313,10 +318,13 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     }
     fun label(keys:Array<String>,labels:Array<String>,key:String)=labels[maxOf(0,keys.indexOf(key))]
     private fun presetsCard(width:Int):LinearLayout {
-        val theme=card();headingText(theme,"Theme")
+        val theme=card();headingText(theme,"Display mode")
+        val modes=ThemePresets.modeControl(h,h.data.theme){mode->h.data.theme=mode;h.data.save();h.applyTheme();h.refreshSettingsPage()}
+        add(theme,modes,touchDp(h),5)
+        h.actionDivider(theme);headingText(theme,"Theme palette")
         ThemePresets.mount(h,theme,width,{ThemePresets.index(h.data.theme,h.data.accent,h.data.backgroundPalette)}){preset->
             if(ThemePresets.customExpanded(h)||ThemePresets.index(h.data.theme,h.data.accent,h.data.backgroundPalette)!=ThemePresets.VALUES.indexOf(preset)){
-                h.data.theme=preset.mode;h.data.accent=preset.accent;h.data.backgroundPalette=preset.background
+                h.data.accent=preset.accent;h.data.backgroundPalette=preset.background
                 ThemePresets.setCustomExpanded(h,false)
                 h.data.save();h.applyTheme();h.refreshSettingsPage()
             }
@@ -363,12 +371,6 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
             paintCustom(open)
         }
         add(theme,toggle,touchDp(h),if(divider)5 else 0)
-        val values=arrayOf("light","dark","midnight")
-        val compact=usableWidthDp()/maxOf(1f,h.uiScale())<360
-        val modes=AnimatedSegments(h,arrayOf("Light","Dark","AMOLED"),if(compact)null else arrayOf("sun","moon","moon-star"),maxOf(0,values.indexOf(h.data.theme))){i->
-            h.data.theme=values[i];h.data.save();h.applyTheme();h.refreshSettingsPage()
-        }.setSelectionActionAfterAnimation(true)
-        add(custom,modes,touchDp(h),7)
         AppearanceSettings.colours(h,custom,usableWidthDp()-24)
         if(h.data.theme=="midnight")add(custom,h.text("AMOLED keeps the base pitch black. Colour tints the raised surfaces.",11f,MainActivity.MUTED,false),gap=1)
         add(theme,custom)
@@ -394,16 +396,16 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     }
     private fun fontsCard():LinearLayout {
         val fonts=card();headingText(fonts,"Typography");headingCycle(fonts);h.actionDivider(fonts)
-        rowTile(fonts,"book-open","Interface font",h.data.bodyFont,Runnable{h.fontOptions(false)},true);return fonts
+        rowTile(fonts,"book-open","Interface & text font",h.data.bodyFont,Runnable{h.fontOptions(false)},true);return fonts
     }
     private fun scaleCard():LinearLayout {
-        val scale=card();headingText(scale,"Interface & text");val label=h.title("${h.data.uiScale}%",19f);add(scale,label,gap=1)
-        val ui=h.expressiveSlider().apply{contentDescription="Interface scale";max=6;progress=(GrimoireData.normalizedUiScale(h.data.uiScale)-80)/10}
+        val scale=card();headingText(scale,"Interface & text size");val label=h.title("${h.data.uiScale}%",19f);add(scale,label,gap=1)
+        val ui=h.expressiveSlider().apply{contentDescription="Interface and text scale";max=6;progress=(GrimoireData.normalizedUiScale(h.data.uiScale)-80)/10}
         SettingSliderCommit.bind(ui,h.data.uiScale,{b,n,user->
-            if(user){h.data.uiScale=80+10*n;label.text="${h.data.uiScale}%";b.contentDescription="Interface scale · ${h.data.uiScale}%"}
+            if(user){h.data.uiScale=80+10*n;label.text="${h.data.uiScale}%";b.contentDescription="Interface and text scale · ${h.data.uiScale}%"}
         },{_->h.data.save();h.refreshSettingsContent()},{80+10*it})
         add(scale,ui,touchDp(h))
-        add(scale,h.text("Adjust the interface without changing your device font setting.",12f,MainActivity.MUTED,false),gap=5)
+        add(scale,h.text("Scale interface controls and text together without changing your device setting.",12f,MainActivity.MUTED,false),gap=5)
         return scale
     }
     fun typography(){add(body,fontsCard(),gap=10);add(body,scaleCard(),gap=10)}
@@ -489,7 +491,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
             if(h.data.recoveryPending()){h.actionDivider(recovery);rowTile(recovery,"file-up","Restore a full backup","Choose a previously exported backup",Runnable{h.pick(MainActivity.IMPORT_BACKUP)},true)}
             add(body,recovery,gap=10)
         }
-        rowTile("folder-open","Saved games","View and restore snapshots",Runnable{h.navigateHomeTab(3)})
+        rowTile("folder-open","Saved games & archives",archiveSubtitle()+" · View and restore snapshots",Runnable{h.navigateHomeTab(3)})
         rowTile("file-down","Backup & restore","Export appearance, layout or full private data",Runnable(h::backupRestorePage));h.insetDivider(body,8)
         rowTile("rotate-cw","Reset options","Choose which settings or saved data to clear",Runnable(h::resetOptions))
         val privacy=card();headingText(privacy,"Privacy");toggle(privacy,"Protect screenshots & Recents",h.data.privacyProtection){h.data.privacyProtection=it;h.applyPrivacyProtection()}

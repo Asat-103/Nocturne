@@ -29,14 +29,7 @@ object NightChecklist {
         }
         if(all.size==1&&checked.has(seatKey(role,all[0])))GrimoireData.put(checked,role,"completed")
     }
-    @JvmStatic fun instruction(text:String,role:GrimoireData.Role?):String{
-        var value=text.replace(Regex("\\*([^*]+)\\*"),"$1")
-        if(":reminder:" !in value)return value
-        val choices=LinkedHashSet(role?.reminders?:emptyList())
-        if(choices.size==1)return value.replace(":reminder:","[Reminder: ${choices.first()}]")
-        value=value.replace(Regex("(?::reminder:\\s*)+"),"[Reminder] ")
-        return value.trim{it<=' '}+(if(choices.isEmpty())"" else "\nReminder tokens: "+choices.joinToString(" · "))
-    }
+    @JvmStatic fun instruction(text:String,role:GrimoireData.Role?):String=NightReminderHints.format(text,role)
 
     /** Badge order for roles actually represented by seats on the board.
      * Duplicate roles share a wake step; no vacant script roles consume a rank.

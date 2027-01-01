@@ -45,10 +45,23 @@ class RoleRepository(private val context:Context) {
     fun imageAt(path:String,targetPx:Int):Bitmap?=assets.display(path,targetPx)
     fun roleArt(official:Map<String,GrimoireData.Role>,role:GrimoireData.Role?,alignment:String):Bitmap? {
         if(role==null)return null
+        if(role.team=="traveller"){
+            // For official Traveller roles the published no-suffix raster is
+            // the neutral, dual-colour image. Ignore actual alignment here.
+            if(role.id in official)roleImage("characters/"+role.id+".webp",role.id)?.let{return it}
+            val key="traveller-neutral|"+role.id+"|"+HomebrewCatalog.artSampleKey(role.raw)
+            samples.get(key)?.let{return it}
+            val shared=if(role.id !in official)HomebrewCatalog.cachedArt(context,role.raw)else null
+            val blue=roleImage("characters/"+role.id+"_g.webp",role.id)
+            val red=roleImage("characters/"+role.id+"_e.webp",role.id)
+            val base=shared?:blue?:red?:roleImage("characters/"+role.id+".webp",role.id)
+            if(base!=null){
+                val mixed=TravellerArt.split(base,blue,red)
+                if(mixed!==base)samples.put(key,mixed)
+                return mixed
+            }
+        }
         if(role.id !in official)HomebrewCatalog.cachedArt(context,role.raw)?.let{return it}
-        // Traveller reveals use the supplied neutral dual-colour icon, not the
-        // Storyteller's actual alignment. Other contexts still request one colour.
-        if(alignment=="neutral"&&role.team=="traveller")roleImage("characters/"+role.id+".webp",role.id)?.let{return it}
         val suffix=if(alignment=="evil")"_e" else "_g"
         return roleImage("characters/"+role.id+suffix+".webp",role.id)
             ?: roleImage("characters/"+role.id+".webp",role.id)
@@ -56,7 +69,7 @@ class RoleRepository(private val context:Context) {
     }
     fun roleArtAt(official:Map<String,GrimoireData.Role>,role:GrimoireData.Role?,alignment:String,targetPx:Int):Bitmap? {
         if(role==null)return null
-        val key="role|"+role.id+"|"+alignment+"|"+targetPx+"|"+(if(role.id in official)"" else HomebrewCatalog.artSampleKey(role.raw))
+        val key="role|"+role.id+"|"+(if(role.team=="traveller")"neutral" else alignment)+"|"+targetPx+"|"+(if(role.id in official)"" else HomebrewCatalog.artSampleKey(role.raw))
         samples.get(key)?.let{return it}
         val original=roleArt(official,role,alignment) ?: return null
         val cap=max(original.width,original.height)
@@ -67,7 +80,8 @@ class RoleRepository(private val context:Context) {
     fun scriptRoleArtAt(official:Map<String,GrimoireData.Role>,id:String,evil:Boolean,width:Int,height:Int,definition:JSONObject):Bitmap? {
         val key="script|"+id+"|"+evil+"|"+width+"|"+height+"|"+(if(id in official)"" else HomebrewCatalog.artSampleKey(definition))
         samples.get(key)?.let{return it}
-        var original=if(id in official)null else HomebrewCatalog.cachedArt(context,definition)
+        val known=official[id]?:definition.takeIf{it.optString("team")=="traveller"}?.let{GrimoireData.Role(it)}
+        var original=if(known?.team=="traveller")roleArt(official,known,"neutral")else if(id in official)null else HomebrewCatalog.cachedArt(context,definition)
         if(original==null) {
             val suffixes=listOf(if(evil)"_e.webp" else "_g.webp",if(evil)"_g.webp" else "_e.webp",".webp",".png")
             for(suffix in suffixes){original=roleImage("characters/"+id+suffix,id);if(original!=null)break}

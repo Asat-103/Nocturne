@@ -101,5 +101,32 @@ public class NightOrder19Spec {
         Assert.assertNotNull(phase);Assert.assertTrue(phase.isShown());Assert.assertNotNull(settings);Assert.assertTrue(settings.isShown());
         Assert.assertTrue(phase.getHeight()>0);Assert.assertTrue(settings.getHeight()>0);screenshot("alpha19-night-short-landscape");
     }
+    @Test public void reminderHintsUseExactSourcesAndDeliberatePlacement(){
+        GrimoireData.Role po=a.data.role("po"),innkeeper=a.data.role("innkeeper"),lleech=a.data.role("lleech"),acrobat=a.data.role("acrobat");
+        Assert.assertEquals(List.of("Dead","Dead","Dead","Dead"),NightReminderHints.resolve(po.other,po,false));
+        String instruction=NightReminderHints.format(po.other,po,false);
+        Assert.assertEquals(4,instruction.split("\\[Reminder: Dead\\]",-1).length-1);
+        Assert.assertFalse(instruction.contains("3 Attacks]"));
+        Assert.assertEquals(List.of("Safe","Safe","Drunk"),NightReminderHints.resolve(innkeeper.other,innkeeper,false));
+        Assert.assertEquals(List.of("Poisoned"),NightReminderHints.resolve(lleech.first,lleech,true));
+        Assert.assertEquals(List.of("Dead"),NightReminderHints.resolve(lleech.other,lleech,false));
+        Assert.assertNull(NightReminderHints.resolve(acrobat.other,acrobat,false).get(0));
+        Assert.assertTrue(NightReminderHints.format(acrobat.other,acrobat,false).contains("[Reminder]"));
+        a.data.players.add(new GrimoireData.Player("Po seat","po","po",true));a.data.day=2;
+        a.openNight();layout();
+        for(int i=0;i<4;i++){
+            View tile=a.nightDrawer.findViewWithTag("night-reminder-po-"+i);
+            Assert.assertNotNull(tile);Assert.assertTrue(tile.isClickable());Assert.assertEquals("Place Po reminder Dead",tile.getContentDescription());
+        }
+        View chip=a.nightDrawer.findViewWithTag("night-reminder-po-0");
+        int previous=a.data.orphan.size();Assert.assertTrue(chip.performClick());layout();
+        Assert.assertEquals("Tapping a hint only opens the target chooser",previous,a.data.orphan.size());
+        Assert.assertNotNull(a.sheetBody);
+        View loose=desc(a.sheetBody,"Loose reminders");Assert.assertNotNull(loose);Assert.assertTrue(loose.performClick());layout();
+        Assert.assertEquals(previous+1,a.data.orphan.size());
+        GrimoireData.Reminder reminder=a.data.orphan.get(previous);
+        Assert.assertEquals("Dead",reminder.text);Assert.assertEquals("po",reminder.roleId);
+        Assert.assertFalse(a.data.nightDone.has("2"));
+    }
     @After public void end(){if(a!=null)a.finish();}
 }

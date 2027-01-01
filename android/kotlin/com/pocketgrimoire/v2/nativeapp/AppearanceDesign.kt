@@ -18,10 +18,11 @@ internal object AppearanceDesign {
     @JvmField val ACCENTS=arrayOf("gold","violet","teal","coral","blue","green","system","monochrome")
     @JvmField val ACCENT_LABELS=arrayOf("Gold","Violet","Teal","Coral","Blue","Green","Material You","Monochrome")
     @JvmField val TEXTURES=arrayOf("grain","none","paper","leather")
-    @JvmField val TEXTURE_LABELS=arrayOf("Velvet","Smooth","Parchment","Calfskin")
+    @JvmField val TEXTURE_LABELS=arrayOf("Velvet","Smooth","Parchment","Leather")
     @JvmField val BACKGROUNDS=arrayOf("classic","charcoal","oxblood","forest","navy","sepia","grey")
     @JvmField val BACKGROUND_LABELS=arrayOf("Nocturne","Charcoal","Oxblood","Forest","Midnight blue","Umber","Monochrome grey")
-    @JvmField val BODY_FONTS=arrayOf("System","Atkinson Hyperlegible","Classic serif","Literata","Eczar","Lora")
+    @JvmField val BODY_FONTS=arrayOf("Lora","Literata","Atkinson Hyperlegible","Eczar","Alegreya Sans","IBM Plex Mono")
+    @JvmField val VALID_BODY_FONTS=BODY_FONTS+arrayOf("System","Classic serif")
     const val DEFAULT_BACKGROUND="classic"
     const val DEFAULT_TEXTURE="grain"
     const val DEFAULT_INTENSITY=50
@@ -113,7 +114,7 @@ internal object AppearanceDesign {
     }
     @JvmStatic @Synchronized fun shader(raw:String?,tone:Int,density:Float):BitmapShader?{
         val type=texture(raw);if(type=="none")return null
-        val light=bright(tone);val scale=Math.round(max(.75f,density*.80f)*100)
+        val light=bright(tone);val scale=Math.round((if(type=="leather")max(.40f,density*.44f) else max(.75f,density*.80f))*100)
         val key="$type:$light:$scale"
         cache[key]?.let{return it}
         val bitmap=Bitmap.createBitmap(sample(type,light),N,N,Bitmap.Config.ARGB_8888)

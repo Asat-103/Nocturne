@@ -27,9 +27,41 @@ public class PlayerRadial20Spec {
   @Before public void init(){var c=RuntimeEnvironment.getApplication();for(String key:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","nocturne_player_radial"))c.getSharedPreferences(key,0).edit().clear().commit();c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.resetGame();a.data.reduceMotion=true;for(String id:List.of("washerwoman","chef","monk","poisoner","imp"))a.data.players.add(new GrimoireData.Player(id,id,id,a.data.role(id).evil()));host=new Host();board=new GrimoireBoard(a,a.data,host);a.setContentView(board);layout();float[] center=board.publicSeatCenters()[0];x=center[0]*board.getWidth();y=center[1]*board.getHeight();}
   void event(int type,float px,float py){int[] loc=new int[2];board.getLocationOnScreen(loc);long now=android.os.SystemClock.uptimeMillis();if(type==MotionEvent.ACTION_DOWN)down=now;MotionEvent e=MotionEvent.obtain(down,now,type,px+loc[0],py+loc[1],0);e.offsetLocation(-loc[0],-loc[1]);board.dispatchTouchEvent(e);e.recycle();}
   void press(){event(MotionEvent.ACTION_DOWN,x,y);}
-  PlayerRadialMenu.Plan plan(){return PlayerRadialMenu.INSTANCE.plan(board.getWidth(),board.getHeight(),a.getResources().getDisplayMetrics().density,x,y,PlayerRadialMenu.INSTANCE.actions(a,a.data,a.data.players.get(0)));}
+  PlayerRadialMenu.Plan plan(){return PlayerRadialMenu.INSTANCE.plan(board.getWidth(),board.getHeight(),a.getResources().getDisplayMetrics().density,x,y,board.actualTokenDiameterPx()*.56f,PlayerRadialMenu.INSTANCE.actions(a,a.data,a.data.players.get(0)));}
   @Test public void quickTapAndMoveAndCancelledHold(){press();idle(200);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(1,host.taps);press();event(MotionEvent.ACTION_MOVE,x+70,y+65);idle(1300);event(MotionEvent.ACTION_UP,x+70,y+65);Assert.assertEquals(0,host.actions);layout();float[] center=board.publicSeatCenters()[0];x=center[0]*board.getWidth();y=center[1]*board.getHeight();press();idle(1100);event(MotionEvent.ACTION_CANCEL,x,y);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(0,host.actions);}
   @Test public void deliberateSelectionAndNoActionOnStationaryRelease(){press();idle(1150);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(0,host.actions);Assert.assertEquals(0,host.taps);var plan=plan();Assert.assertNotNull(plan);var first=plan.getTargets().get(0);press();idle(1100);event(MotionEvent.ACTION_MOVE,first.getX(),first.getY());idle(10);event(MotionEvent.ACTION_UP,first.getX(),first.getY());Assert.assertEquals(1,host.actions);Assert.assertEquals("shroud",host.action);}
+  @Test public void offCentreHoldAndDirectionalRelease(){
+    float near=x+board.actualTokenDiameterPx()*.16f;var p=plan();Assert.assertNotNull(p);
+    var first=p.getTargets().get(0);float dx=first.getX()-p.getX(),dy=first.getY()-p.getY();float distance=(float)Math.hypot(dx,dy);
+    float px=Float.NaN,py=Float.NaN;double angle=Math.atan2(dy,dx);float unit=a.getResources().getDisplayMetrics().density;
+    for(int degrees=-25;degrees<=25&&Float.isNaN(px);degrees+=5)for(float radial=distance-first.getRadius()-12*unit;radial<=distance+first.getRadius()+40*unit;radial+=3*unit){
+      double theta=angle+Math.toRadians(degrees);float tx=p.getX()+radial*(float)Math.cos(theta),ty=p.getY()+radial*(float)Math.sin(theta);
+      if(tx>=0&&tx<board.getWidth()&&ty>=0&&ty<board.getHeight()&&p.hit(tx,ty)==-1&&p.direction(tx,ty)==0){px=tx;py=ty;break;}
+    }
+    Assert.assertTrue("A direction beside the button can be selected",Float.isFinite(px));Assert.assertEquals(-1,p.hit(px,py));Assert.assertEquals(0,p.direction(px,py));
+    event(MotionEvent.ACTION_DOWN,near,y);idle(1100);event(MotionEvent.ACTION_MOVE,px,py);event(MotionEvent.ACTION_UP,px,py);
+    Assert.assertEquals(1,host.actions);Assert.assertEquals("shroud",host.action);
+    event(MotionEvent.ACTION_DOWN,near,y);idle(1100);event(MotionEvent.ACTION_MOVE,px,py);event(MotionEvent.ACTION_MOVE,x,y);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(1,host.actions);
+  }
+  @Test public void roleSpecificOptionUsesActualReminderToken(){
+    var p=plan();Assert.assertNotNull(p);var chips=PlayerRadialMenu.INSTANCE.reminderChips(a,a.data,p);
+    for(int i=0;i<p.getTargets().size();i++){var action=p.getTargets().get(i).getAction();if(action.getKey().startsWith("reminder:")){var chip=chips.get(i);Assert.assertNotNull(chip);Assert.assertEquals(a.data.players.get(0).roleId,chip.reminder.roleId);Assert.assertEquals(action.getLabel(),chip.reminder.text);return;}}
+    Assert.fail("Role-specific option missing");
+  }
+  @Test public void travellerCurvedNameHasBothColorsAndRespectsMonochrome(){
+    var role=a.data.role("bureaucrat");Assert.assertNotNull(role);int size=240;
+    for(boolean mono:new boolean[]{false,true}){
+      a.data.grayscaleIcons=mono;var token=new GrimoireBoard.TokenView(a,a.data,role,"good",false,false,0);
+      token.measure(View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY));token.layout(0,0,size,size);
+      android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(size,size,android.graphics.Bitmap.Config.ARGB_8888);token.draw(new android.graphics.Canvas(b));int blue=0,red=0;
+      for(int y=(int)(size*.66);y<size;y++)for(int x=0;x<size;x++){
+        int color=b.getPixel(x,y),r=android.graphics.Color.red(color),g=android.graphics.Color.green(color),v=android.graphics.Color.blue(color);
+        if(x<size/2&&Math.abs(r-0x24)<20&&Math.abs(g-0x5b)<20&&Math.abs(v-0x85)<20)blue++;
+        if(x>=size/2&&Math.abs(r-0x98)<20&&Math.abs(g-0x2f)<20&&Math.abs(v-0x3c)<20)red++;
+      }
+      b.recycle();if(mono){Assert.assertEquals(0,blue);Assert.assertEquals(0,red);}else{Assert.assertTrue("Blue left name ink",blue>5);Assert.assertTrue("Red right name ink",red>5);}
+    }
+  }
   @Test public void settingsAndGeometry(){var actions=PlayerRadialMenu.INSTANCE.actions(a,a.data,a.data.players.get(0));Assert.assertTrue(actions.stream().anyMatch(v->v.getKey().startsWith("reminder:")));float d=1;for(float[] size:new float[][]{{300,500},{500,300},{900,600},{600,900}})for(float[] point:new float[][]{{20,20},{size[0]-20,20},{20,size[1]-20},{size[0]-20,size[1]-20},{size[0]/2,size[1]/2}}){var p=PlayerRadialMenu.INSTANCE.plan(size[0],size[1],d,point[0],point[1],actions);Assert.assertNotNull(p);Assert.assertEquals(-1,p.hit(point[0],point[1]));for(var t:p.getTargets()){Assert.assertTrue(t.getX()-t.getRadius()>=0&&t.getX()+t.getRadius()<=size[0]);Assert.assertTrue(t.getY()-t.getRadius()>=0&&t.getY()+t.getRadius()<=size[1]);}}a.getSharedPreferences("nocturne_player_radial",0).edit().putBoolean("enabled",false).commit();Assert.assertTrue(PlayerRadialMenu.INSTANCE.actions(a,a.data,a.data.players.get(0)).isEmpty());}
   @Test public void denseTablePositionsStayBounded(){TableLayout table=new TableLayout();for(String mode:List.of("circle","horseshoe"))for(int[] size:new int[][]{{360,680},{680,360},{720,1050},{1100,720}})for(int n=5;n<=20;n++){table.measureBoardCustomized(size[0],size[1],5,1,n,mode,100,true,true,0,100,100,100);float prior=table.face();for(int i=0;i<n;i++){Assert.assertTrue(table.x(i)>=table.seatWidth()*.5f&&table.x(i)<=size[0]-table.seatWidth()*.5f);Assert.assertTrue(table.y(i)>=table.seatHeight()*.5f&&table.y(i)<=size[1]-table.seatHeight()*.5f);for(int j=0;j<i;j++)Assert.assertTrue(Math.hypot(table.x(i)-table.x(j),table.y(i)-table.y(j))>=prior*.88f);} }}
   @Test public void seatInsertionAndRemovalPreserveIdentityAndReminders(){

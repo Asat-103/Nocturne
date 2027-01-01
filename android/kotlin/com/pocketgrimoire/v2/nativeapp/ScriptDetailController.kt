@@ -104,7 +104,7 @@ internal object ScriptDetailController {
             "traveller"->if(light)0xff76528b.toInt() else 0xffc9a5eb.toInt()
             else->if(light)0xff245b85.toInt() else 0xffa7caff.toInt()
         }
-        val name=t(a,role.name,12,color,true).apply{includeFontPadding=false;setLineSpacing(0f,1f)};add(text,name,0)
+        val name=t(a,role.name,12,color,true).apply{includeFontPadding=false;setLineSpacing(0f,1f);setText(TravellerInk.text(role.name,role.team,light))};add(text,name,0)
         val ability=t(a,role.ability,11,MainActivity.TEXT,false).apply{includeFontPadding=false;setLineSpacing(0f,1f)}
         if(abilities)add(text,ability,0);row.addView(text,LinearLayout.LayoutParams(0,-2,1f))
         if(a is MainActivity){row.isFocusable=true;row.isClickable=true;row.contentDescription="Read ${role.name} character";row.setOnClickListener{CharacterPanel.show(a,publicRole(a.data,role))}}

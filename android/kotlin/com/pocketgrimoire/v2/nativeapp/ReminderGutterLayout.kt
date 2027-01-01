@@ -55,17 +55,33 @@ internal class ReminderGutterLayout(
                 else->{strip.left=max(strip.left,strip.right-extent);if(!overlay)board.right=strip.left}
             }
             // A closed pull tab occupies only its grip, never a strip of the board.
-            if(overlay&&!open){
-                if(horizontal)strip.right=min(strip.right,strip.left+48*density)
-                else strip.bottom=min(strip.bottom,strip.top+48*density)
+            val grip=RectF()
+            val touch=min(48*density,min(w,h).toFloat()-2*margin).coerceAtLeast(1f)
+            val midX=if(horizontal)strip.centerX() else if(side=="left")strip.right else strip.left
+            val midY=if(!horizontal)strip.centerY() else if(side=="top")strip.bottom else strip.top
+            if(open){
+                // Place the handle against the board-facing rim. Its hit target
+                // extends out onto the board; stored reminders retain the full strip.
+                val cx=when(side){"left"->midX+touch/2;"right"->midX-touch/2;else->midX}
+                val cy=when(side){"top"->midY+touch/2;"bottom"->midY-touch/2;else->midY}
+                val x=cx.coerceIn(margin+touch/2,max(margin+touch/2,w-margin-touch/2))
+                val y=cy.coerceIn(margin+touch/2,max(margin+touch/2,h-margin-touch/2))
+                grip.set(x-touch/2,y-touch/2,x+touch/2,y+touch/2)
+            }else{
+                // Closed grip centered along its edge, with its 48dp target protruding
+                // just inside the board instead of wasting the full strip length.
+                val x=when(side){"left"->margin+touch/2;"right"->w-margin-touch/2;else->w/2f}
+                val y=when(side){"top"->margin+touch/2;"bottom"->h-margin-touch/2;else->h/2f}
+                grip.set(x-touch/2,y-touch/2,x+touch/2,y+touch/2)
             }
-            val grip=RectF(strip)
-            val gripLength=min(48*density,parallel*.20f)
-            if(horizontal)grip.right=min(grip.right,grip.left+gripLength) else grip.bottom=min(grip.bottom,grip.top+gripLength)
+            if(overlay&&!open)strip.set(grip)
             val inner=RectF(strip)
-            if(horizontal)inner.left=min(inner.right,grip.right+3*density) else inner.top=min(inner.bottom,grip.bottom+3*density)
-
-            inner.inset(min(3*density,inner.width()*.1f),min(3*density,inner.height()*.1f))
+            inner.inset(min(4*density,inner.width()*.1f),min(4*density,inner.height()*.1f))
+            if(!open&&!overlay){
+                // Leave the compact centered grip clear when displaying the count.
+                if(horizontal)inner.right=max(inner.left,grip.left-4*density)
+                else inner.bottom=max(inner.top,grip.top-4*density)
+            }
             return ReminderGutterLayout(side,open,board,strip,grip,inner,overlay)
         }
     }

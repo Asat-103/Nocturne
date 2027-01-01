@@ -217,9 +217,59 @@ internal class NightPanelController(private val h:MainActivity){
         seat.minHeight=maxOf(dp(44f),touchSize());seat.isFocusable=true;seat.isClickable=true
         seat.contentDescription="$label \u2022 ${seatName(p)}, open player"
         seat.setOnClickListener{val index=data.players.indexOf(p);if(index>=0)openPlayer(index)}
-        seat.background=bg(if(p.dead)MainActivity.blend(PANEL,SURFACE,.55f) else SURFACE,LINE,8f)
+        seat.background=actionSurface(android.graphics.Color.TRANSPARENT,0,8f,ink);pressFeedback(seat)
         if(p.dead)seat.tag="night-dead-seat"
         seat
+    }
+
+    /** Readable physical reminder previews. Each occurrence is resolved in the
+     * same order as the instruction, including the Po's alternative attacks.
+     * Tapping a preview deliberately asks where to place it; never a one-tap
+     * checklist or game-state mutation. */
+    private fun reminderHints(role:GrimoireData.Role,instruction:String,first:Boolean,dead:Boolean):View?=with(h){
+        val labels=NightReminderHints.resolve(instruction,role,first).filterNotNull()
+        if(labels.isEmpty())return@with null
+        val scroller=HorizontalScrollView(this).apply{tag="night-reminder-hints-${role.id}";isHorizontalScrollBarEnabled=false;isFillViewport=false;clipToPadding=false}
+        val strip=row();strip.gravity=Gravity.CENTER_VERTICAL
+        for((index,label) in labels.withIndex()){
+            val tile=vertical().apply{
+                gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(3f),dp(2f),dp(3f),dp(2f))
+                background=actionSurface(android.graphics.Color.TRANSPARENT,0,8f,if(dead)MUTED else GOLD)
+                tag="night-reminder-${role.id}-$index";isFocusable=true;isClickable=true
+                contentDescription="Place ${role.name} reminder $label"
+            }
+            val preview=GrimoireData.Reminder(label,role.id,0xffd9c89b.toInt())
+            val chip=GrimoireBoard.Chip(this,data,preview,-1,-1,role).apply{
+                importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;isFocusable=false;isClickable=false
+                if(dead)alpha=.62f
+            }
+            val side=maxOf(dp(48f),touchSize())
+            tile.addView(chip,LinearLayout.LayoutParams(side,side))
+            add(tile,text(label,10f,if(dead)MUTED else TEXT,false).apply{
+                gravity=Gravity.CENTER;maxLines=2;includeFontPadding=false
+            },-1,-2,0)
+            tile.setOnClickListener{placeReminder(role,label)}
+            pressFeedback(tile)
+            strip.addView(tile,LinearLayout.LayoutParams(maxOf(dp(64f),side+dp(8f)),-2).apply{rightMargin=dp(4f)})
+        }
+        scroller.addView(strip,FrameLayout.LayoutParams(-2,-2));scroller
+    }
+
+    private fun placeReminder(role:GrimoireData.Role,label:String)=with(h){
+        if(label !in role.reminders)return@with
+        val seats=data.players.map{it.uid to it.name}
+        val choices=arrayOf("Loose reminders")+seats.mapIndexed{i,p->"#${i+1} ${p.second}"}.toTypedArray()
+        chooseSheet("Place $label",choices,{selected->
+            val owner=if(selected==0)-1 else seats.getOrNull(selected-1)?.first?.let{uid->data.players.indexOfFirst{it.uid==uid}}?:-1
+            // Never silently place on a different player if seats changed.
+            if(selected!=0&&owner<0){toast("That seat is no longer available");dismissUserSheet();return@chooseSheet}
+            data.checkpoint()
+            val reminder=GrimoireData.Reminder(label,role.id,0xffd9c89b.toInt())
+            reminder.inGutter=owner<0&&uiPersonalization.reminderGutterMode()!="off"&&uiPersonalization.reminderGutterOpen()
+            reminderList(owner).add(reminder);ReminderCatalog.remember(data,reminder);data.save()
+            board?.let{it.reload();if(reminder.inGutter)it.goToLatestGutterPage();if(owner>=0)it.burstForPlayer(owner)}
+            dismissUserSheet();haptic();toast("Reminder added")
+        },Runnable{})
     }
 
     /** Same completion logic in all views; compact views change layout only, never wake semantics. */
@@ -279,7 +329,7 @@ internal class NightPanelController(private val h:MainActivity){
         heading.setSingleLine(false);heading.maxLines=2;heading.gravity=Gravity.CENTER_VERTICAL
         heading.ellipsize=TextUtils.TruncateAt.END
         if(role!=null){
-            heading.tag="night-role-$id";heading.contentDescription="Read ${role.name} character"
+            TravellerInk.name(heading,role,label);heading.tag="night-role-$id";heading.contentDescription="Read ${role.name} character"
             heading.minHeight=maxOf(touchSize(),dp(48f));heading.isFocusable=true
             heading.setOnClickListener{showPanelCharacter(role)}
         }
@@ -302,31 +352,38 @@ internal class NightPanelController(private val h:MainActivity){
         }else line.addView(textBlock,nameParams)
         appendControl(line,mark,48,48,4);add(card,line,-1,-2,if(compact)1 else 3)
         if(!compact)insetDivider(card,4)
-        val instruction=text(NightChecklist.instruction(step.instruction,role),if(mode==NightOrderPreferences.FIT)11f else if(compact)11.5f else 12f,bodyInk,false)
+        val first=checkNight==1
+        val instruction=text(NightReminderHints.format(step.instruction,role,first),if(mode==NightOrderPreferences.FIT)11f else if(compact)11.5f else 12f,bodyInk,false)
+        val hints=role?.let{reminderHints(it,step.instruction,first,dead)}
         instruction.tag="night-instruction-$id"
         if(mode==NightOrderPreferences.FIT){
             // The role name always opens its reference. A distinct labeled
             // disclosure expands only the wake instruction in compact mode.
-            instruction.visibility=View.GONE
+            instruction.visibility=View.GONE;hints?.visibility=View.GONE
             val separate=(tightSide&&landscape())||resources.configuration.screenWidthDp/layoutScale()<335
-            val expand=if(separate)pill("Instructions",false,Runnable{}) else vectorButton("chevron-down","Show night instruction",Runnable{})
+            val expand=if(separate)pill("Instructions",false,Runnable{}) else vectorButton("info","Show night instruction",Runnable{})
+            expand.background=actionSurface(android.graphics.Color.TRANSPARENT,0,8f,headingInk);pressFeedback(expand)
             expand.tag="night-instruction-disclosure-$id"
             expand.setSingleLine(true);expand.textSize=11f;expand.setPadding(dp(5f),0,dp(5f),0)
             fun disclosure(){
                 val expanded=instruction.visibility==View.VISIBLE
                 expand.contentDescription="$label, ${if(expanded)"hide" else "show"} night instruction"
                 expand.text=if(separate){if(expanded)"Hide instructions" else "Instructions"}else ""
-                IconGlyph.apply(expand,if(expanded)"chevron-up" else "chevron-down",headingInk,if(separate)14 else 20,separate)
+                IconGlyph.apply(expand,"info",if(expanded)TEAL else headingInk,if(separate)16 else 20,separate)
                 if(Build.VERSION.SDK_INT>=26)expand.tooltipText=if(expanded)"Hide instruction" else "Show instruction"
                 if(Build.VERSION.SDK_INT>=30)expand.stateDescription=if(expanded)"Expanded" else "Collapsed"
             }
             disclosure()
-            expand.setOnClickListener{instruction.visibility=if(instruction.visibility==View.VISIBLE)View.GONE else View.VISIBLE;disclosure()}
+            expand.setOnClickListener{
+                val visible=if(instruction.visibility==View.VISIBLE)View.GONE else View.VISIBLE
+                instruction.visibility=visible;hints?.visibility=visible;disclosure()
+            }
             val hit=maxOf(touchSize(),dp(48f))
             if(separate)card.addView(expand,LinearLayout.LayoutParams(-1,hit).apply{bottomMargin=dp(3f)})
             else line.addView(expand,line.indexOfChild(mark),LinearLayout.LayoutParams(hit,hit).apply{leftMargin=dp(4f)})
         }
         add(card,instruction,-1,-2,if(compact)2 else 4)
+        hints?.let{add(card,it,-1,-2,if(compact)1 else 3)}
         if(single==null)for(p in players){
             val seatLabel=seatControl(p,label)
             if(allMatching.size>1){

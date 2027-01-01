@@ -27,7 +27,7 @@ internal object GlossaryFilters{
                 val label=if(i==0)allLabel else labels[i-1]
                 v.isSelected=on;v.text=label
                 v.setTextColor(if(on){if(i==0)MainActivity.ON_ACCENT else MainActivity.GOLD}else MainActivity.TEXT)
-                v.background=a.bg(if(on&&i==0)MainActivity.GOLD else if(on)MainActivity.RAISED else MainActivity.PANEL,if(on)MainActivity.GOLD else MainActivity.LINE,10f)
+                v.background=CornerSurface.concentric(a.bg(if(on&&i==0)MainActivity.GOLD else if(on)MainActivity.RAISED else MainActivity.PANEL,if(on)MainActivity.GOLD else MainActivity.LINE,10f))
                 v.contentDescription=label+if(on)", selected" else ", not selected"
             }
         }
@@ -70,7 +70,7 @@ internal object GlossaryFilters{
                 if(v==null)return@forEachIndexed
                 val on=j==active;v.isSelected=on
                 v.setTextColor(if(on)MainActivity.ON_ACCENT else MainActivity.TEXT)
-                v.background=a.bg(if(on)MainActivity.GOLD else MainActivity.PANEL,if(on)0 else MainActivity.LINE,10f)
+                v.background=CornerSurface.concentric(a.bg(if(on)MainActivity.GOLD else MainActivity.PANEL,if(on)0 else MainActivity.LINE,10f))
                 v.contentDescription=names[j]+if(on)", selected" else ""
             }
         }

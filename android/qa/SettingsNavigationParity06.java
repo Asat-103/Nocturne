@@ -17,7 +17,7 @@ public class SettingsNavigationParity06 extends Visual {
   a.settingsHub.gotoPage("appearance/surface",1);surf(a);SeekBar slider=surf(a).findViewWithTag("corner-style-slider");Assert.assertNotNull(slider);
   String before=a.data.cornerStyle;slider.setProgress(1);idle();Assert.assertEquals(before,a.data.cornerStyle);
   BundleCompat.change(slider,2f);idle();Assert.assertEquals(CornerStyles.KEYS[2],a.data.cornerStyle);
-  a.settingsHub.gotoPage("appearance/typography",1);surf(a);View ui=find(surf(a),"Interface scale");Assert.assertTrue(ui instanceof SeekBar);BundleCompat.change((SeekBar)ui,4f);idle();Assert.assertEquals(120,a.data.uiScale);
+  a.settingsHub.gotoPage("appearance/typography",1);surf(a);View ui=find(surf(a),"Interface and text scale");Assert.assertTrue(ui instanceof SeekBar);BundleCompat.change((SeekBar)ui,4f);idle();Assert.assertEquals(120,a.data.uiScale);
   a.settingsHub.gotoPage("appearance/colours",1);surf(a);Assert.assertTrue(a.settingsHub.child());Assert.assertTrue(a.settingsHub.back());surf(a);Assert.assertEquals("appearance",a.settingsRoute);
  }
  static class BundleCompat{static void change(SeekBar s,float n){android.os.Bundle b=new android.os.Bundle();b.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,n);Assert.assertTrue(s.performAccessibilityAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),b));}}

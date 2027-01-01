@@ -53,7 +53,7 @@ internal object ContextHints {
         Hint("grim_arrange","Fine-tune the board","Expand Arrange & display to change seat shape, token size or the first player's position.",{sheet(it,"More","Grimoire tools")},tag("grim-more-arrangement-disclosure")),
         Hint("night_filters","Night order options","Choose the night and whether dead or not-in-play characters appear.",{sheet(it,"Night Order","Night order","Night")},exact("First night","Other nights")),
         Hint("notes","Private notes","Tap the tick to finish editing; cancel leaves your previous notes unchanged.",{sheet(it,"Storyteller notes","Notes")},tag("notes-drawer-header")),
-        Hint("character_token","Look at the token","Switch to Token to inspect a character and its reminders; drag across the token to move its shine.",{sheet(it,"Character")},exact("Token")),
+        Hint("character_almanac","Read the almanac","Almanac brings the character’s rules, examples and Storyteller advice into one reference, with offline pages when available.",{sheet(it,"Character")},exact("Almanac")),
         Hint("town_start","Share a local table","Start a town on shared Wi-Fi or use a hotspot. Players join in their browsers with a QR code.",{home(it)&&it.currentHomeTab==5},exact("Start town","Start using hotspot")),
         Hint("town_seats","Seat order","Arrange the players' seats before the draw or when managing the game.",{home(it)&&it.currentHomeTab==5},prefix("Reorder seats","Order seats","Seat order")),
         Hint("settings_help","Make Nocturne yours","Settings has appearance and interaction preferences. Turn these hints off whenever you like.",{home(it)&&it.currentHomeTab==4},exact("Contextual hints"))

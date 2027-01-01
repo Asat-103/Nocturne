@@ -90,7 +90,7 @@ internal class CharacterCreatorWorkflow(private val ui:CharactersUi){
                 val tile=row().apply{setPadding(dp(6),0,dp(3),0);background=a.bg(MainActivity.SURFACE,MainActivity.LINE,10f)}
                 val art=ui.art(37);ui.bindArt(art,role,37)
                 tile.addView(art,LinearLayout.LayoutParams(dp(37),dp(37)))
-                val name=ui.line(role.name,13,ui.roleColor(role),true)
+                val name=ui.line(role.name,13,ui.roleColor(role),true).apply{TravellerInk.name(this,role,role.name)}
                 tile.addView(name,LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=dp(7)})
                 name.gravity=Gravity.CENTER_VERTICAL;name.setOnClickListener{ui.detailRole(role)}
                 val remove=ui.icon("circle-minus","Remove "+role.name){model.remove(id);a.haptic();refreshRoster()}

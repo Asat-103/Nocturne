@@ -27,7 +27,7 @@ internal object NightOrderPreferences {
         }.setContentDescriptions(arrayOf("Night order cards","Compact night sheet","Fit night order to screen"))
         view.tag="night-order-view"
         h.add(host,view,-1,48,6)
-        h.add(host,h.text("Fit to screen folds wake instructions; large screens use two columns. Tap a character to read its reference, the player name to manage their seat, or the completion circle to mark a step.",11f,MainActivity.MUTED,false),-1,-2,5)
+        h.add(host,h.text("Fit to screen folds wake instructions. Tap the info icon to expand, the character or player name for their panel, and the completion circle to mark a step. Tap a reminder to choose where to place it.",11f,MainActivity.MUTED,false),-1,-2,5)
         fun option(key:String,label:String,value:Boolean){
             h.actionDivider(host)
             SettingsHub.tactileToggle(h,host,label,value,Consumer { on->prefs(h).edit().putBoolean(key,on).apply();changed.run() })

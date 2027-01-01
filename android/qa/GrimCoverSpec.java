@@ -64,6 +64,9 @@ public class GrimCoverSpec {
             Assert.assertNull("Private player label invisible",desc(v,"Private Seat")!=null&&desc(v,"Private Seat").isShown()?"leaking":null);
             // The current tablet design covers only the physical board, not the independent inspector.
             View mark=a.coverDrawer.findViewWithTag("cover-wordmark");Assert.assertNotNull(mark);Assert.assertTrue(mark.isShown());
+            int[] markAt=new int[2],coverAt=new int[2];mark.getLocationOnScreen(markAt);a.coverDrawer.getLocationOnScreen(coverAt);
+            Assert.assertEquals("Wordmark vertically centered on the actual visible cover",coverAt[1]+a.coverDrawer.getHeight()/2f,markAt[1]+mark.getHeight()/2f,a.dp(2));
+
             Assert.assertSame("Cover remains inside the board",a.boardFrame,a.coverDrawer.getParent());
             if(tablet){View inspector=v.findViewWithTag("grim-inspector-body");Assert.assertNotNull(inspector);Assert.assertTrue("Independent inspector stays mounted",inspector.isShown());}
             snap(v,theme+"-"+look+(tablet?"-tablet":"-phone"));
