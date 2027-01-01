@@ -122,8 +122,8 @@ public class SettingsAdaptive12Spec {
         tap(wizard,"Moonlight");tap(wizard,"Next");wizard=sheet(a);
         Assert.assertNotNull(wizard.findViewWithTag("onboarding-step-1"));
         a.adaptiveMeasuredWidthPx=810;
-        java.lang.reflect.Method reflow=MainActivity.class.getDeclaredMethod("reflowAdaptiveScene");
-        reflow.setAccessible(true);reflow.invoke(a);root(a);wizard=sheet(a);
+        java.lang.reflect.Field lifecycle=MainActivity.class.getDeclaredField("lifecycle");
+        lifecycle.setAccessible(true);((ActivityLifecycle)lifecycle.get(a)).reflowScene();root(a);wizard=sheet(a);
         Assert.assertNotNull(wizard.findViewWithTag("onboarding-step-1"));
         tap(wizard,"Back");wizard=sheet(a);
         Assert.assertTrue(wizard.findViewWithTag("theme-preset:Moonlight").isSelected());

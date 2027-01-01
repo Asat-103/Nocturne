@@ -4,6 +4,14 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 18: Kotlin migration
+
+- Native production source passes 95% Kotlin by bytes, including after generated logo data is excluded. No duplicate Java implementations are retained.
+- Shared panel and navigation lifecycle, tablet Grimoire and pull tabs, setup and distribution, archive and backup flows, and Town networking and private role delivery now use Kotlin controllers.
+- Existing games, settings, themes, artwork and interaction patterns are preserved. This is primarily an architectural update, not a visual redesign.
+
+**Verification:** 95 native regression tests across the matching signed APK, including a five-client loopback TLS Town game, 1,344 adaptive geometry cases and 504 themed QR decodes. Ten freshly rendered README screenshots match Alpha17 pixel-for-pixel. The original installation certificate is retained. Physical devices, radio links and native ARM64 SimpleX start-up remain separate checks. [Detailed results](android/qa/ALPHA18-MIGRATION-CHECKPOINT.md).
+
 ## 9.0.0 Alpha 17: Grimoire hotfix
 
 - Fixed an unintended Activity exit when closing More, resetting the visual arrangement editor or releasing its spacing slider.
