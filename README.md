@@ -19,31 +19,38 @@ The app provides a Digital Grimoire, Role Distribution, Night Order, Reminders, 
 Players can join a local game through their web browser using the Town feature, without installing an app.    
 </div>
 
+
+<div align="center">
+
+
 ## Flexible and Intuitive Interface
 
 <p align="center">
-<img src="android/screens/phone-home.png" alt="Home with resizable script tiles" width="30%">
-<img src="android/screens/phone-grimoire-dark.png" alt="Physical-style digital grimoire" width="30%">
+<img src="android/screens/phone-home.png" alt="Home with resizable script tiles" width="30%">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="android/screens/phone-grimoire-dark.png" alt="Physical-style digital grimoire" width="30%">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 <img src="android/screens/phone-glossary.png" alt="Character glossary" width="30%">
 </p>
 
-## A logo for every script
+
+## Logos for Everyone!
 
 <img src="android/screens/script-logo-showcase.png" alt="Four native-generated script logos: Trouble Brewing, Sects &amp; Violets, Everyone Can Play and Sea of Blood" width="100%">
 
-Automatically illustrated script identities with adaptive lettering, artwork and colour.
+Automatically illustrated script logos with adaptive lettering, artwork and colour.
 
 <details>
 <summary>Responsive logo engine</summary>
 <img src="android/screens/responsive-logo-showcase.png" alt="Social Strings in three automatically composed sizes" width="100%">
 </details>
 
-## Built for the room.
+## Built for All Layouts!
 
 <p align="center">
-<img src="android/screens/alpha15-tablet-board.jpg" alt="Tablet grimoire and Storyteller tools" width="68%">
+<img src="android/screens/alpha15-tablet-board.jpg" alt="Tablet grimoire and Storyteller tools" width="68%">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 <img src="android/screens/phone-grimoire-parchment.png" alt="Parchment theme on a phone" width="20%">
 </p>
+
+</div>
 
 - **Grimoire:** tactile tokens, night order, reminders, private reveals and customizable controls.
 - **Personalization:** resizable script tiles, movable pull tabs, themes, textures and typography.
