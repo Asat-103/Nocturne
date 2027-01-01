@@ -25,19 +25,19 @@ internal class NearbyDirectHost(ctx:Context,private val handler:Handler,private 
         ssid="DIRECT-NT-Nocturne-"+hex.substring(0,8);pass=hex.substring(8,32);bytes.fill(0)
     }
     fun start(){
-        val service=manager?:run{fail("DIRECT_UNSUPPORTED","This phone does not support the alternative temporary network.");return}
+        val service=manager?:run{fail("DIRECT_UNSUPPORTED","This device doesn't support the alternative local network.");return}
         deadline=SystemClock.elapsedRealtime()+START_MS
         try{
             channel=service.initialize(context,Looper.getMainLooper()){
                 if(!closing){if(ready){cb.lost("The alternative temporary network ended.");close()}else fail("DIRECT_CHANNEL_LOST","Android ended the alternative temporary network.")}
             }
-            val c=channel?:run{fail("DIRECT_UNAVAILABLE","Android could not open the alternative temporary network.");return}
+            val c=channel?:run{fail("DIRECT_UNAVAILABLE","Couldn't open the alternative local network.");return}
             service.requestGroupInfo(c){group->
-                if(!closing){if(group!=null)fail("DIRECT_BUSY","Another Wi-Fi Direct connection is already active. Disconnect it before trying again.")else create()}
+                if(!closing){if(group!=null)fail("DIRECT_BUSY","A Wi-Fi Direct connection is already active. Disconnect it and try again.")else create()}
             }
             handler.postDelayed({if(!closing&&!ready)fail("DIRECT_TIMEOUT","Android did not finish creating the alternative temporary network.")},START_MS.toLong())
         }catch(_:SecurityException){fail("DIRECT_PERMISSION","Nearby Wi-Fi permission is needed for the alternative temporary network.")}
-        catch(_:RuntimeException){fail("DIRECT_UNAVAILABLE","Android could not open the alternative temporary network.")}
+        catch(_:RuntimeException){fail("DIRECT_UNAVAILABLE","Couldn't open the alternative local network.")}
     }
     private fun create(){
         if(closing)return
@@ -45,10 +45,10 @@ internal class NearbyDirectHost(ctx:Context,private val handler:Handler,private 
             val config=WifiP2pConfig.Builder().setNetworkName(ssid).setPassphrase(pass).enablePersistentMode(false).build();submitted=true
             manager!!.createGroup(channel?:return,config,object:WifiP2pManager.ActionListener{
                 override fun onSuccess(){if(closing)cleanupGroup()else poll()}
-                override fun onFailure(code:Int){if(closing){cleanupGroup();return};fail("DIRECT_FAILED_$code",when(code){WifiP2pManager.BUSY->"Android Wi-Fi Direct is busy. Disconnect other nearby connections and retry.";WifiP2pManager.P2P_UNSUPPORTED->"This phone cannot create an alternative temporary network.";else->"Android could not create the alternative temporary network."})}
+                override fun onFailure(code:Int){if(closing){cleanupGroup();return};fail("DIRECT_FAILED_$code",when(code){WifiP2pManager.BUSY->"Wi-Fi Direct is busy. Disconnect other nearby connections and try again.";WifiP2pManager.P2P_UNSUPPORTED->"This device can't create the alternative local network.";else->"Couldn't create the alternative local network."})}
             })
         }catch(_:SecurityException){fail("DIRECT_PERMISSION","Nearby Wi-Fi permission is needed for the alternative temporary network.")}
-        catch(_:RuntimeException){fail("DIRECT_UNAVAILABLE","Android could not create the alternative temporary network.")}
+        catch(_:RuntimeException){fail("DIRECT_UNAVAILABLE","Couldn't create the alternative local network.")}
     }
     private fun ours(group:WifiP2pGroup?)=group!=null&&group.isGroupOwner&&ssid==group.networkName&&pass==group.passphrase&&!group.`interface`.isNullOrEmpty()
     private fun poll(){

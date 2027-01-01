@@ -25,10 +25,11 @@ public class TabletChrome22Spec {
       Assert.assertFalse(Rect.intersects(rail,header));
     }
     a.showBoard();View root=layout(a);Rect rail=bounds(a.dockTabs);View top=get(root,"grim-header");Rect box=bounds(top);
-    Assert.assertEquals("Header and rail have same outer top",rail.top,box.top);
-    Assert.assertTrue("Header is separated from rail by breathing room",box.left-rail.right>=a.dp(6));
+    Assert.assertTrue("Header content avoids rail",box.left+top.getPaddingLeft()-rail.right>=a.dp(6));
     Assert.assertFalse(Rect.intersects(rail,box));
-    Assert.assertTrue("Header is rounded",((GradientDrawable)top.getBackground()).getCornerRadius()>0);
+    Assert.assertNull("Page header no longer has a separate framed background",top.getBackground());
+    Rect gray=bounds(get(root,"grim-grayscale-action")),gear=bounds(get(root,"stationary-settings-action"));
+    Assert.assertEquals(gear.top,gray.top);Assert.assertEquals(gear.height(),gray.height());
     a.finish();
   }
 }

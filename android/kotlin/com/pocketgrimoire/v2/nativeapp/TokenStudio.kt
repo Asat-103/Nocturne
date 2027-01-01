@@ -76,7 +76,7 @@ internal object TokenStudio {
     }
     @JvmStatic fun remove(h:MainActivity,kind:String,fn:Runnable){
         h.openBottom("Delete $kind?",280){root->
-            h.add(root,label(h,"Existing placed tokens are unaffected.",14,MUTED,false),-1,-2,12)
+            h.add(root,label(h,"Placed tokens will stay unchanged.",14,MUTED,false),-1,-2,12)
             h.add(root,h.pill("Delete",true){h.data.checkpoint();fn.run()},-1,48,7)
             h.add(root,h.pill("Keep",false){studio(h,h.data,kind=="information card")},-1,48,0)
         }
@@ -123,7 +123,7 @@ internal object TokenStudio {
             h.watch(e){s->preview.text=s.ifEmpty{"YOUR TOKEN"}}
             h.add(body,h.pill("Save reminder",true){
                 val v=get(e,45)
-                if(v.isEmpty()){h.toast("Enter a reminder label.");return@pill}
+                if(v.isEmpty()){h.toast("Enter a reminder name");return@pill}
                 val item=JSONObject();GrimoireData.put(item,"text",v);replace(data.customReminders,index,item);data.save();studio(h,data,false)
             },-1,48,4)
         }
@@ -139,9 +139,10 @@ internal object TokenStudio {
     @JvmField val UPSTREAM_MESSAGES=arrayOf("This is the Demon","These are your Minions","These characters are not in play","This character selected you","This player is","You are","Use your ability?","Make a choice","Did you nominate today?","Did you vote today?")
     @JvmStatic fun info(h:MainActivity,data:GrimoireData)=showHub(h,data)
     @JvmStatic fun showHub(h:MainActivity,data:GrimoireData)=quickHub(h,data)
-    private fun physicalCard(h:MainActivity,color:Int,selected:Boolean)=InfoCardSurface(h,color,selected,"",false)
+    private fun physicalCard(h:MainActivity,color:Int,selected:Boolean,reversible:Boolean=false)=InfoCardSurface(h,color,selected,"",false,reversible=reversible)
     @JvmStatic fun physicalCard(h:MainActivity,color:Int,selected:Boolean,phrase:String,ornate:Boolean):Drawable=InfoCardSurface(h,color,selected,phrase,ornate)
     @JvmStatic fun physicalCard(h:MainActivity,color:Int,selected:Boolean,phrase:String,ornate:Boolean,symbol:String):Drawable=InfoCardSurface(h,color,selected,phrase,ornate,symbol)
+    @JvmStatic fun physicalCard(h:MainActivity,color:Int,selected:Boolean,phrase:String,ornate:Boolean,symbol:String,reversible:Boolean):Drawable=InfoCardSurface(h,color,selected,phrase,ornate,symbol,reversible)
     private fun emphasis(text:String):String {
         val q=text.lowercase(Locale.ROOT)
         return listOf("not in play","selected you","demon","minions","ability","nominate","vote","choice","player").firstOrNull{q.contains(it)}
@@ -188,7 +189,7 @@ internal object TokenStudio {
     }
     private fun artworkLabel(id:String)=InfoEngraving.choices().firstOrNull{it.id==id}?.label?:"Automatic"
     private fun chooseArtwork(h:MainActivity,phrase:String,face:String,current:String,onChoose:(String)->Unit){
-        h.openBottom("$face artwork",690){root->
+        h.openBottom("$face Artwork",690){root->
             val body=h.vertical();scrollBody(h,root,body)
             val options=InfoEngraving.choices()
             val width=h.sheetWidthEstimateDp()
@@ -432,8 +433,8 @@ internal object TokenStudio {
             var color=if(ix>=0)swatchColor(d.customInfo.optJSONArray(ix),f) else infoColor(f)
             if(color==0)color=0xff174e7a.toInt()
             t.typeface=infoTypeface(h)
-            t.text=TextUtils.concat(infoWords(h,phrase,false),if(backs[i].isEmpty())"" else " ↔")
-            surfaces[i].background=physicalCard(h,color,on)
+            t.text=infoWords(h,phrase,false)
+            surfaces[i].background=physicalCard(h,color,on,backs[i].isNotEmpty())
             t.contentDescription=InfoTextStyle.plain(phrase)+(if(on)", selected" else "")
             t.isSelected=on
         }
@@ -789,7 +790,7 @@ internal object TokenStudio {
             val update=Runnable{
                 val word=if(previewSide==0)get(f,500).ifEmpty{"Your message"} else get(b,500).ifEmpty{"Reverse message"}
                 preview.text=infoWords(h,word,false)
-                previewCard.background=physicalCard(h,INFO_SWATCHES[chosen],false,word,true,"none")
+                previewCard.background=physicalCard(h,INFO_SWATCHES[chosen],false,word,true,"none",get(b,500).isNotEmpty())
                 artwork.bind(word,icons[previewSide]);artwork.visibility=if(icons[previewSide]=="none")View.GONE else View.VISIBLE
                 for(i in selectors.indices){
                     val active=i==previewSide
@@ -857,7 +858,7 @@ internal object TokenStudio {
             })
             val save=h.pill("Save",true,Runnable{
                 val front=get(f,500)
-                if(front.isEmpty()){h.toast("Enter a front message.");return@Runnable}
+                if(front.isEmpty()){h.toast("Enter the front message");return@Runnable}
                 val card=JSONArray();card.put(front);card.put(get(b,500));card.put(chosen);card.put(icons[0]);card.put(icons[1])
                 d.checkpoint();replace(d.customInfo,index,card);d.save()
                 draft.front=front;draft.back=get(b,500);draft.custom=if(index<0)d.customInfo.length()-1 else index

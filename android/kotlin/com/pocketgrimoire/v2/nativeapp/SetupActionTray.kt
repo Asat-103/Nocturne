@@ -22,7 +22,7 @@ internal object SetupActionTray {
         val compact = compactSetup()
         val actions = listOf(
             Triple("QR", "Public script QR", "scan-qr"),
-            Triple("Sheet", "Open script sheet", "file-text"),
+            Triple("Sheet", "Open Script Sheet", "file-text"),
             Triple("Share", "Share script", "material:share")
         )
         actions.forEachIndexed { i, (label, description, glyph) ->

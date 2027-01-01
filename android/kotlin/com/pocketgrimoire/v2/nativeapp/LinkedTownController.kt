@@ -60,14 +60,14 @@ internal abstract class LinkedTownController(h:MainActivity):NearbyTownControlle
     fun nightSoundEnabled():Boolean=try{linkedControlReady()&&(linkedClient() as? BrowserGameHost)?.nightSoundEnabled(linkedGame)==true}catch(_:RuntimeException){false}
     fun setNightSound(value:Boolean){
         if(!linkedControlReady())return
-        try{val browser=linkedClient() as? BrowserGameHost;if(browser!=null){browser.setNightSound(linkedGame,value);h.refreshTownControls()}else h.toast("Night audio is available for browser players only.")}
+        try{val browser=linkedClient() as? BrowserGameHost;if(browser!=null){browser.setNightSound(linkedGame,value);h.refreshTownControls()}else h.toast("Night sound is available for browser players only.")}
         catch(_:RuntimeException){h.toast("Town connection unavailable")}
     }
     fun setPublicPrompt(value:String,onChanged:Runnable?){
         if(!linkedControlReady()){h.toast("Town connection unavailable");return}
-        if(phasePending){h.toast("Wait for the phase change");return}
+        if(phasePending){h.toast("Wait for the Storyteller to change the phase");return}
         try{val browser=linkedClient() as? BrowserGameHost;if(browser!=null){browser.setPublicPrompt(linkedGame,value);h.refreshTownControls();onChanged?.run()}else h.toast("Public prompts are available for browser players only.")}
-        catch(_:RuntimeException){h.toast("Could not send the public prompt")}
+        catch(_:RuntimeException){h.toast("Couldn't send the public prompt")}
     }
     fun setLinkedPhase(target:String,onChanged:Runnable?){
         require(target=="night"||target=="day"){"Unknown phase"}
@@ -84,13 +84,13 @@ internal abstract class LinkedTownController(h:MainActivity):NearbyTownControlle
         val phase=if(g.phase()==Phase.DAY)"day" else "night"
         if(phase==h.data.phase&&h.data.day==g.cycle())return
         val prior=suppressGrimSync;suppressGrimSync=true
-        try{h.data.phase=phase;h.data.day=g.cycle();if(!h.data.save())h.toast("Town phase changed but local save needs retry.")}
+        try{h.data.phase=phase;h.data.day=g.cycle();if(!h.data.save())h.toast("Town phase changed, but the local save needs another attempt.")}
         finally{suppressGrimSync=prior};h.refreshTownControls()
     }
     private fun flushPhaseRequest(){
         if(!phasePending||phaseSending||syncing)return
         if(!linkedControlReady()||requestedPhaseGame!=linkedGame){finishPhaseRequest(false);return}
-        if(commandPending){finishPhaseRequest(false);h.toast("Wait for Town synchronization");return}
+        if(commandPending){finishPhaseRequest(false);h.toast("Waiting for Town to sync…");return}
         val game=requestedPhaseGame ?: run { finishPhaseRequest(false); return };val targetTown=linkedTown ?: run { finishPhaseRequest(false); return };val c=linkedClient()
         try{
             val g=c.game(targetTown,game).orElseThrow()
@@ -100,18 +100,18 @@ internal abstract class LinkedTownController(h:MainActivity):NearbyTownControlle
             phaseSending=true;complete(c.submitAsync(targetTown,AdvancePhase(game,g.revision())),Consumer{
                 if(phasePending&&game==linkedGame&&game==requestedPhaseGame){val now=c.game(targetTown,game).orElseThrow();applyAuthorityPhase(now);finishPhaseRequest(true)}
             },Runnable{if(phasePending&&game==requestedPhaseGame){try{c.game(targetTown,game).ifPresent(::applyAuthorityPhase)}catch(_:RuntimeException){};finishPhaseRequest(false)}})
-        }catch(_:RuntimeException){finishPhaseRequest(false);h.toast("Town phase unavailable. Try again.")}
+        }catch(_:RuntimeException){finishPhaseRequest(false);h.toast("Couldn't change the Town phase. Try again.")}
     }
     protected fun persistLink(){
         if(!linked()){linkPrefs.edit().clear().apply();return}
         linkPrefs.edit().putString("town",linkedTown.toString()).putString("game",linkedGame.toString()).putString("stage",linkedStage!!.name).putBoolean("practice",linkedPractice).putBoolean("nearby",linkedNearby).commit()
     }
-    protected fun linkedClient():TownClient=(if(linkedNearby)nearby else null)?:throw IllegalStateException("Reconnect to the nearby game")
+    protected fun linkedClient():TownClient=(if(linkedNearby)nearby else null)?:throw IllegalStateException("Reconnect to the Town")
     protected fun linkedClientAvailable():Boolean=linkedNearby&&nearby!=null&&nearbyLinkReady()
     protected fun leaveInterruptedGame(){
         if(nearbyHost&&linked()){
-            if(linkedStage==Stage.DRAWING){h.confirm("Some roles may already have been dealt. Close the connection and end this interrupted draw? Players must start a fresh game, not draw twice."){clearLink();h.data.resetGame();h.data.save();closeNearbySession(true);h.toast("Start a new game together when ready.")};return}
-            h.confirm("Continue with the current Grimoire in person? This ends the live town connection."){clearLink();closeNearbySession(false);h.showBoard();if(h.data.players.isEmpty())h.showSetup(1)};return
+            if(linkedStage==Stage.DRAWING){h.confirm("Some roles may have been assigned. End this interrupted draw? Players will need to start a fresh game."){clearLink();h.data.resetGame();h.data.save();closeNearbySession(true);h.toast("Start a new game together when ready.")};return}
+            h.confirm("Continue in person with this Grimoire? The live Town connection will close."){clearLink();closeNearbySession(false);h.showBoard();if(h.data.players.isEmpty())h.showSetup(1)};return
         }
         h.confirm("Leave this nearby table?"){closeNearbySession(true)}
     }
@@ -122,8 +122,8 @@ internal abstract class LinkedTownController(h:MainActivity):NearbyTownControlle
         if(!linked())return
         if(linkedNearby&&nearby!=null&&!nearbyLinkReady()){leaveInterruptedGame();return}
         if(!linkedNearby||nearby==null){
-            if(linkedStage==Stage.DRAWING){h.confirm("The live table ended when Nocturne closed. The old QR cannot resume a partly completed draw. End it and start a fresh game together?"){clearLink();h.data.resetGame();h.data.save();h.closeSheet();h.showHome()};return}
-            h.confirm("The live table ended when Nocturne closed. The old QR is no longer valid. Keep the current Grimoire and continue in person?"){clearLink();h.closeSheet();h.showBoard();if(h.data.players.isEmpty())h.showSetup(1)};return
+            if(linkedStage==Stage.DRAWING){h.confirm("The Town closed when Nocturne exited. This QR code can't resume the interrupted draw. End it and start a fresh game?"){clearLink();h.data.resetGame();h.data.save();h.closeSheet();h.showHome()};return}
+            h.confirm("The Town closed when Nocturne exited. This QR code is no longer valid. Keep the Grimoire and continue in person?"){clearLink();h.closeSheet();h.showBoard();if(h.data.players.isEmpty())h.showSetup(1)};return
         }
         val target=linkedTown ?: return;val game=linkedGame ?: return;val connection=nearby ?: return
         h.closeSheet();client=connection;townId=target;selectedGame=game;connection.selectGame(target,game);nearbyTown=target;nearbyGame=game;route=2;h.currentHomeTab=TAB;h.showHome()
@@ -139,12 +139,12 @@ internal abstract class LinkedTownController(h:MainActivity):NearbyTownControlle
     }
     protected fun openNormalGrim(g:GameView){
         if(!isST(g))return
-        if(linked()&&linkedGame!=g.gameId()){h.toast("End the current Town game first.");return}
+        if(linked()&&linkedGame!=g.gameId()){h.toast("End the current Town game first");return}
         val open=Runnable{
             suppressGrimSync=true
             try{
                 if(!linked()){
-                    if(h.data.hasActiveSession()){if(!h.data.canSaveAndEnd()){h.toast("Save or end the current Grimoire first.");return@Runnable};h.data.endActiveGame(true)}
+                    if(h.data.hasActiveSession()){if(!h.data.canSaveAndEnd()){h.toast("Save or end the current game first.");return@Runnable};h.data.endActiveGame(true)}
                     linkedTown=townId;linkedGame=g.gameId();linkedPractice=false;linkedNearby=client===nearby;linkedStage=g.stage();persistLink()
                     val script=grimScript(g.script());val official=ScriptTools.officialEdition(g.script().title())
                     if(official!=null&&ScriptTools.sameOfficial(h.data,script,official))h.data.selectEdition(official,false)else h.data.applyScript(script,false)
@@ -174,7 +174,7 @@ internal abstract class LinkedTownController(h:MainActivity):NearbyTownControlle
             }finally{suppressGrimSync=false}
             if(g.stage()==Stage.PLAYING)h.board?.post{onGrimSaved()}
         }
-        if(!linked()&&h.data.hasActiveSession())h.confirm("Save the current Grimoire and open this Town game?",open)else open.run()
+        if(!linked()&&h.data.hasActiveSession())h.confirm("Save the current game and open this Town game?",open)else open.run()
     }
     private fun roleSpec(id:String):RoleSpec{
         val r=h.data.role(id)?:throw IllegalArgumentException("Unknown role")
@@ -186,18 +186,18 @@ internal abstract class LinkedTownController(h:MainActivity):NearbyTownControlle
             if(!linkedClientAvailable()){openLinkedTown();return@action}
             val target=linkedTown ?: return@action;val game=linkedGame ?: return@action;val c=linkedClient();val g=c.game(target,game).orElseThrow()
             if(!c.digitalRevealAvailable(target,game)){
-                h.confirm("Not everyone’s nearby token route is ready. Continue with an ordinary in-person draw? This cancels the nearby game but keeps your selected bag.") cancel@{
+                h.confirm("Not all players are connected. Continue with an in-person draw? This closes the Town but keeps the selected bag.") cancel@{
                     if(commandPending||target!=linkedTown||game!=linkedGame)return@cancel
                     commandPending=true;val fresh=c.game(target,game).orElseThrow()
                     complete(c.submitAsync(target,CancelGame(fresh.gameId(),fresh.revision())),Consumer{commandPending=false;clearLink();closeNearbySession(false);h.closeSheet();h.showSetup(1)},Runnable{commandPending=false})
                 };return@action
             }
             val selected=h.data.bag.map{id->BagEntry(roleSpec(id),roleSpec(h.data.disguises.getOrDefault(id,id)))}
-            val reason=if(Arrays.equals(h.data.actual(),GrimoireData.split(h.data.count)))"" else "Storyteller approved setup adjustment"
+            val reason=if(Arrays.equals(h.data.actual(),GrimoireData.split(h.data.count)))"" else "Setup adjustment approved by the Storyteller"
             h.openBottom("Deal roles",270){panel->
                 h.add(panel,h.pill("Draw randomly",true){publishSelected(c,g,selected,reason,null)},-1,52,8)
                 h.add(panel,h.pill("Assign roles (Gardener)",false){gardenSeats(c,g,selected.toMutableList(),reason)},-1,52,8)
-                h.add(panel,h.text("Players reveal their own token privately in either mode.",13f,MainActivity.MUTED,false),-1,-2,0)
+                h.add(panel,h.text("Each player sees their own token privately in either mode.",13f,MainActivity.MUTED,false),-1,-2,0)
             }
         })
     }
@@ -212,7 +212,7 @@ internal abstract class LinkedTownController(h:MainActivity):NearbyTownControlle
             fun show(){rows.removeAllViews();for(i in entries.indices){
                 val role=h.data.role(entries[i].actual()?.id() ?: continue)?:continue
                 val row=h.seatRoleRow(role,names[i]){
-                    h.chooseSheet("Swap role with",names.mapIndexed{j,name->"$name · ${requireNotNull(entries[j].actual()?.label())}"}.toTypedArray(),{j->
+                    h.chooseSheet("Swap Role With",names.mapIndexed{j,name->"$name · ${requireNotNull(entries[j].actual()?.label())}"}.toTypedArray(),{j->
                         Collections.swap(entries,i,j);h.dismissUserSheet();show()
                     },{h.dismissUserSheet()})
                 };h.add(rows,row,-1,60,5)
@@ -220,16 +220,16 @@ internal abstract class LinkedTownController(h:MainActivity):NearbyTownControlle
             show();panel.addView(h.scroll(rows),LinearLayout.LayoutParams(-1,0,1f))
             h.add(panel,h.pill("Publish assigned roles",true){
                 val marionette=entries.indexOfFirst{it.actual()?.id()=="marionette"}
-                if(marionette>=0&&listOf(entries[(marionette+entries.size-1)%entries.size],entries[(marionette+1)%entries.size]).none{it.actual()?.team()==Team.DEMON}){h.toast("Marionette must neighbour the Demon. Swap assignments.");return@pill}
+                if(marionette>=0&&listOf(entries[(marionette+entries.size-1)%entries.size],entries[(marionette+1)%entries.size]).none{it.actual()?.team()==Team.DEMON}){h.toast("Marionette must sit next to the Demon. Swap roles.");return@pill}
                 publishSelected(c,g,entries.toList(),reason,seats)
             },-1,52,0)
         }
     }
     private fun publishSelected(c:TownClient,original:GameView,selected:List<BagEntry>,reason:String,seats:List<UUID>?){
         if(commandPending||!linkedPreparing())return
-        if(!linkedClientAvailable()||linkedClient()!==c){h.toast("Reconnect to the town before publishing.");return}
+        if(!linkedClientAvailable()||linkedClient()!==c){h.toast("Reconnect to the Town before publishing.");return}
         val target=linkedTown ?: return;val game=linkedGame ?: return;val fresh=c.game(target,game).orElse(null)
-        if(fresh==null||fresh.gameId()!=original.gameId()||fresh.revision()!=original.revision()||fresh.stage()!=Stage.LOCKED){h.toast("The town changed. Return to setup and review the bag.");return}
+        if(fresh==null||fresh.gameId()!=original.gameId()||fresh.revision()!=original.revision()||fresh.stage()!=Stage.LOCKED){h.toast("The Town changed. Return to setup and review the bag.");return}
         commandPending=true
         val request=if(seats!=null)c.submitAsync(target,PublishGardenedBag(fresh.gameId(),fresh.revision(),seats,selected,reason))else
             c.submitAsync(target,SetPrivateBag(fresh.gameId(),fresh.revision(),selected,reason)).thenCompose{
@@ -280,8 +280,8 @@ internal abstract class LinkedTownController(h:MainActivity):NearbyTownControlle
     fun removeLinkedTraveller(player:GrimoireData.Player){
         val browser=if(isLinkedTraveller(player))linkedClient() as? BrowserGameHost else null
         if(browser==null){h.toast("Town seats are locked for this game");return}
-        h.confirm("Remove this Traveller? They stay in the town.") confirm@{
-            if(commandPending||syncing||phasePending){h.toast("Wait for Town synchronization");return@confirm}
+        h.confirm("Remove this Traveller? They stay in the Town.") confirm@{
+            if(commandPending||syncing||phasePending){h.toast("Waiting for Town to sync…");return@confirm}
             commandPending=true;suppressGrimSync=true
             browser.removeTraveller(linkedGame,UUID.fromString(player.uid)).whenComplete{_,e->h.runOnUiThread{
                 commandPending=false
@@ -304,13 +304,13 @@ internal abstract class LinkedTownController(h:MainActivity):NearbyTownControlle
             if(cmd==null&&includePrivate){val grim=c.storytellerSnapshot(target,g.gameId());cmd=TownGrimProjection.nextPrivate(g,grim,projectionSeats(true,g))}
             if(cmd==null){finished.run();return}
             complete(c.submitAsync(target,cmd),Consumer{syncNext(includePrivate,finished,failed,count+1)},failed)
-        }catch(_:Exception){failed.run();h.toast("Town state could not be synchronized.")}
+        }catch(_:Exception){failed.run();h.toast("Couldn't sync Town data")}
     }
     fun endLinkedGame(){
         if(!linked())return
         if(!linkedClientAvailable()){openLinkedTown();return}
         val target=linkedTown ?: return;val gameId=linkedGame ?: return;val connection=linkedClient();client=connection;townId=target;selectedGame=gameId;connection.selectGame(target,gameId)
-        val g=game();if(g.stage()!=Stage.PLAYING){h.toast("Return to Town to cancel this setup.");openLinkedTown();return};endGame(g)
+        val g=game();if(g.stage()!=Stage.PLAYING){h.toast("Return to Town to cancel setup.");openLinkedTown();return};endGame(g)
     }
     protected fun <T> complete(future:CompletableFuture<T>,success:Consumer<T>,failure:Runnable?){
         future.whenComplete{value,error->h.runOnUiThread done@{
@@ -319,12 +319,12 @@ internal abstract class LinkedTownController(h:MainActivity):NearbyTownControlle
                 var cause:Throwable=error;while(cause.cause!=null&&cause is CompletionException)cause=cause.cause!!
                 when(cause){
                     is Failure->h.toast(failureMessage(cause.code()))
-                    is TimeoutException->h.toast(if(cause.message?.contains("Reveal")==true)"Reveal window closed. If your slot was taken, ask the Storyteller privately." else "Waiting for the Storyteller. Try again after synchronization.")
-                    else->h.toast("Town action unavailable. Check the connection and try again.")
+                    is TimeoutException->h.toast(if(cause.message?.contains("Reveal")==true)"The reveal has closed. If you missed your token, ask the Storyteller privately." else "Waiting for the Storyteller. Try again once connected.")
+                    else->h.toast("Couldn't complete that action. Check the Town connection and try again.")
                 }
                 failure?.run();return@done
             }
-            try{success.accept(value)}catch(_:RuntimeException){failure?.run();h.toast("Town data is waiting to synchronize.")}
+            try{success.accept(value)}catch(_:RuntimeException){failure?.run();h.toast("Waiting to sync Town data…")}
         }}
     }
     companion object{

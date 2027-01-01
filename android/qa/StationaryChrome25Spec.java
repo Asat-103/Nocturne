@@ -43,6 +43,17 @@ public class StationaryChrome25Spec extends Visual {
   @Test @Config(qualifiers="w960dp-h600dp-land-mdpi") public void tabletRailAndHeaderStayStationary()throws Exception{routeTest();}
   @Test @Config(qualifiers="w720dp-h1280dp-mdpi") public void portraitTabletGearAndHeaderStayStationary()throws Exception{routeTest();}
   @Test @Config(qualifiers="w720dp-h360dp-land-mdpi") public void shortLandscapeGearAndHeaderStayStationary()throws Exception{routeTest();}
+  void boardHeaderTest()throws Exception{
+    MainActivity a=launch("dark",100);a.data.reduceMotion=true;tick(a,100);
+    Rect home=bounds(tagged(a.root,"stationary-settings-action"));a.showBoard();tick(a,100);
+    Rect gear=bounds(tagged(a.root,"stationary-settings-action"));Rect gray=bounds(tagged(a.root,"grim-grayscale-action"));Rect header=bounds(tagged(a.root,"grim-header"));
+    Assert.assertEquals("Stationary gear retains window coordinates",home,gear);
+    Assert.assertEquals("Identical top alignment",gear.top,gray.top);Assert.assertEquals("Identical size",gear.height(),gray.height());
+    Assert.assertTrue("Grayscale doesn't overlap settings",gray.right<gear.left);Assert.assertTrue("Header contains controls",header.top<=gray.top&&header.bottom>=gray.bottom);a.finish();
+  }
+  @Test public void phoneBoardHeaderUsesSameControlBaseline()throws Exception{boardHeaderTest();}
+  @Test @Config(qualifiers="w1280dp-h720dp-land-mdpi") public void largeLandscapeBoardHeaderUsesSameControlBaseline()throws Exception{boardHeaderTest();}
+  @Test @Config(qualifiers="w800dp-h1200dp-mdpi") public void portraitTabletBoardHeaderUsesSameControlBaseline()throws Exception{boardHeaderTest();}
   @Test public void nestedTownPageCannotKeepTheLandingGear()throws Exception{
     MainActivity a=launch("dark",100);a.data.townsEnabled=true;a.navigateHomeTab(5);tick(a,260);
     View gear=tagged(a.root,"stationary-settings-action");Rect anchor=bounds(gear);

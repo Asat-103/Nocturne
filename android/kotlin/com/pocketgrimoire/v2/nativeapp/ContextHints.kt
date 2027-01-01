@@ -38,18 +38,18 @@ internal object ContextHints {
     private fun board(h:MainActivity)=h.screen=="board"&&h.activePage==null
     private fun sheet(h:MainActivity,vararg titles:String)=titles.any{h.activePage?.caption?.equals(it,true)==true}
     private val ownHints=listOf(
-        Hint("home_tiles","Your script shelf","Press and hold a tile to rearrange it. Edit tiles lets you resize the shelf.",{home(it)&&it.currentHomeTab==0},{v->v.tag=="hint-home-edit"||exact("Edit tiles")(v)}),
-        Hint("scripts_search","Find a script or author","Search by script title or use @ followed by the author's name.",{home(it)&&it.currentHomeTab==1},prefix("Search for Scripts","Search scripts")),
-        Hint("glossary_draft","Build a script","Make Script opens your draft. Add characters from their native reference panels.",{home(it)&&it.currentHomeTab==6},exact("Make Script","Open draft")),
-        Hint("grim_add","Quick Add gestures","Hold Add, slide to a choice and release. Double-tap Add to open reminders directly.",::board,tag("dock-add")),
-        Hint("grim_radial","Player shortcuts","Hold a stationary player token, slide to a shortcut and release. Moving the token first drags it instead.",::board,{v->v is GrimoireBoard.TokenView&&(v.parent as? View)?.contentDescription?.toString()?.startsWith("Seat ")==true}),
-        Hint("grim_gutter","Reminder gutter","Park spare reminders here; drag them onto the board or a player whenever you need them.",::board,tag("reminder-gutter-grip","reminder-gutter-surface")),
-        Hint("grim_pull","Move pull tabs","Hold a pull tab and drag it to another edge. Tap to open or close its panel.",::board,{v->label(v).startsWith("Open ")&&(label(v).endsWith(" panel")||label(v).endsWith(" drawer"))}),
-        Hint("grim_cover","Cover the grimoire","Use this handle to hide the board from players. You can open other pull tabs while it is covered.",::board,prefix("Cover grimoire","Cover the grimoire","Open cover","Show grimoire")),
-        Hint("reminder_custom","Make a reminder","Use Custom to write your own reminder. Drag a placed reminder toward a player to attach it.",{sheet(it,"Reminder tray","Reminder tokens")},tag("custom-reminder-add")),
-        Hint("grim_finetune","Adjust the arrangement","Move the gold rotation grip or slider to choose Seat 1. Drag the diagonal grip to stretch the layout.",{sheet(it,"More","Grimoire tools")},tag("grim-arrangement-preview")),
-        Hint("character_almanac","Read the almanac","Almanac brings the character’s rules, examples and Storyteller advice into one reference, with offline pages when available.",{sheet(it,"Character")},exact("Almanac")),
-        Hint("town_seats","Seat order","Arrange the players' seats before the draw or when managing the game.",{home(it)&&it.currentHomeTab==5},prefix("Reorder seats","Order seats","Seat order")),
+        Hint("home_tiles","Your script shelf","Hold and drag a tile to rearrange it. Use Edit Tiles to resize your script shelf.",{home(it)&&it.currentHomeTab==0},{v->v.tag=="hint-home-edit"||exact("Edit tiles")(v)}),
+        Hint("scripts_search","Find a script or author","Search by script title or enter @ followed by the author's name.",{home(it)&&it.currentHomeTab==1},prefix("Search for Scripts","Search scripts")),
+        Hint("glossary_draft","Build a script","Make Script opens your draft. Add characters from their reference panels.",{home(it)&&it.currentHomeTab==6},exact("Make Script","Open draft")),
+        Hint("grim_add","Quick Add gestures","Hold Add, slide to an option and release. Double-tap Add to open the reminder tray.",::board,tag("dock-add")),
+        Hint("grim_radial","Player shortcuts","Hold a token in place, slide to a shortcut and release. Move it immediately to drag the token instead.",::board,{v->v is GrimoireBoard.TokenView&&(v.parent as? View)?.contentDescription?.toString()?.startsWith("Seat ")==true}),
+        Hint("grim_gutter","Reminder gutter","Keep spare reminders here. Drag them onto the Grimoire or a player.",::board,tag("reminder-gutter-grip","reminder-gutter-surface")),
+        Hint("grim_pull","Move pull tabs","Hold and drag a pull tab to move it. Tap to open or close its panel.",::board,{v->label(v).startsWith("Open ")&&(label(v).endsWith(" panel")||label(v).endsWith(" drawer"))}),
+        Hint("grim_cover","Cover the grimoire","Cover the Grimoire to hide it from players. Pull tabs remain accessible.",::board,prefix("Cover grimoire","Cover the grimoire","Open cover","Show grimoire")),
+        Hint("reminder_custom","Make a reminder","Use Custom to create a reminder. Drag it towards a player to attach it.",{sheet(it,"Reminder tray","Reminder tokens")},tag("custom-reminder-add")),
+        Hint("grim_finetune","Adjust the arrangement","Drag Seat 1 or the rotation handle to rotate the arrangement. Drag the stretch handle to resize.",{sheet(it,"More","Grimoire tools")},tag("grim-arrangement-preview")),
+        Hint("character_almanac","Read the almanac","The Almanac contains character rules, examples and Storyteller advice. Available pages work offline.",{sheet(it,"Character")},exact("Almanac")),
+        Hint("town_seats","Seat order","Set the player seat order before the draw or during the game.",{home(it)&&it.currentHomeTab==5},prefix("Reorder seats","Order seats","Seat order")),
     )
     fun enabled(h:MainActivity)=FirstRunHelp.prefs(h).getBoolean(ENABLED,true)
     fun setEnabled(h:MainActivity,on:Boolean){FirstRunHelp.prefs(h).edit().putBoolean(ENABLED,on).remove(SNOOZED).apply();sessions[h]?.restart()}

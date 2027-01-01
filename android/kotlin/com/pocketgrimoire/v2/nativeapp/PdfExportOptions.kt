@@ -29,7 +29,7 @@ internal class PdfExportOptions(initial: Selection) {
             val printLight = host.text("Light · print-friendly", 13f, MainActivity.GOLD, true)
             val refresh = Runnable {
                 val print = host.data.pdfOutput == "print"
-                note.text = if (print) "Print uses Light to save ink; reverse cover included." else "Choose output, theme and style per export."
+                note.text = if (print) "Light mode saves ink; reverse included." else "Choose the format, theme and style for this export."
                 themes.visibility = if (print) View.GONE else View.VISIBLE
                 printLight.visibility = if (print) View.VISIBLE else View.GONE
             }
@@ -90,7 +90,7 @@ internal class PdfExportOptions(initial: Selection) {
         val themes = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         val printLight = ScriptTools.t(activity, "Light · print-friendly", 13, MainActivity.GOLD, false)
         val refresh = Runnable {
-            guidance.text = if (output == 1) "Double-sided · flip on long edge. Print uses Light to save ink." else "Script roster with optional reference pages."
+            guidance.text = if (output == 1) "Double-sided · Flip on long edge. Light mode saves ink." else "Script sheet with optional reference pages."
             themes.visibility = if (output == 1) View.GONE else View.VISIBLE
             printLight.visibility = if (output == 1) View.VISIBLE else View.GONE
         }

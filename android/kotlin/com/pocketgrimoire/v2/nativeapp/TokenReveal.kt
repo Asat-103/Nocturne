@@ -193,7 +193,7 @@ internal object TokenReveal {
                 val bind:(String,String)->Unit={phrase,symbol ->
                     var tint=if(customColor!=0)customColor else TokenStudio.infoColor(phrase)
                     if(tint==0)tint=0xff403346.toInt()
-                    card.background=TokenStudio.physicalCard(h,tint,false,phrase,true,"none")
+                    card.background=TokenStudio.physicalCard(h,tint,false,phrase,true,"none",back.isNotEmpty())
                     val curated=InfoEngraving.normalizeChoice(symbol)
                     art.bind(phrase,curated);art.visibility=if(curated=="none")View.GONE else View.VISIBLE
                     card.contentDescription=InfoTextStyle.plain(phrase)

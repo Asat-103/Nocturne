@@ -46,7 +46,7 @@ internal class TownBoardControls(private val h:MainActivity) {
         val label=(if(night) "Night " else "Day ")+maxOf(1,h.data.day)
         state.text=label;state.contentDescription="Town phase: "+label
         val next=when { pending->"Sending…";!ready->"Town connection";night->"Start day";else->"Start night" }
-        action.text=next;action.contentDescription=when { pending->"Changing Town phase";!ready->"Open Town connection";night->"Start day "+maxOf(1,h.data.day);else->"Start night "+(maxOf(1,h.data.day)+1) }
+        action.text=next;action.contentDescription=when { pending->"Changing Town phase";!ready->"Connect to Town";night->"Start day "+maxOf(1,h.data.day);else->"Start night "+(maxOf(1,h.data.day)+1) }
         IconGlyph.apply(action,if(pending || !ready) "rotate-cw" else if(night) "sun" else "moon-star",ON_ACCENT,18,true);action.isEnabled=!pending;action.alpha=if(pending) .55f else 1f
         prompt.isEnabled=ready && !pending;prompt.alpha=if(ready && !pending) 1f else .48f
         prompt.contentDescription="Public prompts · "+promptLabel(towns.publicPrompt())
@@ -92,7 +92,7 @@ internal class TownBoardControls(private val h:MainActivity) {
                     val rowSize=LinearLayout.LayoutParams(-1,maxOf(dp(48),h.touchSize()));rowSize.bottomMargin=dp(6);body.addView(line,rowSize)
                 }
                 h.actionDivider(body);val sound=h.NativeToggle(h,"Night ambience",towns.nightSoundEnabled()) { enabled -> towns.setNightSound(enabled);refresh() }
-                h.add(body,sound,-1,48,0);h.add(body,h.text("Experimental. Players must enable sound on their own phone.",11,MUTED,false),-1,-2,4);repaint.run()
+                h.add(body,sound,-1,48,0);h.add(body,h.text("Experimental · Players enable sound in their browser.",11,MUTED,false),-1,-2,4);repaint.run()
             }
         } finally { h.openingPublicPrompt=false }
     }

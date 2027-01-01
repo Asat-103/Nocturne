@@ -80,7 +80,7 @@ internal object ScriptExportController {
                 tag = "share-preview"
             }
             val tool = host.pill("Open Script Tool", false) { if(current())ScriptTools.open(activity, "https://script.bloodontheclocktower.com/") }.apply {
-                contentDescription = "Open official Script Tool"
+                contentDescription = "Open Official Script Tool"
                 tag = "share-script-tool"
                 IconGlyph.apply(this, "external-link", MainActivity.TEXT, 17, true)
             }
@@ -128,7 +128,7 @@ internal object ScriptExportController {
                     if(code!=null) {
                         val side=minOf(host.dp(220f),host.dp(maxOf(150,host.sheetWidthEstimateDp()-52).toFloat()))
                         qrSection.addView(code,LayoutParams(side,side).apply{gravity=Gravity.CENTER_HORIZONTAL})
-                        host.add(qrSection,host.text("${plan.ids.size} characters · Scan to open script. Tap QR for contrast.",12f,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER},-1,-2,4)
+                        host.add(qrSection,host.text("${plan.ids.size} characters · Scan to open the script. Tap the QR code to switch contrast.",12f,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER},-1,-2,4)
                     }else host.add(qrSection,host.text("Custom characters or rules need JSON, PDF or image sharing.",13f,MainActivity.MUTED,false),-1,-2,0)
                 }
                 qrSection.visibility=if(expand)View.VISIBLE else View.GONE
@@ -154,7 +154,7 @@ internal object ScriptExportController {
                 imageAction.isEnabled = false
                 status.visibility = View.VISIBLE
                 host.refitActiveSheet(body)
-                status.text = if (selected.print()) "Preparing duplex print sheet…" else "Preparing PDF…"
+                status.text = if (selected.print()) "Preparing double-sided print sheet…" else "Preparing PDF…"
                 // The public roster and metadata are frozen before async dispatch; no private state.
                 val roles = ScriptExportCodec.roleLines(data, script)
                 val metadata = GrimoireData.cloneObj(ScriptExportCodec.meta(script))
@@ -172,7 +172,7 @@ internal object ScriptExportController {
                         activity.runOnUiThread {
                             pdf.isEnabled = true
                             imageAction.isEnabled = true
-                            status.text = "Could not generate PDF."
+                            status.text = "Couldn't generate the PDF"
                         }
                     }
                 }
@@ -192,19 +192,19 @@ internal object ScriptExportController {
                         activity.runOnUiThread {
                             imageAction.isEnabled=true;pdf.isEnabled=true
                             status.text=if(uris.size==1)"Image ready" else "${uris.size} images ready"
-                            if(current())try{ShareProvider.shareUris(activity,"image/png",uris,"Share script image")}catch(_:Exception){status.text="Could not open image sharing."}
+                            if(current())try{ShareProvider.shareUris(activity,"image/png",uris,"Share script image")}catch(_:Exception){status.text="Couldn't open image sharing"}
                         }
-                    }catch(_:Exception){activity.runOnUiThread{imageAction.isEnabled=true;pdf.isEnabled=true;status.text="Could not generate script image."}}
+                    }catch(_:Exception){activity.runOnUiThread{imageAction.isEnabled=true;pdf.isEnabled=true;status.text="Couldn't generate the script image"}}
                 }
             }
 
-            val copy = ShareActions.json(host, "Copy JSON", "Copy JSON text", "copy") {
+            val copy = ShareActions.json(host, "Copy JSON", "Copy JSON", "copy") {
                 if(!current())return@json
                 val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 if (clipboard == null) ScriptTools.toast(activity, "Clipboard unavailable")
                 else {
                     clipboard.setPrimaryClip(ClipData.newPlainText("$name · public script", script.toString()))
-                    ScriptTools.toast(activity, "Public JSON copied")
+                    ScriptTools.toast(activity, "JSON copied")
                 }
             }.apply { tag = "share-copy-json" }
             val json = ShareActions.json(host, "Share JSON", "Share JSON file", "file-up") {
@@ -246,7 +246,7 @@ internal object ScriptExportController {
                 val pages = ScriptSheetPdf.preview(activity, roles, metadata, options)
                 activity.runOnUiThread {
                     if (window.showing()) {
-                        if (pages.isEmpty()) status.text = "No sheet to display."
+                        if (pages.isEmpty()) status.text = "No sheet available"
                         else {
                             window.root.removeView(window.scroll)
                             val viewer = ScriptTools.SheetViewer(activity, true).apply { printOutput = options.print() }
@@ -256,7 +256,7 @@ internal object ScriptExportController {
                     }
                 }
             } catch (_: Exception) {
-                activity.runOnUiThread { if (window.showing()) status.text = "Could not prepare sheet. Close and retry." }
+                activity.runOnUiThread { if (window.showing()) status.text = "Couldn't prepare the sheet. Close it and try again." }
             }
         }
     }
@@ -276,7 +276,7 @@ internal object ScriptExportController {
                 val uri = ShareProvider.create(activity, "application/pdf", "$filename.pdf", bytes)
                 activity.runOnUiThread { if (view.showing()) showPdfFallback(activity, view, uri, bytes, filename) }
             } catch (_: Exception) {
-                activity.runOnUiThread { status.text = "Could not prepare script. Please retry." }
+                activity.runOnUiThread { status.text = "Couldn't prepare the script. Try again." }
             }
         }
     }
@@ -306,7 +306,7 @@ internal object ScriptExportController {
                         page.text = "${current + 1} / $count"
                         view.scroll.scrollTo(0, 0)
                     } finally { rendered.close() }
-                } catch (_: Exception) { page.text = "Page could not load" }
+                } catch (_: Exception) { page.text = "Couldn't load this page" }
             }
             val navigation = ScriptTools.row(activity)
             ScriptTools.pair(navigation,
@@ -320,7 +320,7 @@ internal object ScriptExportController {
             view.onDismiss { renderer.close() }
             redraw.run()
         } catch (_: Exception) {
-            ScriptTools.add(view.body, ScriptTools.t(activity, "No PDF reader installed. You may still share the script.", 14, MainActivity.TEXT, false), 0)
+            ScriptTools.add(view.body, ScriptTools.t(activity, "No PDF reader installed. You can still share the PDF.", 14, MainActivity.TEXT, false), 0)
             ScriptTools.add(view.body, ScriptTools.button(activity, "Share PDF", true) {
                 ShareProvider.share(activity, "application/pdf", "$filename.pdf", bytes)
             }, 8)
@@ -361,7 +361,7 @@ internal object ScriptExportController {
             setPadding(host.dp(16f), host.dp(15f), host.dp(16f), host.dp(12f))
         }
         frame.addView(base, FrameLayout.LayoutParams(-1, -1))
-        val heading = host.text("PUBLIC SCRIPT", 11f, MainActivity.GOLD, false).apply {
+        val heading = host.text("Public Script", 11f, MainActivity.GOLD, false).apply {
             letterSpacing = .13f
             gravity = Gravity.CENTER
         }
@@ -375,7 +375,7 @@ internal object ScriptExportController {
         val well = FrameLayout(host)
         well.addView(qr, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         base.addView(well, LayoutParams(-1, 0, 1f))
-        val detail = host.text("$count characters · Scan to open the role sheet. Tap QR for contrast.", 12f, MainActivity.MUTED, false).apply { gravity = Gravity.CENTER }
+        val detail = host.text("$count characters · Scan to open the role sheet. Tap the QR code to switch contrast.", 12f, MainActivity.MUTED, false).apply { gravity = Gravity.CENTER }
         host.add(base, detail, -1, -2, 11)
         host.add(base, host.pill(if (fromSetup) "Done" else "Return to grimoire", true, done), -1, 48, if (fromSetup) 0 else 3)
         if (!fromSetup) host.add(base, host.pill("Cover", false) {

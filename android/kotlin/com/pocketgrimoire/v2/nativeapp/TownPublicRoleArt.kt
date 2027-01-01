@@ -36,7 +36,7 @@ object TownPublicRoleArt {
             var scaled: Bitmap? = null
             try {
                 bitmap = HomebrewCatalog.durableArtBitmap(app,role)
-                check(bitmap != null && !bitmap.isRecycled) { "Artwork not saved" }
+                check(bitmap != null && !bitmap.isRecycled) { "Artwork couldn't be saved" }
                 val ratio = minOf(1f,MAX_EDGE.toFloat()/maxOf(bitmap.width,bitmap.height))
                 scaled = if (ratio == 1f) bitmap else Bitmap.createScaledBitmap(bitmap,
                     maxOf(1,(bitmap.width*ratio).roundToInt()),maxOf(1,(bitmap.height*ratio).roundToInt()),true)

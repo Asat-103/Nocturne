@@ -749,7 +749,7 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
     fun updateHomeTabVisibility(id:Int,enabled:Boolean,control:NativeToggle?){
         if(id==8){control?.let{it.checked=true;it.track.animateTo(true)};return}
         if(id==7)getSharedPreferences("nocturne_ui_hints",MODE_PRIVATE).edit().putBoolean("wiki_pin_seen",true).apply()
-        if(id==5&&!enabled&&townUi?.hasLiveSession()==true){control?.let{it.checked=true;it.track.animateTo(true)};toast("End or leave the current town before hiding its tab");return}
+        if(id==5&&!enabled&&townUi?.hasLiveSession()==true){control?.let{it.checked=true;it.track.animateTo(true)};toast("End or leave the current Town before hiding its tab");return}
         if(id==5){data.townsEnabled=enabled;if(!enabled&&townUi!=null){townUi?.close();townUi=null;data.onSaved=null}}
         else{val key=id.toString();data.hiddenHomeTabs.remove(key);if(!enabled)data.hiddenHomeTabs.add(key)}
         if(!data.homeTabVisible(settingsReturnTab))settingsReturnTab=0;homeLayers.clear();data.save();if(screen=="home")homeTabs()
@@ -789,14 +789,14 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
     }
     fun backupRestorePage(){openBottom("Backup & restore",650){l->
         val body=vertical();sectionLine(body,"Appearance & layout","palette",7);val display=card()
-        add(display,text("UI preferences, home tile sizes and order, and control layouts. No roles or game data.",13f,MUTED,false),-1,-2,8)
-        if(uiPersonalization.needsBackup())add(display,text("Layout changes not backed up",12f,GOLD,false),-1,-2,4)
+        add(display,text("Includes preferences, script tiles and control layouts. No roles or game data.",13f,MUTED,false),-1,-2,8)
+        if(uiPersonalization.needsBackup())add(display,text("Layout Changes Not Backed Up",12f,GOLD,false),-1,-2,4)
         add(display,SettingsHub.readableAction(this,"file-down","Export appearance & layout",Runnable{exportUiLayout()}),-1,-2,0);actionDivider(display)
         add(display,SettingsHub.readableAction(this,"file-up","Import appearance & layout",Runnable{pick(IMPORT_LAYOUT)}),-1,-2,0);actionDivider(display)
-        add(display,SettingsHub.readableAction(this,"rotate-cw","Reset control layout",Runnable{confirm("Restore default control layout?",Runnable{uiPersonalization.reset();closeSheet();showHome();toast("Default layout restored")})}),-1,-2,0)
+        add(display,SettingsHub.readableAction(this,"rotate-cw","Reset control layout",Runnable{confirm("Restore the default control layout?",Runnable{uiPersonalization.reset();closeSheet();showHome();toast("Default layout restored")})}),-1,-2,0)
         add(body,display,-1,-2,12);sectionLine(body,"Full backup","folder-open",7);val full=card()
-        add(full,text("Includes current and saved games, player roles, private notes, saved scripts and display preferences. Keep this file private.",13f,TEXT,false),-1,-2,10)
-        add(full,SettingsHub.readableAction(this,"file-down","Export full backup",Runnable{confirm("The backup contains private Storyteller information and player roles. Save it somewhere only you can access.",Runnable{exportBackup()})}),-1,-2,0);actionDivider(full)
+        add(full,text("Includes current and saved games, roles, private notes, scripts and preferences. Keep this backup private.",13f,TEXT,false),-1,-2,10)
+        add(full,SettingsHub.readableAction(this,"file-down","Export full backup",Runnable{confirm("This backup contains player roles and private Storyteller information. Save it somewhere private.",Runnable{exportBackup()})}),-1,-2,0);actionDivider(full)
         add(full,SettingsHub.readableAction(this,"file-up","Restore full backup",Runnable{pick(IMPORT_BACKUP)}),-1,-2,0);add(body,full,-1,-2,4)
         l.addView(scroll(body),LinearLayout.LayoutParams(-1,0,1f));add(l,SettingsHub.readablePill(this,"Done",true,Runnable{dismissUserSheet()}),-1,-2,0)
     }}
@@ -806,20 +806,20 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
         "Nocturne ${p.versionName} \u2022 build ${if(Build.VERSION.SDK_INT>=28)p.longVersionCode else p.versionCode.toLong()}"
     }catch(e:Exception){"Nocturne \u2022 Version unavailable"}
     fun townLicenses(){
-        if(NearbyTownController.LOCAL_ONLY){openBottom("Town \u2022 source & licenses",430){l->
+        if(NearbyTownController.LOCAL_ONLY){openBottom("Town \u2022 Source & Licenses",430){l->
             add(l,title("Nearby Town",19f),-1,-2,8);add(l,text("Browser players connect over trusted local HTTP. The earlier messaging implementation remains in the source archive but is inactive.",13f,TEXT,false),-1,-2,12)
             add(l,pill("Export source code",true,Runnable{exportTownsSource()}),-1,48,8)
         };return}
         openBottom("Town transport",650){l->
             val body=vertical();add(body,title("SimpleX Chat \u2022 AGPL-3.0",18f),-1,-2,8)
-            val notice=try{data.read("towns-transport/NOTICE.txt")}catch(e:Exception){"SimpleX Chat v7.1.10, AGPL-3.0. See the corresponding source archive supplied with this friend-test APK."}
+            val notice=try{data.read("towns-transport/NOTICE.txt")}catch(e:Exception){"SimpleX Chat v7.1.10, AGPL-3.0. See the corresponding source archive included with this APK."}
             add(body,text(notice,13f,TEXT,false),-1,-2,12)
             add(body,text("The matching source code and build instructions are embedded in this APK. Export them below. The archive also identifies the exact upstream native core and how to recover the bundled assets.",13f,MUTED,false),-1,-2,12)
             add(body,pill("Export source code",true,Runnable{exportTownsSource()}),-1,48,8)
             add(body,pill("Upstream source",false,Runnable{openSite("https://github.com/simplex-chat/simplex-chat/tree/v7.1.10")}),-1,48,6)
             add(body,pill("Android build recipe",false,Runnable{openSite("https://github.com/simplex-chat/simplex-chat/blob/v7.1.10/scripts/android/build-android.sh")}),-1,48,6)
             add(body,pill("Read AGPL-3.0",false,Runnable{openBottom("AGPL-3.0 license",760){q->
-                val textBody=vertical();try{add(textBody,text(data.read("towns-transport/SimpleX-AGPL-3.0.txt"),13f,TEXT,false),-1,-2,8)}catch(e:Exception){add(textBody,text("License file unavailable",13f,MUTED,false),-1,-2,8)}
+                val textBody=vertical();try{add(textBody,text(data.read("towns-transport/SimpleX-AGPL-3.0.txt"),13f,TEXT,false),-1,-2,8)}catch(e:Exception){add(textBody,text("License unavailable",13f,MUTED,false),-1,-2,8)}
                 q.addView(scroll(textBody),LinearLayout.LayoutParams(-1,0,1f))
             }}),-1,48,6);l.addView(scroll(body),LinearLayout.LayoutParams(-1,0,1f))
         }
@@ -832,7 +832,7 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
                 }
             }
             runOnUiThread{ShareProvider.share(this,"application/zip","Nocturne-Towns-Corresponding-Source.zip",bytes)}
-        }catch(e:Exception){runOnUiThread{toast("Could not export source code")}}
+        }catch(e:Exception){runOnUiThread{toast("Couldn't export the source code")}}
     },"nocturne-source-export").start()}
     fun openSite(url:String){
         try{externalPending=true;startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url)));handler.postDelayed({externalPending=false},1200)}catch(error:ActivityNotFoundException){externalPending=false;toast("No browser available")}
@@ -1176,8 +1176,8 @@ fun startDrawFromSelection(){
     if(warnings.isNotEmpty())confirm(warnings.joinToString("\n\n",postfix="\n\nContinue with this Storyteller-selected setup?"),draw)else draw.run()
 }
 fun validateBag():Boolean{
-    if("lilmonsta" in data.bag){toast("Lil' Monsta is a setup token, not a player role. Select Lil' Monsta setup first.");return false}
-    if(data.bag.size!=data.count){toast("Choose ${data.count} characters before drawing");return false}
+    if("lilmonsta" in data.bag){toast("Lil' Monsta is a setup token, not a player role. Choose the Lil' Monsta setup option.");return false}
+    if(data.bag.size!=data.count){toast("Choose ${data.count} characters to draw");return false}
     for(id in listOf("drunk","lunatic","marionette")){
         val disguise=data.disguises[id]
         if(id in data.bag&&(disguise==null||!data.validDisguise(id,disguise))){
@@ -1215,9 +1215,9 @@ override fun radialAction(seat:Int,action:String){
     when(action){
         "shroud"->playerPanel.toggleShroud(seat,p)
         "show"->playerPanel.present(p)
-        "change"->rolePicker("Change character",townUi?.linkedRoleOptions(p)?:data.scriptRoles()){role->
+        "change"->playerPanel.picker("Change character",townUi?.linkedRoleOptions(p)?:data.scriptRoles(),Consumer{role->
             if(data.players.getOrNull(seat)===p){playerPanel.changeRole(p,role);dismissUserSheet()}
-        }
+        },allowOffScript=townUi?.linked()!=true)
         "reminder"->reminderPicker(seat)
         else->if(action.startsWith("reminder:")){
             val label=action.removePrefix("reminder:")
@@ -1283,7 +1283,7 @@ fun selectReminder(owner:Int,index:Int,changed:Runnable?){
     openBottom("Reminder",340){l->
         val hero=row();hero.addView(GrimoireBoard.Chip(this,data,r,owner,index),lp(74,74))
         val tx=vertical();add(tx,title(r.text,19f),-1,-2,3)
-        add(tx,text(if(owner>=0)data.players[owner].name else if(r.inGutter)"Reminder gutter" else "Loose on grimoire",14f,MUTED,false),-1,-2,0)
+        add(tx,text(if(owner>=0)data.players[owner].name else if(r.inGutter)"Reminder gutter" else "Loose on Grimoire",14f,MUTED,false),-1,-2,0)
         hero.addView(tx,LinearLayout.LayoutParams(0,-2,1f));add(l,hero,-1,80,8)
         val buttons=row()
         val attach=pill("Attach to player",true){moveReminderPicker(owner,index,changed)}
@@ -1306,7 +1306,7 @@ fun moveReminderPicker(from:Int,i:Int,changed:Runnable?){
         val rows=vertical()
         for(destination in -1 until data.players.size){
             if(destination==from)continue
-            val label=if(destination<0)"Loose on grimoire" else data.players[destination].name
+            val label=if(destination<0)"Loose on Grimoire" else data.players[destination].name
             add(rows,pill(label,false){
                 val b=board
                 if(destination<0&&b!=null)b.detachReminder(from,reminder)
@@ -1353,12 +1353,12 @@ override fun radialUnseatedAction(uid:String,action:String){
 override fun selectSupport(id:String){
     val role=data.role(id)?:return
     if(id !in data.fabled)return
-    CharacterPanel.show(this,role,"Remove support token",Runnable{removeSupportFromBoard(id)})
+    CharacterPanel.show(this,role,"Remove Support Token",Runnable{removeSupportFromBoard(id)})
 }
 fun fabledMenu(){
     val roles=data.roles.values.filter{it.team=="fabled"||it.team=="loric"}
     openBottom("Fabled & Loric",740){l->
-        val controls=row();val search=edit("Find support role","");controls.addView(search,LinearLayout.LayoutParams(0,dp(48f),1f))
+        val controls=row();val search=edit("Find Support Character","");controls.addView(search,LinearLayout.LayoutParams(0,dp(48f),1f))
         val list=vertical();var all=true
         fun render(){
             list.removeAllViews();val query=search.text.toString().lowercase(Locale.US)
@@ -1391,6 +1391,6 @@ fun openCurrentWiki(){if(officialWiki()){val article=WikiUi.editionTitle(data.ed
 
 fun animateDrawPick(source:View,slot:Int,pending:Boolean){if(!pending&&!data.chooseDrawSlot(slot))return;if(!data.drawChosen||data.drawRevealed||drawStage!=null)return;val base=root?:return;val loc=IntArray(2);val origin=IntArray(2);source.getLocationOnScreen(loc);base.getLocationOnScreen(origin);beginDrawStage(loc[0]-origin[0]+source.width/2f,loc[1]-origin[1]+source.height/2f,minOf(source.width,source.height).toFloat(),slot)}
 fun showDrawReveal(){if(!data.drawActive||!data.drawChosen||data.drawIndex>=data.hiddenDrawCount()||drawStage!=null)return;val base=root?:return;beginDrawStage(base.width/2f,base.height/2f,dp(100).toFloat(),data.drawSlots[data.drawIndex])}
-fun stepPhase(delta:Int){if(townUi?.linkedPlaying()==true){if(delta>0)requestTownPhase(if(data.phase=="night")"day" else "night")else toast("Town phases move forward. Send a public prompt instead.");return};if(delta>0){if(data.phase=="night")data.phase="day" else{data.phase="night";data.day++}}else{if(data.phase=="day")data.phase="night" else if(data.day>1){data.day--;data.phase="day"}};data.save();showBoard();openNight()}
+fun stepPhase(delta:Int){if(townUi?.linkedPlaying()==true){if(delta>0)requestTownPhase(if(data.phase=="night")"day" else "night")else toast("Town phases can't be reversed. Send a public prompt instead.");return};if(delta>0){if(data.phase=="night")data.phase="day" else{data.phase="night";data.day++}}else{if(data.phase=="day")data.phase="night" else if(data.day>1){data.day--;data.phase="day"}};data.save();showBoard();openNight()}
 
 }

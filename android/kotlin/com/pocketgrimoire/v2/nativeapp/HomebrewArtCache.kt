@@ -33,17 +33,40 @@ class HomebrewArtCache(private val dir:File,private val fetcher:Fetcher){
     private val memory=object:LruCache<String,Entry>(MEMORY_BYTES){
         override fun sizeOf(key:String,e:Entry)=e.bitmap.allocationByteCount
     }
+    private fun memoryKey(url:String):String {
+        // Preserve the directory's explicit versioned thumbnail key. Its
+        // currently displayed image also satisfies the unversioned script URL.
+        if(url.contains("?v="))return url
+        return canonicalOriginal(url)
+    }
     private fun remember(url:String,entry:Entry){
-        memory.put(url,entry)
-        val original=HomebrewIndex.originalThumb(url).ifEmpty{url}
-        try{val key=HomebrewCatalog.artUri(original).toString();if(key!=url)memory.put(key,entry)}
-        catch(_:IllegalArgumentException){}
+        val key=memoryKey(url)
+        memory.put(key,entry)
+        val original=canonicalOriginal(url)
+        if(original!=key)memory.put(original,entry)
     }
     fun hit(url:String?):Bitmap?{
         if(url.isNullOrEmpty())return null
-        val e=memory.get(url)?:return null
-        if(!fresh(e.fetched)){memory.remove(url);return null}
+        val key=memoryKey(url)
+        val e=memory.get(key)?:return null
+        if(!fresh(e.fetched)){memory.remove(key);return null}
         return e.bitmap
+    }
+    /** Discovery and explicit scripts use the same small public thumbnails.
+     * Disk lookups and network decoding are performed only on artwork workers.
+     * Exact originals remain distinct on disk for durable retention. */
+    fun loadRolePreview(uri:URI):Bitmap? {
+        val original=uri.toString()
+        hit(original)?.let{return it}
+        // Original already being downloaded by another consumer: join it
+        // instead of starting a second transfer.
+        if(pendingBytes.containsKey(original))return load(original,true)
+        load(original,false)?.let{return it}
+        val thumb=thumbnail(uri)
+        if(thumb!=null)try{load(thumb,true)?.let{return it}}
+        catch(e:InterruptedException){throw e}catch(_:Exception){}
+        // Missing thumbnails and non-thumbnail wiki art still work.
+        return load(original,true)
     }
     fun file(url:String)=File(dir,key(url)+".img")
     @Synchronized private fun readFile(url:String):DiskData?{
@@ -264,7 +287,7 @@ class HomebrewArtCache(private val dir:File,private val fetcher:Fetcher){
         }
         fun unavailable(retry:Boolean){
             state="unavailable";image.animate().cancel();image.setImageDrawable(null);background=null
-            label.text=if(retry)"Art unavailable" else "No art";label.visibility=VISIBLE;notifyState()
+            label.text=if(retry)"Artwork unavailable" else "No art";label.visibility=VISIBLE;notifyState()
         }
         fun ready(b:Bitmap,animate:Boolean){
             state="ready";background=null;label.visibility=GONE;image.animate().cancel();image.setImageBitmap(b);image.invalidate();invalidate()
@@ -275,7 +298,9 @@ class HomebrewArtCache(private val dir:File,private val fetcher:Fetcher){
     companion object{
         const val MEMORY_BYTES=10*1024*1024
         const val DISK_BYTES=16*1024*1024
-        const val FILE_MAX=512*1024
+        // Originals can exceed the thumbnail limit; preserve the catalogue's
+        // existing 2MiB artwork safety bound for fallback requests.
+        const val FILE_MAX=2*1024*1024
         const val FILE_COUNT=256
         const val TTL=7L*24*60*60*1000
         private const val MAGIC=0x48424131
@@ -289,6 +314,16 @@ class HomebrewArtCache(private val dir:File,private val fetcher:Fetcher){
             val current=shared
             if(current==null||current.dir!=d)shared=HomebrewArtCache(d,Fetcher(::fetchPublic))
             return shared!!
+        }
+        @JvmStatic fun canonicalOriginal(input:String):String {
+            return try {
+                val uri=HomebrewCatalog.artUri(input)
+                if(uri.host=="botchomebrew.wiki")HomebrewIndex.ORIGIN+uri.rawPath else uri.toString()
+            } catch(_:IllegalArgumentException){input}
+        }
+        @JvmStatic fun thumbnail(uri:URI):String? {
+            if(uri.host !in listOf("botchomebrew.wiki","www.botchomebrew.wiki")||!uri.rawPath.startsWith("/assets/art/"))return null
+            return HomebrewIndex.ORIGIN+"/assets/thumb/"+uri.rawPath.substring("/assets/art/".length)+".webp"
         }
         private fun fetchPublic(input:String):ByteArray{
             val url=if(input.startsWith("https://botchomebrew.wiki/assets/"))HomebrewIndex.ORIGIN+URI.create(input).rawPath else input

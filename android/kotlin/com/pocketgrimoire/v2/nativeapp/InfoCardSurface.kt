@@ -18,7 +18,8 @@ internal class InfoCardSurface(
     private val selected: Boolean,
     phrase: String,
     private val ornate: Boolean,
-    private val symbol: String = "auto"
+    private val symbol: String = "auto",
+    private val reversible: Boolean = false
 ): Drawable() {
     private val phrase = phrase.lowercase(Locale.ROOT)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -98,6 +99,26 @@ internal class InfoCardSurface(
             c.scale(if(i%2==0)ornament else -ornament,if(i<2)ornament else -ornament)
             cornerOrnament(c,paint,gold)
             c.restore()
+        }
+        if(reversible){
+            // Opposing arrows mark a physical second face. The chip remains anchored
+            // during preview/reveal flips, independently of the changing message.
+            val radius=min(host.dp(9f).toFloat(),unit*.20f)
+            val cx=r.left+edgeInset+radius*.9f
+            val cy=r.top+edgeInset+radius*.9f
+            paint.style=Paint.Style.FILL;paint.color=0xe8342827.toInt()
+            c.drawCircle(cx,cy,radius,paint)
+            paint.style=Paint.Style.STROKE;paint.strokeWidth=max(1f,radius*.15f)
+            paint.color=0xddf5cf83.toInt();c.drawCircle(cx,cy,radius,paint)
+            paint.strokeCap=Paint.Cap.ROUND;paint.strokeJoin=Paint.Join.ROUND
+            paint.strokeWidth=max(1.3f,radius*.15f)
+            c.drawPath(Path().apply{
+                moveTo(cx-radius*.52f,cy-radius*.22f);lineTo(cx+radius*.50f,cy-radius*.22f)
+                moveTo(cx+radius*.20f,cy-radius*.51f);lineTo(cx+radius*.50f,cy-radius*.22f);lineTo(cx+radius*.20f,cy+radius*.07f)
+                moveTo(cx+radius*.52f,cy+radius*.26f);lineTo(cx-radius*.50f,cy+radius*.26f)
+                moveTo(cx-radius*.20f,cy-radius*.03f);lineTo(cx-radius*.50f,cy+radius*.26f);lineTo(cx-radius*.20f,cy+radius*.55f)
+            },paint)
+            paint.style=Paint.Style.FILL
         }
         if(selected){
             val radius=min(host.dp(9f).toFloat(),unit*.20f)

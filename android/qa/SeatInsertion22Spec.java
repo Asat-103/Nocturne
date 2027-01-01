@@ -93,6 +93,19 @@ public class SeatInsertion22Spec {
         Assert.assertEquals(order,restored.players.stream().map(q->q.uid).toList());
         Assert.assertEquals(reminder.uid,restored.players.get(1).reminders.get(0).uid);
     }
+    private View description(View root,String prefix){
+        CharSequence d=root.getContentDescription();if(d!=null&&d.toString().startsWith(prefix))return root;
+        if(root instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++){View hit=description(group.getChildAt(i),prefix);if(hit!=null)return hit;}
+        return null;
+    }
+    @Test public void changeRolePickerShowsTravellersOnLocalScript(){
+        Assert.assertFalse(a.data.scriptIds.contains("bureaucrat"));
+        var first=a.data.players.get(0);
+        a.radialAction(0,"change");View root=layout();
+        View traveller=description(root,"Bureaucrat");
+        Assert.assertNotNull("Traveller visible in current-script picker",traveller);
+        traveller.performClick();layout();Assert.assertEquals("bureaucrat",first.roleId);
+    }
     @Test public void explicitSeatOrderEditorReordersWithoutChangingRoleIdentity(){
         var first=a.data.players.get(0);var second=a.data.players.get(1);
         SeatRosterEditor.INSTANCE.openOrder(a);View root=layout();

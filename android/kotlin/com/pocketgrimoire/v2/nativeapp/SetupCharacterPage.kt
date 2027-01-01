@@ -178,9 +178,9 @@ internal object SetupCharacterPage {
                     if(random.isAttachedToWindow&&!h.isFinishing&&!h.isDestroyed){
                         random.isEnabled=true;random.alpha=1f
                         if(SetupDrawCommands.applyBag(data,request,planned)){
-                            data.save();h.toast("Bag selected for variety. Review setup warnings.")
+                            data.save();h.toast("Bag randomized for variety. Review the setup warnings.")
                         }else if(SetupDrawCommands.bagRequest(data)!=request)h.toast("Selection changed. Randomize again.")
-                        else h.toast("No complete supported split found. Choose complex setup roles manually.")
+                        else h.toast("No supported starting split found. Choose characters manually for this setup.")
                         h.refreshBag();rows(h)
                     }
                 }
@@ -195,7 +195,7 @@ internal object SetupCharacterPage {
                     },"setup-bag-planner").start()
                 }else complete(SetupDrawCommands.plan(request,java.security.SecureRandom()))
             }
-            if(data.bag.isEmpty())randomize.run()else h.confirm("Replace the "+data.bag.size+" selected characters with a new random bag?",randomize)
+            if(data.bag.isEmpty())randomize.run()else h.confirm("Replace the "+data.bag.size+" selected characters with a new randomized bag?",randomize)
         }.apply{setPadding(h.dp(4f),0,h.dp(4f),0);minWidth=h.touchSize();tag="setup-randomize";h.fitLine(this,10f,13f)
             if(short){contentDescription="Randomize";text="";IconGlyph.apply(this,"dice-5",MainActivity.TEXT,22,false)}}
         counts.addView(random,LinearLayout.LayoutParams(0,maxOf(h.dp(48f),h.touchSize()),1f).apply{setMargins(h.dp(2f),0,h.dp(2f),0)})
@@ -211,7 +211,7 @@ internal object SetupCharacterPage {
         }
         h.weighted(actions,draw,2);draw.layoutParams.height=h.setupTouch(48)
         val add=h.pill("Add to grim",false){
-            if(data.bag.isEmpty())h.toast("Select character tokens")else if(data.players.size+data.bag.size>20)h.toast("20 seats supported")else{data.addSelectedToBoard();h.closeSheet();h.showBoard()}
+            if(data.bag.isEmpty())h.toast("Select character tokens")else if(data.players.size+data.bag.size>20)h.toast("Maximum 20 seats")else{data.addSelectedToBoard();h.closeSheet();h.showBoard()}
         }.apply{setSingleLine(true);setPadding(h.dp(3f),0,h.dp(3f),0);setTextSize(TypedValue.COMPLEX_UNIT_PX,12.5f*h.resources.displayMetrics.density*h.uiScale());IconGlyph.apply(this,"plus",MainActivity.TEXT,17,true);minHeight=h.touchSize()}
         if(!linked(h)){h.weighted(actions,add,2);add.layoutParams.height=h.setupTouch(48)}
         if(short){
@@ -231,7 +231,7 @@ internal object SetupCharacterPage {
             if(roles.isEmpty())continue
             val group=h.text(h.teamLabel(i).uppercase(Locale.US),12f,h.teamColor(i),false).apply{
                 typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER_VERTICAL
-                CharacterTypeArtwork.applyHeader(this,GrimoireData.TEAMS[i],h.dp(20f),h.dp(5f))
+                CharacterTypeArtwork.applyHeader(this,GrimoireData.TEAMS[i],h.dp(28f),h.dp(6f))
             };h.add(parent,group,-1,-2,5)
             if(h.tinySetup())compactRows(h,roles)else NativePicker.rows(h,parent,roles,true,true,{r->h.toggleBag(r,h.roleTiles[r.id])},{r,t->
                 h.roleTiles[r.id]=t.view;h.roleNames[r.id]=t.name;h.roleWarningBadges[r.id]=t.badge

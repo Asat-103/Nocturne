@@ -33,7 +33,7 @@ internal class PersonalizationEditor private constructor(private val h:MainActiv
             val content=vertical();fixed(content,"Character header","user-round")
             grid=HomeScriptGrid(h,3,64,Consumer{ids->order.clear();order.addAll(ids);refresh()})
             for(id in order){val v=tile(id);grid.addTile(id,v,v,true,sizes.getValue(id));bindCorner(id,v)}
-            add(content,grid,-1,-2,8);fixed(content,"Remove player · always last","trash-2")
+            add(content,grid,-1,-2,8);fixed(content,"Remove Player · Always Last","trash-2")
             root.addView(scroll(content),LinearLayout.LayoutParams(-1,0,1f))
             val controls=row();status=text("",12f,MUTED,false);status.maxLines=2;status.gravity=Gravity.CENTER_VERTICAL
             controls.addView(status,LinearLayout.LayoutParams(0,dp(48f),1f))
@@ -67,7 +67,7 @@ internal class PersonalizationEditor private constructor(private val h:MainActiv
             val rule=View(h);rule.setBackgroundColor(GOLD)
             if(UiPersonalization.verticalDivider(id))line.addView(rule,LinearLayout.LayoutParams(dp(2f),0,1f))
             else add(line,rule,-1,2,7)
-            val name=text(if(UiPersonalization.verticalDivider(id))"Vertical line" else "Horizontal line",11f,MUTED,false);name.gravity=Gravity.CENTER;add(line,name,-1,-2,0)
+            val name=text(if(UiPersonalization.verticalDivider(id))"Vertical Line" else "Horizontal Line",11f,MUTED,false);name.gravity=Gravity.CENTER;add(line,name,-1,-2,0)
             card.addView(line,FrameLayout.LayoutParams(-1,-1));card.contentDescription=label(id)+" · hold to move"
         } else if(id=="reminders"){
             card.addView(reminderPreview(),FrameLayout.LayoutParams(-1,-1));card.contentDescription="Reminders control. Hold to move. Use the side control to change add button placement."
@@ -110,7 +110,7 @@ internal class PersonalizationEditor private constructor(private val h:MainActiv
         if(::sideToggle.isInitialized){
             cards["reminders"]?.let{v->v.removeAllViews();v.addView(reminderPreview(),FrameLayout.LayoutParams(-1,-1))}
             sideToggle.visibility=if(selected=="reminders")View.VISIBLE else View.GONE
-            sideToggle.text=if(reminderRight)"Reminder button: right" else "Reminder button: left"
+            sideToggle.text=if(reminderRight)"Reminder Button: Right" else "Reminder Button: Left"
             IconGlyph.apply(sideToggle,if(reminderRight)"material:arrow_forward" else "material:arrow_back",TEXT,18,true)
         }
     }
@@ -119,7 +119,7 @@ internal class PersonalizationEditor private constructor(private val h:MainActiv
         grid.reflow(i,j);grid.commit();haptic()
     }
     private fun addDivider()=with(h){
-        if(order.count{UiPersonalization.divider(it)}>=6){toast("Up to six spacing lines");return@with}
+        if(order.count{UiPersonalization.divider(it)}>=6){toast("Up to six spacing lines allowed");return@with}
         val prefix="divider:"
         val id=(1..6).map{prefix+it}.first{it !in order};val after=(order.indexOf(selected)+1).coerceAtLeast(0)
         val span=UiPersonalization.defaultControlSize(id);sizes[id]=span
@@ -150,7 +150,7 @@ internal class PersonalizationEditor private constructor(private val h:MainActiv
 
     companion object{
         @JvmStatic fun show(h:MainActivity,changed:Runnable?)=PersonalizationEditor(h,changed).open()
-        @JvmStatic fun label(id:String):String=if(UiPersonalization.divider(id))if(UiPersonalization.verticalDivider(id))"Vertical line" else "Horizontal line" else when(id){
+        @JvmStatic fun label(id:String):String=if(UiPersonalization.divider(id))if(UiPersonalization.verticalDivider(id))"Vertical Line" else "Horizontal Line" else when(id){
             "name"->"Player name";"shroud"->"Shroud";"ghost"->"Ghost vote";"alignment"->"Alignment";"show"->"Show character";"reminders"->"Reminders";"change"->"Change role";"swap"->"Swap roles";"shown"->"Shown role";"rotate"->"Rotate 90°";"front"->"Bring to front";"back"->"Send to back";"notes"->"Player notes";else->id}
         @JvmStatic fun glyph(id:String):String=if(UiPersonalization.divider(id))if(UiPersonalization.verticalDivider(id))"grip-vertical" else "minus" else when(id){
             "name"->"user-round";"shroud"->"shroud";"ghost"->"ghost";"alignment"->"shield";"show"->"visibility";"reminders"->"plus";"change"->"refresh-cw";"swap"->"arrow-left-right";"shown"->"user-round";"rotate"->"rotate-cw";"front"->"material:arrow_upward";"back"->"material:arrow_downward";else->"notebook-pen"}

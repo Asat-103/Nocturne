@@ -54,7 +54,7 @@ internal class TownQrScanner(private val host:MainActivity,private val onInvite:
         if(Looper.myLooper()!=Looper.getMainLooper()){ui.post(::show);return}
         if(closed.get()||dialog!=null)return
         if(host.checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){
-            host.toast(if(nearby)"Allow camera access to scan the nearby game. Ask the Storyteller if scanning is unavailable." else "Allow camera access to scan an invitation, or paste the invitation instead.")
+            host.toast(if(nearby)"Allow camera access to scan the game QR code, or ask the Storyteller to deal your token." else "Allow camera access to scan an invitation, or paste the invitation link.")
             close();return
         }
         val thread=HandlerThread("NocturneTownQr").apply{start()}
@@ -79,9 +79,9 @@ internal class TownQrScanner(private val host:MainActivity,private val onInvite:
             orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER_HORIZONTAL;setPadding(dp(12),dp(9),dp(12),dp(7))
             background=host.bg(0xff201928.toInt(),0xff554431.toInt(),13f)
         }
-        status=host.text("Opening camera.",16f,PAPER,false).apply{gravity=Gravity.CENTER;accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE}
+        status=host.text("Opening camera…",16f,PAPER,false).apply{gravity=Gravity.CENTER;accessibilityLiveRegion=View.ACCESSIBILITY_LIVE_REGION_POLITE}
         footer.addView(status,LinearLayout.LayoutParams(-1,-2))
-        val hint=host.text(if(nearby)"Place the Storyteller's game QR inside the frame." else "Place the Town invitation inside the frame.",12f,MUTED,false).apply{gravity=Gravity.CENTER}
+        val hint=host.text(if(nearby)"Centre the Storyteller's game QR code in the frame." else "Centre the invitation QR code in the frame.",12f,MUTED,false).apply{gravity=Gravity.CENTER}
         footer.addView(hint,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(5)})
         torch=host.pill("Light",false,Runnable(::toggleTorch)).apply{
             setTextColor(PAPER);background=host.bg(0xff332737.toInt(),0xff69513a.toInt(),8f)
@@ -119,7 +119,7 @@ internal class TownQrScanner(private val host:MainActivity,private val onInvite:
                 var chosen=-1;val info=Camera.CameraInfo()
                 for(i in 0 until count){Camera.getCameraInfo(i,info);if(info.facing==Camera.CameraInfo.CAMERA_FACING_BACK){chosen=i;break}}
                 if(chosen<0&&count>0)chosen=0
-                if(chosen<0){fail(if(nearby)"No camera found. Ask the Storyteller." else "No camera found. Paste the invitation instead.");return@post}
+                if(chosen<0){fail(if(nearby)"No camera available. Ask the Storyteller for your token." else "No camera found. Paste the invitation instead.");return@post}
                 Camera.getCameraInfo(chosen,info)
                 val angle=if(info.facing==Camera.CameraInfo.CAMERA_FACING_FRONT)(360-(info.orientation+degrees)%360)%360 else (info.orientation-degrees+360)%360
                 val opened=Camera.open(chosen)
@@ -129,7 +129,7 @@ internal class TownQrScanner(private val host:MainActivity,private val onInvite:
                 chooseSize(params.supportedPreviewSizes,viewWidth,viewHeight,angle)?.let{params.setPreviewSize(it.width,it.height)}
                 val formats=params.supportedPreviewFormats
                 if(formats!=null&&ImageFormat.NV21 !in formats){
-                    fail(if(nearby)"Camera does not support scanning. Ask the Storyteller." else "Camera does not support scanning. Paste the invitation instead.");return@post
+                    fail(if(nearby)"This camera can't scan QR codes. Ask the Storyteller for your token." else "This camera can't scan QR codes. Paste the invitation link instead.");return@post
                 }
                 params.previewFormat=ImageFormat.NV21
                 val focus=params.supportedFocusModes
@@ -154,7 +154,7 @@ internal class TownQrScanner(private val host:MainActivity,private val onInvite:
             }catch(_:Exception){fail(cameraUnavailable())}
         }
     }
-    private fun cameraUnavailable()=if(nearby)"Camera unavailable. Ask the Storyteller." else "Camera unavailable. Paste the invitation instead."
+    private fun cameraUnavailable()=if(nearby)"Camera unavailable. Ask the Storyteller for your token." else "Camera unavailable. Paste the invitation link instead."
     private fun adjustPreview(width:Int,height:Int){
         if(!::preview.isInitialized||width<=0||height<=0||bufferWidth<=0||bufferHeight<=0)return
         val ratio=if(displayAngle%180==0)bufferWidth/bufferHeight.toFloat()else bufferHeight/bufferWidth.toFloat()

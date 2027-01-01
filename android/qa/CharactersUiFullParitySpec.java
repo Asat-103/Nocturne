@@ -34,7 +34,7 @@ public class CharactersUiFullParitySpec {
         for(CharactersUi.Entry e:ca.entries)for(GrimoireData.Role r:e.roles)Assert.assertNotEquals("demon",r.team);
         search.setText("");layout(a);
         View make=text(layout(a),"Make Script");Assert.assertNotNull(make);make.performClick();layout(a);Assert.assertTrue(ui.creating());
-        EditText title=(EditText)desc(layout(a),"Script title"),author=(EditText)desc(layout(a),"Script author");Assert.assertNotNull(title);Assert.assertNotNull(author);
+        EditText title=(EditText)desc(layout(a),"Script Title"),author=(EditText)desc(layout(a),"Script author");Assert.assertNotNull(title);Assert.assertNotNull(author);
         title.setText("Migration fixture");author.setText("Local test");
         ui.pickCharacters();View picker=sheet(a);EditText pickerSearch=(EditText)desc(picker,"Search names or abilities");Assert.assertNotNull(pickerSearch);
         pickerSearch.setText("imp");picker=sheet(a);

@@ -924,13 +924,15 @@ internal class ScriptSheetPdf private constructor(
         return result
     }
 
+    private fun rosterLimit() = LIMIT - if (extras?.splitTable == true) 85f else 0f
+
     private fun fitMain() {
         // Only reduce enough for ordinary one-page full scripts, never sacrifice legibility.
-        val floor=if(fancy) .87f else .91f
+        val floor=if(extras?.splitTable==true) .81f else if(fancy) .87f else .91f
         var s=1f
         while(s>=floor) {
             scale=s
-            if(y+estimateMain()<=LIMIT) return
+            if(y+estimateMain()<=rosterLimit()) return
             s-=.015f
         }
         scale=floor
@@ -938,7 +940,7 @@ internal class ScriptSheetPdf private constructor(
 
     private fun teamSection(label: String, source: List<ScriptTools.RoleLine>) {
         if(source.isEmpty()) return
-        val rows=layoutTeam(source,Math.max(leading()*3,LIMIT-pageStartY-25f*scale))
+        val rows=layoutTeam(source,Math.max(leading()*3,rosterLimit()-pageStartY-25f*scale))
         var start=0
         var continued=false
         while(start<rows.size) {
@@ -946,7 +948,7 @@ internal class ScriptSheetPdf private constructor(
             var best: Columns?=null
             for(i in start+1..rows.size) {
                 val candidate=columns(rows.subList(start,i))
-                if(y+sectionHeight(candidate)<=LIMIT) { best=candidate;end=i }
+                if(y+sectionHeight(candidate)<=rosterLimit()) { best=candidate;end=i }
                 else if(i>start+2) break
             }
             if(best==null) {
@@ -968,8 +970,8 @@ internal class ScriptSheetPdf private constructor(
             val lines=wrap(rules.optString(i),W-M*2-4,size(),false)
             if(lines.isEmpty()) continue
             for(line in lines) {
-                if(first||y+leading()+7>LIMIT) {
-                    if(y+leading()+26>LIMIT) next()
+                if(first||y+leading()+7>rosterLimit()) {
+                    if(y+leading()+26>rosterLimit()) next()
                     divider(if(first) "CUSTOM SETUP" else "CUSTOM SETUP  Â·  CONTINUED",y)
                     y+=17f*scale
                     first=false
@@ -1121,18 +1123,18 @@ internal class ScriptSheetPdf private constructor(
     }
     private fun referenceFinish(){
         rule(M,FOOTER-13,W-M,FOOTER-13,palette.gold,.6f)
-        text("Nocturne · Storyteller reference",M,FOOTER,regular,9f,palette.muted)
+        text("Nocturne | Storyteller Reference",M,FOOTER,regular,9f,palette.muted)
         val n=pageIndex.toString();text(n,W-M-measure(n,regular,9f),FOOTER,regular,9f,palette.muted)
         endPage()
     }
-    private fun nightSheet(meta:JSONObject,first:Boolean){
-        val heading=if(first)"First night order" else "Other nights order"
+    private data class NightEntry(val label:String,val instruction:String,val role:ScriptTools.RoleLine?,val rank:String)
+
+    private fun nightEntries(meta:JSONObject,first:Boolean):List<NightEntry>{
         val orderKey=if(first)"firstNight" else "otherNight"
         val reminderKey=if(first)"firstNightReminder" else "otherNightReminder"
         val catalogue=(a as? MainActivity)?.data?:GrimoireData(a)
         val supplied=GrimoireData.strings(meta.optJSONArray(orderKey))
         val order=supplied.ifEmpty{if(first)catalogue.firstNight else catalogue.otherNight}
-        data class Entry(val label:String,val instruction:String,val role:ScriptTools.RoleLine?,val rank:String)
         fun instruction(role:ScriptTools.RoleLine):String{
             val known=catalogue.official[role.id]
             val raw=role.raw
@@ -1140,7 +1142,7 @@ internal class ScriptSheetPdf private constructor(
             val reminderRole=if(raw.has("reminders"))GrimoireData.Role(raw) else known
             return NightReminderHints.format(reminder,reminderRole,first)
         }
-        val entries=ArrayList<Entry>();val seen=HashSet<String>()
+        val entries=ArrayList<NightEntry>();val seen=HashSet<String>()
         var rank=0
         for(id in order){
             if(!seen.add(id))continue
@@ -1152,11 +1154,15 @@ internal class ScriptSheetPdf private constructor(
                 "demoninfo"->if(first)"Demon info" to "Wake the Demon. Show Minions and three good bluffs (7+ players unless rules change this)." else null
                 else->null
             }
-            if(special!=null)entries.add(Entry(special.first,special.second,null,""))
-            else if(role!=null){val note=instruction(role);if(note.isNotBlank())entries.add(Entry(role.name,note,role,(++rank).toString()))}
+            if(special!=null)entries.add(NightEntry(special.first,special.second,null,""))
+            else if(role!=null){val note=instruction(role);if(note.isNotBlank())entries.add(NightEntry(role.name,note,role,(++rank).toString()))}
         }
         // Never guess a wake position for homebrew without a supplied order.
-        for(role in roles){if(role.id in seen)continue;val note=instruction(role);if(note.isNotBlank())entries.add(Entry(role.name, "Storyteller discretion: "+note,role,"–"))}
+        for(role in roles){if(role.id in seen)continue;val note=instruction(role);if(note.isNotBlank())entries.add(NightEntry(role.name, "Storyteller discretion: "+note,role,"–"))}
+        return entries
+    }
+
+    private fun longNightSheet(entries:List<NightEntry>,heading:String){
         var y=referenceStart(heading)
         if(entries.isEmpty())text("No night instructions supplied for this script.",M,y+12f,regular,12f,palette.muted)
         val left=M+56f;val textWidth=W-M-left-18f;val size=11f;val leading=14f
@@ -1182,30 +1188,122 @@ internal class ScriptSheetPdf private constructor(
         }
         referenceFinish()
     }
-    private fun splitSheet(meta:JSONObject){
-        var y=referenceStart("Player split")
+    /** Print both chronological night orders on a single A4 reference whenever
+     * they fit at readable type sizes. Never truncate user-authored reminders. */
+    private data class NightRow(val entry:NightEntry,val name:List<Line>,val detail:List<Line>,val height:Float)
+    private fun measureNight(entries:List<NightEntry>,font:Float):List<NightRow>{
+        val leading=font*1.15f
+        val width=COL-40f
+        return entries.map{entry->
+            val name=wrap(entry.label,width,font,true)
+            val detail=wrap(entry.instruction,width,font,false)
+            NightRow(entry,name,detail,maxOf(20f,(name.size+detail.size)*leading+4f))
+        }
+    }
+    private fun height(rows:List<NightRow>)=rows.sumOf{it.height.toDouble()}.toFloat()
+    private fun balancedNight(rows:List<NightRow>):Pair<List<NightRow>,List<NightRow>>{
+        if(rows.size<2)return rows to emptyList()
+        val split=(1 until rows.size).minByOrNull{maxOf(height(rows.take(it)),height(rows.drop(it)))}?:1
+        return rows.take(split) to rows.drop(split)
+    }
+    private fun compactNightColumn(rows:List<NightRow>,x:Float,start:Float,font:Float){
+        var top=start
+        val leading=font*1.15f
+        if(rows.isEmpty())text("No night instructions supplied.",x,top+12f,regular,font,palette.muted)
+        for(row in rows){
+            val e=row.entry
+            val iconExtent=16f
+            if(e.rank.isNotEmpty())text(e.rank,x,top+8f,bold,6.5f,palette.muted)
+            e.role?.let{drawIcon(it,x+10f,top+10f,iconExtent)}
+            row.name.forEachIndexed{i,line->drawLine(line,x+28f,top+font+i*leading,font,e.role?.let(::roleColor)?:palette.gold)}
+            row.detail.forEachIndexed{i,line->drawLine(line,x+28f,top+font+(row.name.size+i)*leading,font,palette.ink)}
+            style(regular,font,palette.muted);paint.style=Paint.Style.STROKE;paint.strokeWidth=.6f
+            c.drawRect(x+COL-8f,top+2f,x+COL-1f,top+9f,paint);paint.style=Paint.Style.FILL
+            top+=row.height
+            rule(x,top-1f,x+COL,top-1f,palette.muted,.25f)
+        }
+    }
+    private fun compactNightSheet(first:List<NightEntry>?,other:List<NightEntry>?):Boolean{
+        // Keep the script title visible without spending a large proportion of
+        // printable space on a decorative reference heading.
+        val titleLines=wrap(title,W-2*M,10f,false).take(2)
+        val top=56f+titleLines.size*12f
+        val contentStart=top+20f
+        val available=LIMIT-contentStart
+        var font=10f
+        while(font>=8f){
+            val (left,right)=if(first!=null&&other!=null)measureNight(first,font) to measureNight(other,font)
+                else balancedNight(measureNight(first?:other.orEmpty(),font))
+            if(maxOf(height(left),height(right))<=available){
+                val heading=if(first!=null&&other!=null)"Night Order" else if(first!=null)"First Night Order" else "Other Nights Order"
+                beginPage();c.drawColor(palette.background)
+                if(fancy){drawFancyPaper();patternedBorder()}
+                text(heading,M,38f,bold,21f,palette.ink)
+                titleLines.forEachIndexed{i,line->drawLine(line,M,51f+i*12f,10f,palette.muted)}
+                rule(M,top-5f,W-M,top-5f,palette.gold,1f)
+                val y=top
+                val rightX=M+COL+GUTTER
+                if(first!=null&&other!=null){
+                    text("First Night",M,y+10f,bold,13f,palette.gold)
+                    text("Other Nights",rightX,y+10f,bold,13f,palette.gold)
+                } else {
+                    text(if(first!=null)"First Night" else "Other Nights",M,y+10f,bold,13f,palette.gold)
+                    if(right.isNotEmpty())text("Continued",rightX,y+10f,bold,13f,palette.gold)
+                }
+                rule(M,y+15f,M+COL,y+15f,palette.gold,.7f)
+                rule(rightX,y+15f,W-M,y+15f,palette.gold,.7f)
+                compactNightColumn(left,M,y+20f,font)
+                if(right.isNotEmpty()||first!=null&&other!=null)compactNightColumn(right,rightX,y+20f,font)
+                referenceFinish()
+                return true
+            }
+            font-=.25f
+        }
+        return false
+    }
+    private fun nightReference(meta:JSONObject){
+        val first=if(extras?.firstNight==true)nightEntries(meta,true) else null
+        val other=if(extras?.otherNights==true)nightEntries(meta,false) else null
+        if(first==null&&other==null)return
+        if(compactNightSheet(first,other))return
+        // Extraordinary homebrew scripts can exceed a readable printed page.
+        // Preserve every instruction and fall back to separate sheets.
+        if(first!=null&&!compactNightSheet(first,null))longNightSheet(first,"First Night Order")
+        if(other!=null&&!compactNightSheet(null,other))longNightSheet(other,"Other Nights Order")
+    }
+
+    /** Compact official-style base-count matrix embedded in the roster footer,
+     * not an extra reference page. The main roster reserves its exact height. */
+    private fun splitTable(meta:JSONObject){
         val type=meta.optString("script_type")
         val core=roles.count{it.team in TEAMS.take(4)}
         val max=if(type.equals("Teensyville",true)||!type.equals("Full",true)&&core in 1..13)7 else 15
-        val headers=listOf("Players","Townsfolk","Outsiders","Minions","Demons")
-        val width=(W-2*M)/headers.size
-        fun cell(label:String,column:Int,cy:Float,face:Typeface,color:Int,sz:Float){
-            val x=M+width*column+(width-measure(label,face,sz))*.5f
-            text(label,x,cy,face,sz,color)
-        }
+        val count=max-4
+        val labels=listOf("Players","Townsfolk","Outsiders","Minions","Demons")
         val colors=listOf(palette.ink,palette.blue,palette.blue,palette.red,palette.red)
-        headers.forEachIndexed{i,h->cell(h,i,y+18f,bold,colors[i],12f)}
-        y+=29f
-        for(n in 5..max){
-            val split=GrimoireData.split(n);val values=listOf(if(n==15)"15+" else n.toString())+split.take(4).map{it.toString()}
-            if(n%2==1){style(regular,10f,ScriptSheetPdf.mix(palette.background,palette.gold,.08f));c.drawRect(M,y,W-M,y+36f,paint)}
-            values.forEachIndexed{i,v->cell(v,i,y+22f,if(i==0)bold else regular,colors[i],14f)}
-            y+=36f;rule(M,y,W-M,y,palette.muted,.3f)
+        val labelWidth=58f;val cellWidth=25f;val rowHeight=11.5f
+        val width=labelWidth+count*cellWidth
+        val left=(W-width)/2f
+        val top=LIMIT-70f
+        text("Player Split",left,top-5f,bold,9f,palette.gold)
+        text("Base counts",left+width-measure("Base counts",regular,8f),top-5f,regular,8f,palette.muted)
+        for(r in labels.indices){
+            val at=top+r*rowHeight
+            if(r%2==0){
+                style(regular,8f,mix(palette.background,palette.gold,.10f));c.drawRect(left,at,left+width,at+rowHeight,paint)
+            }
+            text(labels[r],left+3f,at+8.5f,bold,8f,colors[r])
+            for(n in 5..max){
+                val value=if(r==0){if(n==15)"15+" else n.toString()}else GrimoireData.split(n)[r-1].toString()
+                val cx=left+labelWidth+(n-5)*cellWidth+(cellWidth-measure(value,regular,8f))*.5f
+                text(value,cx,at+8.5f,regular,8f,colors[r])
+            }
+            rule(left,at+rowHeight,left+width,at+rowHeight,palette.muted,.3f)
         }
-        y+=27f
-        val notes=listOf("Base distribution before character or script setup modifiers.",if(max==7)"Teensyville supports up to seven players in Nocturne." else "For 15 or more players, add Travellers as required. Travellers are not included in these base counts.")
-        for(note in notes){for(line in wrap(note,W-2*M,12f,false)){drawLine(line,M,y,12f,palette.ink);y+=15f};y+=7f}
-        referenceFinish()
+        rule(left,top,left+width,top,palette.gold,.5f)
+        rule(left,top,left,top+rowHeight*labels.size,palette.gold,.5f)
+        rule(left+width,top,left+width,top+rowHeight*labels.size,palette.gold,.5f)
+        rule(left+labelWidth,top,left+labelWidth,top+rowHeight*labels.size,palette.muted,.35f)
     }
 
     private fun drawAll(meta: JSONObject) {
@@ -1214,11 +1312,10 @@ internal class ScriptSheetPdf private constructor(
         for(i in 0 until 4) teamSection(LABELS[i],team(TEAMS[i]))
         for(i in 4 until TEAMS.size) teamSection(LABELS[i],team(TEAMS[i]))
         setupRules(meta.optJSONArray("bootlegger"))
+        if(extras?.splitTable==true)splitTable(meta)
         finish()
         if(print) appendPrintReverse()
-        if(extras?.firstNight==true)nightSheet(meta,true)
-        if(extras?.otherNights==true)nightSheet(meta,false)
-        if(extras?.splitTable==true)splitSheet(meta)
+        nightReference(meta)
     }
 
     @Throws(IOException::class)

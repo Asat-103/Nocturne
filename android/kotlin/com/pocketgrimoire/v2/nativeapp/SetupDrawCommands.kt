@@ -79,10 +79,10 @@ object SetupDrawCommands {
                 .map{"${r.name}: $it"}
         }.toMutableList()
         if(!SetupPolicy.isLegal(split(data.count),data.outsiderAdjust,rules,actual(data)))
-            warnings+="The selected role counts do not match a legal setup branch."
-        if("pope" in data.fabled&&data.bag.distinct().size==data.bag.size)warnings+="Pope requires duplicate good roles."
+            warnings+="The selected character counts don't match any legal starting split."
+        if("pope" in data.fabled&&data.bag.distinct().size==data.bag.size)warnings+="Pope requires duplicate good characters."
         if("villageidiot" in data.bag&&data.bag.count{it=="villageidiot"}>3)warnings+="Village Idiot permits at most three copies."
-        if("lilmonsta" in data.bag)warnings+="Lil’ Monsta is not a player role. Remove its token from the bag and select Lil’ Monsta setup instead."
+        if("lilmonsta" in data.bag)warnings+="Lil’ Monsta is not a player role. Remove it from the bag and choose the Lil’ Monsta setup option."
         return warnings.distinct()
     }
     @JvmStatic fun setupReview(data:GrimoireData):List<String>{

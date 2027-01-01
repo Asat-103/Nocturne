@@ -13,23 +13,26 @@ import kotlin.math.min
 internal object InfoEngraving {
     private const val INK=0xffeed9ae.toInt()
     data class Choice(val id:String,val label:String)
-    // Curated transparent historical plates and the licensed Devil Mask. Retired designs remain valid
+    // Curated transparent historical plates and letterpress punctuation. Retired designs remain valid
     // backup IDs; a retired explicit choice becomes an unillustrated card,
     // rather than silently changing the Storyteller's intended message.
     private val catalogue=listOf(
         Choice("auto","Automatic"),Choice("none","No Artwork"),
         Choice("eye","Eye"),Choice("eyes","Eyes"),Choice("hands","Open Hands"),
-        Choice("demon","Skull And Crossbones"),Choice("minion","Three Skulls"),Choice("compass","Compass Rose"),Choice("pray","Praying Hands"),Choice("sun_eye","Radiant Eye")
+        Choice("demon","Skull And Crossbones"),Choice("minion","Three Skulls"),Choice("compass","Compass Rose"),Choice("pray","Praying Hands"),Choice("sun_eye","Radiant Eye"),
+        Choice("grasp","Grasping Hand"),Choice("bronze_key","Bronze Key"),Choice("clenched_hand","Clenched Hand"),Choice("ink_question","Question Mark")
     )
     @JvmStatic fun choices():List<Choice> = catalogue
     @JvmStatic fun symbols():List<Pair<String,String>> = catalogue.map{it.id to it.label}
     @JvmStatic fun normalizeChoice(id:String?):String = if(id.isNullOrEmpty())"auto" else if(catalogue.any{it.id==id})id else "none"
     @JvmStatic fun assetPath(id:String):String? = if(id!="none"&&id!="auto"&&catalogue.any{it.id==id})"historical-ink/$id.webp" else null
-    private fun automatic(phrase:String):String {
+    @JvmStatic fun automatic(phrase:String):String {
         val s=phrase.lowercase(Locale.ROOT)
         return when {
             s.contains("not in play")->"eyes"
-            s.contains("selected you")||s.contains("vote")||s.contains("nominate")->"hands"
+            s.contains("selected you")->"grasp"
+            s.contains("vote")||s.contains("nominate")->"hands"
+            s.trim().endsWith("?")->"ink_question"
             s.contains("player is")||s=="you are"->"eye"
             s.contains("demon")->"demon"
             s.contains("minion")->"minion"

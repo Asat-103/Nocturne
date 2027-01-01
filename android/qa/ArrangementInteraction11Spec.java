@@ -55,13 +55,13 @@ public class ArrangementInteraction11Spec {
     @Test public void rotateStretchAndReset(){
         MainActivity a=start();a.moreMenu();View root=surface(a);
         tap(desc(root,"Expand Arrange & display"));root=surface(a);tap(desc(root,"Expand arrangement editor"));root=surface(a);
-        View preview=desc(root,"Visual arrangement editor");Assert.assertNotNull(preview);Assert.assertTrue(preview.getHeight()>=a.dp(280));draw(preview);
+        View preview=desc(root,"Drag Seat 1 or the rotation handle to rotate the arrangement.");Assert.assertNotNull(preview);Assert.assertTrue(preview.getHeight()>=a.dp(280));draw(preview);
         View controls=root.findViewWithTag("grim-arrangement-rotate-controls");
         Assert.assertNotNull(controls);Assert.assertSame(preview.getParent(),controls.getParent());
         Assert.assertTrue("Rotate/reset controls appear before the preview",controls.getBottom()<=preview.getTop());
         View back=desc(root,"Move first seat back");Assert.assertNotNull(back);Assert.assertTrue(((TextView)back).getText().toString().contains("\uFFFC"));tap(back);root=surface(a);Assert.assertEquals(10,a.data.arrangeFirst);
         tap(desc(root,"Move first seat forward"));root=surface(a);Assert.assertEquals(0,a.data.arrangeFirst);
-        preview=desc(root,"Visual arrangement editor");draw(preview);
+        preview=desc(root,"Drag Seat 1 or the rotation handle to rotate the arrangement.");draw(preview);
         float x=preview.getWidth()/2f,y=preview.getHeight()/2f;
         MotionEvent scrollStart=MotionEvent.obtain(10,20,MotionEvent.ACTION_DOWN,x,y,0);
         try{Assert.assertFalse("Normal scroll touch does not own arrangement gesture",preview.dispatchTouchEvent(scrollStart));}finally{scrollStart.recycle();}
@@ -80,7 +80,7 @@ public class ArrangementInteraction11Spec {
         MainActivity a=start();a.moreMenu();View root=surface(a);
         tap(desc(root,"Expand Arrange & display"));root=surface(a);
         tap(desc(root,"Expand arrangement editor"));root=surface(a);
-        View preview=desc(root,"Visual arrangement editor");Assert.assertNotNull(preview);draw(preview);
+        View preview=desc(root,"Drag Seat 1 or the rotation handle to rotate the arrangement.");Assert.assertNotNull(preview);draw(preview);
         float px=preview.getWidth()/2f,py=preview.getHeight()/2f,pad=a.dp(21);
         float factor=Math.min((preview.getWidth()-2*pad)/a.board.getWidth(),(preview.getHeight()-2*pad)/a.board.getHeight());
         float width=a.board.getWidth()*factor,height=a.board.getHeight()*factor;
@@ -124,7 +124,7 @@ public class ArrangementInteraction11Spec {
         loose.x=.63f;loose.y=.45f;a.data.orphan.add(loose);
         a.data.save();a.showBoard();surface(a);a.moreMenu();View root=surface(a);
         tap(desc(root,"Expand Arrange & display"));root=surface(a);tap(desc(root,"Expand arrangement editor"));root=surface(a);
-        int count=a.data.players.size();View preview=desc(root,"Visual arrangement editor");
+        int count=a.data.players.size();View preview=desc(root,"Drag Seat 1 or the rotation handle to rotate the arrangement.");
         Assert.assertNotNull(preview);
         for(String mode:List.of("circle","horseshoe","columns")){
             for(int index:new int[]{0,count/2,count-1}){
@@ -200,7 +200,7 @@ public class ArrangementInteraction11Spec {
         tap(desc(root,"Expand Arrange & display"));root=surface(a);
         tap(desc(root,"Expand arrangement editor"));root=surface(a);
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350));root=surface(a);
-        View preview=desc(root,"Visual arrangement editor"),forward=desc(root,"Move first seat forward"),back=desc(root,"Move first seat back");
+        View preview=desc(root,"Drag Seat 1 or the rotation handle to rotate the arrangement."),forward=desc(root,"Move first seat forward"),back=desc(root,"Move first seat back");
         Assert.assertNotNull(preview);Assert.assertNotNull(forward);Assert.assertNotNull(back);
         Assert.assertTrue("Large arrow touch target",forward.getHeight()>=a.dp(48));
         var uids=a.data.players.stream().map(p->p.uid).collect(java.util.stream.Collectors.toList());
@@ -240,11 +240,11 @@ public class ArrangementInteraction11Spec {
             tap(desc(root,"Expand Arrange & display"));root=surface(a);tap(desc(root,"Expand arrangement editor")); root=surface(a);
             for(String method:List.of("Arrange horseshoe","Arrange columns","Arrange circle")){
                 tap(desc(root,method));root=surface(a);
-                View preview=desc(root,"Visual arrangement editor");
+                View preview=desc(root,"Drag Seat 1 or the rotation handle to rotate the arrangement.");
                 Assert.assertNotNull(preview);Assert.assertTrue(preview.getHeight()>=a.dp(280));draw(preview);
                 tap(desc(root,"Move first seat back"));
                 tap(desc(root,"Move first seat forward"));
-                root=surface(a);preview=desc(root,"Visual arrangement editor");draw(preview);
+                root=surface(a);preview=desc(root,"Drag Seat 1 or the rotation handle to rotate the arrangement.");draw(preview);
                 // Hit the bottom-right grip on this specific mounted board, then
                 // drag both axes repeatedly before releasing or leaving the sheet.
                 float pad=a.dp(21),pw=preview.getWidth(),ph=preview.getHeight();

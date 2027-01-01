@@ -210,7 +210,7 @@ internal object OfficialContentUpdates {
             try{
                 val r=refresh(app,LIVE,true);prefs(app).edit().putLong("last_success",System.currentTimeMillis()).apply()
                 result(r,null)
-            }catch(_:Exception){result(null,"Check unavailable · local catalogue retained")}
+            }catch(_:Exception){result(null,"Update unavailable · Local catalogue kept")}
             finally{busy.set(false)}
         }
     }
@@ -222,7 +222,7 @@ internal object OfficialContentUpdates {
         if(previous>0&&now>=previous&&now-previous<DAY)return
         if(!online(app))return
         request(app){r,_->if(r!=null&&r.additions>0)h.runOnUiThread{
-            if(!h.isFinishing&&!h.isDestroyed)h.toast("${r.additions} new official characters ready · reopen Nocturne")
+            if(!h.isFinishing&&!h.isDestroyed)h.toast("${r.additions} new official characters available. Reopen Nocturne.")
         }}
     }
 
@@ -239,7 +239,7 @@ internal object OfficialContentUpdates {
     @JvmStatic fun showEditions(h:MainActivity){
         h.openBottom("New official editions",420){l->
             val scripts=newEditionScripts(h.data)
-            if(scripts.isEmpty())h.add(l,h.text("No new complete edition groups in the downloaded catalogue.",14f,MainActivity.MUTED,false),-1,-2,5)
+            if(scripts.isEmpty())h.add(l,h.text("No new complete editions found.",14f,MainActivity.MUTED,false),-1,-2,5)
             for(s in scripts){
                 val row=h.row();val title=GrimoireData.meta(s).optString("name")
                 row.addView(h.pill(title,false){h.usePublicScript(s)},LinearLayout.LayoutParams(0,h.dp(48f),1f))
@@ -251,7 +251,7 @@ internal object OfficialContentUpdates {
     @JvmStatic fun show(h:MainActivity){
         h.openBottom("Update official content",440){l->
             h.add(l,h.text("${h.data.official.size} official characters available offline",17f,MainActivity.GOLD,true),-1,-2,0)
-            h.add(l,h.text("New characters, edition groups and artwork are checked daily online. Existing games retain their character definitions. New content appears after reopening Nocturne.",13f,MainActivity.MUTED,false),-1,-2,7)
+            h.add(l,h.text("Nocturne checks daily for characters, editions and artwork. Existing games keep their character definitions. Reopen the app to see new content.",13f,MainActivity.MUTED,false),-1,-2,7)
             val bar=ProgressBar(h,null,android.R.attr.progressBarStyleHorizontal).apply{isIndeterminate=true;indeterminateTintList=ColorStateList.valueOf(MainActivity.GOLD);visibility=android.view.View.GONE}
             h.add(l,bar,-1,10,8)
             val status=h.text("Source: official Toolmaker Resources",12f,MainActivity.MUTED,false)
@@ -266,7 +266,7 @@ internal object OfficialContentUpdates {
                         error!=null->error
                         r==null->"Local catalogue retained"
                         else->"${r.total} verified characters · "+(if(r.additions==0)"no new IDs" else "${r.additions} new; reopen Nocturne")+
-                            (if(r.missingArt>0)" · ${r.missingArt} icons will retry" else "")+(if(r.blocked>0)" · ${r.blocked} existing homebrew IDs retained" else "")
+                            (if(r.missingArt>0)" · ${r.missingArt} icons pending retry" else "")+(if(r.blocked>0)" · ${r.blocked} existing homebrew IDs retained" else "")
                     }
                 }}
             }

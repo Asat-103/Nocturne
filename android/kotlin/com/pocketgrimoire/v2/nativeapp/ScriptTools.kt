@@ -169,8 +169,9 @@ internal object ScriptTools {
     }
     @JvmStatic fun detailRole(a:Activity,role:RoleLine):View{
         val row=row(a);row.gravity=Gravity.TOP
-        val icon=ImageView(a).apply{scaleType=ImageView.ScaleType.FIT_CENTER;setImageBitmap(sampledRoleArt(a,role,dp(a,48),dp(a,52)))}
-        if(icon.drawable==null&&a is MainActivity)RoleArtwork.bind(icon,a.data,role.raw)
+        val bitmap=sampledRoleArt(a,role,dp(a,48),dp(a,52))
+        val icon=ImageView(a).apply{scaleType=ImageView.ScaleType.FIT_CENTER;if(bitmap!=null)setImageBitmap(bitmap)}
+        if(bitmap==null&&a is MainActivity)RoleArtwork.bind(icon,a.data,role.raw)
         icon.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
         row.addView(icon,LinearLayout.LayoutParams(dp(a,48),dp(a,52)))
         val copy=column(a).apply{setPadding(dp(a,5),0,dp(a,2),0)}
@@ -198,7 +199,7 @@ internal object ScriptTools {
         fun bind(title:String,glyph:String?,trailing:String?,color:Int){
             val ink=if(CharacterTypeArtwork.teamForLabel(title)=="loric")TravellerInk.loricColor() else color
             label.text=title;label.setTextColor(ink);label.setCompoundDrawables(null,null,null,null)
-            if(!CharacterTypeArtwork.applyHeader(label,title,dp(activity,22),dp(activity,5))&&!glyph.isNullOrEmpty())IconGlyph.apply(label,glyph,ink,18,true)
+            if(!CharacterTypeArtwork.applyHeader(label,title,dp(activity,29),dp(activity,6))&&!glyph.isNullOrEmpty())IconGlyph.apply(label,glyph,ink,18,true)
             label.gravity=Gravity.START or Gravity.CENTER_VERTICAL;label.contentDescription=title
             rule.setBackgroundColor(LINE);count.text=trailing.orEmpty();count.visibility=if(trailing.isNullOrEmpty())GONE else VISIBLE
         }

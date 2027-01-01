@@ -231,7 +231,7 @@ internal class WikiUi @JvmOverloads constructor(
         private val STATES=WeakHashMap<MainActivity,State>()
         @JvmField val INDEX=arrayOf(
             Topic("Getting started","Rules Explanation","Player briefing and game flow"),
-            Topic("Getting started","Setup","Prepare the table and choose the characters"),
+            Topic("Getting started","Setup","Choose characters and prepare the game"),
             Topic("Getting started","Glossary","Terms used during play"),
             Topic("Rulebook","Abilities","Ability timing and interactions"),
             Topic("Rulebook","States","Alive, dead, drunk and poisoned"),

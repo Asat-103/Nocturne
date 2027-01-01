@@ -68,13 +68,13 @@ object SetupPolicy {
                         if(components.any{it.trim().firstOrNull() !in listOf('+','-')}) {
                             // Absolute numeric clauses are not additive.
                             if(components.all{it.trim().firstOrNull() !in listOf('+','-')}) {
-                                absolute=true;absoluteValues=values;manual += "Check the specified starting Outsider count."
+                                absolute=true;absoluteValues=values;manual += "Choose the starting Outsider count and setup value."
                             } else manual += "Review the ambiguous Outsider modification: $clause"
                         } else deltas=combine(deltas,values)
                     }
                 }
                 clause.matches(Regex("""^[x]\s+outsiders?\.?$""")) -> {
-                    absolute=true;manual += "Choose the number of Outsiders and corresponding setup value."
+                    absolute=true;manual += "Choose an allowed Outsider adjustment."
                 }
                 clause.contains("-? to +? outsiders") -> {
                     deltas=combine(deltas,(-15..15).toSet());manual += "Choose the permitted Outsider adjustment."
@@ -94,8 +94,8 @@ object SetupPolicy {
                     if(role.team=="demon"&&minions>0&&ability.contains("babysits")&&ability.contains("is the demon")){noDemon=true;structure=Structure.BABYSAT_DEMON}
                     manual += "Review the modified starting teams."
                 }
-                clause=="no evil characters" -> {noEvil=true;structure=Structure.NO_EVIL;manual += "No evil starting characters; choose any good-team composition."}
-                clause=="no demon" -> {noDemon=true;structure=Structure.NO_DEMON;manual += "No starting Demon. Resolve the later Demon assignment during the game."}
+                clause=="no evil characters" -> {noEvil=true;structure=Structure.NO_EVIL;manual += "No evil characters at setup. Choose a good-team composition."}
+                clause=="no demon" -> {noDemon=true;structure=Structure.NO_DEMON;manual += "No Demon at setup. Assign the Demon when instructed during play."}
                 dependency!=null -> {
                     val partner=key(dependency.groupValues[1]);requirements+=partner
                     // Huntsman replaces a Townsfolk only when Damsel was not already
@@ -124,7 +124,7 @@ object SetupPolicy {
         }
         if(deltas.isEmpty()){deltas=setOf(0);manual += "Setup adjustments exceed supported bounds."}
         if(role.id=="vigormortis"&&-1 in deltas){floor=true}
-        if(role.id=="revolutionary")manual+="Agree on two neighboring, same-alignment players before drawing; both must consent."
+        if(role.id=="revolutionary")manual+="Before drawing, agree on two neighbouring players of the same alignment. Both must consent."
         if(role.id=="spiritofivory")manual+="Track the one-extra-evil-player cap, including alignment changes during setup."
         if(role.id=="pope")absolute=true
         return Rule(deltas,absolute,absoluteValues,minions,demons,noDemon,noEvil,requirements,manual.toList(),structure,floor,copiesAllowed,role.id=="xaan"&&absolute&&absoluteValues==null)

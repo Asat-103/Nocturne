@@ -60,7 +60,7 @@ internal object SavedScriptsController{
         val pane=if(a is MainActivity)AdaptiveCataloguePane.mount(a,host,"scripts:saved","Saved script reference")else null
         val target=pane?.list?:host
         val tablet=a is MainActivity&&AdaptiveCataloguePane.tablet(a)
-        val search=field(a,if(tablet)"Search saved scripts" else "Search your saved scripts");search.setSingleLine(true)
+        val search=field(a,if(tablet)"Search saved scripts" else "Search Saved Scripts");search.setSingleLine(true)
         if(tablet){search.setCompoundDrawables(IconGlyph.drawable(a,"search",MainActivity.MUTED,19),null,null,null);search.compoundDrawablePadding=dp(a,7f)}
         if(a is MainActivity)search.setText(query[a]?:"")
         val controls=row(a);controls.addView(clearableField(a,search),LinearLayout.LayoutParams(0,touch(a),1f))
@@ -83,7 +83,7 @@ internal object SavedScriptsController{
             val total=scripts.size;val filter=get(search).lowercase(Locale.ROOT)
             if(filter.isNotEmpty())scripts.removeIf{script->!(meta(script).optString("name")+" "+meta(script).optString("author")).lowercase(Locale.ROOT).contains(filter)}
             summary.text="${scripts.size} / $total saved"+if(filter.isEmpty())" · Hold to reorder" else ""
-            if(scripts.isEmpty())add(list,t(a,if(total==0)"No saved scripts. Save favourites in Discover." else "No scripts match your search",16,MainActivity.MUTED,false),12)
+            if(scripts.isEmpty())add(list,t(a,if(total==0)"No saved scripts. Save a script from Discover." else "No scripts match your search",16,MainActivity.MUTED,false),12)
             val reorder=if(a is MainActivity&&filter.isEmpty()&&scripts.isNotEmpty())ReorderLayout(a,1,84,true,a::commitVisibleOrder)else null
             if(reorder!=null)add(list,reorder,0)
             for(script in scripts){

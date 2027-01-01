@@ -188,8 +188,8 @@ internal class HomebrewDiscovery(
         pager.addView(pageButton,LinearLayout.LayoutParams(0,ui.touch(),1f).apply{leftMargin=dp(4);rightMargin=dp(4)})
         pager.addView(next,controls())
         if(!compact){if(AdaptiveCataloguePane.tablet(a))AdaptiveCataloguePane.controlRow(a,host,pager,288,3)else ui.add(host,pager,ui.touch(),3)}
-        search=ui.field("Search homebrew",session.filter.search){q->session.filter.search=q;changed()}.apply{
-            contentDescription="Search Homebrew names, abilities, creators or tags"
+        search=ui.field("Search Homebrew",session.filter.search){q->session.filter.search=q;changed()}.apply{
+            contentDescription="Search names, abilities, creators or tags"
             setSingleLine(true);background=a.bg(MainActivity.PANEL,MainActivity.GOLD,10f)
             if(AdaptiveCataloguePane.tablet(a)){setCompoundDrawables(IconGlyph.drawable(a,"search",MainActivity.MUTED,19),null,null,null);compoundDrawablePadding=dp(7)}
         }
@@ -212,7 +212,7 @@ internal class HomebrewDiscovery(
         request?.cancel(true)
         val ticket=++generation
         if(ScriptTools.definitelyOffline(a)){
-            loading=false;refresh.isEnabled=true;count.text="Offline — connect to the internet"
+            loading=false;refresh.isEnabled=true;count.text="Offline · Connect to the internet"
             if(session.directory==null){
                 pageRows=emptyList();setPageEnabled(false,false,false);adapter.notifyDataSetChanged()
             }else art.retry(false)
@@ -388,11 +388,11 @@ internal class HomebrewDiscovery(
             .whenComplete{result,error->a.runOnUiThread{
                 session.saving.remove(c.page)
                 if(!host.isAttachedToWindow)return@runOnUiThread
-                if(error!=null||result==null)a.toast("Public character export unavailable")
+                if(error!=null||result==null)a.toast("Character export unavailable")
                 else {
                     ui.reloadCatalogue()
                     a.toast(when {
-                        result.errors().isNotEmpty()->"Character saved; some offline content unavailable"
+                        result.errors().isNotEmpty()->"Character saved; some content isn't available offline."
                         result.imported().isNotEmpty()->"Homebrew character saved offline"
                         result.duplicates().isEmpty()->"Character ID conflict"
                         else->"Already saved"
@@ -429,10 +429,10 @@ internal class HomebrewDiscovery(
         override fun getView(pos:Int,old:View?,parent:ViewGroup):View {
             if(pageRows.isEmpty()){
                 val message=when{
-                    loading->"Loading public characters…"
+                    loading->"Loading characters…"
                     session.directory!=null->"No characters match these filters"
-                    ScriptTools.definitelyOffline(a)->"Offline — saved roles are available"
-                    else->"Tap Refresh to load Homebrew Wiki"
+                    ScriptTools.definitelyOffline(a)->"Offline · Saved characters are available"
+                    else->"Refresh to load Homebrew Wiki"
                 }
                 return (old as? TextView ?: ui.text(message,15f,MainActivity.MUTED,false).apply {
                     gravity=Gravity.CENTER;setPadding(dp(8),dp(30),dp(8),dp(30))

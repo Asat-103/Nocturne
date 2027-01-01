@@ -24,11 +24,14 @@ public class PdfReferences20Spec {
   var split=new PdfExportOptions.Selection("light","simple","digital",false,false,true);
   Assert.assertTrue(ScriptSheetPdf.preview(a,roles,meta,first).size()>baseline.size());
   Assert.assertTrue(ScriptSheetPdf.preview(a,roles,meta,other).size()>baseline.size());
-  Assert.assertEquals(baseline.size()+1,ScriptSheetPdf.preview(a,roles,meta,split).size());
+  Assert.assertTrue(ScriptSheetPdf.preview(a,roles,meta,split).size()<=baseline.size()+1);
+  var both=new PdfExportOptions.Selection("light","simple","digital",true,true,false);
+  Assert.assertEquals("Both night orders share a single sheet",baseline.size()+1,ScriptSheetPdf.preview(a,roles,meta,both).size());
   var all=new PdfExportOptions.Selection("dark","simple","print",true,true,true);
   Assert.assertEquals("light",all.theme);
   List<Picture> pages=ScriptSheetPdf.preview(a,roles,meta,all);
-  Assert.assertTrue(pages.size()>=baseline.size()+4);
+  int splitPageCount=ScriptSheetPdf.preview(a,roles,meta,split).size();
+  Assert.assertEquals(splitPageCount+ScriptSheetPdf.printExtraPages(splitPageCount)+1,pages.size());
   File dir=new File(System.getProperty("probe.output"));
   for(int i=0;i<pages.size();i++){
    Bitmap b=Bitmap.createBitmap(595,842,Bitmap.Config.ARGB_8888);new Canvas(b).drawPicture(pages.get(i));
@@ -38,6 +41,32 @@ public class PdfReferences20Spec {
   }
   // Native Android PdfDocument's backend is not implemented by this host renderer.
   // Actual PDF bytes are exercised by the signed APK emulator share test.
+  a.finish();
+ }
+ @Test public void allOfficialNightOrdersFitOneSheet() throws Exception {
+  MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
+  for(String edition:List.of("tb","bmr","snv")){
+   JSONArray script=ScriptTools.exportScript(ScriptTools.officialScript(a.data,edition));
+   List<ScriptTools.RoleLine> roles=ScriptTools.roleLines(a.data,script);
+   JSONObject meta=ScriptTools.meta(script);
+   for(String theme:List.of("light","dark","amoled")){
+    List<Picture> base=ScriptSheetPdf.preview(a,roles,meta,theme,"simple",false);
+    var both=new PdfExportOptions.Selection(theme,"simple","digital",true,true,false);
+    List<Picture> pages=ScriptSheetPdf.preview(a,roles,meta,both);
+    Assert.assertEquals(edition+" "+theme,base.size()+1,pages.size());
+    if(theme.equals("light")){
+      Bitmap b=Bitmap.createBitmap(595,842,Bitmap.Config.ARGB_8888);
+      new Canvas(b).drawPicture(pages.get(pages.size()-1));
+      try(FileOutputStream out=new FileOutputStream(new File(System.getProperty("probe.output"),edition+"-night-sheet.png"))){b.compress(Bitmap.CompressFormat.PNG,100,out);}
+      b.recycle();
+    }
+   }
+  }
+  List<ScriptTools.RoleLine> tiny=List.of(new ScriptTools.RoleLine("custom","Custom","townsfolk","Test ability."));
+  JSONObject meta=new JSONObject().put("name","Compact table").put("script_type","Teensyville");
+  List<Picture> base=ScriptSheetPdf.preview(a,tiny,meta);
+  var table=new PdfExportOptions.Selection("light","simple","digital",false,false,true);
+  Assert.assertEquals("Small table is embedded, not a separate page",base.size(),ScriptSheetPdf.preview(a,tiny,meta,table).size());
   a.finish();
  }
  @Test public void longHomebrewNightPaginates() throws Exception {

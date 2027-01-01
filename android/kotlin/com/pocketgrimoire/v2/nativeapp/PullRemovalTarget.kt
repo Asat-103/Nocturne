@@ -15,7 +15,7 @@ internal class PullRemovalTarget(private val h:MainActivity){
         clear();parent=rail
         val w=minOf(h.dp(152f), (rail.width*.68f).toInt()).coerceAtLeast(h.dp(48f))
         val height=minOf(h.dp(72f), (rail.height*.40f).toInt()).coerceAtLeast(h.dp(44f))
-        val view=h.text("Remove pull tab",12f,MainActivity.MUTED,false)
+        val view=h.text("Remove Pull Tab",12f,MainActivity.MUTED,false)
         view.tag="pull-remove-target";view.gravity=Gravity.CENTER;view.maxLines=2
         IconGlyph.apply(view,"trash-2",MainActivity.MUTED,20,true)
         view.background=h.bg(MainActivity.SURFACE,MainActivity.LINE,14f)
@@ -34,7 +34,7 @@ internal class PullRemovalTarget(private val h:MainActivity){
         if(active!=over){
             active=over;h.haptic()
             val tint=if(over)MainActivity.RED else MainActivity.MUTED
-            view.text=if(over)"Release to remove" else "Remove pull tab"
+            view.text=if(over)"Release to Remove" else "Remove Pull Tab"
             view.setTextColor(tint);IconGlyph.apply(view,"trash-2",tint,20,true)
             view.background=h.bg(MainActivity.SURFACE,if(over)MainActivity.RED else MainActivity.LINE,14f)
             if(!h.data.reduceMotion)view.animate().scaleX(if(over)1.06f else 1f).scaleY(if(over)1.06f else 1f).setDuration(100).start()

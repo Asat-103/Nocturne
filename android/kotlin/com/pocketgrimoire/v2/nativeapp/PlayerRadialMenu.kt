@@ -47,7 +47,7 @@ internal object PlayerRadialMenu {
     // Keep a quick 250ms default while honouring deliberately extended
     // device touch-and-hold accessibility settings (such as medium/long).
     fun holdDelay()=holdDelay(android.view.ViewConfiguration.getLongPressTimeout())
-    fun holdDelay(deviceTimeout:Int):Long=if(deviceTimeout>500)deviceTimeout.toLong() else 250L
+    fun holdDelay(deviceTimeout:Int):Long=InteractionPreferences.holdTimeout(deviceTimeout)
     fun plan(w:Float,h:Float,density:Float,sourceX:Float,sourceY:Float,actions:List<Action>):Plan? =
         plan(w,h,density,sourceX,sourceY,0f,actions)
     fun plan(w:Float,h:Float,density:Float,centerX:Float,centerY:Float,tokenRadius:Float,actions:List<Action>):Plan? {
@@ -106,8 +106,8 @@ internal object PlayerRadialMenu {
     }
     @JvmStatic fun settingsCard(h:MainActivity):LinearLayout {
         val panel=h.card();h.sectionLine(panel,"Token shortcuts","layers",6)
-        h.add(panel,h.text("Hold a token briefly, drag towards a shortcut and release. Drag back to the centre to cancel. Move immediately to drag the token as usual.",12f,MainActivity.MUTED,false),-1,-2,8)
-        for((i,pair) in (listOf("enabled" to "Enable hold menu")+keys.zip(titles)).withIndex()){
+        h.add(panel,h.text("Hold a token, slide to a shortcut and release. Return to the centre to cancel. Move immediately to drag the token.",12f,MainActivity.MUTED,false),-1,-2,8)
+        for((i,pair) in (listOf("enabled" to "Hold for Radial Menu")+keys.zip(titles)).withIndex()){
             val (key,label)=pair;if(i>0)h.actionDivider(panel)
             SettingsHub.tactileToggle(h,panel,label,prefs(h).getBoolean(key,true)){checked->prefs(h).edit().putBoolean(key,checked).apply()}
         };return panel

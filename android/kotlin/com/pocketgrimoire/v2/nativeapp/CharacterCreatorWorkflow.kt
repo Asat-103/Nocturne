@@ -37,8 +37,8 @@ internal class CharacterCreatorWorkflow(private val ui:CharactersUi){
         val reset=ui.icon("rotate-cw","Reset draft"){a.confirm("Clear this script draft? Saved scripts are not affected."){model.reset();ui.renderMode()}}
         reset.background=ColorDrawable(Color.TRANSPARENT)
         titleBar.addView(reset,LinearLayout.LayoutParams(touch(),touch()));add(metadata,titleBar,-2,0)
-        val title=ui.field("Script title",model.title()){s->model.setTitle(s);updateActions()}
-        title.filters=arrayOf(InputFilter.LengthFilter(160));title.contentDescription="Script title";add(metadata,title,touch(),7)
+        val title=ui.field("Script Title",model.title()){s->model.setTitle(s);updateActions()}
+        title.filters=arrayOf(InputFilter.LengthFilter(160));title.contentDescription="Script Title";add(metadata,title,touch(),7)
         val author=ui.field("Author",model.author(),model::setAuthor)
         author.filters=arrayOf(InputFilter.LengthFilter(160));author.contentDescription="Script author";add(metadata,author,touch(),10)
         val kind=AnimatedSegments(a,arrayOf("Full","Teensyville"),null,if(model.kind()=="Teensyville")1 else 0){i->model.setKind(if(i==0)"Full" else "Teensyville");updateActions()}
@@ -133,11 +133,11 @@ internal class CharacterCreatorWorkflow(private val ui:CharactersUi){
     fun preview(){
         if(!model.canExport())return
         try{val result=model.script();val item=ScriptTools.localItem(data,result);ScriptTools.detail(a,data,item,result,"",a::useCatalogueScript,a::savePublicScript,::updateActions,null)}
-        catch(_:Exception){a.toast("Unable to preview script")}
+        catch(_:Exception){a.toast("Couldn't preview the script")}
     }
     fun save(){
         if(!model.canExport())return
-        try{a.toast(if(model.save())"Saved to script library" else "Already saved");a.haptic()}catch(_:Exception){a.toast("Unable to save script")}
+        try{a.toast(if(model.save())"Saved to script library" else "Already saved");a.haptic()}catch(_:Exception){a.toast("Couldn't save the script")}
     }
     fun export(){
         if(!model.canExport())return
@@ -147,16 +147,16 @@ internal class CharacterCreatorWorkflow(private val ui:CharactersUi){
             pdf=action("Export PDF","file-text",true,Runnable{
                 val chosen=options.selection();pdf.isEnabled=false;pdf.alpha=.55f
                 model.sharePdf(a,chosen.theme,chosen.style,chosen.print()).whenComplete{_,error->a.runOnUiThread{
-                    pdf.isEnabled=true;pdf.alpha=1f;if(error!=null)a.toast("Unable to export PDF")
+                    pdf.isEnabled=true;pdf.alpha=1f;if(error!=null)a.toast("Couldn't export PDF")
                 }}
             })
             val pdfRow=row()
-            weight(pdfRow,action("Preview PDF","eye",false,Runnable{try{ScriptTools.openPdfPreview(a,data,model.script(),options.selection())}catch(_:Exception){a.toast("Unable to preview PDF")}}),touch(),6)
+            weight(pdfRow,action("Preview PDF","eye",false,Runnable{try{ScriptTools.openPdfPreview(a,data,model.script(),options.selection())}catch(_:Exception){a.toast("Couldn't preview PDF")}}),touch(),6)
             weight(pdfRow,pdf,touch(),6);add(l,pdfRow,-2,8)
             ui.separate(l,8)
             val json=row()
-            weight(json,action("Copy JSON","copy",false,Runnable{try{model.copyJson(a)}catch(_:Exception){a.toast("Unable to copy JSON")}}),touch(),6)
-            weight(json,action("Export JSON","file-up",false,Runnable{try{model.shareJson(a)}catch(_:Exception){a.toast("Unable to export JSON")}}),touch(),6)
+            weight(json,action("Copy JSON","copy",false,Runnable{try{model.copyJson(a)}catch(_:Exception){a.toast("Couldn't copy JSON")}}),touch(),6)
+            weight(json,action("Export JSON","file-up",false,Runnable{try{model.shareJson(a)}catch(_:Exception){a.toast("Couldn't export JSON")}}),touch(),6)
             add(l,json,-2,6)
         }
     }

@@ -104,7 +104,7 @@ internal class GrimToolsController(private val h:MainActivity){
             var draft=ArrayList(uiPersonalization.moreOrder().filter { it in UiPersonalization.defaultMoreOrder() })
             val names=mapOf("history" to "Undo and redo","arrangement" to "Arrange and display","reference" to "Table reference","game" to "Game actions","script" to "Script","layout" to "Navigation tabs")
             val glyphs=mapOf("history" to "undo-2","arrangement" to "layout-grid","reference" to "users","game" to "file-text","script" to "book-open-text","layout" to "sliders-horizontal")
-            add(outer,text("Hold and drag the sections to put your most-used tools first.",13f,MUTED,false),-1,-2,6)
+            add(outer,text("Hold and drag sections to reorder them.",13f,MUTED,false),-1,-2,6)
             val holder=vertical()
             fun draw(){
                 holder.removeAllViews()
@@ -142,7 +142,7 @@ internal class GrimToolsController(private val h:MainActivity){
         val regular=data.regularPlayers()
         if(regular in 5..20){
             val split=GrimoireData.split(regular)
-            val title=text("Base role split · $regular players",12f,MUTED,false);add(host,title,-1,-2,4)
+            val title=text("Base split · $regular players",12f,MUTED,false);add(host,title,-1,-2,4)
             val roster=row()
             val labels=arrayOf("Townsfolk","Outsiders","Minions","Demons")
             val colors=intArrayOf(BLUE,0xff82b0cb.toInt(),RED,0xffda8365.toInt())
@@ -154,7 +154,7 @@ internal class GrimToolsController(private val h:MainActivity){
             }
             add(host,roster,-1,-2,0)
             if(regular>15){val extra=text("Seats above 15 use the 15-player base split.",10f,MUTED,false);add(host,extra,-1,-2,0)}
-        }else add(host,text("Base role split is available from five players.",11f,MUTED,false),-1,-2,0)
+        }else add(host,text("Base split available for 5 or more players.",11f,MUTED,false),-1,-2,0)
         host
     }
     companion object{

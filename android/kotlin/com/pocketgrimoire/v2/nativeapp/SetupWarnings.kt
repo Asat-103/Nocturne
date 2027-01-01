@@ -67,7 +67,7 @@ internal object SetupWarnings {
         if(choices.size<=1)return@with
         openBottom("Choose setup split",610){l->
             val body=vertical()
-            add(body,text("These are the possible starting character counts for the selected rules. Choose a distribution or let the selected tokens determine it.",13f,MUTED,false),-1,-2,8)
+            add(body,text("Choose a valid starting split, or let the selected tokens determine it.",13f,MUTED,false),-1,-2,8)
             add(body,pill("Follow selected tokens",data.setupTargetChoice.isEmpty()){
                 SetupDrawCommands.chooseTarget(data,null);dismissUserSheet();refreshBag()
             },-1,48,7)
@@ -108,7 +108,7 @@ internal object SetupWarnings {
         data.setupTargetChoice=""
         if(active)data.bag.removeAll{it=="lilmonsta"}
         data.save();refreshBag()
-        toast(if(active)"Lil’ Monsta setup: choose an extra Minion, no Demon token." else "Ordinary Demon setup")
+        toast(if(active)"Lil’ Monsta setup: add one extra Minion instead of a Demon token." else "Standard Demon setup")
     }
     @JvmStatic fun render(h:MainActivity,host:LinearLayout?)=with(h){
         if(host==null)return@with
@@ -122,15 +122,16 @@ internal object SetupWarnings {
         lines.addAll(jinxWarnings(data).map{"Jinx · $it"})
         val choices=SetupDrawCommands.variants(data)
         val lilAvailable="lilmonsta" in data.scriptIds
-        if(choices.isEmpty())lines.add("Conflicting setup rules: select a Storyteller-approved composition.")
-        if(choices.size>1)lines.add("More than one legal starting split. Tap a count or choose a split.")
+        if(choices.isEmpty())lines.add("Conflicting setup rules. Choose a starting split manually.")
         if(lilAvailable&&data.setupReference.isEmpty())lines.add("Lil’ Monsta setup is available: the Demon token is not drawn by a player.")
+        val ruleCount=lines.size
+        if(choices.size>1)lines.add("More than one legal starting split. Tap a count or choose a split.")
         if(lines.isEmpty()){host.visibility=View.GONE;h.setupWarningButton=null;h.roleRows?.let{it.setPadding(it.paddingLeft,it.paddingTop,it.paddingRight,0)};return@with}
         host.visibility=View.VISIBLE
         val showRules=Runnable{
             openBottom("Setup warnings",610){l->
                 val body=vertical()
-                add(body,text("These setup rules and jinxes may change the standard distribution.",13f,MUTED,false),-1,-2,10)
+                add(body,text("These setup rules and jinxes may change the starting split.",13f,MUTED,false),-1,-2,10)
                 if(choices.size>1)add(body,pill("Choose setup split",true){chooseSplit(h)},-1,48,8)
                 if(lilAvailable)add(body,pill(if(data.setupReference=="lilmonsta")"Leave Lil’ Monsta setup" else "Use Lil’ Monsta setup",false){
                     selectLilMonsta(h,data.setupReference!="lilmonsta");dismissUserSheet()
@@ -143,7 +144,7 @@ internal object SetupWarnings {
                 add(l,pill("Done",true){dismissUserSheet()},-1,48,0)
             }
         }
-        val chip=pill(if(lines.size==1)"Setup rule" else "${lines.size} setup rules",false,showRules).apply{
+        val chip=pill(when(ruleCount){0->"Choose Setup Split";1->"Setup Rule";else->"$ruleCount Setup Rules"},false,showRules).apply{
             tag="setup-warning-chip";contentDescription="Read all setup rules and jinxes"
             setTextColor(GOLD);background=bg(RAISED,GOLD,14f);setPadding(dp(10f),0,dp(10f),0)
             minWidth=touchSize();minHeight=touchSize();elevation=dp(4f).toFloat();isSingleLine=true;h.fitLine(this,10f,13f)

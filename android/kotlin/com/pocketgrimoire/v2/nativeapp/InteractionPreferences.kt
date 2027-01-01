@@ -11,8 +11,13 @@ internal object InteractionPreferences {
     private const val PREFS="nocturne_interactions"
     private const val DOUBLE_TAP="add_double_tap_ms"
     private const val ARRANGE="more_arrange_expanded"
+    private const val SEAT_SWAPS="animate_seat_swaps"
     private fun prefs(c:Context)=c.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
     @JvmStatic fun reset(c:Context){prefs(c).edit().clear().apply()}
+    // One hold gesture contract for the Add palette and contextual board menus.
+    @JvmStatic fun holdTimeout(deviceTimeout:Int=ViewConfiguration.getLongPressTimeout()):Long=if(deviceTimeout>500)deviceTimeout.toLong() else 250L
+    @JvmStatic fun animateSeatSwaps(c:Context)=prefs(c).getBoolean(SEAT_SWAPS,true)
+    @JvmStatic fun setAnimateSeatSwaps(c:Context,value:Boolean){prefs(c).edit().putBoolean(SEAT_SWAPS,value).apply()}
     @JvmStatic fun arrangeExpanded(c:Context)=prefs(c).getBoolean(ARRANGE,false)
     @JvmStatic fun setArrangeExpanded(c:Context,value:Boolean){prefs(c).edit().putBoolean(ARRANGE,value).apply()}
     @JvmStatic fun doubleTapOverride(c:Context)=prefs(c).getInt(DOUBLE_TAP,0).takeIf{it==0||it in 150..1500}?:0
@@ -35,7 +40,8 @@ internal object InteractionPreferences {
     @JvmStatic fun mount(h:MainActivity,base:LinearLayout){
         val card=h.card()
         h.sectionLine(card,"Interaction defaults","sliders-horizontal",5)
-        SettingsHub.tactileToggle(h,card,"Open Arrange & display by default",arrangeExpanded(h),Consumer{setArrangeExpanded(h,it)})
+        SettingsHub.tactileToggle(h,card,"Expand Arrange & Display by Default",arrangeExpanded(h),Consumer{setArrangeExpanded(h,it)})
+        SettingsHub.tactileToggle(h,card,"Animate Seat Changes",animateSeatSwaps(h),Consumer{setAnimateSeatSwaps(h,it)})
         val opts=intArrayOf(0,300,450,600,900,1200)
         val labels=arrayOf("System","300 ms","450 ms","600 ms","900 ms","1200 ms")
         val button=SettingsHub.readablePill(h,"",false,Runnable{})
@@ -50,7 +56,7 @@ internal object InteractionPreferences {
             h.chooseSheet("Add double-tap timing",labels,Consumer{i->setDoubleTapOverride(h,opts[i]);h.dismissUserSheet();paint()},Runnable{})
         }
         h.add(card,button,-1,-2,5)
-        h.add(card,h.text("Double-tap Add to open reminders. Use System to follow the device timing.",12f,MainActivity.MUTED,false),-1,-2,0)
+        h.add(card,h.text("Double-tap Add to open reminders. System follows your device’s double-tap timing.",12f,MainActivity.MUTED,false),-1,-2,0)
         h.add(base,card,-1,-2,8)
     }
 }

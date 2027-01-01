@@ -130,7 +130,7 @@ public class CatalogueExplorerParity06 {
         Dialog d=ShadowDialog.getLatestDialog();Assert.assertNotNull(d);View panel=d.getWindow().getDecorView();EditText number=search(panel,"Page number");Assert.assertNotNull(number);number.setText("999");text(panel,"Go To Page").performClick();Assert.assertNotNull(number.getError());
         number.setText("3");text(panel,"Go To Page").performClick();waitFor(a,()->text(host,"123 results · Page 3 of 3")!=null,"Jump three");
         ConnectivityManager cm=(ConnectivityManager)a.getSystemService(Context.CONNECTIVITY_SERVICE);Shadows.shadowOf(cm).setActiveNetworkInfo(null);e.runSearch();idle(200);layout(a);
-        Assert.assertNotNull(text(host,"Offline — connect to the internet"));snap(layout(a),"discover-offline");
+        Assert.assertNotNull(text(host,"Offline · Connect to the internet"));snap(layout(a),"discover-offline");
         a.finish();
     }
     @Test public void secureFailureKeepsStaleMatchingPageAndSavedEscape()throws Exception{
@@ -141,7 +141,7 @@ public class CatalogueExplorerParity06 {
         CataloguePage previous=CATALOGUE_CACHE.get(url,System.currentTimeMillis());Assert.assertNotNull(previous);
         CATALOGUE_CACHE.put(url,previous.page,previous.count,previous.previous,previous.next,previous.cards(),50,System.currentTimeMillis()-16*60_000L);
         failure.set(new javax.net.ssl.SSLHandshakeException("Trust path unavailable"));e.load(url,1);
-        waitFor(a,()->text(host,"123 results \u00b7 Cached \u00b7 Secure connection failed")!=null,"Cached page with explicit TLS failure");
+        waitFor(a,()->text(host,"123 results \u00b7 Cached \u00b7 Couldn't establish a secure connection.")!=null,"Cached page with explicit TLS failure");
         waitFor(a,()->ready(host)!=null,"Cached cards remain ready");Assert.assertNotNull(text(host,"Retry Refresh"));Assert.assertNotNull(text(host,"Open Saved Scripts"));
         Assert.assertNull("A server TLS failure is not offline",text(host,"Offline - connect to the internet"));
         failure.set(null);text(host,"Retry Refresh").performClick();waitFor(a,()->text(host,"123 results \u00b7 Page 1 of 3")!=null&&text(host,"Retry Refresh")==null,"Refresh recovers");a.finish();

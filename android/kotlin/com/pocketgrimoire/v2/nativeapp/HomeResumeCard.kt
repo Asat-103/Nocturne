@@ -20,7 +20,7 @@ internal object HomeResumeCard {
         val card=FrameLayout(h).apply{clipChildren=true;background=h.bg(MainActivity.RED,0,16f);clipToOutline=true}
         val delete=pill("Delete",false){
             val town=townUi;if(town?.linked()==true)town.endLinkedGame()
-            else confirm("End this game without saving? Current game state will be cleared. Existing saved games will remain."){finishEndGame(false)}
+            else confirm("End this game without saving? The current game will be cleared. Existing saved games will stay unchanged."){finishEndGame(false)}
         }
         delete.setTextColor(-1);delete.setBackgroundColor(Color.TRANSPARENT);delete.setPadding(h.dp(6f),0,h.dp(10f),0)
         IconGlyph.apply(delete,"trash-2",-1,18,true);delete.contentDescription="Delete current game"

@@ -58,7 +58,7 @@ class NearbyTownPort private constructor(
         if(!consent)throw SecurityException("Nearby game consent required")
         displayName=label(name,48);ready=true;emit("nearby-ready","Local table ready");null
     }
-    private fun requireReady(){if(!ready||closed)throw IllegalStateException("Open nearby table first")}
+    private fun requireReady(){if(!ready||closed)throw IllegalStateException("Open the Town first")}
     private fun requireGroup(gid:Long){requireReady();if(session==null||gid!=groupId())throw IllegalArgumentException("Unknown nearby table")}
     private fun groupId():Long=(session!!.mostSignificantBits and Long.MAX_VALUE).let{if(it==0L)1L else it}
     private fun contactId(p:UUID):Long=(p.leastSignificantBits and Long.MAX_VALUE).let{if(it==0L)1L else it}
@@ -195,11 +195,11 @@ class NearbyTownPort private constructor(
     override fun members(gid:Long):CompletableFuture<List<Member>> = call{requireGroup(gid);Collections.unmodifiableList(roster.values.map(::member))}
     override fun history(gid:Long):CompletableFuture<List<Inbound>> = call{requireGroup(gid);emptyList()}
     override fun sendGroup(gid:Long,text:String?):CompletableFuture<Void?> = call{
-        requireGroup(gid);val value=wire(text);if(!live)throw IOException("Nearby connection unavailable")
+        requireGroup(gid);val value=wire(text);if(!live)throw IOException("Couldn't connect to the game")
         if(isHost())forwardGroup(roster[own]!!,value)else client!!.send(encode(GROUP_TO_HOST){string(it,value,MAX_TEXT)})
     }.thenCompose{it}
     override fun sendDirect(cid:Long,text:String?):CompletableFuture<Void?> = call{
-        requireReady();val value=wire(text);if(!live)throw IOException("Nearby connection unavailable")
+        requireReady();val value=wire(text);if(!live)throw IOException("Couldn't connect to the game")
         val peer=roster.keys.firstOrNull{contactId(it)==cid&&routed(it)}?:throw IllegalStateException("Private nearby route unavailable")
         val raw=encode(DIRECT){string(it,value,MAX_TEXT)}
         if(isHost())host!!.sendPrivate(peer,raw)else client!!.send(raw)

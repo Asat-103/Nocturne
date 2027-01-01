@@ -20,7 +20,7 @@ public class CharacterTypeArtwork22Spec {
         for(String team:List.of("townsfolk","outsider","minion","demon","traveller","fabled","loric")){
             Bitmap b=CharacterTypeArtwork.bitmap(c,team);
             Assert.assertNotNull(team,b);Assert.assertTrue(b.hasAlpha());
-            Assert.assertTrue(b.getWidth()<=144&&b.getHeight()<=144);
+            Assert.assertTrue(b.getWidth()<=320&&b.getHeight()<=320&&Math.max(b.getWidth(),b.getHeight())>=230);
             Assert.assertEquals(0,b.getPixel(0,0)>>>24);
             Assert.assertSame(b,CharacterTypeArtwork.bitmap(c,team));
             BitmapDrawable art=CharacterTypeArtwork.drawable(c,team,32);
@@ -38,6 +38,7 @@ public class CharacterTypeArtwork22Spec {
         ScriptTools.SectionHeading heading=ScriptTools.sectionHeading(a,"Travellers","users","2",MainActivity.GOLD);
         Assert.assertEquals("Travellers",heading.label.getText().toString());
         Assert.assertTrue(heading.label.getCompoundDrawables()[0] instanceof BitmapDrawable);
+        Assert.assertTrue("Type artwork is readable at section size",Math.max(heading.label.getCompoundDrawables()[0].getBounds().width(),heading.label.getCompoundDrawables()[0].getBounds().height())>=a.dp(28));
         heading.bind("Alphabetical","users",null,MainActivity.GOLD);
         Assert.assertFalse(heading.label.getCompoundDrawables()[0] instanceof BitmapDrawable);
         CharacterViewer viewer=new CharacterViewer(a,"type-art-qa",CharacterViewer.TILES,false);

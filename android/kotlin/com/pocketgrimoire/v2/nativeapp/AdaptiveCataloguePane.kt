@@ -195,7 +195,7 @@ internal class AdaptiveCataloguePane private constructor(
         val icon=a.text("",16f,MainActivity.GOLD,false);IconGlyph.apply(icon,"book-open",MainActivity.GOLD,42,false);icon.gravity=Gravity.CENTER
         message.addView(icon,LinearLayout.LayoutParams(a.dp(64f),a.dp(64f)))
         val title=a.text(placeholder,18f,MainActivity.GOLD,true).apply{gravity=Gravity.CENTER};a.add(message,title,-1,-2,12)
-        val sub=a.text("Choose an item from the list",13f,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER};a.add(message,sub,-1,-2,4)
+        val sub=a.text("Choose an Item",13f,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER};a.add(message,sub,-1,-2,4)
         detail.addView(message,FrameLayout.LayoutParams(-1,-1))
     }
     fun page(key:String,title:String,builder:Consumer<LinearLayout>){

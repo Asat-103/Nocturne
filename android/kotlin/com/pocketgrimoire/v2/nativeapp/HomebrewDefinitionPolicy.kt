@@ -109,7 +109,11 @@ internal object HomebrewDefinitionPolicy {
         if(ref.startsWith("art/"))ref="/assets/"+ref
         if(ref.startsWith("/assets/"))ref=HomebrewIndex.ORIGIN+ref
         if(ref.startsWith("assets/"))ref=HomebrewIndex.ORIGIN+"/"+ref
-        val original=HomebrewIndex.originalThumb(ref)
+        // Wiki exports use the bare host while its discovery thumbnails use
+        // www; accept the same validated path on either public origin.
+        val thumbRef=if(ref.startsWith("https://botchomebrew.wiki/assets/thumb/"))
+            HomebrewIndex.ORIGIN+ref.substring("https://botchomebrew.wiki".length) else ref
+        val original=HomebrewIndex.originalThumb(thumbRef)
         if(original.isNotEmpty())ref=original
         return checkedUri(ref.replaceFirst(VERSION,""),ART)
     }

@@ -101,6 +101,13 @@ internal object ScriptExportCodec {
                 val value = cleanField(key, entry.opt(key), isMeta)
                 if (value != null) try { clean.put(key, value) } catch (_: Exception) { }
             }
+            // Some older homebrew definitions call their image field "art".
+            // Keep the standard public JSON image field, including saved scripts
+            // and Town snapshots, rather than silently stripping their artwork.
+            if (!isMeta && !clean.has("image")) {
+                val image = entry.opt("art").takeIf { it is String || it is JSONArray }?.let { cleanField("image", it, false) }
+                if (image != null) try { clean.put("image", image) } catch (_: Exception) { }
+            }
             put(clean)
         }
     }

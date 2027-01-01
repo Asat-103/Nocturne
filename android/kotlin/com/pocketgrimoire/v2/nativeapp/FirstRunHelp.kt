@@ -48,7 +48,7 @@ internal object FirstRunHelp {
     @JvmStatic fun reset(h:MainActivity){
         h.getSharedPreferences("nocturne_ui_hints",Context.MODE_PRIVATE).edit().remove("pull_used").remove("wiki_pin_seen").apply()
         ContextHints.reset(h)
-        h.toast("Interface hints reset.")
+        h.toast("First-use hints reset")
     }
     @JvmStatic fun setupStep(h:MainActivity,step:Int){ContextHints.refresh(h)}
     @JvmStatic fun bagReady(h:MainActivity){ContextHints.refresh(h)}
@@ -155,7 +155,7 @@ internal object FirstRunHelp {
             h.add(body,h.text(subtitle,13f,MainActivity.MUTED,false),-1,-2,10)
         }
         fun appearance(){
-            heading("Appearance","Choose a display mode and palette. Change either anytime in Settings.")
+            heading("Appearance","Choose a display mode and palette. You can change both in Settings.")
             val preview=Preview(h,draft)
             val presets=h.vertical()
             val modes=ThemePresets.modeControl(h,draft.mode){mode->draft.mode=mode;preview.invalidate();ThemePresets.refreshSamples(presets)}
@@ -175,16 +175,16 @@ internal object FirstRunHelp {
             }
         }
         fun content(){
-            heading("Content & privacy","Choose what Nocturne shows.")
+            heading("Content & Privacy","Choose which content to show.")
             val community=h.card()
             h.sectionSubheading(community,"Homebrew")
-            val hb=AnimatedSegments(h,arrayOf("Official only","Show homebrew"),null,if(draft.homebrew)1 else 0){i->draft.homebrew=i==1}
+            val hb=AnimatedSegments(h,arrayOf("Official Only","Show homebrew"),null,if(draft.homebrew)1 else 0){i->draft.homebrew=i==1}
             h.add(community,hb,-1,SettingsHub.touchDp(h),6)
-            h.add(community,h.text("Browse community characters and scripts. Imported scripts always work.",13f,MainActivity.MUTED,false),-1,-2,0)
+            h.add(community,h.text("Browse community characters and scripts. Imported scripts remain available.",13f,MainActivity.MUTED,false),-1,-2,0)
             val privacy=h.card()
             h.sectionSubheading(privacy,"Privacy")
             SettingsHub.tactileToggle(h,privacy,"Protect screenshots & Recents",draft.privacy){draft.privacy=it}
-            h.add(privacy,h.text("Optional hiding of game information in screenshots and recent-app previews.",13f,MainActivity.MUTED,false),-1,-2,0)
+            h.add(privacy,h.text("Hide game information in screenshots and recent-app previews.",13f,MainActivity.MUTED,false),-1,-2,0)
             if(wide()){
                 val pair=h.row().apply{gravity=Gravity.TOP}
                 pair.addView(community,LinearLayout.LayoutParams(0,-2,1f))
@@ -222,7 +222,7 @@ internal object FirstRunHelp {
                 }
                 h.add(body,line,-1,-2,8)
             }
-            h.add(body,h.text("Home and Grimoire are always visible. Hold a Home script tile to customize it.",12f,MainActivity.MUTED,false),-1,-2,10)
+            h.add(body,h.text("Home and Grimoire stay visible. Hold a Home script tile to customize it.",12f,MainActivity.MUTED,false),-1,-2,10)
         }
     }
     private class Preview(val h:MainActivity,val draft:Draft):View(h){

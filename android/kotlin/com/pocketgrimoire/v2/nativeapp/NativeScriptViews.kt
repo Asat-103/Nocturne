@@ -252,7 +252,7 @@ internal open class NativeScriptCard(
         bookmark.background=RippleDrawable(ColorStateList.valueOf(0x227f7f7f),null,shape(a,Color.WHITE,0,Math.round(concentric(a,16f,CARD_PAD.toFloat()))))
         bookmarkBox.addView(bookmark,LayoutParams(-1,-1))
         contentDescription="Open "+title+", by "+author
-        setOnClickListener{if(script==null)toast(a,"This script has no JSON content.") else catalogueDetail(this,a,data,item,script,official,use,save,refresh,onUse)}
+        setOnClickListener{if(script==null)toast(a,"This script has no JSON content") else catalogueDetail(this,a,data,item,script,official,use,save,refresh,onUse)}
         if(script!=null){
             val pane=AdaptiveCataloguePane.of(this);val key=GrimoireData.scriptIdentity(script)
             if(pane!=null){pane.register(key,this);pane.restore(key){catalogueDetail(this,a,data,item,script,official,use,save,refresh,onUse)}}
@@ -422,12 +422,12 @@ internal open class NativeRosterOverview(
             val target=if(k<4)roster else supplemental
             val headingRow=row(a).apply{gravity=Gravity.CENTER_VERTICAL}
             val heading=compactText(a,LABELS[k].uppercase(Locale.ROOT),12,MainActivity.GOLD,true)
-            CharacterTypeArtwork.applyHeader(heading,TEAMS[k],dp(a,17f),dp(a,4f))
+            CharacterTypeArtwork.applyHeader(heading,TEAMS[k],dp(a,25f),dp(a,5f))
             heading.gravity=Gravity.CENTER_VERTICAL
-            headingRow.addView(heading,LinearLayout.LayoutParams(-2,dp(a,19f)))
+            headingRow.addView(heading,LinearLayout.LayoutParams(-2,dp(a,27f)))
             val rule=View(a);rule.setBackgroundColor(MainActivity.LINE)
             headingRow.addView(rule,LinearLayout.LayoutParams(0,Math.max(1,dp(a,1f)),1f).apply{leftMargin=dp(a,7f)})
-            headingRow.addView(compactText(a,group.size.toString(),11,MainActivity.MUTED,false),LinearLayout.LayoutParams(-2,dp(a,19f)).apply{leftMargin=dp(a,6f)})
+            headingRow.addView(compactText(a,group.size.toString(),11,MainActivity.MUTED,false),LinearLayout.LayoutParams(-2,dp(a,27f)).apply{leftMargin=dp(a,6f)})
             add(target,headingRow,if(target.childCount==0)0 else 6)
             val left=column(a);val right=column(a);val pair=row(a);pair.gravity=Gravity.TOP
             val split=(group.size+1)/2
@@ -435,7 +435,7 @@ internal open class NativeRosterOverview(
             pair.addView(left,LinearLayout.LayoutParams(0,-2,1f).apply{rightMargin=dp(a,7f)})
             pair.addView(right,LinearLayout.LayoutParams(0,-2,1f));add(target,pair,1)
         }
-        isFocusable=true;isClickable=true;contentDescription="$roleCount character script overview. Open readable character reference."
+        isFocusable=true;isClickable=true;contentDescription="$roleCount characters · Open the script reference."
         setOnClickListener{showCharacterReference(a,lines)}
     }
     fun setCapHeight(cap:Int){

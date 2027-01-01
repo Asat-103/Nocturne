@@ -93,8 +93,9 @@ internal object ScriptDetailController {
     }
     @JvmStatic fun overviewRole(a:Activity,role:RoleLine,abilities:Boolean):View{
         val row=row(a);row.gravity=Gravity.TOP
-        val icon=ImageView(a);icon.scaleType=ImageView.ScaleType.FIT_CENTER;icon.setImageBitmap(sampledRoleArt(a,role,dp(a,36f),dp(a,36f)))
-        if(icon.drawable==null&&a is MainActivity)RoleArtwork.bind(icon,a.data,role.raw)
+        val bitmap=sampledRoleArt(a,role,dp(a,36f),dp(a,36f))
+        val icon=ImageView(a).apply{scaleType=ImageView.ScaleType.FIT_CENTER;if(bitmap!=null)setImageBitmap(bitmap)}
+        if(bitmap==null&&a is MainActivity)RoleArtwork.bind(icon,a.data,role.raw)
         icon.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;row.addView(icon,LinearLayout.LayoutParams(dp(a,36f),dp(a,38f)))
         val text=column(a);text.setPadding(dp(a,4f),0,0,0);val light=Color.red(MainActivity.BG)>160
         val color=when(role.team){
@@ -235,7 +236,7 @@ internal object ScriptDetailController {
         val wikiEdition=WikiUi.editionTitle(edition)
         if(a is MainActivity&&wikiEdition!=null){val wiki=button(a,"Open in Wiki",false){WikiUi.open(a,wikiEdition)};IconGlyph.apply(wiki,"book-open",MainActivity.TEXT,18,true);add(p.body,wiki,12)}
         if(source.isNotEmpty()||item.optJSONArray("comments")!=null){
-            val comments=compactText(a,"View comments",12,MainActivity.MUTED,false);comments.gravity=Gravity.CENTER
+            val comments=compactText(a,"View Comments",12,MainActivity.MUTED,false);comments.gravity=Gravity.CENTER
             IconGlyph.apply(comments,"material:chat",MainActivity.MUTED,16,true);comments.contentDescription="View public script comments";comments.setPadding(dp(a,6f),dp(a,6f),dp(a,6f),dp(a,6f))
             comments.background=RippleDrawable(ColorStateList.valueOf(0x22ffffff),shape(a,MainActivity.PANEL,MainActivity.LINE,8),null)
             comments.isFocusable=true;comments.setOnClickListener{showComments(a,source,metadata.optString("catalogue_version"),remote,item.optJSONArray("comments"))}
@@ -253,11 +254,11 @@ internal object ScriptDetailController {
                                     remote=page
                                     if(page.notes.isNotEmpty()){noteSection.setNotes(page.notes);GrimoireData.put(metadata,"notes",page.notes)}
                                     else if(metadata.optString("notes").isEmpty())noteSection.setStatus("No notes for this version.",null)
-                                    noteSection.visibility=View.VISIBLE;comments.text="View comments (${page.comments.size})";IconGlyph.apply(comments,"material:chat",MainActivity.MUTED,16,true)
+                                    noteSection.visibility=View.VISIBLE;comments.text="View Comments (${page.comments.size})";IconGlyph.apply(comments,"material:chat",MainActivity.MUTED,16,true)
                                 }
                             }
                         }catch(_:Exception){
-                            a.runOnUiThread{if(p.showing()&&metadata.optString("notes").isEmpty())noteSection.setStatus("Notes unavailable · Tap to retry",loadNotes)}
+                            a.runOnUiThread{if(p.showing()&&metadata.optString("notes").isEmpty())noteSection.setStatus("Notes unavailable · Retry",loadNotes)}
                         }
                     }
                 };loadNotes.run()
@@ -315,7 +316,7 @@ internal object ScriptDetailController {
                 catch(_:Exception){a.runOnUiThread{
                     if(w.showing()){
                         if(localComments.isNotEmpty()){show.accept(localComments);add(w.body,t(a,"Showing available comments · Live refresh unavailable",12,MainActivity.MUTED,false),6)}
-                        else{w.body.removeAllViews();add(w.body,t(a,"Public comments are unavailable. Check your connection and retry.",14,MainActivity.MUTED,false),6);add(w.body,button(a,"Retry",false){w.body.removeAllViews();add(w.body,status,2);task.run()},10)}
+                        else{w.body.removeAllViews();add(w.body,t(a,"Comments unavailable. Check your connection and try again.",14,MainActivity.MUTED,false),6);add(w.body,button(a,"Retry",false){w.body.removeAllViews();add(w.body,status,2);task.run()},10)}
                     }
                 }}
             }

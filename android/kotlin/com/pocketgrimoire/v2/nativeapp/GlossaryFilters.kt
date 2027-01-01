@@ -40,7 +40,7 @@ internal object GlossaryFilters{
                     paint.run();a.haptic();changed.run()
                 }
                 v.setSingleLine(false);v.maxLines=2;v.gravity=Gravity.CENTER
-                if(j>0&&title=="Team")CharacterTypeArtwork.applyHeader(v,ids[j-1],ui.dp(15f),ui.dp(3f))
+                if(j>0&&title=="Team")CharacterTypeArtwork.applyHeader(v,ids[j-1],ui.dp(22f),ui.dp(4f))
                 fit(ui,v);controls[j]=v;ui.weight(line,v,ui.touch(),5)
             }
             for(k in minOf(3,names.size-i) until 3)ui.weight(line,View(a),ui.touch(),5)

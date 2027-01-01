@@ -130,7 +130,7 @@ internal class InfoLayoutEditor private constructor(private val h:MainActivity,p
         if(!::status.isInitialized||!::browse.isInitialized||!::actions.isInitialized||!::saveButton.isInitialized)return@with
         cards["attach"]?.let{it.removeAllViews();it.addView(attachmentPreview(),FrameLayout.LayoutParams(-1,-1))}
         sideToggle.visibility=if(selected=="attach")View.VISIBLE else View.GONE
-        sideToggle.text=if(attachRight)"Attach button: right" else "Attach button: left"
+        sideToggle.text=if(attachRight)"Attach Button: Right" else "Attach Button: Left"
         IconGlyph.apply(sideToggle,if(attachRight)"material:arrow_forward" else "material:arrow_back",MainActivity.TEXT,18,true)
         val g=selectedGrid();val i=g.order.indexOf(selected)
         status.text=label(selected)+" · "+HomeGridPacking.sizeLabel(sizes.getValue(selected))
@@ -138,7 +138,7 @@ internal class InfoLayoutEditor private constructor(private val h:MainActivity,p
         later.isEnabled=i>=0&&i<g.order.lastIndex;later.alpha=if(later.isEnabled)1f else .4f
         val layout=ArrayList(browse.order).apply{addAll(actions.order);add("custom")}
         val fits=UiPersonalization.infoLayoutFits(layout,sizes);saveButton.isEnabled=fits;saveButton.alpha=if(fits)1f else .45f
-        if(!fits)status.text="Fit actions within 3 rows"
+        if(!fits)status.text="Fit actions within three rows"
     }
     private fun move(delta:Int)=with(h){
         val g=selectedGrid();val i=g.order.indexOf(selected);val n=i+delta

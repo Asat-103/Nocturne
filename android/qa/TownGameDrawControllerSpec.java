@@ -70,7 +70,7 @@ public class TownGameDrawControllerSpec {
             }
         }
         Host host=new Host();c.client=host;c.townId=T;c.selectedGame=G;c.showSquare();layout(a);
-        View button=description(c.remoteDrawOverlay,"Arrange seating");Assert.assertNotNull(button);button.performClick();idle(50);
+        View button=description(c.remoteDrawOverlay,"Arrange Seats");Assert.assertNotNull(button);button.performClick();idle(50);
         View body=a.sheetBody;Assert.assertNotNull(body);ReorderLayout list=(ReorderLayout)body.findViewWithTag("town-seat-order-list");Assert.assertNotNull(list);
         View handle=description(list,"Hold to reorder Player 2");Assert.assertNotNull(handle);Assert.assertTrue(handle.performAccessibilityAction(0x1021020,null));
         View save=description(body,"Save order");Assert.assertNotNull(save);save.performClick();idle(100);

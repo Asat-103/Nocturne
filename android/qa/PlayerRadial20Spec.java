@@ -33,6 +33,7 @@ public class PlayerRadial20Spec {
   @Test public void quickTapAndMoveAndCancelledHold(){press();idle(200);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(1,host.taps);press();event(MotionEvent.ACTION_MOVE,x+70,y+65);idle(1300);event(MotionEvent.ACTION_UP,x+70,y+65);Assert.assertEquals(0,host.actions);layout();float[] center=board.publicSeatCenters()[0];x=center[0]*board.getWidth();y=center[1]*board.getHeight();press();idle(1100);event(MotionEvent.ACTION_CANCEL,x,y);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(0,host.actions);}
   @Test public void fastHoldPolicyAndDeviceAccessibility(){
     var menu=PlayerRadialMenu.INSTANCE;
+    for(int device:new int[]{250,400,500,1000,1500})Assert.assertEquals(InteractionPreferences.holdTimeout(device),menu.holdDelay(device));
     Assert.assertEquals(250L,menu.holdDelay(400));Assert.assertEquals(250L,menu.holdDelay(500));
     Assert.assertEquals(250L,menu.holdDelay(250));Assert.assertEquals(1000L,menu.holdDelay(1000));Assert.assertEquals(1500L,menu.holdDelay(1500));
   }
@@ -107,14 +108,38 @@ public class PlayerRadial20Spec {
     }
     idle(1000);layout();float[][] done=board.publicSeatCenters();for(int i=0;i<n;i++){Assert.assertEquals(original[(i+3)%n][0],done[i][0],.005f);Assert.assertEquals(original[(i+3)%n][1],done[i][1],.005f);}
   }
-  @Test public void privateTravellerNameUsesOnlyTruthfulColour(){
+  @Test public void privateTravellerNameRetainsBothColoursRegardlessOfAlignment(){
     var role=a.data.role("bureaucrat");Assert.assertNotNull(role);int size=240;a.data.grayscaleIcons=false;
     for(String alignment:List.of("good","evil")){
       var token=new GrimoireBoard.TokenView(a,a.data,role,alignment,false,false,-1);token.measure(View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(size,View.MeasureSpec.EXACTLY));token.layout(0,0,size,size);
       android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(size,size,android.graphics.Bitmap.Config.ARGB_8888);token.draw(new android.graphics.Canvas(b));int blue=0,red=0;
       for(int y=(int)(size*.72);y<size;y++)for(int x=0;x<size;x++){int color=b.getPixel(x,y),rr=android.graphics.Color.red(color),g=android.graphics.Color.green(color),v=android.graphics.Color.blue(color);if(x<size/2&&Math.abs(rr-0x24)<16&&Math.abs(g-0x5b)<16&&Math.abs(v-0x85)<16)blue++;if(x>=size/2&&Math.abs(rr-0x98)<16&&Math.abs(g-0x2f)<16&&Math.abs(v-0x3c)<16)red++;}
-      b.recycle();if(alignment.equals("good")){Assert.assertTrue(blue>5);Assert.assertEquals(0,red);}else{Assert.assertEquals(0,blue);Assert.assertTrue(red>5);}
+      b.recycle();Assert.assertTrue("Both colours on board",blue>5&&red>5);
     }
+  }
+  @Test public void occupiedSeatSwapAnimatesByIdentityUnlessDisabled(){
+    a.data.reduceMotion=false;
+    InteractionPreferences.setAnimateSeatSwaps(a,true);
+    var first=a.data.players.get(0);var second=a.data.players.get(1);
+    float[][] prior=board.publicSeatCenters();
+    float x0=prior[0][0]*board.getWidth(),y0=prior[0][1]*board.getHeight();
+    float x1=prior[1][0]*board.getWidth(),y1=prior[1][1]*board.getHeight();
+    event(MotionEvent.ACTION_DOWN,x0,y0);event(MotionEvent.ACTION_MOVE,x1,y1);event(MotionEvent.ACTION_UP,x1,y1);
+    // Lay out the new authoritative roster without advancing the animation clock.
+    board.measure(View.MeasureSpec.makeMeasureSpec(board.getWidth(),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(board.getHeight(),View.MeasureSpec.EXACTLY));
+    board.layout(board.getLeft(),board.getTop(),board.getRight(),board.getBottom());
+    Assert.assertSame(second,a.data.players.get(0));Assert.assertSame(first,a.data.players.get(1));
+    float[][] moving=board.publicSeatCenters();
+    Assert.assertTrue("Other token should visibly be in transit",Math.hypot((moving[0][0]-prior[0][0])*board.getWidth(),(moving[0][1]-prior[0][1])*board.getHeight())>1.0);
+    idle(350);layout();
+    float[][] done=board.publicSeatCenters();
+    Assert.assertEquals(prior[0][0],done[0][0],.015f);Assert.assertEquals(prior[0][1],done[0][1],.015f);
+    InteractionPreferences.setAnimateSeatSwaps(a,false);
+    event(MotionEvent.ACTION_DOWN,x1,y1);event(MotionEvent.ACTION_MOVE,x0,y0);event(MotionEvent.ACTION_UP,x0,y0);
+    layout();Assert.assertSame(first,a.data.players.get(0));
+    float[][] immediate=board.publicSeatCenters();Assert.assertEquals(prior[0][0],immediate[0][0],.015f);
+    Assert.assertEquals(prior[0][1],immediate[0][1],.015f);
+    InteractionPreferences.setAnimateSeatSwaps(a,true);
   }
   @Test public void offCentreDragsKeepFingerAnchorAndCommitFinalLift(){
     a.data.reduceMotion=false;View player=null;

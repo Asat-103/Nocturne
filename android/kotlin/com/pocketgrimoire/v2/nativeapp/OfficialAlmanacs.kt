@@ -171,7 +171,7 @@ internal object OfficialAlmanacs {
         h.openBottom("Update almanacs",440){l->
             val store=Store(h);val roles=roster(h.data);val n=roles.count(store::exists)
             h.add(l,h.text("Official character pages",18f,GOLD,true),-1,-2,0)
-            h.add(l,h.text("Available offline from installation. Check the official Wiki for newer revisions. Existing pages stay available if a check fails.",14f,MUTED,false),-1,-2,8)
+            h.add(l,h.text("Bundled pages are available offline. Check for newer Wiki revisions; existing pages are kept if an update fails.",14f,MUTED,false),-1,-2,8)
             val bar=ProgressBar(h,null,android.R.attr.progressBarStyleHorizontal).apply{
                 max=roles.size;progress=0;progressTintList=ColorStateList.valueOf(GOLD)
             }
@@ -227,7 +227,7 @@ internal object OfficialAlmanacs {
                 drawn=true
             }else{
                 h.add(block,h.text("Official almanac unavailable offline",15f,GOLD,true),-1,-2,5)
-                h.add(block,h.text("Built-in ability, reminders and night order remain available offline.",13f,MUTED,false),-1,-2,8)
+                h.add(block,h.text("Abilities, reminders and night order remain available offline.",13f,MUTED,false),-1,-2,8)
                 val retry=h.pill("Download this page",true){
                     failed=false;drawn=false;block.removeAllViews();h.add(block,status,-1,-2,0)
                     status.text="Downloading official almanac…";status.tag="online";request.run()

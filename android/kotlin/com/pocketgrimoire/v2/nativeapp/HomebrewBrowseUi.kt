@@ -155,7 +155,7 @@ internal class HomebrewBrowseUi(
         pager.addView(pages,LinearLayout.LayoutParams(0,touch(),1f).apply{setMargins(dp(4),0,dp(4),0)})
         pager.addView(next,LinearLayout.LayoutParams(touch(),touch()))
         if(!compact){if(AdaptiveCataloguePane.tablet(a))AdaptiveCataloguePane.controlRow(a,root,pager,288,4)else a.add(root,pager,-1,-2,4)}
-        query=ScriptTools.field(a,if(kind==HomebrewBrowseIndex.Kind.COLLECTIONS)"Search collections" else "Search homebrew scripts").apply{
+        query=ScriptTools.field(a,if(kind==HomebrewBrowseIndex.Kind.COLLECTIONS)"Search collections" else "Search Homebrew Scripts").apply{
             setSingleLine(true);setText(session.filter.query)
             if(AdaptiveCataloguePane.tablet(a)){setCompoundDrawables(IconGlyph.drawable(a,"search",MainActivity.MUTED,19),null,null,null);compoundDrawablePadding=dp(7)}
         }
@@ -192,8 +192,8 @@ internal class HomebrewBrowseUi(
         request?.cancel(true);val ticket=++generation
         if(ScriptTools.definitelyOffline(a)){
             loading=false;refresh.isEnabled=true
-            if(session.rows==null)empty("Offline — connect to the internet")
-            else {count.text="Offline · cached for this session";art.retry(false)}
+            if(session.rows==null)empty("Offline · Connect to the internet")
+            else {count.text="Offline · Cached for this session";art.retry(false)}
             return
         }
         loading=true;refresh.isEnabled=false;count.text="Loading botchomebrew.wiki…"
@@ -203,7 +203,7 @@ internal class HomebrewBrowseUi(
                 if(ticket!=generation||!root.isAttachedToWindow||!a.data.homebrewDiscovery)return@post
                 loading=false;refresh.isEnabled=true
                 if(result==null){
-                    if(session.rows==null)empty("Directory unavailable · Tap refresh")
+                    if(session.rows==null)empty("Directory unavailable · Refresh to retry")
                     else count.text="Refresh unavailable · cached for this session"
                     return@post
                 }
@@ -301,7 +301,7 @@ internal class HomebrewBrowseUi(
                 override fun onViewAttachedToWindow(v:View){}
                 override fun onViewDetachedFromWindow(v:View){if(!handoff)AdaptiveCataloguePane.closeCompact(a,channel,key,ticket)}
             })
-            val status=a.text("Loading selected public export…",14f,MainActivity.MUTED,false)
+            val status=a.text("Loading export…",14f,MainActivity.MUTED,false)
             a.add(l,status,-1,-2,4);a.add(l,a.pill("Open source website",false){a.openSite(c.page)},-1,48,6)
             val store=HomebrewCatalog(a.data)
             val closeForHandoff={if(pane==null){handoff=true;a.dismissUserSheet()}}
@@ -320,7 +320,7 @@ internal class HomebrewBrowseUi(
             else store.previewPublicExport(c.page)
         request.whenComplete{preview,error->a.runOnUiThread{
             if(!l.isAttachedToWindow)return@runOnUiThread
-            if(error!=null||preview==null){status.text="Public export unavailable · try the source page";return@runOnUiThread}
+            if(error!=null||preview==null){status.text="Export unavailable · Open the source page";return@runOnUiThread}
             session.selectedSource=c.page;session.selectedCollection=preview;session.selectedScript=null
             val ui=characters?:CharactersUi(a)
             closeForHandoff()
@@ -334,7 +334,7 @@ internal class HomebrewBrowseUi(
             else store.fetchSelectedScript(c.page)
         request.whenComplete{script,error->a.runOnUiThread{
             if(!l.isAttachedToWindow)return@runOnUiThread
-            if(error!=null||script==null){status.text="Public script export unavailable · try the source page";return@runOnUiThread}
+            if(error!=null||script==null){status.text="Script export unavailable · Open the source page";return@runOnUiThread}
             try{
                 session.selectedSource=c.page;session.selectedScript=script;session.selectedCollection=null
                 val normalized=a.data.normalizePublic(script)

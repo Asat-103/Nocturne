@@ -69,7 +69,7 @@ internal class GrimReferencePanels(private val h:MainActivity) {
         val header=h.row();header.tag="notes-drawer-header";val title=h.title("Storyteller notes",18f);header.addView(title,LinearLayout.LayoutParams(0,-2,1f));h.bindFolderHandle(title,"Notes",Runnable { openNotes() })
         if(h.adaptiveGrim() || !h.edgeSlots.containsKey("Notes")) h.appendControl(header,h.vectorButton(if(h.adaptiveGrim()) "x" else h.edgeArrow("Notes",true),"Close Storyteller notes",Runnable { openNotes() }),48,48,0)
         h.add(drawer,header,-1,48,6)
-        val e=h.edit("Private notes",h.data.notes);e.tag="storyteller-note-editor";e.contentDescription="Private notes";e.setSingleLine(false);e.gravity=Gravity.TOP;e.inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE;e.imeOptions=EditorInfo.IME_FLAG_NO_EXTRACT_UI;e.setHorizontallyScrolling(false);e.isVerticalScrollBarEnabled=false
+        val e=h.edit("Private Notes",h.data.notes);e.tag="storyteller-note-editor";e.contentDescription="Private Notes";e.setSingleLine(false);e.gravity=Gravity.TOP;e.inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE;e.imeOptions=EditorInfo.IME_FLAG_NO_EXTRACT_UI;e.setHorizontallyScrolling(false);e.isVerticalScrollBarEnabled=false
         val editor=h.vertical();editor.isFocusableInTouchMode=true
         val toolbar=h.row();toolbar.tag="notes-edit-actions";toolbar.gravity=Gravity.CENTER_VERTICAL
         val target=maxOf(dp(48),h.touchSize())
@@ -249,7 +249,7 @@ internal class GrimReferencePanels(private val h:MainActivity) {
                 is ReferenceItem.Heading->{
                     val view=(convertView as? TextView)?:if(compact)h.text("",12f,GOLD,true)else h.title("",16f)
                     view.text=item.text;view.setCompoundDrawables(null,null,null,null)
-                    if(!compact&&CharacterTypeArtwork.applyHeader(view,item.text,h.dp(22f),h.dp(5f)))view.gravity=Gravity.CENTER_VERTICAL
+                    if(CharacterTypeArtwork.applyHeader(view,item.text,h.dp(if(compact)23f else 30f),h.dp(6f)))view.gravity=Gravity.CENTER_VERTICAL
                     view.setPadding(0,h.dp(if(compact)2f else 8f),0,h.dp(3f));view
                 }
                 is ReferenceItem.Copy->{

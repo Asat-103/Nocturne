@@ -41,7 +41,7 @@ public class HomebrewControllerParity {
         View prev=desc(layout(a),"Previous Homebrew page");Assert.assertTrue(prev.isEnabled());prev.performClick();layout(a);Assert.assertEquals(1,session.page);
         View grid=desc(layout(a),"Homebrew view:");Assert.assertNotNull(grid);grid.performClick();layout(a);Assert.assertTrue(session.grid);capture(a,"03-grid");
         desc(layout(a),"Homebrew view:").performClick();layout(a);Assert.assertFalse(session.grid);
-        EditText search=(EditText)desc(layout(a),"Search Homebrew names");Assert.assertNotNull(search);search.setText("Fixture role 10");layout(a);
+        EditText search=(EditText)desc(layout(a),"Search names, abilities, creators or tags");Assert.assertNotNull(search);search.setText("Fixture role 10");layout(a);
         Assert.assertEquals("Fixture role 10",session.filter.search);Assert.assertEquals(1,session.page);capture(a,"04-search");
         search.setText("");layout(a);
         ListView list=(ListView)type(layout(a),CharactersUi.CatalogueList.class);Assert.assertNotNull(list);list.setSelectionFromTop(7,0);layout(a);layout(a);int before=list.getFirstVisiblePosition();Assert.assertTrue("fixture actual first row "+before,before>0);Assert.assertEquals("session captures native position",before,session.first);

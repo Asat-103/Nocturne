@@ -341,7 +341,7 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
         private var activePointer=-1
         init{
             isFocusable=true;isClickable=true
-            contentDescription="Visual arrangement editor. Drag Seat 1 or the top-left rotation grip across the preview to rotate. Drag the bottom-right stretch grip to resize. Swipe elsewhere to scroll."
+            contentDescription="Drag Seat 1 or the rotation handle to rotate the arrangement. Drag the stretch handle to resize. Swipe outside the preview to scroll."
             setBackground(h.bg(MainActivity.PANEL,MainActivity.LINE,12f))
         }
         override fun onDraw(canvas:Canvas){

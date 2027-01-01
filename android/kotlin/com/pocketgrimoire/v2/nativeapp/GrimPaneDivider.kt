@@ -24,7 +24,7 @@ internal class GrimPaneDivider(
     private var fraction=defaultWeight/(1f+defaultWeight)
     init{
         tag="grim-pane-divider";isClickable=true;isFocusable=true
-        contentDescription="Resize playing surface and Storyteller panel. Tap to change or drag."
+        contentDescription="Resize the Grimoire and Storyteller panel. Tap to switch focus or drag to adjust."
         setOnClickListener {
             host.haptic()
             setFraction(if(fraction<.42f)defaultWeight/(1f+defaultWeight)else .34f)

@@ -66,7 +66,7 @@ public class ReminderTray05 {
     Assert.assertTrue(search.performAccessibilityAction(0x1085701,null));layout(a);Assert.assertEquals(View.VISIBLE,scope.getVisibility());Assert.assertEquals(0,search.length());
     EditText custom=(EditText)tagged(a,"custom-reminder-field");TextView add=(TextView)tagged(a,"custom-reminder-add");
     View done=tagged(a,"reminder-done");Assert.assertEquals(View.VISIBLE,done.getVisibility());Assert.assertEquals(View.GONE,custom.getVisibility());
-    Assert.assertEquals("Custom reminder",add.getContentDescription());int before=a.data.orphan.size();
+    Assert.assertEquals("Custom Reminder",add.getContentDescription());int before=a.data.orphan.size();
     add.performClick();layout(a);Assert.assertEquals(View.GONE,done.getVisibility());Assert.assertEquals(View.VISIBLE,custom.getVisibility());
     View footer=tagged(a,"reminder-footer");
     Assert.assertTrue("Custom entry comes before weighted list while keyboard is shown",footer.getTop()<=scroll.getTop());
@@ -83,7 +83,7 @@ public class ReminderTray05 {
 
     custom.setText("   ");Assert.assertEquals("Cancel custom reminder",add.getContentDescription());
     custom.setText("Alpha QA marker");Assert.assertEquals("Confirm custom reminder",add.getContentDescription());snap(a,label+"-ready");
-    add.performClick();idle(150);layout(a);Assert.assertEquals(before+1,a.data.orphan.size());Assert.assertEquals("Alpha QA marker",a.data.orphan.get(before).text);Assert.assertEquals("",custom.getText().toString());Assert.assertEquals("Custom reminder",add.getContentDescription());
+    add.performClick();idle(150);layout(a);Assert.assertEquals(before+1,a.data.orphan.size());Assert.assertEquals("Alpha QA marker",a.data.orphan.get(before).text);Assert.assertEquals("",custom.getText().toString());Assert.assertEquals("Custom Reminder",add.getContentDescription());
     Assert.assertEquals(View.VISIBLE,done.getVisibility());Assert.assertEquals(View.GONE,custom.getVisibility());
     View recent=tagged(a,"reminder-recents");Assert.assertEquals(View.VISIBLE,recent.getVisibility());
     HorizontalScrollView recentScroll=(HorizontalScrollView)tagged(a,"reminder-recents-scroll");

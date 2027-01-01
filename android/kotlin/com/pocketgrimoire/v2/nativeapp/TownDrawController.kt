@@ -64,9 +64,9 @@ internal abstract class TownDrawController(h:MainActivity):LinkedTownController(
         add(c,heading("Draw tokens · $drawn/${g.lockedCount()}",17),-2,8)
         val own=ownSeat(g)
         if(st||own!=null){
-            note(c,if(st)"Watch players draw in the shared token tray." else if(own!!.claimed())"Your draw is complete." else "Choose one concealed token in the shared tray.")
+            note(c,if(st)"Watch players draw their tokens." else if(own!!.claimed())"Your draw is complete." else "Choose one concealed token in the shared tray.")
             primary(c,action("Open draw","book-open",true){drawDismissedGame=null;openRemoteDraw(g)})
-        }else note(c,"You are not seated in this game.")
+        }else note(c,"You don't have a seat in this game.")
         add(squareBody!!,c,-2,10);showSeats(g,false)
         if((st||own!=null)&&g.gameId()!=drawDismissedGame)openRemoteDraw(g)
     }
@@ -113,16 +113,16 @@ internal abstract class TownDrawController(h:MainActivity):LinkedTownController(
         if(footerKey==remoteFooterSignature)return
         remoteFooterSignature=footerKey;footer.removeAllViews()
         when{
-            !synced->note(footer,"Waiting for the Storyteller. The last synchronized tokens are shown.")
+            !synced->note(footer,"Waiting for the Storyteller. Showing the last synced tokens.")
             st->{
-                val order=action("Arrange seating","users",false){editSeatOrder(game())}
+                val order=action("Arrange Seats","users",false){editSeatOrder(game())}
                 order.isEnabled=!commandPending;order.alpha=if(order.isEnabled)1f else .45f;primary(footer,order);add(footer,View(h),7,0)
                 val all=g.availableTokens().isEmpty()
-                val start=action("Start night one","moon-star",true){val fresh=game();send(StartGame(fresh.gameId(),fresh.revision())){closeRemoteDraw(false);openNormalGrim(game())}}
+                val start=action("Start First Night","moon-star",true){val fresh=game();send(StartGame(fresh.gameId(),fresh.revision())){closeRemoteDraw(false);openNormalGrim(game())}}
                 start.isEnabled=all&&!commandPending;start.alpha=if(all&&!commandPending)1f else .45f;primary(footer,start);add(footer,View(h),7,0)
             }
-            mineComplete->note(footer,"Wait for the Storyteller. Your role will not be shown again.")
-            !secure->note(footer,"Nearby private token route is not ready. Ask the Storyteller to reconnect or deal in person.")
+            mineComplete->note(footer,"Your role won't be shown again. Wait for the Storyteller.")
+            !secure->note(footer,"The draw isn't connected yet. Ask the Storyteller to reconnect or deal in person.")
             commandPending->note(footer,"Claiming your token…")
             eligible&&!prepared->{
                 note(footer,"Preparing private draw…")
@@ -155,9 +155,9 @@ internal abstract class TownDrawController(h:MainActivity):LinkedTownController(
             try{
                 if(g.gameId()==result.receipt().gameId()&&requestedTown==townId&&requestedGame==selectedGame){claimedGame=g.gameId();acknowledgedSlots.add(result.receipt().tokenId())}
                 if(requestedTown==townId&&requestedGame==selectedGame&&route==2){squareSignature="";refreshSquare();refreshChat(false)}
-                if(reveal==null){h.toast("Your draw is recorded. Ask the Storyteller if the reveal was missed.");return@Consumer}
+                if(reveal==null){h.toast("Your draw is saved. Ask the Storyteller privately if you missed the reveal.");return@Consumer}
                 val remaining=minOf(maxOf(0,tapped+EphemeralReveal.REVEAL_MILLIS-SystemClock.elapsedRealtime()),reveal.remainingMillis())
-                if(remaining<=0||epoch!=revealEpoch||!foreground||requestedTown!=townId||requestedGame!=selectedGame||route!=2||remoteDrawOverlay==null){h.toast("Your draw is recorded. Ask the Storyteller for a private reminder.");return@Consumer}
+                if(remaining<=0||epoch!=revealEpoch||!foreground||requestedTown!=townId||requestedGame!=selectedGame||route!=2||remoteDrawOverlay==null){h.toast("Your draw is saved. Ask the Storyteller privately if you need a reminder.");return@Consumer}
                 idChars=reveal.copyRoleId();labelChars=reveal.copyRoleLabel()
                 val deadline=minOf(tapped+EphemeralReveal.REVEAL_MILLIS,SystemClock.elapsedRealtime()+reveal.remainingMillis())
                 if(deadline>SystemClock.elapsedRealtime())showOneShot(String(idChars),String(labelChars),reveal.team(),g.script(),number,startX,startY,startSize,deadline)

@@ -2,7 +2,7 @@
 
 Seven transparent user-supplied Generic_*.png images (400 × 400) were provided specifically for Nocturne's type headers and tile accents. Their motifs correspond to the app's existing generic character art; original colours are preserved, including the Traveller's dual alignment. This entry records the supplied source and transformation, not an independent determination of artwork rights.
 
-Packed in `packs/character-types.zip`; original alpha bounds are cropped, downsampled with Lanczos to a maximum 138px artwork dimension, padded by three transparent pixels, and encoded as lossless WebP. The source PNGs are not duplicated. The pack totals 200,392 bytes and is verified through the normal build checksum manifest.
+Packed in `packs/character-types.zip`; original alpha bounds are cropped, retained at the supplied source resolution, padded by three transparent pixels, and encoded as high-quality WebP with alpha. The source PNGs are not duplicated. The pack totals 182,906 bytes and is verified through the normal build checksum manifest.
 
 | Type | Supplied source SHA-256 | Packed dimensions |
 |---|---|---|

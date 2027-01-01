@@ -478,7 +478,7 @@ internal class PlayerPanelController(private val h:MainActivity){
             managerWeight(roleActions,managerAction("refresh-cw","Change role","Change role",Runnable{
                 picker("Change character",townUi?.linkedRoleOptions(p)?:data.scriptRoles(),Consumer{role->
                     changeRole(p,role,refreshAll);dismissUserSheet()
-                })
+                },allowOffScript=townUi?.linked()!=true)
             }))
             managerWeight(roleActions,managerAction("arrow-left-right","Swap roles","Swap roles",Runnable{swap(index,refreshAll)}))
             managerWeight(roleActions,managerAction("user-round","Shown role","Shown role",Runnable{
@@ -510,7 +510,7 @@ internal class PlayerPanelController(private val h:MainActivity){
             }))
             add(list,placement,-1,60,5);groups["placement"]=listOf(placeLine,placement)
             sectionLine(list,"Player notes","notebook-pen",5);val notesLine=list.getChildAt(list.childCount-1)
-            val notes=edit("Private player notes",p.notes);notes.setSingleLine(false);notes.minHeight=dp(58f);notes.gravity=Gravity.TOP or Gravity.START
+            val notes=edit("Private Player Notes",p.notes);notes.setSingleLine(false);notes.minHeight=dp(58f);notes.gravity=Gravity.TOP or Gravity.START
             watch(notes,Consumer{value->p.notes=value;data.save()});val notesField=KeyboardDoneField.wrap(this,notes,"Finish editing player notes",true)
             add(list,notesField,-1,72,4);groups["notes"]=listOf(notesLine,notesField)
             val divider=View(this);divider.setBackgroundColor(LINE);add(list,divider,-1,1,12)
@@ -535,7 +535,7 @@ internal class PlayerPanelController(private val h:MainActivity){
             indices.add(i);choices.add(data.players[i].name+" • "+data.role(data.players[i].roleId)!!.name)
         }
         if(indices.isEmpty())return@with
-        chooseSheet("Swap character tokens",choices.toTypedArray(),Consumer<Int>{which->
+        chooseSheet("Swap Character Tokens",choices.toTypedArray(),Consumer<Int>{which->
             data.checkpoint();val a=data.players[index];val b=data.players[indices[which]]
             a.history.add(a.roleId);b.history.add(b.roleId)
             val actual=a.roleId;val shown=a.perceived;a.roleId=b.roleId;a.perceived=b.perceived;b.roleId=actual;b.perceived=shown
@@ -543,24 +543,27 @@ internal class PlayerPanelController(private val h:MainActivity){
             if(changed!=null){changed.run();dismissUserSheet()}else closeSheet()
         },Runnable{open(index)})
     }
-    fun picker(caption:String,roles:List<GrimoireData.Role>,pick:Consumer<GrimoireData.Role>)=with(h){
+    @JvmOverloads fun picker(caption:String,roles:List<GrimoireData.Role>,pick:Consumer<GrimoireData.Role>,allowOffScript:Boolean=true)=with(h){
         openBottom(caption,740,Consumer { l->
             val controls=row();val filter=edit("Find character","")
             controls.addView(filter,LinearLayout.LayoutParams(0,dp(48f),1f));val list=vertical();var all=false
+            // A local game can always change a role to a Traveller. A linked Town
+            // must preserve its remote regular/Traveller seat contract.
+            val current=(if(allowOffScript)roles+data.roles.values.filter{it.team=="traveller"} else roles).distinctBy{it.id}
             val render=Runnable{
                 list.removeAllViews();val q=filter.text.toString().lowercase(Locale.US)
-                val selected=(if(all)data.roles.values else roles).filter{GrimoireData.playerRole(it)&&it.name.lowercase(Locale.US).contains(q)}
+                val selected=(if(all&&allowOffScript)data.roles.values else current).filter{GrimoireData.playerRole(it)&&it.name.lowercase(Locale.US).contains(q)}
                 for(i in 0..4){
                     val team=selected.filter{it.team==GrimoireData.TEAMS[i]};if(team.isEmpty())continue
                     section(list,teamLabel(i));panelPickerRows(list,team,Consumer<GrimoireData.Role>{role->
-                        if(role.id !in data.scriptIds&&role.team!="traveller")confirm("Use off-script character ${role.name}?",Runnable{pick.accept(role)})
+                        if(role.id !in data.scriptIds&&role.team!="traveller")confirm("Use ${role.name}, which isn't on this script?",Runnable{pick.accept(role)})
                         else pick.accept(role)
                     })
                 }
             }
             appendControl(controls,panelPickerViewButton(render),144,48,6);add(l,controls,-1,48,6)
-            val scopeButton=pill("Current script",false,Runnable{});scopeButton.setOnClickListener{all=!all;scopeButton.text=if(all)"All roles" else "Current script";render.run()}
-            add(l,scopeButton,-1,48,6);watch(filter,Consumer{render.run()});render.run();l.addView(scroll(list),LinearLayout.LayoutParams(-1,0,1f))
+            val scopeButton=pill("Script & Travellers",false,Runnable{});scopeButton.setOnClickListener{all=!all;scopeButton.text=if(all)"All Characters" else "Script & Travellers";render.run()}
+            if(allowOffScript)add(l,scopeButton,-1,48,6);watch(filter,Consumer{render.run()});render.run();l.addView(scroll(list),LinearLayout.LayoutParams(-1,0,1f))
         })
     }
     fun ensureDisguise(p:GrimoireData.Player):Unit=with(h){

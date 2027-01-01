@@ -165,7 +165,7 @@ internal class PullRailGeometry(private val h:MainActivity){
     fun showHint(id:String,rawX:Float,rawY:Float)=with(h){
         val rail=folderRail?:return@with;clearHint();val margin=dp(8f)
         val w=maxOf(1,minOf(dp(148f),railWidth()-2*margin));val height=maxOf(1,minOf(dp(36f),railHeight()-2*margin))
-        val hint=text("Move pull tab",11f,TEXT,false);movingPullHint=hint
+        val hint=text("Move Pull Tab",11f,TEXT,false);movingPullHint=hint
         hint.setSingleLine(true);fitLine(hint,9f,11f);IconGlyph.apply(hint,"grip-vertical",GOLD,17,true)
         hint.gravity=Gravity.CENTER;hint.setPadding(dp(8f),dp(2f),dp(8f),dp(2f));hint.background=bg(SURFACE,GOLD,10f)
         hint.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;hint.isClickable=false;hint.rotation=0f

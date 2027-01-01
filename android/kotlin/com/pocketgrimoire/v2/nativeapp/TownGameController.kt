@@ -146,7 +146,7 @@ internal abstract class TownGameController(h:MainActivity):TownDrawController(h)
                 add(copy,label(name,14,MainActivity.GOLD),-2,3);add(copy,label(ability,12,MainActivity.TEXT),-2,4)
                 line.addView(copy,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=h.dp(8f)});add(body,line,-2,8)
             }
-            if(ref.roster().isEmpty())note(body,"Public script reference unavailable for this older local game.")
+            if(ref.roster().isEmpty())note(body,"Script reference unavailable for this saved game.")
             scroll(l,body);primary(l,action("Done","check",true,h::dismissUserSheet))
         }
     }
@@ -170,11 +170,11 @@ internal abstract class TownGameController(h:MainActivity):TownDrawController(h)
     }
     private fun createGame(){
         val target=townId;val sender=client
-        if(target==null||sender==null||sender!==nearby||!sender.canCreateGame(target)||linked()){h.toast("Finish the current Grimoire before starting another game.");return}
+        if(target==null||sender==null||sender!==nearby||!sender.canCreateGame(target)||linked()){h.toast("Finish the current game before starting another.");return}
         val choices=scripts()
         h.openBottom("Start nearby game",650){l->
-            val body=col();val title=h.edit("Game name","");title.filters=arrayOf(InputFilter.LengthFilter(120));add(body,title,53,12);section(body,"Choose script")
-            if(choices.any{!supportsTownScript(it)})note(body,"Scripts with unsupported, incomplete, or modified official character definitions work in the local Grimoire only.")
+            val body=col();val title=h.edit("Game Name","");title.filters=arrayOf(InputFilter.LengthFilter(120));add(body,title,53,12);section(body,"Choose script")
+            if(choices.any{!supportsTownScript(it)})note(body,"Scripts with unsupported, incomplete or modified official character definitions are available for in-person play only.")
             for(ref in choices){
                 val supported=supportsTownScript(ref);val item=h.row();item.setPadding(h.dp(5f),h.dp(4f),h.dp(5f),h.dp(4f));item.background=h.bg(MainActivity.SURFACE,MainActivity.LINE,10f)
                 item.addView(ScriptIdentity.header(h,ref.title()),LinearLayout.LayoutParams(0,h.dp(53f),1f))
@@ -223,14 +223,14 @@ internal abstract class TownGameController(h:MainActivity):TownDrawController(h)
             for(archive in current.gameHistory(target))if(archive.gameId()==selectedGame){
                 add(body,archiveCard(archive),-2,9);if(current===nearby)addCompletedActions(body,current,target);return
             }
-            val waiting=sectionCard();add(waiting,heading(if(nearbyHost&&current===nearby)"Start a nearby game" else "Waiting for game",17),-2,7)
+            val waiting=sectionCard();add(waiting,heading(if(nearbyHost&&current===nearby)"Start a Nearby Game" else "Waiting for game",17),-2,7)
             if(nearbyHost&&current===nearby){
                 primary(waiting,action("Choose script","book-open",true,::createGame))
                 if(current is BrowserGameHost){add(waiting,action("Invite players","scan-qr",false,::showNearbyQr),48,7);if(townWorkspaceWide()){val members=sectionCard();members.tag="town-participants";meetupMembers(members,current,null);pendingGuests(members,current,null);add(body,members,-2,9)}
                     else {meetupMembers(waiting,current,null);pendingGuests(waiting,current,null)}}
-                add(waiting,View(h),7,0);primary(waiting,action("Close nearby table","x",false){h.confirm("Close the nearby table?"){closeNearbySession(true)}});add(body,waiting,-2,9);return
+                add(waiting,View(h),7,0);primary(waiting,action("Close Town","x",false){h.confirm("Close the nearby table?"){closeNearbySession(true)}});add(body,waiting,-2,9);return
             }
-            note(waiting,"The Storyteller must be nearby before this game can synchronize.")
+            note(waiting,"Waiting for the Storyteller to reconnect…")
             primary(waiting,action("Refresh","rotate-cw",false){(client as? RemoteTownClient)?.refreshAsync()?.exceptionally{null};squareSignature="";refreshSquare()});add(body,waiting,-2,9);return
         }
         val g=pinned.get();val st=isST(g)
@@ -242,7 +242,7 @@ internal abstract class TownGameController(h:MainActivity):TownDrawController(h)
         phase.gravity=Gravity.END or Gravity.CENTER_VERTICAL;h.fitLine(phase,9f,11f);stateRow.addView(phase,LinearLayout.LayoutParams(h.dp(88f),h.dp(33f)).apply{leftMargin=h.dp(8f)});add(hero,stateRow,35,0);add(body,hero,-2,9)
         if(!synchronizedGame){
             if(remoteDrawOverlay!=null&&g.stage()==Stage.DRAWING)updateRemoteDraw(g)
-            val wait=sectionCard();add(wait,label("Waiting for Storyteller",14,MainActivity.GOLD),-2,4);note(wait,"Showing the last synchronized public state. Game actions are unavailable until the connection returns.");add(body,wait,-2,9)
+            val wait=sectionCard();add(wait,label("Waiting for Storyteller",14,MainActivity.GOLD),-2,4);note(wait,"Showing the last synced state. Reconnect to continue.");add(body,wait,-2,9)
             if(g.stage()==Stage.PLAYING)showSeats(g,true);return
         }
         when(g.stage()){Stage.JOINING->joining(g,st);Stage.LOCKED->preparing(g,st);Stage.DRAWING->drawing(g,st);else->playing(g,st)}
@@ -254,7 +254,7 @@ internal abstract class TownGameController(h:MainActivity):TownDrawController(h)
         else if(nearbyHost)primary(options,action("Start another game","plus",true){nearbyGame=null;selectedGame=null;createGame()})
         add(options,View(h),7,0)
         if(nearbyHost&&current is BrowserGameHost){add(options,action("Invite players","scan-qr",false,::showNearbyQr),48,4);meetupMembers(options,current,null);pendingGuests(options,current,null)}
-        primary(options,action(if(nearbyHost)"Close town" else "Leave nearby table","x",false){if(LOCAL_ONLY&&nearbyHost)h.confirm("Has everyone seen the finished results? Closing ends the connection."){closeNearbySession(true)}else closeNearbySession(true)});add(body,options,-2,9)
+        primary(options,action(if(nearbyHost)"Close town" else "Leave nearby table","x",false){if(LOCAL_ONLY&&nearbyHost)h.confirm("Close the Town? Players will no longer be able to see the results."){closeNearbySession(true)}else closeNearbySession(true)});add(body,options,-2,9)
     }
     private fun joining(g:GameView,st:Boolean){
         val c=sectionCard();add(c,heading("Players · ${g.seats().size}",17),-2,8)
@@ -262,16 +262,16 @@ internal abstract class TownGameController(h:MainActivity):TownDrawController(h)
             primary(c,action("Show join QR","scan-qr",true,::showNearbyQr));add(c,View(h),7,0)
             val valid=g.seats().size>=5&&g.seats().size<=(if(g.script().kind()==ScriptKind.TEENSYVILLE)7 else 20)
             val lock=action("Lock ${g.seats().size} players","check",true){send(LockGame(g.gameId(),g.revision(),g.seats().size))};lock.isEnabled=valid;lock.alpha=if(valid)1f else .42f;primary(c,lock)
-            if(!valid)note(c,"At least five players must join before the count can lock.");add(c,View(h),7,0);add(c,action("Cancel game","x",false){cancelGame(g)},48,0)
+            if(!valid)note(c,"At least five players must join before locking the player count.");add(c,View(h),7,0);add(c,action("Cancel game","x",false){cancelGame(g)},48,0)
         }else primary(c,action(if(ownSeat(g)==null)"Join game" else "Leave game",if(ownSeat(g)==null)"plus" else "x",ownSeat(g)==null){send(if(ownSeat(g)==null)JoinGame(g.gameId())else LeaveGame(g.gameId()))})
         val body=squareBody!!;add(body,c,-2,10)
         val browser=nearby as? BrowserGameHost;if(st&&browser!=null){val membership=sectionCard();membership.tag="town-participants";pendingGuests(membership,browser,g);meetupMembers(membership,browser,g);add(body,membership,-2,10)}
-        val players=sectionCard();players.tag="town-participants";for(s in g.seats())add(players,seatLine(s,false),-2,4);if(g.seats().isEmpty())note(players,"Waiting for players to scan the nearby game QR.");add(body,players,-2,10)
+        val players=sectionCard();players.tag="town-participants";for(s in g.seats())add(players,seatLine(s,false),-2,4);if(g.seats().isEmpty())note(players,"Waiting for players to join…");add(body,players,-2,10)
     }
     private fun preparing(g:GameView,st:Boolean){
         val split=standardSplit(g.lockedCount(),g.script().kind());val c=sectionCard();add(c,heading("Locked · ${g.lockedCount()} players",17),-2,5);add(c,distribution(split),58,7)
-        if(st){val target=townId?:return;val grim=client!!.storytellerSnapshot(target,g.gameId());primary(c,action(if(grim.selectedBag().isEmpty())"Prepare bag" else "Edit selected bag","book-open",true){openNormalGrim(g)});add(c,View(h),7,0);add(c,action("Arrange seating","users",false){editSeatOrder(game())},48,7);add(c,action("Cancel game","x",false){cancelGame(g)},48,0)}
-        else note(c,"The Storyteller is preparing the concealed tokens.")
+        if(st){val target=townId?:return;val grim=client!!.storytellerSnapshot(target,g.gameId());primary(c,action(if(grim.selectedBag().isEmpty())"Prepare bag" else "Edit selected bag","book-open",true){openNormalGrim(g)});add(c,View(h),7,0);add(c,action("Arrange Seats","users",false){editSeatOrder(game())},48,7);add(c,action("Cancel game","x",false){cancelGame(g)},48,0)}
+        else note(c,"The Storyteller is preparing the tokens.")
         add(squareBody!!,c,-2,10);showSeats(g,false)
     }
     /** The draft contains public peer IDs only. Submit one revision-checked
@@ -281,8 +281,8 @@ internal abstract class TownGameController(h:MainActivity):TownDrawController(h)
         val target=townId?:return;val gameId=g.gameId();val prior=g.seats().map{it.peerId()}
         val publicSeats=g.seats().associateBy{it.peerId()}
         var draft=prior.toList()
-        h.openBottom("Arrange seating",760){panel->
-            note(panel,"Drag players into clockwise order, beginning with seat 1 at the top. Token claims and roles stay with their players.")
+        h.openBottom("Arrange Seats",760){panel->
+            note(panel,"Drag players into clockwise seat order, starting at Seat 1. Roles stay with their players.")
             val numbers=HashMap<String,TextView>();val rows=HashMap<String,LinearLayout>()
             fun refreshNumbers(){for((i,id) in draft.withIndex()){
                 val key=id.toString();numbers[key]?.text=(i+1).toString()
@@ -301,10 +301,10 @@ internal abstract class TownGameController(h:MainActivity):TownDrawController(h)
             refreshNumbers();panel.addView(h.scroll(col().apply{addView(reorder,LinearLayout.LayoutParams(-1,-2))}),LinearLayout.LayoutParams(-1,0,1f))
             val buttons=h.row();h.weighted(buttons,action("Cancel","x",false,h::dismissUserSheet),3)
             h.weighted(buttons,action("Save order","check",true) save@{
-                if(target!=townId||gameId!=selectedGame||commandPending||!currentLinkReady()){h.toast("Wait for Town synchronization");return@save}
+                if(target!=townId||gameId!=selectedGame||commandPending||!currentLinkReady()){h.toast("Waiting for Town to sync…");return@save}
                 val fresh=selected().orElse(null)
                 if(fresh==null||!isST(fresh)||fresh.stage() !in listOf(Stage.LOCKED,Stage.DRAWING)||fresh.seats().map{it.peerId()}.toSet()!=prior.toSet()){
-                    h.toast("Players or game changed. Reopen seating to review.");return@save
+                    h.toast("The players or game have changed. Reopen seat order to review.");return@save
                 }
                 val current=fresh.seats().map{it.peerId()}
                 if(draft==current){h.dismissUserSheet();return@save}
@@ -325,19 +325,19 @@ internal abstract class TownGameController(h:MainActivity):TownDrawController(h)
             if(sender!==nearby||target!=townId||generation!=nearbyGeneration){commandPending=false;return@Consumer}
             complete(sender.submitAsync(target,CreateGame(name,ref)),Consumer{r->
                 commandPending=false
-                if(target==townId&&sender===nearby){if(r is Receipt&&r.gameId()!=null)selectGame(r.gameId())else restoreSelection();h.closeSheet();if(route==2&&pages.peekLast()===squarePage)refreshSquare()else showSquare();if(missing>0)h.toast("Some character artwork is unavailable offline; names still work.")}
+                if(target==townId&&sender===nearby){if(r is Receipt&&r.gameId()!=null)selectGame(r.gameId())else restoreSelection();h.closeSheet();if(route==2&&pages.peekLast()===squarePage)refreshSquare()else showSquare();if(missing>0)h.toast("Some character artwork is unavailable offline. Character names are still available.")}
             },Runnable{commandPending=false})
         }
         if(sender !is BrowserGameHost){submit.accept(0);return}
-        val local=script(ref);val copy=try{local?.let{JSONArray(it.toString())}}catch(_:Exception){commandPending=false;h.toast("Unable to prepare this script");return}
+        val local=script(ref);val copy=try{local?.let{JSONArray(it.toString())}}catch(_:Exception){commandPending=false;h.toast("Couldn't prepare this script");return}
         val official=HashSet(h.data.official.keys);val app=h.applicationContext
         CompletableFuture.supplyAsync{TownPublicRoleArt.collect(app,copy,official)}.thenCompose{first->
             if(first.unavailable()==0)CompletableFuture.completedFuture(first)
             else{val ready=CompletableFuture<Void>();Handler(Looper.getMainLooper()).postDelayed({ready.complete(null)},5000);RoleArtwork.prewarmScript(h.data,copy).whenComplete{_,_->ready.complete(null)};ready.thenApplyAsync{TownPublicRoleArt.collect(app,copy,official)}}
         }.whenComplete{art,error->h.runOnUiThread done@{
             if(sender!==nearby||target!=townId||generation!=nearbyGeneration){commandPending=false;return@done}
-            if(error!=null||art==null){commandPending=false;h.toast("Unable to prepare saved character artwork. Try again.");return@done}
-            try{sender.preparePublicRoleArt(ref,art.images());submit.accept(art.unavailable())}catch(_:RuntimeException){commandPending=false;h.toast("Unable to prepare saved character artwork.")}
+            if(error!=null||art==null){commandPending=false;h.toast("Couldn't prepare the saved character artwork. Try again.");return@done}
+            try{sender.preparePublicRoleArt(ref,art.images());submit.accept(art.unavailable())}catch(_:RuntimeException){commandPending=false;h.toast("Couldn't prepare the saved character artwork")}
         }}
     }
     private fun savedScriptRole(ref:ScriptRef,id:String):GrimoireData.Role?{
@@ -349,13 +349,13 @@ internal abstract class TownGameController(h:MainActivity):TownDrawController(h)
         var r=h.data.role(id);if(r==null&&selected().isPresent)r=savedScriptRole(selected().get().script(),id);return roleArt(r,label,team,size)
     }
     private fun roleArt(role:GrimoireData.Role?,label:String,team:Team?,size:Int):View{
-        if(role!=null){val art=ImageView(h);art.setImageBitmap(h.data.roleArtAt(role,if(team==Team.DEMON||team==Team.MINION)"evil" else "good",h.dp(size.toFloat())))
-            if(art.drawable==null)RoleArtwork.watch(art,h.data,role);art.scaleType=ImageView.ScaleType.FIT_CENTER;(art.drawable as? BitmapDrawable)?.isFilterBitmap=true;ArtworkDesaturation.apply(art,h.data.grayscaleIcons);art.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;return art}
+        if(role!=null){val art=ImageView(h);val bitmap=h.data.roleArtAt(role,if(team==Team.DEMON||team==Team.MINION)"evil" else "good",h.dp(size.toFloat()))
+            if(bitmap!=null)art.setImageBitmap(bitmap)else RoleArtwork.watch(art,h.data,role);art.scaleType=ImageView.ScaleType.FIT_CENTER;(art.drawable as? BitmapDrawable)?.isFilterBitmap=true;ArtworkDesaturation.apply(art,h.data.grayscaleIcons);art.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;return art}
         val placeholder=heading(label.substring(0,minOf(1,label.length)),22);placeholder.gravity=Gravity.CENTER;placeholder.background=h.bg(MainActivity.RAISED,MainActivity.LINE,12f);return placeholder
     }
     private fun cancelGame(g:GameView){
         val target=townId?:return;val gameId=g.gameId()
-        h.confirm("Cancel this game? Earlier saved games are retained."){
+        h.confirm("Cancel this game? Previously saved games will stay unchanged."){
             if(target==townId&&gameId==selectedGame){
                 val fresh=client!!.game(target,gameId).orElseThrow()
                 send(CancelGame(fresh.gameId(),fresh.revision())){
@@ -386,8 +386,8 @@ internal abstract class TownGameController(h:MainActivity):TownDrawController(h)
             if(game==null||game.stage()==Stage.JOINING||traveller!=null){
                 val late=traveller!=null
                 h.appendControl(row,h.vectorButton("x",if(late)"Remove Traveller ${member.displayName()}" else "Remove member ${member.displayName()}"){
-                    h.confirm(if(late)"Remove this Traveller from this game? They stay in the town." else "Remove this member from the town?") confirm@{
-                        if(commandPending||syncing||phasePending){h.toast("Wait for Town synchronization");return@confirm}
+                    h.confirm(if(late)"Remove this Traveller from the game? They stay in the Town." else "Remove this player from the Town?") confirm@{
+                        if(commandPending||syncing||phasePending){h.toast("Waiting for Town to sync…");return@confirm}
                         commandPending=true;suppressGrimSync=true
                         val future=if(late)browser.removeTraveller(game!!.gameId(),member.peerId())else browser.removeGuest(member.peerId())
                         future.whenComplete{_,e->h.runOnUiThread{
@@ -401,10 +401,10 @@ internal abstract class TownGameController(h:MainActivity):TownDrawController(h)
         }
     }
     private fun chooseTraveller(browser:BrowserGameHost,game:GameView,req:BrowserGameHost.GuestRequest){
-        if(commandPending||syncing||phasePending){h.toast("Wait for Town synchronization");return}
+        if(commandPending||syncing||phasePending){h.toast("Waiting for Town to sync…");return}
         if(game.seats().size>=20){h.toast("The game is full");return}
         h.openBottom("Traveller · ${req.name}",580){p->
-            val list=col();var evil=false;h.switchRow(list,"Is evil (Storyteller only)",false){evil=it};section(list,"Choose a Traveller")
+            val list=col();var evil=false;h.switchRow(list,"Evil Alignment (Storyteller Only)",false){evil=it};section(list,"Choose a Traveller")
             for(role in h.data.official.values){
                 if(!role.team.equals("traveller",ignoreCase=true))continue
                 add(list,h.roleLine(role){
@@ -447,19 +447,19 @@ internal abstract class TownGameController(h:MainActivity):TownDrawController(h)
     final override fun endGame(g:GameView){
         val target=townId?:return;val gameId=g.gameId();val sender=client?:return
         h.openBottom("End this game",390){l->
-            note(l,if(LOCAL_ONLY)"Choose the outcome. Your Grimoire is saved on this phone. Reveal roles only if you want players to see them." else "Choose the outcome. The game is saved on this phone and shared to the selected Town when messaging is available.")
+            note(l,if(LOCAL_ONLY)"Choose the outcome. Your Grimoire is saved. Reveal roles only if you want players to see them." else "Choose the outcome. The game is saved on this device and shared to the Town when connected.")
             var publish=false;h.switchRow(l,"Reveal finished Grimoire",false){publish=it}
             for(w in Winner.values()){
-                val name=when(w){Winner.GOOD->"Good wins";Winner.EVIL->"Evil wins";else->"End without a winner"}
+                val name=when(w){Winner.GOOD->"Good wins";Winner.EVIL->"Evil wins";else->"End Without a Winner"}
                 add(l,action(name,null,w!=Winner.OTHER){
-                    h.confirm(if(publish)"End game and publish all role assignments to this town?" else "End game and keep role assignments private?") confirm@{
-                        if(commandPending||syncing||phasePending){h.toast("Wait for Town synchronization");return@confirm}
+                    h.confirm(if(publish)"End the game and reveal all role assignments to this Town?" else "End the game and keep role assignments private?") confirm@{
+                        if(commandPending||syncing||phasePending){h.toast("Waiting for Town to sync…");return@confirm}
                         commandPending=true;syncing=true
                         syncNext(publish,Runnable{
                             syncing=false;val now=sender.game(target,gameId).orElseThrow()
                             complete(sender.submitAsync(target,FinishGame(now.gameId(),now.revision(),w,publish)),Consumer finished@{
                                 commandPending=false
-                                if(sender===nearby&&!saveNearbyArchives(sender,target)){h.toast("Completed game saved in the nearby session. Local history could not update; keep this table open.");h.closeSheet();squareSignature="";refreshSquare();return@finished}
+                                if(sender===nearby&&!saveNearbyArchives(sender,target)){h.toast("Game completed, but local history couldn't update. Keep the Town open and try again.");h.closeSheet();squareSignature="";refreshSquare();return@finished}
                                 if(linked()&&linkedGame==now.gameId()){suppressGrimSync=true;clearLink();if(!h.data.endActiveGame(h.data.canSaveAndEnd()))h.data.resetGame();h.data.save();suppressGrimSync=false}
                                 h.closeSheet()
                                 if(sender===nearby&&LOCAL_ONLY){nearbyGame=gameId;client=nearby;townId=target;selectedGame=gameId;route=2;h.currentHomeTab=TAB;h.showHome()}

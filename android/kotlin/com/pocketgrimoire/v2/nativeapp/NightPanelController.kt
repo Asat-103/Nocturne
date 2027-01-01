@@ -295,8 +295,8 @@ internal class NightPanelController(private val h:MainActivity){
         }
         if(role!=null){
             val art=ImageView(this)
-            art.setImageBitmap(data.roleArtAt(role,if(role.evil())"evil" else "good",dp(if(compact)32f else 40f)))
-            if(art.drawable==null)RoleArtwork.watch(art,data,role)
+            val bitmap=data.roleArtAt(role,if(role.evil())"evil" else "good",dp(if(compact)32f else 40f))
+            if(bitmap!=null)art.setImageBitmap(bitmap)else RoleArtwork.watch(art,data,role)
             (art.drawable as? BitmapDrawable)?.apply{isFilterBitmap=true;setAntiAlias(true)}
             art.scaleType=ImageView.ScaleType.FIT_CENTER;art.tag="v8-role-art"
             ArtworkDesaturation.apply(art,data.grayscaleIcons,dead)

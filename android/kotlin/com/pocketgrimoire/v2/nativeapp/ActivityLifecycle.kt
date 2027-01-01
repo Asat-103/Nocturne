@@ -41,7 +41,7 @@ internal class ActivityLifecycle(private val h:MainActivity) {
         h.townUi?.receiveInvite(h.intent);h.handleNotificationIntent(h.intent);h.refreshGameNotification(false)
         if(state==null && !h.data.reduceMotion) launchWordmark()
         FirstRunHelp.onLaunch(h,priorSave)
-        if(h.data.needsRecoveryNotice()) Handler(Looper.getMainLooper()).postDelayed({ if(!h.isFinishing && !h.isDestroyed && h.data.needsRecoveryNotice()) { h.toast("Saved game couldn't be restored. See Settings > Data & backups.");h.data.markRecoveryNoticeSeen() } },750)
+        if(h.data.needsRecoveryNotice()) Handler(Looper.getMainLooper()).postDelayed({ if(!h.isFinishing && !h.isDestroyed && h.data.needsRecoveryNotice()) { h.toast("Couldn't restore the saved game. Open Settings > Saved Games & Archives.");h.data.markRecoveryNoticeSeen() } },750)
     }
     fun launchWordmark() {
         if(h.root==null || h.isFinishing) return

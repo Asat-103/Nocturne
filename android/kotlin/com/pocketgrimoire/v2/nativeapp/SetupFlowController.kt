@@ -211,7 +211,7 @@ internal class SetupFlowController(private val h:MainActivity) {
     }
     fun chooseDisguise(id:String) {
         val choices=h.data.scriptRoles().filter { h.data.validDisguise(id,it.id) }
-        h.openBottom("Player-facing role",700) { l ->
+        h.openBottom("Shown Character",700) { l ->
             val controls=h.row();val search=h.edit("Find character","");controls.addView(search,LinearLayout.LayoutParams(0,dp(48),1f));val list=h.vertical()
             val render=Runnable {
                 list.removeAllViews();val q=search.text.toString().lowercase(Locale.US);val filtered=choices.filter { it.name.lowercase(Locale.US).contains(q) }
@@ -222,17 +222,17 @@ internal class SetupFlowController(private val h:MainActivity) {
     }
     fun manualSheet() {
         h.openBottom("Manual assignment",780) { l ->
-            val list=h.vertical();h.add(list,h.text("Select seats to swap roles.",13,MUTED,false),-1,-2,8)
+            val list=h.vertical();h.add(list,h.text("Choose seats to swap their roles.",13,MUTED,false),-1,-2,8)
             for((i,id) in h.data.drawOrder.withIndex()) {
                 val r=h.data.role(id)!!;val row=h.seatRoleRow(r,(i+1).toString()+". "+h.data.seats[i]) {
                     val options=Array(h.data.drawOrder.size) { j -> h.data.seats[j]+" · "+h.data.role(h.data.drawOrder[j])!!.name }
-                    h.chooseSheet("Swap seat "+(i+1),options,{ w -> Collections.swap(h.data.drawOrder,i,w);h.data.save();manualSheet() },{ manualSheet() })
+                    h.chooseSheet("Swap Seat "+(i+1),options,{ w -> Collections.swap(h.data.drawOrder,i,w);h.data.save();manualSheet() },{ manualSheet() })
                 };h.add(list,row,-1,60,5)
             }
             l.addView(h.scroll(list),LinearLayout.LayoutParams(-1,0,1f))
             h.add(l,h.pill("Confirm assignments",true) confirm@{
                 val i=h.data.drawOrder.indexOf("marionette")
-                if(i>=0) { val n=h.data.drawOrder.size;if(h.data.role(h.data.drawOrder[(i+n-1)%n])!!.team!="demon" && h.data.role(h.data.drawOrder[(i+1)%n])!!.team!="demon") { h.toast("Marionette must neighbour the Demon.");return@confirm } }
+                if(i>=0) { val n=h.data.drawOrder.size;if(h.data.role(h.data.drawOrder[(i+n-1)%n])!!.team!="demon" && h.data.role(h.data.drawOrder[(i+1)%n])!!.team!="demon") { h.toast("Marionette must sit next to the Demon.");return@confirm } }
                 h.data.dealAll();h.closeSheet();h.showBoard()
             },-1,48,5)
             h.add(l,h.pill("Cancel setup",false) { h.data.drawActive=false;h.data.manualDraw=false;h.data.drawOrder.clear();h.data.drawSlots.clear();h.data.drawChosen=false;h.data.covered=false;h.data.save();showSetup(2) },-1,48,0)

@@ -47,7 +47,7 @@ internal class ReminderTrayController(private val h:MainActivity) {
             val gridLabels=arrayOf("Small grid","Medium grid","Large grid")
             val placed=text("",13f,GOLD,false).apply{tag="reminder-count"}
             val updateCount=Runnable{
-                placed.text=(if(index>=0&&index<data.players.size)"Player reminders" else "Loose reminders")+" · "+target.size
+                placed.text=(if(index>=0&&index<data.players.size)"Player Reminders" else "Loose reminders")+" · "+target.size
             }
             updateCount.run()
             val grid=vectorButton("layout-grid",gridLabels[data.reminderGridSize]+", tap to cycle size"){}.apply{tag="reminder-view"}
@@ -166,7 +166,7 @@ internal class ReminderTrayController(private val h:MainActivity) {
             val trayScroll=scroll(list).apply{tag="reminder-scroll"}
             l.addView(trayScroll,LinearLayout.LayoutParams(-1,0,1f))
 
-            val custom=edit("Custom reminder","").apply{tag="custom-reminder-field";visibility=View.GONE;imeOptions=EditorInfo.IME_ACTION_DONE}
+            val custom=edit("Custom Reminder","").apply{tag="custom-reminder-field";visibility=View.GONE;imeOptions=EditorInfo.IME_ACTION_DONE}
             val done=pill("Done",true){
                 if(changed!=null){changed.run();dismissUserSheet()}else if(index>=0&&index<data.players.size)openPlayer(index)else closeSheet()
             }.apply{tag="reminder-done"}
@@ -187,7 +187,7 @@ internal class ReminderTrayController(private val h:MainActivity) {
                 }
                 l.requestLayout()
             }
-            val customAdd=pill("Custom",false){}.apply{tag="custom-reminder-add";contentDescription="Custom reminder"}
+            val customAdd=pill("Custom",false){}.apply{tag="custom-reminder-add";contentDescription="Custom Reminder"}
             val refreshCustom=Runnable{
                 val ready=customOpen&&custom.text.toString().trim{it<=' '}.isNotEmpty()
                 val state=if(ready)2 else if(customOpen)1 else 0
@@ -195,7 +195,7 @@ internal class ReminderTrayController(private val h:MainActivity) {
                 customAdd.text=if(customOpen)"" else "Custom";customAdd.setTextColor(if(ready)ON_ACCENT else TEXT)
                 customAdd.background=bg(if(ready)GOLD else RAISED,LINE,11f)
                 IconGlyph.apply(customAdd,if(ready)"check" else if(customOpen)"x" else "plus",if(ready)ON_ACCENT else TEXT,if(ready)22 else 18,!customOpen)
-                customAdd.contentDescription=if(ready)"Confirm custom reminder" else if(customOpen)"Cancel custom reminder" else "Custom reminder"
+                customAdd.contentDescription=if(ready)"Confirm custom reminder" else if(customOpen)"Cancel custom reminder" else "Custom Reminder"
             }
             val closeCustom=Runnable{
                 customOpen=false;keyboard?.hideSoftInputFromWindow(custom.windowToken,0);custom.clearFocus()

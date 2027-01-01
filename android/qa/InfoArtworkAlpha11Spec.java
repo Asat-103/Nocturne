@@ -73,7 +73,7 @@ public class InfoArtworkAlpha11Spec {
     }
     @Test public void createEditAndOfflinePersistence() throws Exception{
         MainActivity a=app();
-        Assert.assertEquals("Eight curated plates plus automatic/none",10,InfoEngraving.choices().size());
+        Assert.assertEquals("Twelve curated plates plus automatic/none",14,InfoEngraving.choices().size());
         TokenStudio.showHub(a,a.data);
         View hub=current(a);tap(desc(hub,"Add custom info token"));View editor=current(a);
         Assert.assertTrue(field(editor,"Front").isShown());Assert.assertFalse(field(editor,"Reverse (optional)").isShown());Assert.assertFalse(editor.findViewWithTag("info-reverse-artwork").isShown());
@@ -118,6 +118,24 @@ public class InfoArtworkAlpha11Spec {
         Assert.assertTrue("Reverse remains large and visible",artwork.getHeight()>=a.dp(96)&&inkPixels(artwork)>50);snap(root,"info-reverse-artwork");
         a.closePrivateOverlay();a.finish();
     }
+    @Test public void automaticArtworkRespectsTheDifferentGestures(){
+        Assert.assertEquals("grasp",InfoEngraving.automatic("This character selected you"));
+        Assert.assertEquals("hands",InfoEngraving.automatic("Did you vote today?"));
+        Assert.assertEquals("hands",InfoEngraving.automatic("Did you nominate today?"));
+        Assert.assertEquals("ink_question",InfoEngraving.automatic("Use your ability?"));
+    }
+    @Test public void reversibleCornerMarkDoesNotChangeMessageText(){
+        MainActivity a=app();
+        Bitmap one=Bitmap.createBitmap(180,320,Bitmap.Config.ARGB_8888);
+        Bitmap two=Bitmap.createBitmap(180,320,Bitmap.Config.ARGB_8888);
+        android.graphics.drawable.Drawable d=TokenStudio.physicalCard(a,0xff174e7a,false,"",false,"none",false);
+        android.graphics.drawable.Drawable r=TokenStudio.physicalCard(a,0xff174e7a,false,"",false,"none",true);
+        d.setBounds(0,0,180,320);r.setBounds(0,0,180,320);d.draw(new Canvas(one));r.draw(new Canvas(two));
+        int changed=0;for(int y=0;y<50;y++)for(int x=0;x<50;x++)if(one.getPixel(x,y)!=two.getPixel(x,y))changed++;
+        Assert.assertTrue("Reversible icon is visible in the top-left",changed>40);
+        Assert.assertEquals("Lower half of the surface unchanged",one.getPixel(90,250),two.getPixel(90,250));
+        one.recycle();two.recycle();a.finish();
+    }
     @Test public void everyCatalogueChoiceResolvesOffline(){
         MainActivity a=app();Set<String> ids=new HashSet<>();int images=0;
         for(InfoEngraving.Choice choice:InfoEngraving.choices()){
@@ -138,7 +156,7 @@ public class InfoArtworkAlpha11Spec {
             Assert.assertTrue("Readable native plate dimensions",Math.max(art.getWidth(),art.getHeight())>=180&&Math.min(art.getWidth(),art.getHeight())>=100);
             images++;
         }
-        Assert.assertEquals("Eight curated plates",8,images);
+        Assert.assertEquals("Twelve curated plates",12,images);
         System.out.println("Offline info artwork choices: "+images);
         a.finish();
     }

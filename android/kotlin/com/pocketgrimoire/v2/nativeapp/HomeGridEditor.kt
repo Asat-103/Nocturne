@@ -187,7 +187,7 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
                 }
                 resize.setOnClickListener{
                     val sizes=(1..6).filter{HomeGridPacking.spanWidth(it)<=columns}
-                    h.chooseSheet("Tile size",sizes.map{sizeLabel(it,columns)}.toTypedArray(),{i->changed.accept(sizes[i]);h.dismissUserSheet()},h::dismissUserSheet)
+                    h.chooseSheet("Tile Size",sizes.map{sizeLabel(it,columns)}.toTypedArray(),{i->changed.accept(sizes[i]);h.dismissUserSheet()},h::dismissUserSheet)
                 }
                 grid.bindResizeHandle(key,resize,changed)
             }

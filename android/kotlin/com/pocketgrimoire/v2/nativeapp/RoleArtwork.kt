@@ -15,7 +15,7 @@ import java.util.concurrent.CompletableFuture
 /** Main-thread registry. A role can come from an unsaved script, a panel or a board. */
 internal object RoleArtwork {
     private val main = Handler(Looper.getMainLooper())
-    private val workers = Executors.newFixedThreadPool(4) { job ->
+    private val workers = Executors.newFixedThreadPool(6) { job ->
         Thread(job, "Nocturne artwork").apply { isDaemon = true }
     }
     private data class Target(val exclusive:Boolean,val traveller:Boolean)
@@ -39,14 +39,14 @@ internal object RoleArtwork {
         if (single) unbind(view)
         if (definition == null) return
         val uri = HomebrewCatalog.firstTrustedArt(definition) ?: return
-        val key = uri.toString()
+        val key = HomebrewArtCache.canonicalOriginal(uri.toString())
         val traveller=definition.optString("team")=="traveller"
         val cache = HomebrewArtCache.get(data.context)
-        val full = HomebrewCatalog.memoryArt(key)
+        val full = HomebrewCatalog.memoryArt(uri.toString())
         if (full != null) { show(view, full,traveller); return }
         val preview = cache.hit(key)
         val retaining = HomebrewCatalog(data).pendingRetention(uri)
-        if (preview != null) { show(view, preview,traveller); if (retaining == null) return }
+        if (preview != null) { show(view, preview,traveller); return }
         if (single) bindings[view] = key
         pending[key]?.let {
             it[view] = Target(single,traveller)
@@ -65,10 +65,14 @@ internal object RoleArtwork {
                 }
             }
         }
-        // A concurrently retained script icon is shared, rather than fetched twice.
-        if (retaining != null) retaining.whenComplete { _, _ ->
-            workers.execute { finish(load(data, definition, uri, cache)) }
-        } else workers.execute { finish(load(data, definition, uri, cache)) }
+        // Visible script art should not queue behind durable saves. The source's
+        // tiny thumbnail is shared with discovery and preexisting cached art.
+        // If that fails, retention may still provide the full-size image.
+        workers.execute {
+            val bitmap=load(data,definition,uri,cache)
+            if(bitmap!=null||retaining==null)finish(bitmap)
+            else retaining.whenComplete { _, _ -> workers.execute { finish(load(data,definition,uri,cache)) } }
+        }
     }
 
     /** Selected scripts, including unsaved active games, retain their own checked art.
@@ -98,7 +102,7 @@ internal object RoleArtwork {
     private fun load(data: GrimoireData, definition: JSONObject, uri: URI, cache: HomebrewArtCache): Bitmap? {
         try {
             HomebrewCatalog.cachedArt(data.context, definition)?.let { return it }
-            if (uri.host != "menagerie.towerrangers.net") return cache.load(uri.toString(), true)
+            if (uri.host != "menagerie.towerrangers.net") return cache.loadRolePreview(uri)
             HomebrewCatalog(data).retainArtUri(uri).get()
             return HomebrewCatalog.cachedArt(data.context, definition)
         } catch (interrupted: InterruptedException) {
@@ -111,7 +115,11 @@ internal object RoleArtwork {
 
     private fun show(view: View, bitmap: Bitmap,traveller:Boolean) {
         when (view) {
-            is ImageView -> {view.setImageBitmap(if(traveller)TravellerArt.split(bitmap,null,null)else bitmap);ArtworkDesaturation.refreshedArt(view)}
+            is ImageView -> {
+                view.setImageBitmap(if(traveller)TravellerArt.split(bitmap,null,null)else bitmap)
+                (view.drawable as? android.graphics.drawable.BitmapDrawable)?.apply{isFilterBitmap=true;setAntiAlias(true)}
+                ArtworkDesaturation.refreshedArt(view)
+            }
             is HomebrewArtCache.Preview -> view.ready(if(traveller)TravellerArt.split(bitmap,null,null)else bitmap, false)
             else -> view.invalidate()
         }

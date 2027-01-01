@@ -45,7 +45,7 @@ public class HomebrewArticleKotlinParitySpec extends AlmanacVisualSpec {
   String lazy="https://www.botchomebrew.wiki/c/fixture/lazy";
   HomebrewArticle.CACHE.put(article(lazy,false));
   ui.open(lazy,"Fixture Role","townsfolk","Learn a public example.","Fixture creator","",null,null,null);
-  root=surface(a);Assert.assertNotNull(findText(root,"Live discussion is not available to the native reader yet."));Assert.assertNotNull(findText(root,"Read discussion on source"));Assert.assertNull(findText(root,"No comments yet"));
-  View status=findText(root,"Live discussion is not available to the native reader yet.");scroll(status).fullScroll(View.FOCUS_DOWN);surface(a);snap(a,"homebrew_lazy_comments");
+  root=surface(a);Assert.assertNotNull(findText(root,"Read the original article for live discussion."));Assert.assertNotNull(findText(root,"Read discussion on source"));Assert.assertNull(findText(root,"No comments yet"));
+  View status=findText(root,"Read the original article for live discussion.");scroll(status).fullScroll(View.FOCUS_DOWN);surface(a);snap(a,"homebrew_lazy_comments");
  }
 }

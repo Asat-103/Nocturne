@@ -262,13 +262,13 @@ class GrimoireData(@JvmField val context:Context) {
     }
     fun homeTabVisible(id:Int)=id==0||id==3||id==4||id==8||if(id==5)townsEnabled else id.toString() !in hiddenHomeTabs
     fun selectEdition(id:String,archive:Boolean){
-        if(archive&&!archiveCurrent())throw IllegalStateException("Saved games full. Delete a snapshot first.")
+        if(archive&&!archiveCurrent())throw IllegalStateException("Saved games are full. Delete a saved game first.")
         ScriptCatalogue.installEdition(this,id);resetGame();save()
     }
     fun normalizePublic(src:JSONArray?)=ScriptCatalogue.normalize(this,src)
     fun applyScript(src:JSONArray?,archive:Boolean){
         val clean=normalizePublic(src)
-        if(archive&&!archiveCurrent())throw IllegalStateException("Saved games full. Delete a snapshot first.")
+        if(archive&&!archiveCurrent())throw IllegalStateException("Saved games are full. Delete a saved game first.")
         ScriptCatalogue.installCustom(this,clean);resetGame();count=count.coerceAtMost(maxSetupPlayers());save()
         if(!initializing)RoleArtwork.prewarmActive(this,publicScript)
     }

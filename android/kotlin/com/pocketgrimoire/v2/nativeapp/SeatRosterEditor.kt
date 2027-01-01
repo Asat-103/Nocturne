@@ -5,9 +5,9 @@ package com.pocketgrimoire.v2.nativeapp
 internal object SeatRosterEditor {
     fun openOrder(h:MainActivity){
         val data=h.data;val original=data.players.toList()
-        if(original.size<2){h.toast("Add More Players To Reorder Seats");return}
+        if(original.size<2){h.toast("Add more players to reorder seats");return}
         h.openBottom("Edit Seat Order",650){body->
-            h.add(body,h.text("Drag players into their clockwise table order.",13f,MainActivity.MUTED,false),-1,-2,6)
+            h.add(body,h.text("Drag players into clockwise seat order.",13f,MainActivity.MUTED,false),-1,-2,6)
             val byId=original.associateBy{it.uid}
             var draft=original.map{it.uid}
             val labels=LinkedHashMap<String,android.widget.TextView>()
@@ -31,7 +31,7 @@ internal object SeatRosterEditor {
             refresh()
             val holder=h.vertical();h.add(holder,reorder,-1,-2,0);body.addView(h.scroll(holder),android.widget.LinearLayout.LayoutParams(-1,0,1f))
             val done=h.pill("Done",true){
-                if(data.players.map{it.uid}!=original.map{it.uid}){h.toast("The roster changed. Open Seat Order again.");h.dismissUserSheet();return@pill}
+                if(data.players.map{it.uid}!=original.map{it.uid}){h.toast("The player list changed. Open Edit Seat Order again.");h.dismissUserSheet();return@pill}
                 if(draft!=original.map{it.uid}){
                     val edit:()->Unit={data.players.clear();data.players.addAll(draft.map{byId.getValue(it)})}
                     h.board?.reflowRoster(edit)?:run{data.checkpoint();edit();data.clearSeatPositions();data.save()}
@@ -51,7 +51,7 @@ internal object SeatRosterEditor {
 
     }
     fun placeUnseated(h:MainActivity,role:GrimoireData.Role){
-        if(h.data.unseatedTokens.size>=50){h.toast("50 unseated tokens supported");return}
+        if(h.data.unseatedTokens.size>=50){h.toast("Maximum 50 unseated tokens");return}
         fun place(alignment:String){
             val data=h.data
             if(data.unseatedTokens.size>=50||!SetupDrawCommands.playerRole(data.role(role.id)))return

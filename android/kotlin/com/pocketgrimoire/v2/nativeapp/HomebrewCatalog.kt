@@ -75,7 +75,7 @@ class HomebrewCatalog(private val data:GrimoireData) {
     private fun officialCollision(id:String?)=data.official.keys.any{it.equals(id,true)}
     private fun readLocked():MutableMap<String,Entry>{
         val saved=prefs.getString(KEY,"[]")
-        check(saved!=null&&saved.length<=MAX_STORE){"Homebrew collection cannot be read; existing data preserved"}
+        check(saved!=null&&saved.length<=MAX_STORE){"Couldn't read the homebrew collection. Existing data is preserved."}
         cachedEntries?.let{if(saved==cachedJson)return LinkedHashMap(it)}
         val map=LinkedHashMap<String,Entry>()
         try{
@@ -86,12 +86,12 @@ class HomebrewCatalog(private val data:GrimoireData) {
                 val source=storedSource(row.optString("source"));val verified=row.optBoolean("verified")&&source.isNotEmpty()
                 map[id]=Entry(clean,cleanLabel(row.optString("creator"),240),source,cleanLabel(row.optString("namespace"),120),cleanLabel(row.optString("iconCredit"),240),verified)
             }
-        }catch(e:Exception){throw IllegalStateException("Homebrew collection cannot be read; existing data preserved",e)}
+        }catch(e:Exception){throw IllegalStateException("Couldn't read the homebrew collection. Existing data is preserved.",e)}
         cachedJson=saved;cachedEntries=LinkedHashMap(map);return map
     }
     private fun writeLocked(map:Map<String,Entry>){
         val rows=JSONArray();for(e in map.values)rows.put(e.stored());val json=rows.toString()
-        check(json.length<=MAX_STORE){"Homebrew collection storage limit reached"}
+        check(json.length<=MAX_STORE){"Homebrew collection storage is full"}
         check(prefs.edit().putString(KEY,json).commit()){"Could not save homebrew collection"}
         cachedJson=json;cachedEntries=LinkedHashMap(map)
     }
@@ -133,7 +133,7 @@ class HomebrewCatalog(private val data:GrimoireData) {
         val preview=article?.preview?:return failed(IllegalArgumentException("Expected one public character export"))
         if(preview.entries().size!=1)return failed(IllegalArgumentException("Expected one public character export"))
         return savePreview(preview,setOf(preview.entries()[0].id())).thenApply{result->
-            if(!rememberArticle(article)&&(result.imported().isNotEmpty()||result.duplicates().isNotEmpty()))withError(result,"Saved role, but almanac could not be retained")else result
+            if(!rememberArticle(article)&&(result.imported().isNotEmpty()||result.duplicates().isNotEmpty()))withError(result,"Character saved; the almanac couldn't be saved.")else result
         }
     }
     fun fetchArticle(url:String?):CompletableFuture<HomebrewArticle>{
@@ -170,7 +170,7 @@ class HomebrewCatalog(private val data:GrimoireData) {
         return CompletableFuture.supplyAsync({try{
             val json=parseExportPage(fetchHtml(uri,MAX_EXPORT_HTML),uri);val namespace=cleanLabel(uri.path.substring(1),120)
             importInternal(json,"",uri.toString(),namespace,"",true,false)
-        }catch(e:Exception){throw CompletionException(if(e is IllegalArgumentException)e else IOException("Could not import selected public export",e))}},IO)
+        }catch(e:Exception){throw CompletionException(if(e is IllegalArgumentException)e else IOException("Couldn't import the selected export",e))}},IO)
     }
     fun fetchCharacter(url:String?):CompletableFuture<ImportResult>{
         val uri=try{pageUri(url)}catch(e:IllegalArgumentException){return failed(e)}
@@ -183,7 +183,7 @@ class HomebrewCatalog(private val data:GrimoireData) {
     fun importJson(json:String?,claimedCreator:String?,sourceUrl:String?)=importInternal(json,cleanLabel(claimedCreator,240),storedSource(sourceUrl),"","",false,false)
     private fun importInternal(input:String?,creator:String,source:String,namespace:String,icon:String,verified:Boolean,single:Boolean):ImportResult{
         require(input!=null&&input.length<=MAX_JSON){"JSON file exceeds import limit"};HomebrewDefinitionPolicy.checkDepth(input)
-        val rows=try{val tokenizer=JSONTokener(input);val parsed=tokenizer.nextValue();require(tokenizer.nextClean()=='\u0000'){"Trailing data after JSON document"};when(parsed){is JSONArray->parsed;is JSONObject->JSONArray().put(parsed);else->throw IllegalArgumentException("Expected a character object or exported script array")}}catch(e:JSONException){throw IllegalArgumentException("Invalid character JSON",e)}
+        val rows=try{val tokenizer=JSONTokener(input);val parsed=tokenizer.nextValue();require(tokenizer.nextClean()=='\u0000'){"Trailing data after JSON document"};when(parsed){is JSONArray->parsed;is JSONObject->JSONArray().put(parsed);else->throw IllegalArgumentException("Choose character JSON or an exported script JSON file")}}catch(e:JSONException){throw IllegalArgumentException("Invalid character JSON",e)}
         require(rows.length()<=MAX_IMPORT){"Import contains too many characters"}
         val added=ArrayList<String>();val dupes=ArrayList<String>();val conflict=ArrayList<String>();val errors=ArrayList<String>();val candidates=ArrayList<Entry>()
         for(i in 0 until rows.length()){
@@ -252,11 +252,11 @@ class HomebrewCatalog(private val data:GrimoireData) {
             val dir=artDir(context);if(!dir.isDirectory&&!dir.mkdirs())throw IOException("Icon store unavailable")
             if(validSavedArtFile(file))return@supplyAsync true
             val total=dir.listFiles{f->f.isFile&&f.name.endsWith(".image")}?.sumOf{it.length()}?:0L
-            if(total-file.length()+bytes.size>DISK_LIMIT)throw IOException("Saved icon store is full; existing saved artwork retained")
+            if(total-file.length()+bytes.size>DISK_LIMIT)throw IOException("Artwork storage is full. Existing artwork is kept.")
             val tmp=File.createTempFile("icon-",".tmp",dir)
-            try{FileOutputStream(tmp).use{it.write(bytes);it.fd.sync()};if(!tmp.renameTo(file))throw IOException("Could not retain icon")}finally{tmp.delete()}
+            try{FileOutputStream(tmp).use{it.write(bytes);it.fd.sync()};if(!tmp.renameTo(file))throw IOException("Couldn't save the artwork")}finally{tmp.delete()}
         };true
-    }catch(ex:Exception){throw CompletionException(IOException("Could not download the public wiki icon",ex))}},IO)
+    }catch(ex:Exception){throw CompletionException(IOException("Couldn't download the character artwork",ex))}},IO)
     companion object {
         const val WIKI="https://botchomebrew.wiki/"
         private const val PREFS="nocturne_homebrew_catalog";private const val KEY="entries_v1"
@@ -304,8 +304,12 @@ class HomebrewCatalog(private val data:GrimoireData) {
             return false
         }
         private fun artRefs(definition:JSONObject):List<String>{
-            val refs=ArrayList<String>();var v=definition.opt("image");if(v==null||v===JSONObject.NULL)v=definition.opt("art")
-            if(v is String)refs.add(v)else if(v is JSONArray)for(i in 0 until v.length()){val x=v.opt(i);if(x is String)refs.add(x)};return refs
+            val refs=LinkedHashSet<String>()
+            for(v in listOf(definition.opt("image"),definition.opt("art"))){
+                if(v is String&&!v.isBlank())refs.add(v)
+                else if(v is JSONArray)for(i in 0 until minOf(v.length(),12)){val x=v.opt(i);if(x is String&&!x.isBlank())refs.add(x)}
+            }
+            return refs.toList()
         }
         private fun artDir(c:Context)=File(c.filesDir,"homebrew_art")
         private fun hash(text:String):String=try{MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8)).joinToString(""){String.format(Locale.ROOT,"%02x",it.toInt() and 255)}}catch(e:Exception){throw IllegalStateException(e)}
@@ -326,10 +330,10 @@ class HomebrewCatalog(private val data:GrimoireData) {
             return BitmapFactory.decodeFile(file.absolutePath,BitmapFactory.Options().apply{inSampleSize=sample})
         }
         @JvmStatic fun artCacheKey(def:JSONObject)=firstTrustedArt(def)?.toString().orEmpty()
-        @JvmStatic fun artSampleKey(definition:JSONObject):String=artCacheKey(definition).let{if(FULL_ART.get(it)!=null)"$it#full" else it}
-        @JvmStatic fun memoryArt(key:String):Bitmap?=ART.get(key)?.takeUnless{it.isRecycled}
+        @JvmStatic fun artSampleKey(definition:JSONObject):String=HomebrewArtCache.canonicalOriginal(artCacheKey(definition)).let{if(FULL_ART.get(it)!=null)"$it#full" else it}
+        @JvmStatic fun memoryArt(key:String):Bitmap?=ART.get(HomebrewArtCache.canonicalOriginal(key))?.takeUnless{it.isRecycled}
         @JvmStatic fun warmDurableArt(context:Context,uri:URI):Bitmap?{
-            val key=uri.toString();memoryArt(key)?.let{return it};val file=existingArt(context,uri);if(!validSavedArtFile(file))return null
+            val key=HomebrewArtCache.canonicalOriginal(uri.toString());memoryArt(key)?.let{return it};val file=existingArt(context,uri);if(!validSavedArtFile(file))return null
             val b=decodeFile(file,768);if(b!=null){ART.put(key,b);FULL_ART.put(key,true);file.setLastModified(System.currentTimeMillis())};return b
         }
         @JvmStatic fun cachedArt(context:Context,definition:JSONObject):Bitmap?{

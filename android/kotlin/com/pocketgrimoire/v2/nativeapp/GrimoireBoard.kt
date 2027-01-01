@@ -96,6 +96,63 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     private var gutterGripGlyph=""
     private val gutterMotionPaint=Paint(Paint.ANTI_ALIAS_FLAG)
     private val gutterStart=LinkedHashMap<View,FloatArray>()
+    private class SeatMotion(
+        val players:Map<String,FloatArray>,
+        val reminders:Map<GrimoireData.Reminder,FloatArray>,
+        val width:Int,val height:Int
+    )
+    private var pendingSeatMotion:SeatMotion?=null
+    private var seatMotionAnimator:ValueAnimator?=null
+    private val seatMotionOffsets=LinkedHashMap<View,FloatArray>()
+
+    /** Capture actual screen positions, not list indexes: the authoritative
+     * roster can be reordered while attached reminders keep their owners. */
+    private fun captureSeatMotion():SeatMotion?{
+        if(data.reduceMotion||!InteractionPreferences.animateSeatSwaps(context)||
+            !isLaidOut||nodes.size!=data.players.size||width<=0||height<=0)return null
+        fun center(v:View)=floatArrayOf(v.left+v.translationX+v.width*.5f,v.top+v.translationY+v.height*.5f)
+        val players=data.players.mapIndexed{i,p->p.uid to center(nodes[i])}.toMap()
+        val chips=java.util.IdentityHashMap<GrimoireData.Reminder,FloatArray>()
+        reminderNodes.filter{it.owner>=0&&it.visibility==VISIBLE}.forEach{chips[it.reminder]=center(it)}
+        return SeatMotion(players,chips,width,height)
+    }
+    private fun reloadWithSeatMotion(motion:SeatMotion?){
+        reload()
+        // Layout consumes the snapshot before the first new frame is drawn.
+        pendingSeatMotion=motion
+    }
+    private fun finishSeatMotion(){
+        pendingSeatMotion=null
+        val old=seatMotionAnimator;seatMotionAnimator=null;old?.cancel()
+        seatMotionOffsets.keys.forEach{it.translationX=0f;it.translationY=0f}
+        seatMotionOffsets.clear()
+    }
+    private fun startSeatMotion(){
+        val previous=pendingSeatMotion?:return
+        pendingSeatMotion=null
+        if(previous.width!=width||previous.height!=height||data.reduceMotion||!InteractionPreferences.animateSeatSwaps(context))return
+        fun place(v:View,old:FloatArray?){
+            if(old==null||v.visibility!=VISIBLE)return
+            val dx=old[0]-v.left-v.width*.5f;val dy=old[1]-v.top-v.height*.5f
+            if(kotlin.math.hypot(dx,dy)<1f)return
+            v.translationX=dx;v.translationY=dy
+            seatMotionOffsets[v]=floatArrayOf(dx,dy)
+        }
+        nodes.forEachIndexed{i,v->place(v,previous.players[data.players[i].uid])}
+        reminderNodes.filter{it.owner>=0}.forEach{place(it,previous.reminders[it.reminder])}
+        if(seatMotionOffsets.isEmpty())return
+        val animation=ValueAnimator.ofFloat(1f,0f).apply{
+            duration=230L;interpolator=DecelerateInterpolator(1.35f)
+            addUpdateListener{driver->if(seatMotionAnimator===driver){
+                val phase=driver.animatedValue as Float
+                seatMotionOffsets.forEach{(v,offset)->v.translationX=offset[0]*phase;v.translationY=offset[1]*phase}
+            }}
+            addListener(object:AnimatorListenerAdapter(){override fun onAnimationEnd(animation:Animator){
+                if(seatMotionAnimator===animation)finishSeatMotion()
+            }})
+        }
+        seatMotionAnimator=animation;animation.start()
+    }
 
     init {
         setWillNotDraw(false);clipChildren=false;clipToPadding=false
@@ -117,6 +174,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     /** One shared unwrapped offset advances every seat together along the board path.
      * Repeated input retargets the current phase, never starts independent token tweens. */
     @JvmOverloads fun animateArrangementRotation(oldFirst:Int,newFirst:Int,signedDelta:Int=0){
+        finishSeatMotion()
         val count=nodes.size
         val inferred=if(count>0){val forward=Math.floorMod(newFirst-oldFirst,count);if(forward*2>count)forward-count else forward}else 0
         val delta=if(signedDelta!=0)signedDelta else inferred
@@ -153,6 +211,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     fun scrubArrangementPhase(phase:Float){
         if(nodes.size<2||!isLaidOut||!phase.isFinite())return
         if(!arrangementScrubbing){
+            finishSeatMotion()
             val old=arrangementAnimator;arrangementAnimator=null;old?.cancel()
             clearRadial();arrangementScrubbing=true;arrangementAnimating=true;arrangementFade=false
             arrangementPolar=data.arrangeMode!="columns"&&isPolarArrangement()
@@ -314,7 +373,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
 
     /** Rebuild the physical seats from authoritative game state. */
     fun reload() {
-        finishArrangementRotation();clearRadial();clearAttachmentHover();attachmentPulse?.cancel();particleMotion?.cancel()
+        finishSeatMotion();finishArrangementRotation();clearRadial();clearAttachmentHover();attachmentPulse?.cancel();particleMotion?.cancel()
         particleSeat=-1;settledParent=-1;settlementPulse=0f
         removeAllViews();nodes.clear();reminderNodes.clear();supports.clear()
         gutterGrip=null;gutterSurface=null;gutterGripGlyph="";gutterOpening=false;gutterClosing=false
@@ -381,6 +440,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             setOnClickListener{
                 val prefs=gutterPrefs?:return@setOnClickListener
                 if(gutterClosing)return@setOnClickListener
+                finishSeatMotion()
                 val wasOpen=prefs.reminderGutterOpen()
                 if(gutter.overlay && !data.reduceMotion){
                     if(wasOpen){
@@ -573,7 +633,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
                     this@GrimoireBoard.getLocationOnScreen(boardLocation);initialBoardX=boardLocation[0];initialBoardY=boardLocation[1];down(v)}
                 MotionEvent.ACTION_MOVE->{
                     val dx=e.rawX-x;val dy=e.rawY-y
-                    if(!moving&&Math.hypot(dx.toDouble(),dy.toDouble())>dp(7f)){moving=true;v.pivotX=grabX*v.width;v.pivotY=grabY*v.height;start(v)}
+                    if(!moving&&Math.hypot(dx.toDouble(),dy.toDouble())>dp(7f)){finishSeatMotion();moving=true;v.pivotX=grabX*v.width;v.pivotY=grabY*v.height;start(v)}
                     if(moving)move(v,dx,dy)
                 }
                 MotionEvent.ACTION_UP->{if(moving)drop(v,e.rawX-x,e.rawY-y) else tap(v)}
@@ -644,7 +704,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         radialPlan=plan;radialSelected=-1;radialSource=source;radialIcons=actions.map{if(it.reminder!=null)null else IconGlyph.drawable(context,it.icon,MainActivity.TEXT,18)};radialChips=PlayerRadialMenu.reminderChips(context,data,plan);host.haptic()
         radialProgress=if(data.reduceMotion)1f else 0f
         installRadialOverlay()
-        if(!data.reduceMotion)radialAnimator=ValueAnimator.ofFloat(0f,1f).apply{duration=180L+(plan.targets.size-1)*30L;interpolator=android.view.animation.LinearInterpolator();addUpdateListener{radialProgress=it.animatedValue as Float;invalidateRadial()};start()}
+        if(!data.reduceMotion)radialAnimator=ValueAnimator.ofFloat(0f,1f).apply{duration=115L+(plan.targets.size-1)*15L;interpolator=android.view.animation.LinearInterpolator();addUpdateListener{radialProgress=it.animatedValue as Float;invalidateRadial()};start()}
         invalidateRadial();return true
     }
     /** Uniform hold/drag arbitration for actual board tokens, never triggering on an unselected lift. */
@@ -703,6 +763,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         override fun drop(v:View,dx:Float,dy:Float){
             move(v,dx,dy);data.checkpoint();persistCenters()
             val oldOrder=data.players.map{it.uid}
+            val motion=captureSeatMotion()
             val p=data.players[index];val fromX=p.x;val fromY=p.y
             val center=normalizedCenter(v);val face=parentCenter(index)
             // Dropping squarely on another face is a deliberate physical seat swap.
@@ -722,8 +783,9 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
                 // the same automatic seat-one anchor, retaining free positions.
                 reorderVisualSeats()
             }
-            data.raise(p);data.save();resetDrag(v);reload();host.haptic();v.isPressed=false
-            if(oldOrder!=data.players.map{it.uid})(context as? MainActivity)?.toast("Seat Order Updated")
+            val changed=oldOrder!=data.players.map{it.uid}
+            data.raise(p);data.save();resetDrag(v);reloadWithSeatMotion(if(changed)motion else null);host.haptic();v.isPressed=false
+            if(changed)(context as? MainActivity)?.toast("Seat Order Updated")
         }
         override fun tap(v:View){v.performClick();v.isPressed=false}
         override fun cancel(v:View){
@@ -799,11 +861,13 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     }
     /** Reflow clockwise after roster mutation, preserving attached reminder offsets and loose tokens. */
     internal fun reflowRoster(change:()->Unit){
+        val motion=captureSeatMotion()
+        val oldOrder=data.players.map{it.uid}
         val measured=isLaidOut&&width>0&&height>0&&nodes.size==data.players.size
         val previous=if(measured)data.players.mapIndexed{i,p->p.uid to parentCenter(i)}.toMap()else emptyMap()
         val offsets=if(measured)reminderNodes.filter{it.owner in data.players.indices&&it.reminder.x.isFinite()&&it.reminder.y.isFinite()}.associate{ch->
             val center=previous[data.players[ch.owner].uid]!!
-            ch.reminder to floatArrayOf(ch.left+ch.width*.5f-center[0],ch.top+ch.height*.5f-center[1])
+            ch.reminder to floatArrayOf(ch.left+ch.translationX+ch.width*.5f-center[0],ch.top+ch.translationY+ch.height*.5f-center[1])
         }else emptyMap()
         data.checkpoint();change()
         for(p in data.players){p.x=Float.NaN;p.y=Float.NaN}
@@ -822,7 +886,8 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
                 }
             }
         }else for(p in data.players)for(rem in p.reminders){rem.x=Float.NaN;rem.y=Float.NaN}
-        data.save();reload()
+        val reordered=oldOrder.size==data.players.size&&oldOrder!=data.players.map{it.uid}
+        data.save();reloadWithSeatMotion(if(reordered)motion else null)
     }
     fun attachmentTarget(reminder:Chip,x:Float,y:Float):Int{
         var best=-1;var bestDistance=Float.MAX_VALUE;val radius=attachmentRadius(reminder)
@@ -899,7 +964,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         override fun cancel(v:View){resetDrag(v);clearAttachmentHover()}
     }
     override fun onDetachedFromWindow(){
-        finishArrangementRotation();clearRadial();attachmentPulse?.cancel();particleMotion?.cancel();particleSeat=-1;super.onDetachedFromWindow()
+        finishSeatMotion();finishArrangementRotation();clearRadial();attachmentPulse?.cancel();particleMotion?.cancel();particleSeat=-1;super.onDetachedFromWindow()
     }
     private fun drawAttachmentHalo(canvas:Canvas,seat:Int,radius:Float,strength:Float){
         if(seat !in nodes.indices||radius<=0||strength<=0)return
@@ -1045,6 +1110,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
                 }
             };gutterStart.clear()
         }
+        startSeatMotion()
         arrangementLayoutFirst=if(nodes.isEmpty())0 else Math.floorMod(data.arrangeFirst,nodes.size)
         if(arrangementAnimating&&!arrangementFade){
             if(arrangementScrubbing)arrangementPolar=data.arrangeMode!="columns"&&isPolarArrangement()
@@ -1251,26 +1317,15 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             val artExpansion=min(1f,abilityExpansion/.70f);val ar=r*(.90f-.55f*artExpansion);val ay=y-r*.57f*artExpansion
             data.roleArtAt(role,alignment,Math.ceil((ar*2).toDouble()).toInt())?.let{art->
                 val artBox=RectF(x-ar,ay-ar,x+ar,ay+ar)
-                if(role?.team=="traveller"&&(seat!=0||unseatedFace)&&!data.grayscaleIcons&&(alignment=="good"||alignment=="evil")){
-                    // Private seat tokens retain the truthful half in colour. The other
-                    // half is desaturated; public/show tokens (seat zero) remain dual.
-                    for(left in listOf(true,false)){
-                        val clipSide=c.save();c.clipRect(if(left)artBox.left else x,artBox.top,if(left)x else artBox.right,artBox.bottom)
-                        val pigment=if(left==(alignment=="good"))art else ArtworkDesaturation.bitmap(art)
-                        c.drawBitmap(pigment,null,artBox,p);c.restoreToCount(clipSide)
-                    }
-                }else{
-                    c.drawBitmap(if(data.grayscaleIcons)ArtworkDesaturation.bitmap(art) else art,null,artBox,p)
-                };p.colorFilter=null
+                // Traveller tokens have the same two-colour artwork regardless of private alignment.
+                // The player panel's alignment control is the source of that private information.
+                c.drawBitmap(if(data.grayscaleIcons)ArtworkDesaturation.bitmap(art) else art,null,artBox,p);p.colorFilter=null
             }
             drawAbility(c,x,y,r)
             if(role!=null&&d>35){
                 p.color=if(role.team=="loric"&&!data.grayscaleIcons)TravellerInk.loricColor(true) else 0xff12100d.toInt();p.typeface=gothic;p.textSize=max(7f,d*.128f);p.textAlign=Paint.Align.LEFT
                 if(role.team=="traveller"&&!data.grayscaleIcons){
-                    val privateSeat=seat!=0||unseatedFace
-                    val blueInk=0xff245b85.toInt();val redInk=0xff982f3c.toInt()
-                    val blue=if(privateSeat&&alignment=="evil")ArtworkDesaturation.pixel(blueInk) else blueInk
-                    val red=if(privateSeat&&alignment=="good")ArtworkDesaturation.pixel(redInk) else redInk
+                    val blue=0xff245b85.toInt();val red=0xff982f3c.toInt()
                     p.shader=LinearGradient(x-r,y,x+r,y,intArrayOf(blue,blue,red,red),floatArrayOf(0f,.48f,.52f,1f),Shader.TileMode.CLAMP)
                 }
                 curvedLabel(c,p,role.name,x,y,r,6f,.35f,role.setup);p.shader=null

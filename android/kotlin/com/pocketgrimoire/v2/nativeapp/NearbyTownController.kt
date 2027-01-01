@@ -125,7 +125,7 @@ internal abstract class NearbyTownController(@JvmField protected val h:MainActiv
         if(current !is RemoteTownClient){squareSignature="";if(client===nearby&&route==2)refreshSquare();return}
         current.refreshAsync().whenComplete{_,err->h.runOnUiThread{
             squareSignature="";if(route==2&&client===nearby)refreshSquare()
-            if(err!=null)h.toast("Still waiting for the Storyteller. Keep your phone nearby.")
+            if(err!=null)h.toast("Waiting for the Storyteller…")
         }}
     }
 
@@ -198,7 +198,7 @@ internal abstract class NearbyTownController(@JvmField protected val h:MainActiv
     protected fun beginNearby(hostGame:Boolean,social:UUID?){
         if(nearbyStarting)return
         if(nearby!=null){resumeNearby();return}
-        if(linked()){h.toast("Finish the current Grimoire before starting another nearby game.");return}
+        if(linked()){h.toast("Finish the current game before starting another Town.");return}
         nearbySocialTown=social;nearbyHost=hostGame;nearbyStatus=""
         val title=if(hostGame){if(forceTemporaryNetwork)"Start using hotspot" else if(LOCAL_ONLY)"Start town" else "Start nearby game"}else if(LOCAL_ONLY)"Join town" else "Join nearby game"
         h.openBottom(title,440){l->
@@ -208,50 +208,50 @@ internal abstract class NearbyTownController(@JvmField protected val h:MainActiv
                 override fun onViewDetachedFromWindow(v:View){if(nearbyProgress===body&&(nearbyStarting||nearbyJoining))closeNearbySession(false)}
             })
             if(!hostGame&&LOCAL_ONLY){
-                note(body,"Scan the Storyteller’s game QR. If they opened a private Wi-Fi network, join it with your phone camera first.");primary(body,action("Scan game QR","scan-qr",true){scanNearbyGame(body)})
+                note(body,"Scan the Storyteller’s game QR code. If there's a hotspot, join its network first.");primary(body,action("Scan game QR","scan-qr",true){scanNearbyGame(body)})
                 body.post{if(body.isAttachedToWindow&&pendingScan==null&&scanner==null)scanNearbyGame(body)};return@openBottom
             }
             var name=nearbyDisplayName();if(LOCAL_ONLY&&hostGame&&name.isEmpty()){friendPrefs.edit().putString("name","Storyteller").apply();name="Storyteller"}
             val proceed=Runnable{
                 if(hostGame){
                     if(!nativeHostFallback&&!friendPrefs.getBoolean("trustedLocalGameAccepted",false)){
-                        body.removeAllViews();add(body,heading("Private local game",19),-2,7);note(body,"Browser connections are not encrypted. Use a trusted local network.")
+                        body.removeAllViews();add(body,heading("Private Local Game",19),-2,7);note(body,"Browser connections are unencrypted. Use a trusted local network.")
                         primary(body,action("Continue","check",true){friendPrefs.edit().putBoolean("trustedLocalGameAccepted",true).apply();startNearbyHost()});h.refitActiveSheet(body)
                     } else startNearbyHost()
                 } else scanNearbyGame(body)
             }
             if(name.isEmpty()||(LOCAL_ONLY&&!hostGame)){
-                val display=h.edit(if(LOCAL_ONLY)"Player name" else "Your name",if(LOCAL_ONLY&&name!="Storyteller")name else "")
+                val display=h.edit(if(LOCAL_ONLY)"Player name" else "Your Name",if(LOCAL_ONLY&&name!="Storyteller")name else "")
                 display.filters=arrayOf(InputFilter.LengthFilter(48));add(body,display,54,10)
-                primary(body,action(if(hostGame)"Start game" else "Continue","check",true){val n=display.text.toString().trim{it.code<=32};if(!validName(n))h.toast("Enter a player name (up to 48 characters)")else{friendPrefs.edit().putString("name",n).apply();proceed.run()}})
+                primary(body,action(if(hostGame)"Start game" else "Continue","check",true){val n=display.text.toString().trim{it.code<=32};if(!validName(n))h.toast("Enter a player name (maximum 48 characters)")else{friendPrefs.edit().putString("name",n).apply();proceed.run()}})
             }else if(hostGame){
-                val town=h.edit("Town name",friendPrefs.getString("meetupName","").orEmpty());town.filters=arrayOf(InputFilter.LengthFilter(80));add(body,town,54,10)
-                primary(body,action(if(forceTemporaryNetwork)"Start using hotspot" else "Start town","check",true){val nameValue=town.text.toString().trim{it.code<=32};if(nameValue.isEmpty())h.toast("Enter a town name")else{meetupName=nameValue;friendPrefs.edit().putString("meetupName",nameValue).apply();proceed.run()}});h.refitActiveSheet(body)
-            }else{note(body,"Scan the Storyteller’s nearby game QR.");primary(body,action("Scan game QR","scan-qr",true,proceed));body.post{if(body.isAttachedToWindow)proceed.run()}}
+                val town=h.edit("Town Name",friendPrefs.getString("meetupName","").orEmpty());town.filters=arrayOf(InputFilter.LengthFilter(80));add(body,town,54,10)
+                primary(body,action(if(forceTemporaryNetwork)"Start using hotspot" else "Start town","check",true){val nameValue=town.text.toString().trim{it.code<=32};if(nameValue.isEmpty())h.toast("Enter a Town name")else{meetupName=nameValue;friendPrefs.edit().putString("meetupName",nameValue).apply();proceed.run()}});h.refitActiveSheet(body)
+            }else{note(body,"Scan the Storyteller’s game QR code.");primary(body,action("Scan game QR","scan-qr",true,proceed));body.post{if(body.isAttachedToWindow)proceed.run()}}
         }
     }
     private fun acceptNearbyScan(link:String,anchor:View){
         val browser=canonicalBrowserInvite(link)
         if(browser.isNotEmpty()){
             if(!anchor.isAttachedToWindow)return
-            try{val open=Intent(Intent.ACTION_VIEW,Uri.parse(browser));h.closeSheet();h.startActivity(open)}catch(_:ActivityNotFoundException){h.toast("No browser available. Scan with another phone camera.")};return
+            try{val open=Intent(Intent.ACTION_VIEW,Uri.parse(browser));h.closeSheet();h.startActivity(open)}catch(_:ActivityNotFoundException){h.toast("No browser available. Scan the QR code with another device.")};return
         }
         val native=canonicalNearbyInvite(link);val body=anchor as? LinearLayout?:return
         if(native.isEmpty()||!body.isAttachedToWindow)return
-        body.removeAllViews();note(body,"Join the native town with your player name.")
+        body.removeAllViews();note(body,"Enter your player name to join the Town.")
         val name=nearbyDisplayName();val display=h.edit("Player name",if(name=="Storyteller")"" else name);display.filters=arrayOf(InputFilter.LengthFilter(48));add(body,display,54,10)
-        primary(body,action("Join town","check",true){val n=display.text.toString().trim{it.code<=32};if(!validName(n))h.toast("Enter a player name (up to 48 characters)")else{friendPrefs.edit().putString("name",n).apply();joinNearbyGame(native)}})
+        primary(body,action("Join town","check",true){val n=display.text.toString().trim{it.code<=32};if(!validName(n))h.toast("Enter a player name (maximum 48 characters)")else{friendPrefs.edit().putString("name",n).apply();joinNearbyGame(native)}})
     }
     private fun stopNearbyWatchdog(){nearbyDeadline?.let{nearbyWatchdog.removeCallbacks(it)};nearbyDeadline=null;nearbyPhase=""}
     private fun watchNearby(generation:Long,stage:String,timeoutMs:Long){
         stopNearbyWatchdog();nearbyPhase=stage
         val deadline=Runnable{
-            if(generation==nearbyGeneration&&(nearbyStarting||nearbyJoining))nearbyFailure(if(nearbyHost)"Could not finish $stage. Try the same Wi-Fi option or start a new private network." else "Could not finish $stage. Confirm you are on the Storyteller’s network and scan a fresh game QR.","SETUP_TIMEOUT")
+            if(generation==nearbyGeneration&&(nearbyStarting||nearbyJoining))nearbyFailure(if(nearbyHost)"Couldn't finish $stage. Try shared Wi-Fi or start a new hotspot." else "Couldn't finish $stage. Connect to the Storyteller’s network and scan a new game QR code.","SETUP_TIMEOUT")
         };nearbyDeadline=deadline;nearbyWatchdog.postDelayed(deadline,timeoutMs)
     }
     protected fun scanNearbyGame(anchor:View){
         if(nearbyStarting||!anchor.isAttachedToWindow)return
-        if(!h.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)){h.toast("No camera available. Ask the Storyteller to deal in person.");return}
+        if(!h.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)){h.toast("No camera available. Ask the Storyteller to deal your token in person.");return}
         pendingScan=Consumer{link->acceptNearbyScan(link,anchor)};pendingScanAnchor=anchor;pendingScanNearby=true
         if(h.checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){h.requestPermissions(arrayOf(Manifest.permission.CAMERA),SCAN_PERMISSION);return};openScanner()
     }
@@ -270,11 +270,11 @@ internal abstract class NearbyTownController(@JvmField protected val h:MainActiv
         val hostGame=nearbyHost;val social=nearbySocialTown;val body=nearbyProgress
         closeNearbySession(false);nearbyStarting=false;nearbyJoining=false;nearbySocialTown=social;nearbyHost=hostGame;nearbyProgress=body
         if(body==null||!body.isAttachedToWindow){h.toast(message);return}
-        body.removeAllViews();add(body,heading(if(hostGame&&forceTemporaryNetwork)"Hotspot unavailable" else "Nearby game unavailable",20),-2,8);note(body,message)
+        body.removeAllViews();add(body,heading(if(hostGame&&forceTemporaryNetwork)"Hotspot unavailable" else "Nearby Game Unavailable",20),-2,8);note(body,message)
         if(code.isNotEmpty())add(body,label(code,12,MainActivity.MUTED),-2,7)
         primary(body,action("Try again","rotate-cw",true){if(hostGame)startNearbyHost()else scanNearbyGame(body)})
         if(hostGame&&!preferSameWifi){add(body,View(h),7,0);primary(body,action("Use same Wi-Fi","wifi",false){preferSameWifi=true;forceTemporaryNetwork=false;startNearbyHost()})}
-        add(body,View(h),7,0);primary(body,action("Play in person","book-open",false){h.closeSheet();if(hostGame)h.startSetup()else h.toast("Ask the Storyteller to deal your physical token.")});h.refitActiveSheet(body)
+        add(body,View(h),7,0);primary(body,action("Play in person","book-open",false){h.closeSheet();if(hostGame)h.startSetup()else h.toast("Ask the Storyteller to deal your token in person.")});h.refitActiveSheet(body)
     }
     private fun radioCallback(generation:Long,scanned:String?):NearbyRadio.Callback=object:NearbyRadio.Callback{
         override fun onStatus(status:String){
@@ -286,14 +286,14 @@ internal abstract class NearbyTownController(@JvmField protected val h:MainActiv
         override fun onFailure(code:String,message:String){
             if(generation!=nearbyGeneration)return
             if(nearbyHost&&automaticLanAttempt){automaticLanAttempt=false;nearbyStarting=false;val old=nearbyRadio;nearbyRadio=null;old?.close();forceTemporaryNetwork=true;startNearbyHost();return}
-            nearbyFailure(if(nearbyHost){if(message.isEmpty())"Could not start the local network." else message}else "Could not connect. Scan a fresh game QR.",code)
+            nearbyFailure(if(nearbyHost){if(message.isEmpty())"Could not start the local network." else message}else "Couldn't connect. Scan a new game QR code.",code)
         }
         override fun onLost(reason:String){
             if(generation!=nearbyGeneration)return
             automaticLanAttempt=false;nearbyStatus="Nearby connection lost";nearbyRadioLost=true;h.refreshTownControls()
             if(nearbyStarting||nearbyJoining){nearbyFailure("The nearby connection ended during setup. Try another local network.","LINK_LOST");return}
             if(client===nearby){cancelDrawSecrets();if(secureOverlay!=null)closeSecure();if(remoteDrawOverlay!=null)closeRemoteDraw(false);squareSignature="";if(route==2)refreshSquare()}
-            h.toast(if(nearbyHost)"Host network ended. The old QR cannot reconnect. Your Grimoire is still here." else "Connection ended. Ask the Storyteller for the current game QR.")
+            h.toast(if(nearbyHost)"The host network ended. This QR code is no longer valid. Your Grimoire is still saved." else "Connection ended. Ask the Storyteller for a new game QR code.")
         }
     }
     private fun startNearbyHost(){
@@ -307,14 +307,14 @@ internal abstract class NearbyTownController(@JvmField protected val h:MainActiv
     }
     private fun joinNearbyGame(raw:String){
         if(nearbyStarting)return
-        val canonical=canonicalNearbyInvite(raw);if(canonical.isEmpty()){h.toast("Not a nearby game QR");return}
+        val canonical=canonicalNearbyInvite(raw);if(canonical.isEmpty()){h.toast("Not a Town game QR code");return}
         try{NearbyLink.Invite.decode(canonical).use{invite->
             val kind=invite.radioHint().kind();if(kind!="HOTSPOT"&&kind!="LAN")throw IllegalArgumentException("unsupported nearby link")
             val mode=if(kind=="HOTSPOT")NearbyRadio.Mode.HOTSPOT else NearbyRadio.Mode.LAN
             val hint=NearbyRadio.Hint(mode,invite.endpoint().address().hostAddress,invite.radioHint().ssid(),invite.radioHint().passphrase(),invite.radioHint().wpa3())
             nearbyStarting=true;nearbyHost=false;nearbyRadioLost=false;nearbyProgress("Connecting to the Storyteller…");val generation=++nearbyGeneration;nearbyRadio=NearbyRadio(h)
-            watchNearby(generation,"the nearby network connection",55000);requestRadio(mode,{if(generation==nearbyGeneration&&nearbyRadio!=null){watchNearby(generation,"the nearby network connection",55000);nearbyRadio?.join(hint,radioCallback(generation,canonical))}},{if(generation==nearbyGeneration)nearbyFailure("Allow the nearby connection permission, or ask the Storyteller to deal in person.")})
-        }}catch(_:Exception){nearbyFailure("This nearby game QR is no longer valid. Ask the Storyteller to show a new one.")}
+            watchNearby(generation,"the nearby network connection",55000);requestRadio(mode,{if(generation==nearbyGeneration&&nearbyRadio!=null){watchNearby(generation,"the nearby network connection",55000);nearbyRadio?.join(hint,radioCallback(generation,canonical))}},{if(generation==nearbyGeneration)nearbyFailure("Allow the nearby connection, or ask the Storyteller to deal your token in person.")})
+        }}catch(_:Exception){nearbyFailure("This game QR code has expired. Ask the Storyteller for a new one.")}
     }
     /** Deliberately closed list of public player assets. No raw asset path, saved game,
      * private assignment, token claim or Storyteller state is reachable here. */
@@ -358,7 +358,7 @@ internal abstract class NearbyTownController(@JvmField protected val h:MainActiv
             if(error!=null){
                 var cause:Throwable=error;while(cause is CompletionException&&cause.cause!=null)cause=cause.cause!!
                 val code=if(cause.message=="BROWSER_BIND_FAILED")"BROWSER_BIND_FAILED" else "BROWSER_START_FAILED"
-                nearbyFailure(if(code=="BROWSER_BIND_FAILED")"The network started but the game could not attach to its local address. Try again or use shared Wi-Fi." else "The network started but the local game could not be created. Try again or play in person.",code);return@outer
+                nearbyFailure(if(code=="BROWSER_BIND_FAILED")"The network started, but the game couldn't connect to it. Try again or use shared Wi-Fi." else "The network started, but the local game couldn't open. Try again or play in person.",code);return@outer
             }
             nearby=candidate;nearbyPort=capturedPort.get();candidate.onChanged{h.runOnUiThread{onNearbyChanged(generation,candidate)}}
             (if(candidate is RemoteTownClient)candidate.connectAsync(true)else CompletableFuture.completedFuture<Void>(null)).thenCompose<UUID?>{
@@ -366,7 +366,7 @@ internal abstract class NearbyTownController(@JvmField protected val h:MainActiv
                 else candidate.joinInviteAsync(scanned).thenApply{null}
             }.whenComplete{localTown,failed->h.runOnUiThread inner@{
                 if(generation!=nearbyGeneration||candidate!==nearby)return@inner
-                if(failed!=null){nearbyFailure("The local game server started but the table could not be established. Try again.","TABLE_CREATE_FAILED");return@inner}
+                if(failed!=null){nearbyFailure("The local network started, but the game couldn't open. Try again.","TABLE_CREATE_FAILED");return@inner}
                 nearbyStarting=false;if(hostGame)stopNearbyWatchdog()else watchNearby(generation,"the Storyteller’s game",30000)
                 if(hostGame){nearbyTown=localTown;client=nearby;townId=localTown;selectedGame=null;h.closeSheet();showSquare()}
                 else{nearbyJoining=true;nearbyProgress("Waiting for players…");onNearbyChanged(generation,candidate)}
@@ -398,14 +398,14 @@ internal abstract class NearbyTownController(@JvmField protected val h:MainActiv
         val target=townId?:run{h.toast("Getting the nearby table ready…");return}
         if(selectedGame==null){val games=current.liveGames(target);if(games.isNotEmpty()){nearbyGame=games[0].gameId();selectedGame=nearbyGame}}
         if(selectedGame==null){
-            if(nearbyHost){if(route!=2||pages.peekLast()!==squarePage)showSquare()else refreshSquare()}else h.toast("Waiting for the Storyteller’s game.");return
+            if(nearbyHost){if(route!=2||pages.peekLast()!==squarePage)showSquare()else refreshSquare()}else h.toast("Waiting for the Storyteller to start the game…");return
         }
         val game=selectedGame?:return;if(current.liveGames(target).any{it.gameId()==game})current.selectGame(target,game)
         if(route==2&&squarePage!=null&&pages.peekLast()===squarePage)refreshSquare()else showSquare()
     }
     protected fun closeNearbySession(returnToSocial:Boolean){
         nearbyGeneration++;stopNearbyWatchdog();pendingRadioAction=null;pendingRadioDenied=null;pendingScan=null;pendingScanAnchor=null;nearbyStarting=false;nearbyJoining=false
-        val old=nearby;if(old!=null&&nearbyTown!=null&&!saveNearbyArchives(old,nearbyTown))h.toast("Completed game still saved in the nearby session; local history could not be updated.")
+        val old=nearby;if(old!=null&&nearbyTown!=null&&!saveNearbyArchives(old,nearbyTown))h.toast("Game completed, but local history couldn't update.")
         nearby=null;nearbyPort=null;nearbyLink=null;publicScriptLogo=null;nearbyRadioLost=false;val radio=nearbyRadio;nearbyRadio=null
         if(old!=null){old.clearVolatileReveal();CompletableFuture.runAsync{try{old.close()}catch(_:Exception){}}};radio?.close()
         if(client===old){client=remote;townId=nearbySocialTown;selectedGame=null}
@@ -428,11 +428,11 @@ internal abstract class NearbyTownController(@JvmField protected val h:MainActiv
                         val qrSize=maxOf(h.dp(120f),minOf(h.dp(if(wide)230f else 270f),h.dp((sheetWidth-32).toFloat()),h.dp(window.heightDp*(if(wide).58f else .42f))))
                         val instructions=col();val joinRow=if(wide)h.row()else body
                         if(wide){joinRow.gravity=Gravity.CENTER_VERTICAL;body.addView(joinRow,LinearLayout.LayoutParams(-1,-2))}
-                        val instruction=label(if(networkStep)"1 / 2 · Scan this QR with the phone camera, then join the hotspot." else if(hotspot)"2 / 2 · Scan this QR to open the game. Keep the same browser and hotspot to reconnect." else "Scan this QR with the phone camera to join. Stay on the same Wi-Fi. Reopening the same browser reconnects while this table is open.",16,MainActivity.TEXT)
-                        instruction.text=instruction.text.toString()+" Tap the code to switch contrast.";instruction.gravity=Gravity.CENTER;instruction.setPadding(h.dp(6f),h.dp(4f),h.dp(6f),h.dp(4f));add(instructions,instruction,-2,8)
+                        val instruction=label(if(networkStep)"1 / 2 · Scan this QR with the phone camera, then join the hotspot." else if(hotspot)"2 / 2 · Scan to open the game. Keep the same browser and network to reconnect." else "Scan this QR code to join. Stay on the same Wi-Fi. Reopen the same browser to reconnect while the Town is open.",16,MainActivity.TEXT)
+                        instruction.text=instruction.text.toString()+" Tap the QR code to switch contrast.";instruction.gravity=Gravity.CENTER;instruction.setPadding(h.dp(6f),h.dp(4f),h.dp(6f),h.dp(4f));add(instructions,instruction,-2,8)
                         if(networkStep){
                             val wifi="WIFI:T:"+(if(hint.wpa3)"SAE" else "WPA")+";S:"+wifiQrEscape(hint.ssid)+";P:"+wifiQrEscape(hint.passphrase)+";;"
-                            val qr=ThemedQr.image(h,wifi,512,"Join temporary private Wi-Fi");joinRow.addView(qr,LinearLayout.LayoutParams(qrSize,qrSize).apply{gravity=Gravity.CENTER})
+                            val qr=ThemedQr.image(h,wifi,512,"Join Private Wi-Fi");joinRow.addView(qr,LinearLayout.LayoutParams(qrSize,qrSize).apply{gravity=Gravity.CENTER})
                             primary(instructions,action("Next · Game QR","chevron-right",true){networkStep=false;run()})
                         }else{
                             val qr=ThemedQr.image(h,browser.url(),512,"Browser player game QR");joinRow.addView(qr,LinearLayout.LayoutParams(qrSize,qrSize).apply{gravity=Gravity.CENTER})
@@ -445,7 +445,7 @@ internal abstract class NearbyTownController(@JvmField protected val h:MainActiv
                             }
                         }
                         joinRow.addView(instructions,LinearLayout.LayoutParams(if(wide)0 else -1,-2,if(wide)1f else 0f).apply{if(wide)leftMargin=h.dp(10f)else topMargin=h.dp(8f)})
-                    }catch(_:Exception){note(body,"Could not show the join QR. Check the local connection and try again.")}
+                    }catch(_:Exception){note(body,"Couldn't display the game QR code. Check the connection and try again.")}
                     h.refitActiveSheet(body)
                 }
             };render.run()
@@ -461,9 +461,9 @@ internal abstract class NearbyTownController(@JvmField protected val h:MainActiv
                 commandPending=true;note(body,"Preparing a one-time game QR…");h.sheet?.window?.let{h.applyWindowPrivacy(it)}
                 current.inviteAsync(target).whenComplete{link,error->h.runOnUiThread done@{
                     commandPending=false;if(!body.isAttachedToWindow||current!==nearby)return@done;body.removeAllViews()
-                    if(error!=null||canonicalNearbyInvite(link).isEmpty()){note(body,"Could not prepare the game QR. Close this panel and try again.");return@done}
-                    try{val qr=ThemedQr.image(h,link,512,"Nearby game QR code");add(body,qr,270,12);note(body,"Ask one friend to tap Join town and scan this code. Show a fresh QR for the next player.");primary(body,action("Done","check",true,h::dismissUserSheet))}
-                    catch(_:Exception){note(body,"Could not display the QR. Close this panel and try again.")}
+                    if(error!=null||canonicalNearbyInvite(link).isEmpty()){note(body,"Couldn't prepare the game QR code. Close this panel and try again.");return@done}
+                    try{val qr=ThemedQr.image(h,link,512,"Nearby game QR code");add(body,qr,270,12);note(body,"Ask a player to scan the QR code to join. Show a new code for the next player.");primary(body,action("Done","check",true,h::dismissUserSheet))}
+                    catch(_:Exception){note(body,"Couldn't display the QR code. Close this panel and try again.")}
                 }}
             }
         }
@@ -473,7 +473,7 @@ internal abstract class NearbyTownController(@JvmField protected val h:MainActiv
         if(commandPending)return
         // Remains social-only, not an activation of the disabled release route.
         if(remote==null||!friendPrefs.getBoolean("consent",false)){h.toast("Connect to Town first.");return}
-        if(!h.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)){h.toast("No camera available. Paste an invitation instead.");return}
+        if(!h.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)){h.toast("No camera available. Paste the invitation link instead.");return}
         pendingScan=accepted;pendingScanAnchor=anchor;pendingScanNearby=false
         if(h.checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){h.requestPermissions(arrayOf(Manifest.permission.CAMERA),SCAN_PERMISSION);return};openScanner()
     }
@@ -485,7 +485,7 @@ internal abstract class NearbyTownController(@JvmField protected val h:MainActiv
         }
         if(request!=SCAN_PERMISSION)return false
         if(results.isNotEmpty()&&results[0]==PackageManager.PERMISSION_GRANTED&&pendingScan!=null)openScanner()
-        else{val local=pendingScanNearby;pendingScan=null;pendingScanAnchor=null;pendingScanNearby=false;h.toast(if(local)"Camera permission was not granted. Ask the Storyteller to deal in person." else "Camera permission was not granted. You can paste an invitation.")}
+        else{val local=pendingScanNearby;pendingScan=null;pendingScanAnchor=null;pendingScanNearby=false;h.toast(if(local)"Camera access denied. Ask the Storyteller to deal your token in person." else "Camera access denied. Paste the invitation link instead.")}
         return true
     }
     protected fun openScanner(){

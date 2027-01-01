@@ -63,7 +63,7 @@ internal open class GlossaryCatalogue(
 
     init {
         val searchRow=row()
-        search=ui.field("Search roles",options.query){s->options.query=s;options.first=0;refresh(false)}
+        search=ui.field("Search Characters",options.query){s->options.query=s;options.first=0;refresh(false)}
         search.contentDescription="Search names or abilities"
         search.background=a.bg(MainActivity.PANEL,MainActivity.GOLD,10f)
         search.setCompoundDrawables(IconGlyph.drawable(a,"search",MainActivity.MUTED,19),null,null,null)
@@ -249,7 +249,7 @@ internal open class GlossaryCatalogue(
     }
     fun browseWikiMenu(){
         a.openBottom("Homebrew Wiki",460){l->
-            add(l,text("The public wiki supports more filters than its exported character data. Browse there and import selected characters here.",12,MainActivity.MUTED,false),-2,4)
+            add(l,text("Use the Homebrew Wiki for more filters, then import the characters you want.",12,MainActivity.MUTED,false),-2,4)
             val links=row()
             weight(links,action("All characters","external-link",true,Runnable{a.openSite(HomebrewCatalog.WIKI+"all-characters")}),touch(),4)
             weight(links,action("Creators","users",false,Runnable{a.openSite(HomebrewCatalog.WIKI+"creators")}),touch(),4)
@@ -340,7 +340,7 @@ internal open class GlossaryCatalogueAdapter(
     fun replace(roles:List<GrimoireData.Role>){
         entries.clear();roleCount=roles.size
         if(roles.isEmpty()){
-            entries.add(CharactersUi.Entry(if(catalog.options.source==1&&ui.importedById.isEmpty())"No saved homebrew characters. Choose Discover to browse the live catalogue." else "No characters match"))
+            entries.add(CharactersUi.Entry(if(catalog.options.source==1&&ui.importedById.isEmpty())"No saved homebrew characters. Open Discover to browse the catalogue." else "No characters match"))
             notifyDataSetChanged();return
         }
         var group:String?=null;val batch=ArrayList<GrimoireData.Role>()

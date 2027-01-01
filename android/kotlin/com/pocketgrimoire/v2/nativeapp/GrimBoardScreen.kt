@@ -33,7 +33,7 @@ internal class GrimBoardScreen(private val h:MainActivity) {
                 setPadding(dp(3),extra,dp(3),extra);super.onMeasure(ws,hs)
             }
         }
-        view.text=label;view.setTextColor(ink);view.typeface=AppTypography.bold(h,h.data.bodyFont);view.includeFontPadding=false
+        view.text=label;view.setTextColor(ink);view.typeface=AppTypography.body(h,h.data.bodyFont);view.includeFontPadding=false
         view.setSingleLine(true);view.setHorizontallyScrolling(false);view.ellipsize=null;view.gravity=Gravity.CENTER;view.isFocusable=true;view.isClickable=true;view.contentDescription=label
         view.setOnClickListener { h.haptic();action.run() };h.pressFeedback(view);return view
     }
@@ -43,15 +43,19 @@ internal class GrimBoardScreen(private val h:MainActivity) {
         val chrome=h.vertical();h.chrome=chrome
         val initialWindow=AdaptiveWindow.of(h);val plan=AdaptiveGrimLayout.plan(initialWindow);h.grimLayoutPlan=plan
         val chromeRegion=FrameLayout.LayoutParams(-1,-1);chromeRegion.leftMargin=plan.railWidth;chromeRegion.bottomMargin=plan.bottomReserve;h.root!!.addView(chrome,chromeRegion)
-        val separatedHeader=plan.railWidth>0&&initialWindow.separatingHinge()==null
-        val top=h.row();top.tag="grim-header";top.gravity=Gravity.CENTER_VERTICAL;top.setPadding(dp(11),dp(5),dp(11),dp(5));top.background=h.gradient(PANEL,BG,if(separatedHeader)15f else 0f,LINE)
-        val name=h.vertical();name.tag="grim-script-header-holder";val mark=ScriptIdentity.header(h,h.data.scriptName);mark.contentDescription=h.data.scriptName+", script options";h.add(name,mark,-1,46,0)
+        // Share the catalogue header baseline and right inset, including scaled
+        // accessibility controls. The stationary Settings action reserves exactly
+        // the same space as its neighbouring board tools.
+        val control=h.catalogueControlHeightPx()
+        val headerTop=AdaptiveHeaderChrome.actionTop(h,initialWindow)
+        val top=h.row();top.tag="grim-header";top.gravity=Gravity.CENTER_VERTICAL;top.setPadding(dp(14),headerTop,dp(14),dp(4))
+        val name=h.vertical();name.tag="grim-script-header-holder";val mark=ScriptIdentity.header(h,h.data.scriptName);mark.contentDescription=h.data.scriptName+", script options";name.addView(mark,LinearLayout.LayoutParams(-1,control))
         val headerWindow=AdaptiveWindow.of(h);val hinge=if(headerWindow.horizontalHinge()) null else headerWindow.separatingHinge()
         val n=LinearLayout.LayoutParams(if(hinge==null) 0 else maxOf(dp(160),hinge.left-plan.railWidth-dp(20)),-2,if(hinge==null) 1f else 0f);n.leftMargin=dp(2);top.addView(name,n)
         h.grimFocusToggle=null
         if(plan.sliding) {
             h.grimFocusToggle=h.vectorButton("columns-2","Focus Storyteller panels") { (h.grimWorkspace as? GrimFocusWorkspace)?.let { h.focusGrimInspector(!it.isInspectorPrimary()) } }
-            val focusSize=h.lp(48,48);focusSize.leftMargin=dp(6);top.addView(h.grimFocusToggle,focusSize)
+            val focusSize=LinearLayout.LayoutParams(control,control);focusSize.leftMargin=dp(6);top.addView(h.grimFocusToggle,focusSize)
         }
         if(hinge!=null) { top.addView(View(h),LinearLayout.LayoutParams(hinge.width()+dp(8),1));top.addView(View(h),LinearLayout.LayoutParams(0,1,1f)) }
         name.setOnClickListener {
@@ -65,13 +69,11 @@ internal class GrimBoardScreen(private val h:MainActivity) {
                 h.add(q,h.pill(if(h.data.players.isEmpty()) "Start new game" else "Start New",false,h::startSetup),-1,48,0)
             }
         }
-        val graySize=h.lp(48,48);graySize.leftMargin=dp(6);top.addView(h.grayscaleButton { h.board?.reload() },graySize)
-        val settingsSize=h.lp(48,48);settingsSize.leftMargin=dp(6)
-        if(h.townUi?.linked()==true) { val townSize=h.lp(48,48);townSize.leftMargin=dp(6);top.addView(h.vectorButton("users","Return to Town") { h.townUi?.openLinkedTown() },townSize) }
+        val settingsSize=LinearLayout.LayoutParams(control,control);settingsSize.leftMargin=dp(6)
+        if(h.townUi?.linked()==true) { val townSize=LinearLayout.LayoutParams(control,control);townSize.leftMargin=dp(6);top.addView(h.vectorButton("users","Return to Town") { h.townUi?.openLinkedTown() },townSize) }
+        val graySize=LinearLayout.LayoutParams(control,control);graySize.leftMargin=dp(6);top.addView(h.grayscaleButton { h.board?.reload() }.apply{tag="grim-grayscale-action"},graySize)
         top.addView(h.sharedSettingsButton(),settingsSize)
-        chrome.addView(top,LinearLayout.LayoutParams(-1,maxOf(dp(60),h.touchSize()+dp(12))).apply {
-            if(separatedHeader){val inset=AdaptiveHeaderChrome.railInset(initialWindow);setMargins(inset,inset,inset,0)}
-        })
+        chrome.addView(top,LinearLayout.LayoutParams(-1,headerTop+control+dp(4)))
         val frame=object:FrameLayout(h) {
             val sealedRim=Paint(Paint.ANTI_ALIAS_FLAG);val interior=Path();val pullClip=Path()
             override fun drawChild(c:Canvas,child:View,drawingTime:Long):Boolean {

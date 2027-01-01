@@ -77,7 +77,7 @@ internal class LocalDrawScreen(private val h:MainActivity) {
             val open=IntPredicate { d.drawSlots.indexOf(it)>=d.drawIndex }
             h.add(c,tray(d.hiddenDrawCount(),open,open,BiConsumer { v,slot->h.animateDrawPick(v,slot,false) },null,false),-1,-2,12)
         }
-        h.add(c,h.pill("Cancel draw",false) { h.confirm("Cancel distribution? No roles have been committed.") {
+        h.add(c,h.pill("Cancel draw",false) { h.confirm("Cancel the draw? No roles have been assigned.") {
             d.drawActive=false;d.manualDraw=false;d.drawOrder.clear();d.drawSlots.clear();d.drawChosen=false;d.covered=false;d.save();h.showBoard();h.showSetup(2)
         } },-1,48,0)
     }

@@ -18,7 +18,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     companion object {
         @JvmField val NAMES = arrayOf("Appearance", "Personalization", "Grimoire", "Content & PDF", "Data & backups", "About")
         @JvmField val ICONS = arrayOf("palette", "layout-grid", "book-open", "file-text", "folder-open", "info")
-        @JvmField val DETAILS = arrayOf("Theme, colour and materials", "Tabs, panels and interaction", "In-game display and tokens", "Characters, scripts and PDF", "Privacy, archives and restore", "Version, credits and help")
+        @JvmField val DETAILS = arrayOf("Theme, colour and materials", "Tabs, panels and interaction", "In-game display and tokens", "Characters, scripts and PDF", "Privacy, Archives & Restore", "Version, credits and help")
         @JvmField val ROUTES = arrayOf("appearance", "personalization", "grimoire", "scripts", "data", "about")
         @JvmStatic fun touchDp(h: MainActivity): Int = maxOf(48, Math.ceil((h.touchSize() / (h.resources.displayMetrics.density * h.layoutScale())).toDouble()).toInt())
         @JvmStatic fun tactileToggle(h: MainActivity, host: LinearLayout, label: String, value: Boolean, on: Consumer<Boolean>) {
@@ -374,7 +374,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         }
         add(theme,toggle,touchDp(h),if(divider)5 else 0)
         AppearanceSettings.colours(h,custom,usableWidthDp()-24)
-        if(h.data.theme=="midnight")add(custom,h.text("AMOLED keeps the base pitch black. Colour tints the raised surfaces.",11f,MainActivity.MUTED,false),gap=1)
+        if(h.data.theme=="midnight")add(custom,h.text("AMOLED uses a pure black background with tinted surfaces.",11f,MainActivity.MUTED,false),gap=1)
         add(theme,custom)
         paintCustom(ThemePresets.customExpanded(h))
     }
@@ -407,27 +407,27 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
             if(user){h.data.uiScale=80+10*n;label.text="${h.data.uiScale}%";b.contentDescription="Interface and text scale · ${h.data.uiScale}%"}
         },{_->h.data.save();h.refreshSettingsContent()},{80+10*it})
         add(scale,ui,touchDp(h))
-        add(scale,h.text("Scale interface controls and text together without changing your device setting.",12f,MainActivity.MUTED,false),gap=5)
+        add(scale,h.text("Scale interface controls and text without changing your device settings.",12f,MainActivity.MUTED,false),gap=5)
         return scale
     }
     fun typography(){add(body,fontsCard(),gap=10);add(body,scaleCard(),gap=10)}
     fun personalization(){
-        val home=card();headingText(home,"Home");rowTile(home,"layout-grid","Home navigation","Choose visible tabs and their order",Runnable(h::customizeHomeTabs),true)
-        if(!h.data.homeTabVisible(7)&&!h.getSharedPreferences("nocturne_ui_hints",android.content.Context.MODE_PRIVATE).getBoolean("wiki_pin_seen",false))add(home,h.text("Wiki is available in Home navigation.",12f,MainActivity.MUTED,false),gap=5)
+        val home=card();headingText(home,"Home");rowTile(home,"layout-grid","Home Navigation","Choose visible tabs and their order",Runnable(h::customizeHomeTabs),true)
+        if(!h.data.homeTabVisible(7)&&!h.getSharedPreferences("nocturne_ui_hints",android.content.Context.MODE_PRIVATE).getBoolean("wiki_pin_seen",false))add(home,h.text("Add the Wiki tab to Home navigation.",12f,MainActivity.MUTED,false),gap=5)
         h.actionDivider(home)
         rowTile(home,"columns-2","Home script columns",HomeGridEditor.columnsLabel(h.uiPersonalization.homeColumns()),Runnable{HomeGridEditor.chooseColumns(h,h.uiPersonalization.homeColumns()){n->h.uiPersonalization.setHomeColumns(n);h.refreshSettingsContent()}},true)
         h.actionDivider(home)
         val confirm=h.vertical().apply{visibility=View.GONE}
         val expand=Runnable{if(!h.data.reduceMotion)TransitionManager.beginDelayedTransition(home,AutoTransition().setDuration(180));confirm.visibility=if(confirm.visibility==View.VISIBLE)View.GONE else View.VISIBLE}
-        rowTile(home,"rotate-cw","Reset tile sizes","Saved scripts and their order stay unchanged",expand,true)
+        rowTile(home,"rotate-cw","Reset Tile Sizes","Saved scripts and their order stay unchanged",expand,true)
         add(confirm,h.text("Reset all Home tiles to 1 × 1?",14f,MainActivity.TEXT,false),gap=8)
         val actions=h.row();val target=maxOf(dp(48),h.touchSize())
         actions.addView(h.pill("Cancel",false,expand),size(0,target,1f));actions.addView(h.pill("Reset",true){h.uiPersonalization.resetScriptSizes();expand.run();h.toast("Home script sizes reset")},size(0,target,1f).apply{leftMargin=dp(8)})
         add(confirm,actions,touchDp(h),6);add(home,confirm)
         val grim=card();headingText(grim,"Grimoire")
-        rowTile(grim,"sliders-horizontal","Player controls","Arrange and resize the controls",Runnable{PersonalizationEditor.show(h,null)},true);h.actionDivider(grim)
-        rowTile(grim,"sliders-horizontal","Information controls","Arrange sections and actions",Runnable{InfoLayoutEditor.show(h,null)},true);h.actionDivider(grim)
-        rowTile(grim,"grip-vertical","Grimoire tabs","Choose pull and bottom shortcuts",Runnable(h::editPullTabs),true)
+        rowTile(grim,"sliders-horizontal","Player controls","Arrange and resize controls",Runnable{PersonalizationEditor.show(h,null)},true);h.actionDivider(grim)
+        rowTile(grim,"sliders-horizontal","Information Controls","Reorder sections and actions",Runnable{InfoLayoutEditor.show(h,null)},true);h.actionDivider(grim)
+        rowTile(grim,"grip-vertical","Grimoire Tabs","Choose pull tabs and bottom tabs",Runnable(h::editPullTabs),true)
         pairCards(home,grim)
         val interaction=card();headingText(interaction,"Interaction")
         if(roomy()){
@@ -441,16 +441,16 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
             toggle(interaction,"Reduce motion",h.data.reduceMotion){h.data.reduceMotion=it}
         }
         add(body,interaction,gap=10)
-        if(h.uiPersonalization.needsBackup()){val backup=card();headingText(backup,"Backup");rowTile(backup,"file-down","Back up your layout","Layout changes haven't been exported",Runnable(h::backupRestorePage),true);add(body,backup,gap=10)}
+        if(h.uiPersonalization.needsBackup()){val backup=card();headingText(backup,"Backup");rowTile(backup,"file-down","Back Up Layout","Layout changes haven't been backed up",Runnable(h::backupRestorePage),true);add(body,backup,gap=10)}
     }
     fun scriptPreferences(){
         val homebrew=card();headingText(homebrew,"Community content")
         toggle(homebrew,"Homebrew discovery",h.data.homebrewDiscovery){h.data.homebrewDiscovery=it}
-        add(homebrew,h.text("Show homebrew catalogues and suggestions. Imported scripts remain available when off.",12f,MainActivity.MUTED,false))
+        add(homebrew,h.text("Show homebrew catalogues and suggestions. Imported scripts remain available when disabled.",12f,MainActivity.MUTED,false))
         val references=card();headingText(references,"Official content")
-        rowTile(references,"rotate-cw","Update official content","Check new characters and editions",Runnable{OfficialContentUpdates.show(h)},true)
+        rowTile(references,"rotate-cw","Update official content","Check for new characters and editions",Runnable{OfficialContentUpdates.show(h)},true)
         h.actionDivider(references)
-        rowTile(references,"book-open-text","Update almanacs","Check official references for newer revisions",Runnable{OfficialAlmanacs.showDownload(h)},true);pairCards(homebrew,references)
+        rowTile(references,"book-open-text","Update almanacs","Check for newer official reference pages",Runnable{OfficialAlmanacs.showDownload(h)},true);pairCards(homebrew,references)
         h.renderPdfSettings(body)
     }
     fun grimoire(){
@@ -487,25 +487,25 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     }
     fun data(){
         if(h.data.recoveryPending()||h.data.damagedSave()!=null){
-            val recovery=card();headingText(recovery,if(h.data.recoveryPending())"Saved game couldn't be restored" else "Damaged save retained")
-            add(recovery,h.text(if(h.data.recoveryBlocked())"Original data retained; saving is paused. Restore a backup before starting a game." else "The original data is retained privately. Restore a previously saved backup if needed.",12f,MainActivity.MUTED,false),gap=8)
-            rowTile(recovery,"file-down","Export damaged data","Private file, not a playable backup",Runnable{h.confirm("The original file may contain private player roles and notes. Save it only somewhere you can access.",Runnable(h::exportDamagedSave))},true)
-            if(h.data.recoveryPending()){h.actionDivider(recovery);rowTile(recovery,"file-up","Restore a full backup","Choose a previously exported backup",Runnable{h.pick(MainActivity.IMPORT_BACKUP)},true)}
+            val recovery=card();headingText(recovery,if(h.data.recoveryPending())"Saved Game Couldn't Be Restored" else "Damaged Save Retained")
+            add(recovery,h.text(if(h.data.recoveryBlocked())"Your original data is kept, but saving is paused. Restore a backup before starting a game." else "The original data is preserved. Restore a previous backup if needed.",12f,MainActivity.MUTED,false),gap=8)
+            rowTile(recovery,"file-down","Export Recovery File","Private recovery file, not a playable backup",Runnable{h.confirm("This recovery file may contain player roles and private notes. Save it somewhere private.",Runnable(h::exportDamagedSave))},true)
+            if(h.data.recoveryPending()){h.actionDivider(recovery);rowTile(recovery,"file-up","Restore Full Backup","Choose a backup file",Runnable{h.pick(MainActivity.IMPORT_BACKUP)},true)}
             add(body,recovery,gap=10)
         }
-        rowTile("folder-open","Saved games & archives",archiveSubtitle()+" · View and restore snapshots",Runnable{gotoPage("data/archives",1)})
-        rowTile("file-down","Backup & restore","Export appearance, layout or full private data",Runnable(h::backupRestorePage));h.insetDivider(body,8)
+        rowTile("folder-open","Saved games & archives",archiveSubtitle()+" · View and restore saved games",Runnable{gotoPage("data/archives",1)})
+        rowTile("file-down","Backup & restore","Export appearance, layout or full game data",Runnable(h::backupRestorePage));h.insetDivider(body,8)
         rowTile("rotate-cw","Reset options","Choose which settings or saved data to clear",Runnable(h::resetOptions))
         val privacy=card();headingText(privacy,"Privacy");toggle(privacy,"Protect screenshots & Recents",h.data.privacyProtection){h.data.privacyProtection=it;h.applyPrivacyProtection()}
-        add(privacy,h.text("When enabled, Android hides Nocturne from screenshots and recent-app previews.",12f,MainActivity.MUTED,false));add(body,privacy,gap=10)
+        add(privacy,h.text("Hide Nocturne from screenshots and recent-app previews.",12f,MainActivity.MUTED,false));add(body,privacy,gap=10)
     }
     fun about(){
-        val help=card();headingText(help,"Help");rowTile(help,"book-open","Personalize Nocturne","Mode, colour, community and tabs",Runnable{FirstRunHelp.replay(h)},true);h.actionDivider(help)
+        val help=card();headingText(help,"Help");rowTile(help,"book-open","Personalize Nocturne","Theme, community content and navigation",Runnable{FirstRunHelp.replay(h)},true);h.actionDivider(help)
         toggle(help,"Contextual hints",FirstRunHelp.hintsEnabled(h)){FirstRunHelp.setHintsEnabled(h,it)};h.actionDivider(help)
-        rowTile(help,"rotate-cw","Reset hints","Show first-use hints again",Runnable{FirstRunHelp.reset(h)},true);add(body,help,gap=10)
+        rowTile(help,"rotate-cw","Reset Hints","Show first-use hints again",Runnable{FirstRunHelp.reset(h)},true);add(body,help,gap=10)
         add(body,h.title(h.appVersionLabel(),17f).apply{h.fitTwoLines(this,12f,17f)},50,10)
         readableActionGroup(body,"Acknowledgements",Array(6){"external-link"},arrayOf("Pocket Grimoire","BotC Scripts","The Pandemonium Institute","Logo artwork · Micaela Dawn","Texture · John Forster (MIT)","Devil mask · Delapouite (CC BY 3.0)"),arrayOf(
             Runnable{h.openSite("https://www.pocketgrimoire.co.uk/")},Runnable{h.openSite("https://www.botcscripts.com/")},Runnable{h.openSite("https://bloodontheclocktower.com/")},Runnable{h.openSite("https://www.micaeladawn.com/")},Runnable{h.openSite("https://github.com/JohnForster/botc-icon-generator")},Runnable{h.openSite("https://game-icons.net/1x1/delapouite/devil-mask.html")}))
-        rowTile("file-text","Town · source & licenses","Read the corresponding source notice",Runnable(h::townLicenses))
+        rowTile("file-text","Town · source & licenses","View Source Notice",Runnable(h::townLicenses))
     }
 }

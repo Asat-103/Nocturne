@@ -68,7 +68,7 @@ class ScriptBuilderModel(private val data: GrimoireData) {
     private fun restore() {
         try {
             val stored = prefs.getString(KEY, "{}") ?: throw IllegalStateException("Draft unavailable")
-            if (stored.length > MAX_DRAFT_HOME + 200_000) throw IllegalStateException("Draft exceeds storage limit")
+            if (stored.length > MAX_DRAFT_HOME + 200_000) throw IllegalStateException("Draft is too large to save")
             val json = JSONObject(stored)
             title = cleanText(json.optString("title"))
             author = cleanText(json.optString("author"))
@@ -217,7 +217,7 @@ class ScriptBuilderModel(private val data: GrimoireData) {
             out.add("Jinx · " + catalogue.getValue(jinx.first).name + " + " +
                 catalogue.getValue(jinx.second).name + ": " + jinx.reason)
         }
-        if (selectedHomebrew.isNotEmpty()) out.add("Homebrew: review the original character rules and custom night order. Exported numeric order and reminders are preserved; the Grimoire lists unscheduled roles as Storyteller discretion.")
+        if (selectedHomebrew.isNotEmpty()) out.add("Homebrew: check the original character rules and night order. Roles without a wake order are listed under Storyteller discretion.")
         for (definition in selectedHomebrew.values) {
             val id = definition.optString("id")
             val rows = definition.optJSONArray("jinxes") ?: continue
@@ -294,7 +294,7 @@ class ScriptBuilderModel(private val data: GrimoireData) {
         val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             ?: throw IllegalStateException("Clipboard unavailable")
         clipboard.setPrimaryClip(ClipData.newPlainText(title.trim { it <= ' ' } + " · public script", json()))
-        ScriptTools.toast(activity, "Public JSON copied")
+        ScriptTools.toast(activity, "JSON copied")
     }
 
     fun shareJson(activity: Activity) = ShareProvider.share(activity, "application/json",

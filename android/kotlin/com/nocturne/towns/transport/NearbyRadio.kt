@@ -136,7 +136,7 @@ class NearbyRadio internal constructor(ctx:Context,private val interfaceProbe:In
         if(link==null&&hotspotHost&&directHost==null&&code.startsWith("HOTSPOT_")&&code!="HOTSPOT_FAILED_4"&&NearbyDirectHost.supported(app)){
             val fallback=autoFallback;generation++;cleanup();callbacks=cb;autoFallback=fallback;val next=generation
             temporaryPrimaryCode=code;temporaryPrimaryMessage=message
-            status(next,"Trying an alternative temporary network…")
+            status(next,"Trying another local network…")
             directHost=NearbyDirectHost(app,handler,interfaceProbe::snapshot,object:NearbyDirectHost.Callback{
                 override fun ready(c:NearbyRadioPolicy.Candidate,ssid:String,pass:String){
                     if(!current(next))return
@@ -153,7 +153,7 @@ class NearbyRadio internal constructor(ctx:Context,private val interfaceProbe:In
         }
         if(autoFallback&&link==null){
             generation++;cleanup();callbacks=cb;autoFallback=false;val next=generation
-            status(next,"Temporary network unavailable. Looking for shared Wi-Fi…")
+            status(next,"Hotspot unavailable. Looking for shared Wi-Fi…")
             if(startLan(next,null))return
             retryLanFallback(next,cb,code,message,2);return
         }
@@ -181,9 +181,9 @@ class NearbyRadio internal constructor(ctx:Context,private val interfaceProbe:In
     }
     private fun startHotspot(token:Long){
         if(!current(token))return
-        if(!supports(app,Mode.HOTSPOT)){failure(token,"UNSUPPORTED","This device cannot create a nearby game network.");return}
+        if(!supports(app,Mode.HOTSPOT)){failure(token,"UNSUPPORTED","This device can't create a local game network.");return}
         if(!hasPermissions(app,Mode.HOTSPOT)){failure(token,"PERMISSION_REQUIRED","Nearby Wi-Fi permission is needed.");return}
-        if(!locationReady()){failure(token,"LOCATION_DISABLED","This Android version requires Location enabled for nearby Wi-Fi.");return}
+        if(!locationReady()){failure(token,"LOCATION_DISABLED","Enable Location to connect to nearby Wi-Fi on this Android version.");return}
         val baseline=HashSet<String>()
         try{for(c in interfaceProbe.snapshot())baseline.add(c.fingerprint())}
         catch(e:RuntimeException){failure(token,"HOTSPOT_ADDRESS_UNAVAILABLE","Android did not expose its nearby network interfaces.");return}
@@ -194,29 +194,29 @@ class NearbyRadio internal constructor(ctx:Context,private val interfaceProbe:In
                     if(!current(token)){if(r!=null)try{r.close()}catch(e:RuntimeException){};return}
                     if(!pendingHotspot){if(r!=null&&r!==reservation)try{r.close()}catch(e:RuntimeException){};return}
                     pendingHotspot=false
-                    if(r==null){failure(token,"HOTSPOT_UNAVAILABLE","A nearby game network could not start.");return}
+                    if(r==null){failure(token,"HOTSPOT_UNAVAILABLE","Couldn't start a local game network.");return}
                     reservation=r
                     try{
-                        val cfg=readHotspotConfig(r);status(token,"Temporary network created. Preparing the table…")
+                        val cfg=readHotspotConfig(r);status(token,"Hotspot ready. Preparing the game…")
                         awaitHostIp(token,baseline,cfg,SystemClock.elapsedRealtime()+HOST_IP_MS)
-                    }catch(e:RuntimeException){failure(token,"HOTSPOT_CONFIGURATION","This device did not provide a supported private nearby network.")}
+                    }catch(e:RuntimeException){failure(token,"HOTSPOT_CONFIGURATION","Couldn't find a supported private local network.")}
                 }
                 override fun onStopped(){if(current(token)){if(link==null)failure(token,"HOTSPOT_STOPPED","Android stopped the temporary network during setup.")else lost(token,"The temporary network stopped.")}}
                 override fun onFailed(reason:Int){
                     if(!current(token)||!pendingHotspot)return
                     pendingHotspot=false
                     val why=when(reason){
-                        1->"Android could not find an available Wi-Fi channel."
-                        2->"Android could not start its temporary hotspot."
-                        3->"Android cannot start this hotspot while another Wi-Fi connection or hotspot is active."
+                        1->"Couldn't find an available Wi-Fi channel."
+                        2->"Couldn't start a temporary hotspot."
+                        3->"Close the active hotspot or Wi-Fi connection before starting a new hotspot."
                         4->"Android has disallowed hotspot creation on this phone."
-                        else->"Android denied temporary hotspot creation."
+                        else->"Hotspot creation was denied."
                     }
                     failure(token,"HOTSPOT_FAILED_$reason",why)
                 }
             },handler)
         }catch(e:SecurityException){failure(token,"PERMISSION_REQUIRED","Nearby Wi-Fi permission is needed.");return}
-        catch(e:RuntimeException){failure(token,"HOTSPOT_UNAVAILABLE","The device could not start a nearby game network.");return}
+        catch(e:RuntimeException){failure(token,"HOTSPOT_UNAVAILABLE","Couldn't start a local game network.");return}
         handler.postDelayed({if(current(token)&&pendingHotspot)failure(token,"HOTSPOT_TIMEOUT","Android did not report that the temporary hotspot started within 15 seconds.")},HOTSPOT_START_MS)
     }
     private class WifiHint(val ssid:String?,val pass:String?,val wpa3:Boolean)
@@ -227,7 +227,7 @@ class NearbyRadio internal constructor(ctx:Context,private val interfaceProbe:In
         catch(e:RuntimeException){failure(token,"HOTSPOT_ADDRESS_UNAVAILABLE","Android did not expose a usable nearby network interface.");return}
         if(c!=null){
             try{ready(token,c,null,Hint(Mode.HOTSPOT,requireNotNull(c.address).hostAddress,cfg.ssid,cfg.pass,cfg.wpa3))}
-            catch(e:RuntimeException){failure(token,"HOTSPOT_CONFIGURATION","This device did not provide a supported private nearby network.")}
+            catch(e:RuntimeException){failure(token,"HOTSPOT_CONFIGURATION","Couldn't find a supported private local network.")}
             return
         }
         if(SystemClock.elapsedRealtime()>=deadline){failure(token,"HOTSPOT_ADDRESS_UNAVAILABLE","The hotspot started, but Android did not expose a unique usable local address.");return}
@@ -236,14 +236,14 @@ class NearbyRadio internal constructor(ctx:Context,private val interfaceProbe:In
     private fun startJoin(hint:Hint,cb:Callback){
         val token=begin(cb,false);val peer=NearbyRadioPolicy.numericPrivate(hint.address)
         if(hint.mode==Mode.LAN){
-            if(!startLan(token,peer))failure(token,"LOCAL_NETWORK_UNREACHABLE","This nearby game requires a shared local connection. Ask the Storyteller to retry creating the nearby game.")
+            if(!startLan(token,peer))failure(token,"LOCAL_NETWORK_UNREACHABLE","This Town requires a shared local network. Ask the Storyteller to retry setup.")
             return
         }
-        if(!supportsJoiningHotspot(app)){failure(token,"JOIN_UNSUPPORTED","This Android version cannot join a router-free nearby game automatically.");return}
+        if(!supportsJoiningHotspot(app)){failure(token,"JOIN_UNSUPPORTED","This Android version can't join a private local network automatically.");return}
         if(!hasPermissions(app,Mode.HOTSPOT)){failure(token,"PERMISSION_REQUIRED","Nearby Wi-Fi permission is needed.");return}
-        if(!locationReady()){failure(token,"LOCATION_DISABLED","This Android version requires Location enabled for nearby Wi-Fi.");return}
-        if(connectivity==null){failure(token,"NETWORK_UNAVAILABLE","This device cannot connect to the nearby game.");return}
-        status(token,"Connecting to the nearby game. Confirm Android's connection request.")
+        if(!locationReady()){failure(token,"LOCATION_DISABLED","Enable Location to connect to nearby Wi-Fi on this Android version.");return}
+        if(connectivity==null){failure(token,"NETWORK_UNAVAILABLE","This device can't connect to the game.");return}
+        status(token,"Connecting to the game. Approve the connection request.")
         try{
             val builder=WifiNetworkSpecifier.Builder().setSsid(hint.ssid)
             if(hint.wpa3)builder.setWpa3Passphrase(hint.passphrase)else builder.setWpa2Passphrase(hint.passphrase)
@@ -257,9 +257,9 @@ class NearbyRadio internal constructor(ctx:Context,private val interfaceProbe:In
             }
             request=callback
             connectivity.requestNetwork(wanted,callback,handler,GUEST_TIMEOUT_MS)
-            handler.postDelayed({if(current(token)&&link==null)failure(token,"JOIN_TIMEOUT","The nearby connection did not become ready. Try joining again.")},GUEST_TIMEOUT_MS+1000L)
+            handler.postDelayed({if(current(token)&&link==null)failure(token,"JOIN_TIMEOUT","Couldn't connect to the game. Try joining again.")},GUEST_TIMEOUT_MS+1000L)
         }catch(e:SecurityException){failure(token,"PERMISSION_REQUIRED","Nearby Wi-Fi permission is needed.")}
-        catch(e:RuntimeException){failure(token,"JOIN_UNAVAILABLE","The device could not request the nearby connection.")}
+        catch(e:RuntimeException){failure(token,"JOIN_UNAVAILABLE","Couldn't request the nearby connection.")}
     }
     private fun tryGuestReady(token:Long,network:Network,hint:Hint,peer:InetAddress){
         if(!current(token)||link!=null)return
@@ -275,7 +275,7 @@ class NearbyRadio internal constructor(ctx:Context,private val interfaceProbe:In
     }
     private fun startLan(token:Long,peer:InetAddress?):Boolean{
         val c=findLan(peer)?:return false
-        status(token,if(peer==null)"Using shared Wi-Fi. Preparing the table…" else "Connecting to the Storyteller over shared Wi-Fi…")
+        status(token,if(peer==null)"Shared Wi-Fi connected. Preparing the game…" else "Connecting to the Storyteller over shared Wi-Fi…")
         ready(token,c,peer,Hint.lan(peer?:requireNotNull(c.address)));return true
     }
     private fun networkCandidates(n:Network?,active:Boolean):List<NearbyRadioPolicy.Candidate>{

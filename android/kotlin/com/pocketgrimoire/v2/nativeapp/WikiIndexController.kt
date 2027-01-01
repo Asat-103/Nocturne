@@ -42,7 +42,7 @@ internal class WikiIndexController(private val ui:WikiUi){
         add(credit,text(if(ui.compactIndex)"BOTC Wiki" else "Blood on the Clocktower Wiki",14,GOLD,true),-2,0)
         add(credit,text("The Pandemonium Institute",if(ui.compactIndex)10 else 11,MUTED,false),-2,3)
         sourceRow.addView(credit,LinearLayout.LayoutParams(0,-2,1f))
-        sourceRow.addView(ui.icon("external-link","Open official Wiki",false){a.openSite(WikiClient.original("Main Page"))},LinearLayout.LayoutParams(touch(),touch()))
+        sourceRow.addView(ui.icon("external-link","Open Official Wiki",false){a.openSite(WikiClient.original("Main Page"))},LinearLayout.LayoutParams(touch(),touch()))
         sourceRow.addView(ui.icon("rotate-cw","Check for updated official almanacs",false){OfficialAlmanacs.showDownload(a)},LinearLayout.LayoutParams(touch(),touch()))
         if(!ui.compactIndex)add(root,sourceRow,-2,0)
         val find=row()
@@ -52,7 +52,7 @@ internal class WikiIndexController(private val ui:WikiUi){
             contentDescription="Search the Wiki"
         }
         find.addView(if(tablet)ScriptTools.clearableField(a,search)else search,LinearLayout.LayoutParams(0,touch(),1f))
-        find.addView(ui.icon("search","Search official Wiki online",true,Runnable(::searchOnline)),LinearLayout.LayoutParams(touch(),touch()).apply{leftMargin=dp(6)})
+        find.addView(ui.icon("search","Search the Official Wiki",true,Runnable(::searchOnline)),LinearLayout.LayoutParams(touch(),touch()).apply{leftMargin=dp(6)})
         if(ui.compactIndex){
             val toolbar=row();toolbar.addView(sourceRow,LinearLayout.LayoutParams(0,-2,1.1f))
             toolbar.addView(find,LinearLayout.LayoutParams(0,-2,2f).apply{leftMargin=dp(7)})

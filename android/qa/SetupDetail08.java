@@ -133,6 +133,10 @@ public class SetupDetail08 {
     TextView outsiders=(TextView)tag(a,"setup-split-count-1");
     Assert.assertEquals("Outsiders *\n0 / 0",outsiders.getText().toString());
     Assert.assertEquals(2,SetupDrawCommands.variants(a.data).size());
+    int ruleCount=SetupWarnings.bracketLines(a.data.role("godfather")).size()+SetupDrawCommands.setupReview(a.data).size()+SetupWarnings.jinxWarnings(a.data).size();
+    TextView warning=(TextView)tag(a,"setup-warning-chip");
+    String expectedWarning=ruleCount==1?"Setup Rule":ruleCount+" Setup Rules";
+    Assert.assertTrue("Split-choice guidance isn't counted as an additional rule: "+warning.getText(),warning.getText().toString().endsWith(expectedWarning));
     Assert.assertTrue("Open branch choice directly from adjusted count",outsiders.performClick());idle(160);
     View higher=described(surface(a),"Townsfolk 6, Outsiders 2, Minions 2, Demons 1, Travellers 0");
     Assert.assertNotNull("Both Godfather branches available",higher);

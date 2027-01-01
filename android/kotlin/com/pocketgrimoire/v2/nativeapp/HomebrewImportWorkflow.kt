@@ -33,7 +33,7 @@ internal class HomebrewImportWorkflow(private val ui:CharactersUi){
         val lines=ArrayList<String>()
         lines.add("${result.imported().size} imported · ${result.duplicates().size} already saved"+if(result.conflicts().isEmpty())"" else " · ${result.conflicts().size} conflicts")
         if(result.errors().isNotEmpty())lines.add("${result.errors().size} definitions could not be imported")
-        if(result.conflicts().isNotEmpty())lines.add("Conflicting IDs were left unchanged.")
+        if(result.conflicts().isNotEmpty())lines.add("Conflicting character IDs were left unchanged.")
         return lines.joinToString("\n")
     }
     fun showFeatured(changed:Runnable){
@@ -48,13 +48,13 @@ internal class HomebrewImportWorkflow(private val ui:CharactersUi){
                 var work:CompletableFuture<ArrayList<String>> = CompletableFuture.completedFuture(ArrayList())
                 for(feature in CharactersUi.FEATURES)if(feature[4]=="import"){
                     work=work.thenCompose{lines->homebrew.fetchCharacter(feature[3]).thenCompose(homebrew::withArt).handle{result,error->
-                        val outcome=when{error!=null||result==null->"Unavailable / unsupported";result.imported().isNotEmpty()->"Imported";result.duplicates().isNotEmpty()->"Already saved";else->"Conflict"}
+                        val outcome=when{error!=null||result==null->"Unavailable or unsupported";result.imported().isNotEmpty()->"Imported";result.duplicates().isNotEmpty()->"Already saved";else->"Conflict"}
                         lines.add(feature[0]+": "+outcome);lines
                     }}
                 }
                 work.whenComplete{lines,error->a.runOnUiThread{
                     if(!content.isAttachedToWindow)return@runOnUiThread
-                    busy(false);status.text=if(error!=null)"Some public exports could not be imported." else lines.joinToString("\n")
+                    busy(false);status.text=if(error!=null)"Some exports couldn't be imported." else lines.joinToString("\n")
                     changed.run();a.refitActiveSheet(content)
                 }}
             }
@@ -65,13 +65,13 @@ internal class HomebrewImportWorkflow(private val ui:CharactersUi){
                 val link=ui.icon("external-link","View "+feature[0]+" on Homebrew Wiki"){a.openSite(feature[3])}
                 heading.addView(link,LinearLayout.LayoutParams(touch(),touch()));add(card,heading,-2,0)
                 add(card,text("By "+feature[1]+" · "+feature[2],12,MainActivity.MUTED,false),-2,0)
-                if(feature[4]!="import")add(card,text("Very large jinx list: online reference only.",11,MainActivity.MUTED,false),-2,3)
+                if(feature[4]!="import")add(card,text("Jinx list available online only.",11,MainActivity.MUTED,false),-2,3)
                 else{
                     val button=action("Import "+feature[0],"file-down",false,Runnable{
                         busy(true);status.text="Importing "+feature[0]+"…"
                         homebrew.fetchCharacter(feature[3]).thenCompose(homebrew::withArt).whenComplete{result,error->a.runOnUiThread{
                             if(!content.isAttachedToWindow)return@runOnUiThread
-                            busy(false);status.text=if(error==null&&result!=null)feature[0]+": "+summary(result) else "Could not import "+feature[0]+". Public export unavailable or incompatible."
+                            busy(false);status.text=if(error==null&&result!=null)feature[0]+": "+summary(result) else "Could not import "+feature[0]+". The export is unavailable or incompatible."
                             if(error==null&&result!=null&&result.imported().isNotEmpty())changed.run()
                         }}
                     })
@@ -83,9 +83,9 @@ internal class HomebrewImportWorkflow(private val ui:CharactersUi){
         }
     }
     fun showImport(changed:Runnable){
-        a.openBottom("Import roles",620){l->
+        a.openBottom("Import Characters",620){l->
             val page=column();val sc=PanelScrollbars.create(a);sc.isFillViewport=false;sc.addView(page);l.addView(sc,LinearLayout.LayoutParams(-1,0,1f))
-            add(page,text("Import a selected character, collection or script export. Homebrew remains unofficial.",13,MainActivity.MUTED,false),-2,0)
+            add(page,text("Import characters from a character, collection or script export. Homebrew is unofficial.",13,MainActivity.MUTED,false),-2,0)
             if(data.homebrewDiscovery){
                 add(page,action("Browse Homebrew Wiki","external-link",false,Runnable{a.openSite(HomebrewCatalog.WIKI+"all-characters")}),touch(),6)
                 add(page,action("Community favourites","material:favorite",true,Runnable{showFeatured(changed)}),touch(),6)
@@ -101,10 +101,10 @@ internal class HomebrewImportWorkflow(private val ui:CharactersUi){
                 a.runOnUiThread{
                     if(!page.isAttachedToWindow)return@runOnUiThread
                     restoreButtons();val line=status[index];line.visibility=View.VISIBLE
-                    if(error!=null||result==null)line.text=if(index==0)"Could not import. Check the public character, collection or script link and try again." else "Could not import. Check the character JSON and try again."
+                    if(error!=null||result==null)line.text=if(index==0)"Couldn't import. Check the character, collection or script link and try again." else "Couldn't import. Check the character JSON and try again."
                     else{
                         line.text=summary(result)
-                        if(result.imported().isNotEmpty()){changed.run();a.toast("${result.imported().size} homebrew character(s) imported")}
+                        if(result.imported().isNotEmpty()){changed.run();a.toast("Imported ${result.imported().size} homebrew characters")}
                     }
                     a.refitActiveSheet(page)
                     line.post{if(line.isAttachedToWindow&&(line.top<sc.scrollY||line.bottom>sc.scrollY+sc.height))sc.smoothScrollTo(0,maxOf(0,line.bottom-sc.height+dp(8)))}
@@ -117,12 +117,12 @@ internal class HomebrewImportWorkflow(private val ui:CharactersUi){
             }
             val previewButton=action("Preview & select","list",true,Runnable{
                 val raw=link.text.toString().trim{it<=' '}
-                if(raw.isEmpty()){a.toast("Enter a public Homebrew Wiki export URL");return@Runnable}
-                busy(0);status[0].text="Loading public export…"
+                if(raw.isEmpty()){a.toast("Enter a public Homebrew Wiki export link");return@Runnable}
+                busy(0);status[0].text="Loading export…"
                 homebrew.previewPublicExport(raw).whenComplete{result,error->a.runOnUiThread{
                     if(!page.isAttachedToWindow)return@runOnUiThread
                     restoreButtons()
-                    if(error!=null||result==null){status[0].text="Public export unavailable or incompatible. Check the link.";return@runOnUiThread}
+                    if(error!=null||result==null){status[0].text="Export unavailable or incompatible. Check the link.";return@runOnUiThread}
                     status[0].visibility=View.GONE;ui.showExportPreview(result,changed)
                 }}
             })
@@ -132,10 +132,10 @@ internal class HomebrewImportWorkflow(private val ui:CharactersUi){
             json.setSingleLine(false);json.inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             json.gravity=Gravity.TOP or Gravity.START;json.setPadding(dp(10),dp(8),dp(10),dp(8))
             json.filters=arrayOf(InputFilter.LengthFilter(1000000));json.contentDescription="Paste homebrew character JSON";add(page,json,dp(116),4)
-            val credit=ui.field("Creator (optional)",""){};credit.filters=arrayOf(InputFilter.LengthFilter(160));add(page,credit,touch(),6)
+            val credit=ui.field("Creator (Optional)",""){};credit.filters=arrayOf(InputFilter.LengthFilter(160));add(page,credit,touch(),6)
             val importButton=action("Import JSON","file-up",false,Runnable{
                 val raw=json.text.toString()
-                if(raw.trim{it<=' '}.isEmpty()){a.toast("Paste character JSON first");return@Runnable}
+                if(raw.trim{it<=' '}.isEmpty()){a.toast("Paste the character JSON first");return@Runnable}
                 val author=credit.text.toString().trim{it<=' '};busy(1)
                 CompletableFuture.supplyAsync{homebrew.importJson(raw,author,"")}.thenCompose(homebrew::withArt).whenComplete{result,error->completed(1,result,error)}
             })
@@ -158,17 +158,17 @@ internal class HomebrewImportWorkflow(private val ui:CharactersUi){
             val summary=text("${preview.entries().size} homebrew characters"+if(preview.omitted()>0)" · ${preview.omitted()} official or incompatible omitted" else "",12,MainActivity.MUTED,false)
             if(target!=null){
                 val sourceRow=row();sourceRow.addView(summary,LinearLayout.LayoutParams(0,-2,1f))
-                val sourceLink=ui.icon("external-link","Open collection on botchomebrew.wiki"){a.openSite(preview.source())}
+                val sourceLink=ui.icon("external-link","Open Collection on botchomebrew.wiki"){a.openSite(preview.source())}
                 sourceRow.addView(sourceLink,LinearLayout.LayoutParams(touch(),touch()));add(l,sourceRow,-2,2)
             }else add(l,summary,-2,2)
             val list=ListView(a).apply{divider=null;dividerHeight=dp(4);isVerticalScrollBarEnabled=false}
             l.addView(list,LinearLayout.LayoutParams(-1,0,1f))
             val footer=row()
             val allButton=action("Select visible","check",false,Runnable{})
-            val save=action("Save selected (0)","bookmark",true,Runnable{})
+            val save=action("Save Selected (0)","bookmark",true,Runnable{})
             weight(footer,allButton,touch(),5);weight(footer,save,touch(),5)
             val paint=Runnable{
-                save.text="Save selected (${selected.size})";save.contentDescription="Save ${selected.size} selected homebrew characters"
+                save.text="Save Selected (${selected.size})";save.contentDescription="Save ${selected.size} selected homebrew characters"
                 save.isEnabled=selected.isNotEmpty();save.alpha=if(selected.isEmpty()).6f else 1f
             }
             val adapter=object:BaseAdapter(){
@@ -241,20 +241,20 @@ internal class HomebrewImportWorkflow(private val ui:CharactersUi){
                             if(!load.isAttachedToWindow)return@runOnUiThread
                             load.isEnabled=true
                             if(error==null&&ok==true){CharacterPanel.bindArt(a,r,icon,maxOf(1,icon.width));changed?.run();a.toast("Icon loaded")}
-                            else a.toast("No permitted icon available")
+                            else a.toast("No compatible artwork available")
                         }}
                         try{homebrew.fetchArt(entry.id()).whenComplete(done)}catch(error:RuntimeException){done.accept(false,error)}
                     })
                     add(page,load,touch(),6)
                 }
                 add(page,action("Remove from glossary","trash-2",false,Runnable{
-                    a.confirm("Remove this imported character from the glossary? Saved scripts, current draft, and live game remain unchanged."){
+                    a.confirm("Remove this imported character from the Glossary? Your saved scripts, draft and current game will stay unchanged."){
                         try{if(homebrew.remove(entry.id())){ui.reloadCatalogue();a.closeSheet();ui.renderMode();a.toast("Homebrew character removed")}}
                         catch(_:RuntimeException){a.toast("Could not remove imported character")}
                     }
                 }),touch(),6)
             }else if(ui.isHomebrew(r))add(page,text("Homebrew · retained draft definition",13,MainActivity.GOLD,true),-2,6)
-            if(!playable){val reference=text("Reference only · this definition is not playable in the script builder.",13,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER};add(page,reference,-2,8)}
+            if(!playable){val reference=text("Reference only · This character isn't available in the script builder.",13,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER};add(page,reference,-2,8)}
         }
         val pane=ui.pane
         if(pane!=null&&ui.state.mode==0&&pane.root.isAttachedToWindow){

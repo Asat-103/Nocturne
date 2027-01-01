@@ -184,7 +184,7 @@ internal open class NativeCatalogueExplorer(
         catalogueScroll=HeroScrollView.catalogue(a,host!=null,false);PanelScrollbars.style(catalogueScroll);catalogueScroll.isFillViewport=false;catalogueScroll.clipToPadding=false
         val content=column(a);content.setPadding(0,dp(a,5f),0,dp(a,10f));catalogueScroll.addView(content,FrameLayout.LayoutParams(-1,-2));body.addView(catalogueScroll,LinearLayout.LayoutParams(-1,0,1f))
         val searchRow=row(a);searchRow.setPadding(0,space(a,4f),0,space(a,4f))
-        search=field(a,if(adaptive)"Scripts / @Author" else "Search for Scripts or @Author").apply{minHeight=0;minimumHeight=0;setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(a,13f).toFloat());setPadding(dp(a,10f),dp(a,5f),dp(a,10f),dp(a,5f));gravity=Gravity.CENTER_VERTICAL;background=shape(a,MainActivity.PANEL,MainActivity.GOLD,12)}
+        search=field(a,if(adaptive)"Scripts or @Author" else "Search for Scripts or @Author").apply{minHeight=0;minimumHeight=0;setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(a,13f).toFloat());setPadding(dp(a,10f),dp(a,5f),dp(a,10f),dp(a,5f));gravity=Gravity.CENTER_VERTICAL;background=shape(a,MainActivity.PANEL,MainActivity.GOLD,12)}
         search.setCompoundDrawables(IconGlyph.drawable(a,"search",MainActivity.MUTED,19),null,null,null)
         search.compoundDrawablePadding=dp(a,7f)
         search.contentDescription="Search for Scripts or @Author"
@@ -450,7 +450,7 @@ internal open class NativeCatalogueExplorer(
         if(::results.isInitialized){results.removeAllViews();slots.clear();displayed=emptyList()}
         if(offlinePanel==null){
             val panel=column(a);offlinePanel=panel;panel.gravity=Gravity.CENTER
-            val msg=t(a,"Offline — connect to the internet",17,MainActivity.TEXT,true);msg.gravity=Gravity.CENTER;add(panel,msg,0)
+            val msg=t(a,"Offline · Connect to the internet",17,MainActivity.TEXT,true);msg.gravity=Gravity.CENTER;add(panel,msg,0)
             panel.addView(button(a,"Retry",false,::runSearch),LinearLayout.LayoutParams(dp(a,126f),touch(a)).apply{gravity=Gravity.CENTER_HORIZONTAL;topMargin=dp(a,12f)})
             savedFallback(panel)
             body.addView(panel,LinearLayout.LayoutParams(-1,0,1f))
@@ -527,7 +527,7 @@ internal open class NativeCatalogueExplorer(
     private fun pageJumpPanel(){
         if(totalPages<2)return
         val dialog=Window(a,"Jump to page",true,328);dialog.scroll.isFillViewport=false
-        add(dialog.body,t(a,"Choose any page from 1 to $totalPages",13,MainActivity.MUTED,false),4)
+        add(dialog.body,t(a,"Choose a page from 1 to $totalPages",13,MainActivity.MUTED,false),4)
         val number=field(a,"Page number");number.inputType=android.text.InputType.TYPE_CLASS_NUMBER;number.setText(page.toString());add(dialog.body,number,8)
         val slider=if(a is MainActivity)a.expressiveSlider()else SeekBar(a)
         slider.max=totalPages-1;slider.progress=Math.max(0,page-1);slider.contentDescription="Choose page number";add(dialog.body,slider,9)
@@ -628,7 +628,7 @@ internal open class NativeCatalogueExplorer(
                         pageControls(n,result.count,result.previous,result.next)
                         val cards=result.cards();renderGrid(cards)
                         scope?.let{status.text=authorPageStatus(it,cards.size,n,totalPages)}
-                        if(cards.isEmpty())add(results,t(a,if(scope!=null)"No exact-author matches on this result page. Use the page controls to continue." else "No matches. Try fewer filters.",15,MainActivity.MUTED,false),9)
+                        if(cards.isEmpty())add(results,t(a,if(scope!=null)"No exact author matches on this page. Try the next page." else "No matches. Try fewer filters.",15,MainActivity.MUTED,false),9)
                         restoreScroll(restorePosition,g)
                     }
                 }
@@ -638,11 +638,11 @@ internal open class NativeCatalogueExplorer(
     private class CatalogueHttp(val status:Int):IOException("HTTP $status")
     private class InvalidCatalogue(message:String):IOException(message)
     private fun failureMessage(error:Exception?):String=when(error){
-        is SSLException->"Secure connection failed. Check device date and time or try again."
-        is SocketTimeoutException->"Catalogue took too long. Try again."
-        is UnknownHostException->"Could not reach botcscripts.com. Try again."
-        is CatalogueHttp->if(error.status==429)"Catalogue is busy. Try again later." else "botcscripts.com is unavailable. Try again."
-        else->"Catalogue unavailable - try again"
+        is SSLException->"Couldn't establish a secure connection. Check the device date and time, then try again."
+        is SocketTimeoutException->"Catalogue timed out. Try again."
+        is UnknownHostException->"Couldn't reach botcscripts.com. Try again."
+        is CatalogueHttp->if(error.status==429)"Catalogue busy. Try again shortly." else "botcscripts.com is unavailable. Try again."
+        else->"Catalogue unavailable · Try again"
     }
     private fun retryable(error:Exception)=when(error){
         is SSLException,is InvalidCatalogue,is org.json.JSONException->false
@@ -678,7 +678,7 @@ internal open class NativeCatalogueExplorer(
     fun preview(item:JSONObject)=preview(item,"")
     fun preview(item:JSONObject,edition:String){
         val result=catalogueScript(item)
-        if(result==null){toast(a,"This script has no JSON content.");return}
+        if(result==null){toast(a,"This script has no JSON content");return}
         detail(a,data,item,result,edition,use,save,{refreshSaved(results)},{w?.d?.dismiss()})
     }
 }

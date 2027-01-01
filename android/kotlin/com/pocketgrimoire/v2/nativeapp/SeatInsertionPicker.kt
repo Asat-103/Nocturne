@@ -25,18 +25,18 @@ internal object SeatInsertionPicker {
         h.openBottom("Choose a Seat",if(canSeat&&players.isNotEmpty())650 else 260){body->
             val loose=h.pill("Place Unseated Token",false){role?.let{SeatRosterEditor.placeUnseated(h,it)}}.apply{tag="unseated-token-place"}
             if(!canSeat){
-                h.add(body,h.text(if(players.size>=20)"The table has 20 seats." else "Town seats are locked for this game.",13f,MUTED,false),-1,-2,8)
+                h.add(body,h.text(if(players.size>=20)"Maximum 20 seats." else "Town seats are locked for this game.",13f,MUTED,false),-1,-2,8)
                 h.add(body,loose,-1,48,2);return@openBottom
             }
             if(players.isEmpty()){
-                h.add(body,h.text("Start with the first player, or place the character without a seat.",13f,MUTED,false),-1,-2,8)
+                h.add(body,h.text("Choose the first seat or add an unseated token.",13f,MUTED,false),-1,-2,8)
                 h.add(body,h.pill("Add To Seat 1",true){
                     if(h.data.players.isEmpty())SeatRosterEditor.insert(h,0,newPlayer)
-                    else {h.toast("The roster changed. Choose a seat again.");h.dismissUserSheet()}
+                    else {h.toast("The player list changed. Choose a seat again.");h.dismissUserSheet()}
                 }.apply{tag="seat-insertion-confirm"},-1,48,4)
                 h.add(body,loose,-1,48,2);return@openBottom
             }
-            val hint=h.text("Choose a seat or place a loose character token.",13f,MUTED,false)
+            val hint=h.text("Choose a seat or add an unseated token.",13f,MUTED,false)
             hint.gravity=Gravity.CENTER;h.add(body,hint,-1,-2,6)
             val description=h.text("",13f,GOLD,false).apply{gravity=Gravity.CENTER;tag="seat-insertion-description"}
             var selected=players.size
@@ -55,7 +55,7 @@ internal object SeatInsertionPicker {
             h.add(body,description,-1,-2,6)
             val confirm=h.pill("Add To Seat",true){
                 // A retained picker must not apply a stale index after the roster changes.
-                if(h.data.players.map{it.uid}!=players.map{it.uid}){h.toast("The roster changed. Choose a seat again.");h.dismissUserSheet()}
+                if(h.data.players.map{it.uid}!=players.map{it.uid}){h.toast("The player list changed. Choose a seat again.");h.dismissUserSheet()}
                 else SeatRosterEditor.insert(h,selected,newPlayer)
             }.apply{tag="seat-insertion-confirm"}
             h.add(body,confirm,-1,48,4);h.add(body,loose,-1,48,2);describe(selected)

@@ -19,7 +19,7 @@ internal class GrimTabsEditor(private val h:MainActivity) {
     fun show(fromPull:Boolean) {
         h.openBottom("Customize grimoire tabs",680) { outer ->
             val pinned=ArrayList(h.data.quickTools);val pull=ArrayList(h.uiPersonalization.pullOrder());val anchors=LinkedHashMap(h.uiPersonalization.pullPositions())
-            val body=h.vertical();h.add(body,h.text("Choose where controls appear. Home stays last. Hold a pull tab to move it.",12,MUTED,false),-1,-2,8)
+            val body=h.vertical();h.add(body,h.text("Choose where your controls appear. Home stays last. Hold and drag a pull tab to move it.",12,MUTED,false),-1,-2,8)
             val heading=h.row();val name=h.text("Control",12,MUTED,false);heading.addView(name,LinearLayout.LayoutParams(0,dp(36),1f))
             for(label in listOf("Bottom","Pull")) { val t=h.text(label,12,GOLD,true);t.gravity=Gravity.CENTER;heading.addView(t,h.lp(60,36)) }
             h.add(body,heading,-1,36,4)
@@ -36,7 +36,7 @@ internal class GrimTabsEditor(private val h:MainActivity) {
                     }
                     paintBottom.accept(id in pinned);bottom.setPadding(dp(2),0,dp(2),0);h.fitLine(bottom,9f,13f)
                     bottom.setOnClickListener {
-                        if(fixed) { h.toast("More stays available");return@setOnClickListener }
+                        if(fixed) { h.toast("The More tab cannot be removed");return@setOnClickListener }
                         if(id in pinned) pinned.remove(id) else if(pinned.size>=5) { h.toast("Maximum Reached");return@setOnClickListener } else pinned.add(maxOf(0,pinned.indexOf("More")),id)
                         paintBottom.accept(id in pinned);orderRefresh.run()
                     };rr.addView(bottom,h.lp(56,48))
@@ -49,7 +49,7 @@ internal class GrimTabsEditor(private val h:MainActivity) {
                     h.appendControl(rr,edge,56,48,4);h.add(rows,rr,-1,48,3)
                 }
             };render.run();h.add(body,rows,-1,-2,8)
-            val orderPage=h.vertical();h.add(orderPage,h.text("Bottom Tab Order",15,GOLD,true),-1,-2,6);h.add(orderPage,h.text("Hold a pinned control and drag it into position. Home stays last.",12,MUTED,false),-1,-2,6)
+            val orderPage=h.vertical();h.add(orderPage,h.text("Bottom Tab Order",15,GOLD,true),-1,-2,6);h.add(orderPage,h.text("Hold and drag a pinned control to move it. Home stays last.",12,MUTED,false),-1,-2,6)
             val orderHost=h.vertical()
             val rebuildOrder=Runnable {
                 orderHost.removeAllViews();val reorder=ReorderLayout(h,maxOf(1,minOf(if(h.sheetWidthEstimateDp()<360) 3 else 5,pinned.size)),60,false) { ids->pinned.clear();pinned.addAll(ids) }

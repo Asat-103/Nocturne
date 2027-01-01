@@ -67,7 +67,7 @@ internal class HomebrewArticleUi(@JvmField val ui:CharactersUi,@JvmField val loa
             scroll.isVerticalScrollBarEnabled=false
             val page=ui.column();scroll.addView(page,FrameLayout.LayoutParams(-1,-2));l.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
             val footer=ui.row()
-            val original=ui.icon("external-link","Open original on botchomebrew.wiki"){a.openSite(url)}
+            val original=ui.icon("external-link","Open Original on botchomebrew.wiki"){a.openSite(url)}
             footer.addView(original,LinearLayout.LayoutParams(ui.touch(),ui.touch()))
             val save=ui.action(if(saved(url))"Saved" else "Save character","bookmark",true,Runnable{})
             footer.addView(save,LinearLayout.LayoutParams(0,ui.touch(),1f).apply{leftMargin=dp(6)})
@@ -91,7 +91,7 @@ internal class HomebrewArticleUi(@JvmField val ui:CharactersUi,@JvmField val loa
                     request=false
                     if(!a.data.homebrewDiscovery)return@runOnUiThread
                     if(error!=null||result==null){
-                        status.text="Full almanac unavailable · Local details are retained"
+                        status.text="Full almanac unavailable · Local details kept"
                         add(page,ui.action("Retry","rotate-cw",false){page.removeView(status);refresh.run()},ui.touch(),5)
                     }else paint.accept(result)
                 }}
@@ -103,15 +103,15 @@ internal class HomebrewArticleUi(@JvmField val ui:CharactersUi,@JvmField val loa
             save.setOnClickListener{
                 if(saved(url)||!a.data.homebrewDiscovery)return@setOnClickListener
                 val article=loaded
-                if(entry(article)==null){a.toast("Load the public character export first");return@setOnClickListener}
+                if(entry(article)==null){a.toast("Load the character export first");return@setOnClickListener}
                 save.isEnabled=false;save.text="Saving…"
                 store.saveArticle(article).whenComplete{result,error->a.runOnUiThread{
                     if(!l.isAttachedToWindow)return@runOnUiThread
                     if(error==null&&result!=null){
                         ui.reloadCatalogue();save.text=if(saved(url))"Saved" else "Save character";save.isEnabled=!saved(url)
-                        a.toast(when{result.errors().isNotEmpty()->"Role saved; some offline content unavailable";result.imported().isEmpty()->"Character already saved or ID conflict";else->"Homebrew character saved offline"})
+                        a.toast(when{result.errors().isNotEmpty()->"Character saved; some content isn't available offline.";result.imported().isEmpty()->"Character already saved or conflicting ID";else->"Homebrew character saved offline"})
                         changed?.run()
-                    }else{save.isEnabled=true;save.text="Save character";a.toast("Public character could not be saved")}
+                    }else{save.isEnabled=true;save.text="Save character";a.toast("Couldn't save the character")}
                 }}
             }
             var cached=HomebrewArticle.CACHE.get(url)
@@ -120,7 +120,7 @@ internal class HomebrewArticleUi(@JvmField val ui:CharactersUi,@JvmField val loa
             if(!saved(url)&&!a.data.homebrewDiscovery)save.isEnabled=false
             if(cached==null){
                 if(a.data.homebrewDiscovery&&!ScriptTools.definitelyOffline(a))l.post(refresh)
-                else add(page,text("Offline/local character details",12,MUTED,false),-2,8)
+                else add(page,text("Local character details",12,MUTED,false),-2,8)
             }
         }
         if(target!=null)target.page(detailKey,title,builder)else a.openBottom(title,720,builder)
@@ -162,7 +162,7 @@ internal class HomebrewArticleUi(@JvmField val ui:CharactersUi,@JvmField val loa
         add(page,text("botchomebrew.wiki · Community-created character",11,MUTED,false).apply{gravity=Gravity.CENTER},-2,6)
         val shown=HashSet<String>()
         if(article!=null){
-            if(article.sections.isEmpty())add(page,text("Full almanac unavailable; public role definition retained",13,MUTED,false),-2,8)
+            if(article.sections.isEmpty())add(page,text("Full almanac unavailable · Character definition kept",13,MUTED,false),-2,8)
             for(section in article.sections){
                 val label=section.title()
                 if(label.isNotEmpty()){heading(page,label);shown.add(label.lowercase(Locale.ROOT))}
@@ -212,7 +212,7 @@ internal class HomebrewArticleUi(@JvmField val ui:CharactersUi,@JvmField val loa
                 box.addView(comment,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(5);leftMargin=dp(minOf(20,c.depth()*9))})
             }
         }else{
-            add(box,text("Live discussion is not available to the native reader yet.",13,MUTED,false),-2,2)
+            add(box,text("Read the original article for live discussion.",13,MUTED,false),-2,2)
             add(box,ui.action("Read discussion on source","external-link",false){a.openSite(article.source+"#sec-comments")},ui.touch(),7)
         }
         add(page,box,-2,5)

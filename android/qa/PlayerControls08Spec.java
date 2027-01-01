@@ -54,7 +54,7 @@ public class PlayerControls08Spec {
     private void tap(View v){Assert.assertNotNull(v);Assert.assertTrue(v.performClick());idle();}
     @Test public void contextualReminderSideAndFinishedInput(){
         MainActivity a=start();a.openPlayer(0);View p=page(a,true);p=page(a,true);
-        EditText name=field(p,"Player name"),notes=field(p,"Private player notes");
+        EditText name=field(p,"Player name"),notes=field(p,"Private Player Notes");
         Assert.assertNotNull(name);Assert.assertNotNull(notes);Assert.assertEquals(EditorInfo.IME_ACTION_DONE,name.getImeOptions()&EditorInfo.IME_MASK_ACTION);
         View nameDone=desc(p,"Finish editing player name");
         Assert.assertNotNull(nameDone);Assert.assertSame("Done occupies the field, not an adjacent column",name.getParent(),nameDone.getParent());

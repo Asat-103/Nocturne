@@ -4,6 +4,17 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 30: Storyteller workflow and copy polish
+
+- Faster, consistent hold gestures; animated seat changes with a Settings toggle; Traveller choices and dual-colour board tokens.
+- Aligned Grimoire header controls, lighter navigation labels, smoother Settings background, and larger character type artwork.
+- Improved homebrew artwork loading and offline retention across script, character, Night Order and Town views.
+- Refined historical Info token artwork, four additional artwork choices and a reversible-token indicator. Cleaner Town artwork and centered features.
+- Compact player distribution table and one-page official night order sheets in script PDFs. Setup-choice guidance no longer inflates the rule count.
+- Reviewed app and browser interface wording for consistency, clarity and game terminology.
+
+**Verification:** All 70 final focused native regressions passed; compact and 16:9 installed-emulator checks verified Grimoire layout and More-panel operation. [Detailed results](android/qa/ALPHA30-INTEGRATED-RESULT.md).
+
 ## 9.0.0 Alpha 29: Seat order, navigation and Info tokens
 
 - Page headers and content slide and fade together; Settings and the navigation controls hold their screen coordinates.

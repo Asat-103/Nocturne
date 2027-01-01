@@ -30,7 +30,7 @@ internal object BluffScopeChooser {
                 scope.background=h.bg(if(all)RAISED else PANEL,if(all)GOLD else LINE,10f)
             }
             scope.setOnClickListener{all=!all;paint();renderLegacyRows(body,d,h,all)}
-            h.add(sheet,h.text("Select up to three good-role bluffs. Use All when assigning Lunatic bluffs.",13f,MUTED,false),-1,-2,6)
+            h.add(sheet,h.text("Choose up to three good-character bluffs. Use All for the Lunatic's bluffs.",13f,MUTED,false),-1,-2,6)
             h.add(sheet,scope,-1,48,6);paint();renderLegacyRows(body,d,h,all)
             sheet.addView(h.scroll(body),LinearLayout.LayoutParams(-1,0,1f))
             h.add(sheet,h.pill("Done",true,Runnable{h.dismissUserSheet()}),-1,48,0)
@@ -42,7 +42,7 @@ internal object BluffScopeChooser {
             if(!eligible(d,r.id,emptyList(),all)&&r.id !in d.bluffs)continue
             if(r.evil()||r.team !in listOf("townsfolk","outsider"))continue
             val item=h.roleLine(r,Runnable{
-                if(r.id !in d.bluffs && d.bluffs.size>=3){h.toast("Only three bluffs");return@Runnable}
+                if(r.id !in d.bluffs && d.bluffs.size>=3){h.toast("Choose up to three bluffs");return@Runnable}
                 d.checkpoint()
                 if(r.id in d.bluffs)d.bluffs.remove(r.id)else d.bluffs.add(r.id)
                 d.save();renderLegacyRows(body,d,h,all)

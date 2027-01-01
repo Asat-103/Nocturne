@@ -27,7 +27,7 @@ public class Visual {
   a.onBackPressed();Assert.assertEquals("appearance",a.settingsRoute);a.data.reduceMotion=true;
   a.currentHomeTab=0;a.showHome();ScriptTools.share(a,a.data,a.data.publicScript);
   shot(a,prefix+"share");
-  View options=find(surf(a),"Customize PDF options"),copy=find(surf(a),"Copy JSON text"),json=find(surf(a),"Share JSON file"),pdf=find(surf(a),"Share PDF"),tool=find(surf(a),"Open official Script Tool");
+  View options=find(surf(a),"Customize PDF options"),copy=find(surf(a),"Copy JSON"),json=find(surf(a),"Share JSON file"),pdf=find(surf(a),"Share PDF"),tool=find(surf(a),"Open Official Script Tool");
   Assert.assertNotNull(options);Assert.assertNotNull(copy);Assert.assertNotNull(json);Assert.assertNotNull(pdf);Assert.assertNotNull(tool);
   for(View action:new View[]{copy,json,pdf}){Rect r=new Rect();Assert.assertTrue(action.getGlobalVisibleRect(r)&&r.height()==action.getHeight()&&r.width()==action.getWidth());}
   Assert.assertTrue(pdf.getWidth()>copy.getWidth()&&copy.getWidth()==json.getWidth());
@@ -70,7 +70,11 @@ public class Visual {
    Assert.assertNotNull(fake.hit(url));Assert.assertEquals(1,calls.get());
    Assert.assertSame(replacement,recycled.getDrawable());
    Assert.assertEquals(Color.CYAN,((android.graphics.drawable.BitmapDrawable)img.getDrawable()).getBitmap().getPixel(2,2));
-   Assert.assertNotNull(((ImageView)row.getChildAt(0)).getDrawable());
+   android.graphics.drawable.Drawable rowArtwork=((ImageView)row.getChildAt(0)).getDrawable();
+   Assert.assertTrue(rowArtwork instanceof android.graphics.drawable.BitmapDrawable);
+   Bitmap rowBitmap=((android.graphics.drawable.BitmapDrawable)rowArtwork).getBitmap();
+   Assert.assertNotNull("Script overview contains actual artwork",rowBitmap);
+   Assert.assertEquals(Color.CYAN,rowBitmap.getPixel(rowBitmap.getWidth()/2,rowBitmap.getHeight()/2));
    Assert.assertNotNull(a.data.roleArtAt(role,"good",50));
    Assert.assertEquals("",HomebrewCatalog.artCacheKey(new JSONObject().put("image","https://untrusted.invalid/x.png")));
   }finally{shared.set(null,old);}

@@ -79,7 +79,7 @@ internal object HomeLibraryController {
             val summaryParams=lp(-1,48).apply{height=maxOf(touchSize(),dp(48f));bottomMargin=dp(7f)}
             l.addView(summary,summaryParams)
             if(keys.isEmpty()){
-                add(l,text("Save scripts from Discover to build your Home library.",14f,MUTED,false),-1,-2,8)
+                add(l,text("Save scripts from Discover to add them to your Home library.",14f,MUTED,false),-1,-2,8)
                 return@openBottom
             }
             val list=ReorderLayout(h,1,if(roomy)70 else 84,true){commitVisibleOrder(data,it)}
@@ -100,7 +100,7 @@ internal object HomeLibraryController {
                 val label=text(name,14f,TEXT,false).apply{maxLines=2;breakStrategy=Layout.BREAK_STRATEGY_SIMPLE;ellipsize=TextUtils.TruncateAt.END;contentDescription=name}
                 add(identity,label,-1,-2,2)
                 val initial=key !in data.hiddenScripts
-                val state=text(if(initial)"Pinned to Home" else "Saved only",11f,MUTED,false)
+                val state=text(if(initial)"Pinned to Home" else "Saved Only",11f,MUTED,false)
                 fitMeasuredHeading(state,11f);state.setHorizontallyScrolling(false)
                 add(identity,state,-1,24,0)
                 item.addView(identity,LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(dp(5f),0,dp(3f),0)})
@@ -126,7 +126,7 @@ internal object HomeLibraryController {
                     openBottom(name,295){q->
                         add(q,actionRow("share-2","Share script"){restoreParentSheet();ScriptTools.share(h,data,script)},-1,52,0)
                         actionDivider(q)
-                        add(q,actionRow("trash-2","Remove from saved"){
+                        add(q,actionRow("trash-2","Remove From Saved"){
                             confirm("Remove $name from saved scripts?"){
                                 ScriptTools.unsave(data,script);closeSheet();manage(h)
                             }

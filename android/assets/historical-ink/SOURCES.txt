@@ -10,7 +10,8 @@ town.webp - Augustin Hirschvogel, Landscape with a Village Church, 1545,
 etching on blue laid paper. National Gallery of Art, Andrew W. Mellon Fund,
 accession 1980.60.1. The object media are public domain per the NGA object
 record. Church and hillside village excerpt cropped and converted to a
-transparent ink mask, with feathered edges.
+transparent ink mask, with feathered edges. Detached sky flecks removed from
+the alpha mask; original village/ground engraving retained.
 https://www.nga.gov/artworks/59880-landscape-village-church
 
 eye.webp / eyes.webp - T. Milton, The human eye: ten figures, showing the eye
@@ -57,3 +58,35 @@ head cropped from the same owner-supplied Demon reference, arranged at modestly
 different scales; the prior van Sichem plate is retained in earlier releases.
 The source qualifications for the Alpha24 owner-supplied references apply to
 these derivatives as well.
+
+
+Alpha30:
+minion.webp - Gerard de Lairesse (after), Skulls: diagrams demonstrating
+the proportions of the human skull; below, four views of the skull, 1719.
+Wellcome Collection, 560863i. Public Domain Mark. Three actual engraved
+views (three-quarter, frontal and profile) isolated from the original
+print, with cast shadows removed, and arranged side by side.
+https://wellcomecollection.org/works/zbbeymfb
+https://iiif.wellcomecollection.org/image/V0007918/full/full/0/default.jpg
+
+hands.webp - Re-extracted directly from the original Picart palmistry plate
+(without low-resolution erase artifacts). External annotations removed;
+original palm contours and engraved internal markings retained.
+grasp.webp / clenched_hand.webp - John Bulwer, Chirologia (1644), p.151,
+Wellcome Collection L0071892. CC BY 4.0, same source plate as pray.webp.
+Figures Q (Silentium postulo) and Y (Minor) individually cropped and
+converted to transparent ink; source lettering excluded.
+https://wellcomecollection.org/works/vupz3cvb
+https://commons.wikimedia.org/wiki/File:P._151,_24_hand_gestures,_from_Chirologia..._Wellcome_L0071892.jpg
+
+bronze_key.webp - Architecture: four large keys in decayed condition,
+wood engraving, Wellcome Collection 44364i. Public Domain Mark. One key
+cropped, rotated and extracted to transparent ink.
+https://wellcomecollection.org/works/jtqn6atn
+https://iiif.wellcomecollection.org/image/V0024302EL/full/full/0/default.jpg
+
+ink_question.webp - A serif punctuation glyph rendered from the bundled
+Metamorphous typeface by Sorkin Type Co (SIL OFL 1.1), with modest opacity
+variation sampled from the de Lairesse historical plate.
+https://github.com/google/fonts/tree/main/ofl/metamorphous
+The new IDs intentionally do not reactivate artwork retired in Alpha15.

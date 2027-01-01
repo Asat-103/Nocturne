@@ -1,0 +1,20 @@
+# Alpha30 integrated release verification
+
+## Changes
+
+- Grimoire controls use the same window-coordinate Settings baseline and adjacent grayscale button size; header no longer has a separate rectangular plate. Settings crossfades the actual destination background. Navigation labels have regular font weight.
+- Add and radial menus share a 250ms default hold and respect extended accessibility timing. Seat changes animate by stable player identity, with an opt-out in interaction settings and Reduce Motion support. Local role pickers include Travellers; both alignment colours remain on their board tokens, with actual alignment private to Storyteller controls.
+- All five asynchronous character-art paths now test the bitmap rather than an empty drawable, including script rows, Night Order, Town and Wiki. Site-native thumbnails share a memory and disk cache across views; original artwork for saved material remains independently durable. Older art-only definitions are retained in exports. Category icons use larger original artwork, with no extra asset pack size.
+- Info artwork uses authentic historical plates: three skull angles, repaired hands, grasping hand, key and clenched hand, with a period serif question-mark option. Reversible cards show opposed arrows. Town art loses disconnected sky ink, and feature icon/label groups center together.
+- Official first and other nights fit one A4 PDF sheet together, with compact 5–15 player split table embedded in the roster. Very long homebrew instructions fall back to readable pages rather than truncating. Split-choice guidance is not counted as a setup rule.
+- All 1,163 source audit rows reviewed and 480 unique copy entries revised. Preserve authored role text, protocol and persisted keys. See [interface copy guidance](../docs/UI-COPY.md).
+
+## Verification
+
+First integrated candidate: 269 of 277 native tests passed across the complete Storyteller and controls suites (109 + 168). One failing new test exposed the Android empty-BitmapDrawable artwork bug, then passed with the correction in an isolated overlay. Seven other failures were verified as stale UI-copy lookups and corrected without weakening behavioral assertions. Final exact signed build passed all 70 focused regression cases (26 + 44), including all eight original failed cases, corrected homebrew script art, navigation, Town, Night Order, PDF and offline references. The initial and final suites overlap; do not add their counts as unique tests. All 14 newly rendered README captures matched the inspected initial candidate byte for byte.
+
+Final APK: 29,816,268 bytes; SHA-256 `08ae061c8ea6235967254e2dc28a46fe5438b16c2736b4ae085ef611b63860e2`; package `com.pocketgrimoire.nativegrimoire`, version code 80147; Android v2/v3 signature verified using the original installation certificate; ZIP CRC passed. Production Android source remains 100% Kotlin (3,000,643 bytes including generated profile). Independent GitHub CI will verify the complete tagged source.
+
+The first integrated signed candidate installed over the prior app on the read-only Android 16 Medium Tablet emulator (version code 80147). The existing eight-seat game opened, More opened and closed, and rotation to 1280x720dp landscape retained the game in the same PID (2057). Compact portrait was 411x820dp. Grayscale and Settings controls aligned in both layouts by inspected screen captures. The emulator temporarily reported a System UI ANR under simultaneous software renderer load; recovered after Wait. This does not establish physical device frame pacing. No personal game screenshots were published. Emulator shut down after testing.
+
+All 181 offline almanacs and 181 official native token faces were verified in the initial integrated suites; the adaptive geometry matrix covered 2,304 cases. Homebrew catalogue parity covered 26,343 assertions. Host PDF renderer validated all three official scripts in dark, light and AMOLED; real-device PDF byte encoder and very long homebrew sheets remain distinct checks. Physical Moto g34/Lenovo/foldable, real multi-device Town radio/browser/camera and actual games remain beta gates.

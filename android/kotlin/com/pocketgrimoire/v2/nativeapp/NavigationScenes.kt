@@ -58,7 +58,7 @@ internal class NavigationScenes(private val h:MainActivity) {
         button.setOnClickListener{if(close)h.closeSettings()else h.navigateHomeTab(4)}
         button.visibility=View.VISIBLE;button.alpha=1f;button.translationX=0f;button.translationY=0f;button.elevation=dp(6).toFloat()
         val w=AdaptiveWindow.of(h);val size=h.catalogueControlHeightPx()
-        val top=if(AdaptiveHeaderChrome.flatRail(w))AdaptiveHeaderChrome.controlTop(h,w) else dp(8)
+        val top=AdaptiveHeaderChrome.actionTop(h,w)
         root.addView(button,FrameLayout.LayoutParams(size,size,Gravity.TOP or Gravity.RIGHT).apply{rightMargin=dp(14);topMargin=top})
         sharedAction=button;actionKey=key
         liveHomeNav(root)?.bringToFront()
@@ -239,7 +239,7 @@ internal class NavigationScenes(private val h:MainActivity) {
     fun navigateHomeTab(target:Int) {
         val route=if(target==2) { h.scriptsSaved=true;h.scriptsHomebrew=false;1 } else target
         if(route==currentRoute()) return
-        if(h.homeEditDiscard!=null) { h.confirm("Discard unsaved Home layout changes?") { h.homeEditDiscard?.run();navigateHomeTab(route) };return }
+        if(h.homeEditDiscard!=null) { h.confirm("Discard unsaved changes to Home tiles?") { h.homeEditDiscard?.run();navigateHomeTab(route) };return }
         if(route==3&&currentRoute()==4){h.settingsHub?.gotoPage("archives",1);return}
         switchRoute(route,true,true)
     }
@@ -256,7 +256,7 @@ internal class NavigationScenes(private val h:MainActivity) {
         if(axis==1&&!enteringSettings)prior.background=null
         val index=if(axis==1&&!enteringSettings){val nav=scene.findViewWithTag<View>("stationary-settings-action")?:liveHomeNav(scene)?:h.dockTabs;nav?.let{scene.indexOfChild(it).takeIf{index->index>=0}}?:scene.childCount}else 0
         scene.addView(plate,index.coerceIn(0,scene.childCount),FrameLayout.LayoutParams(-1,-1));h.layoutBackLayer(plate,scene)
-        val fadePlate=if(axis==1&&enteringSettings)View(h).apply{background=h.gradient(BG,PANEL,0f,0);alpha=0f;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;scene.addView(this,(scene.indexOfChild(plate)+1).coerceAtMost(scene.childCount),FrameLayout.LayoutParams(-1,-1))}else null
+        val fadePlate=if(axis==1&&enteringSettings)View(h).apply{background=h.gradFelt();alpha=0f;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;scene.addView(this,(scene.indexOfChild(plate)+1).coerceAtMost(scene.childCount),FrameLayout.LayoutParams(-1,-1))}else null
         scene.findViewWithTag<View>("stationary-settings-action")?.bringToFront();liveHomeNav(scene)?.bringToFront();h.dockTabs?.bringToFront()
         val out=pageParts(prior);val inc=pageParts(scene)
         val distance=if(axis==1)maxOf(dp(100),scene.height/5).toFloat()else maxOf(dp(220),AdaptiveWindow.of(h).contentWidthPx()).toFloat()
