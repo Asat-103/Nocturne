@@ -189,3 +189,7 @@ legacy game or appearance settings migrate to Original without quarantining.
 
 
 Final Alpha06 preference behavior: the restored existing PocketGrimoire leaf pattern is never painted when Smooth is selected or texture intensity is zero. Other materials use the same original texture with intensity-relative opacity. All prior experimental cover assets are removed; no new bitmap is shipped.
+
+## 9.0.0 Alpha 20
+
+The information-token Devil Mask by Delapouite (Game-icons.net) is licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The artist's vector was rasterized as a transparent mask, padded, and tinted by Nocturne. [Original artwork](https://game-icons.net/1x1/delapouite/devil-mask.html). The bundled historical-ink source notices also record this modification.

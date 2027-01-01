@@ -389,7 +389,7 @@ internal class PlayerPanelController(private val h:MainActivity){
             refreshStatus.run()
             val updateStatus=Runnable{data.save();board?.reload();refreshHero.run();refreshStatus.run();haptic()}
             dead.setOnClickListener{
-                data.checkpoint();p.dead=!p.dead;p.ghost=p.dead;updateStatus.run();board?.animateShroudForPlayer(index,p.dead)
+                toggleShroud(index,p,updateStatus)
                 panelTokenPreview(index)?.animateShroud(p.dead)
             }
             ghost.setOnClickListener{if(p.dead){data.checkpoint();p.ghost=!p.ghost;updateStatus.run()}}
@@ -431,8 +431,7 @@ internal class PlayerPanelController(private val h:MainActivity){
             sectionLine(list,"Character actions","user-round",5);val roleLine=list.getChildAt(list.childCount-1);val roleActions=row()
             managerWeight(roleActions,managerAction("refresh-cw","Change role","Change role",Runnable{
                 picker("Change character",townUi?.linkedRoleOptions(p)?:data.scriptRoles(),Consumer{role->
-                    data.checkpoint();p.history.add(p.roleId);p.roleId=role.id;p.perceived=role.id;ensureDisguise(p)
-                    data.save();board?.reload();refreshAll.run();dismissUserSheet()
+                    changeRole(p,role,refreshAll);dismissUserSheet()
                 })
             }))
             managerWeight(roleActions,managerAction("arrow-left-right","Swap roles","Swap roles",Runnable{swap(index,refreshAll)}))
@@ -472,7 +471,7 @@ internal class PlayerPanelController(private val h:MainActivity){
             val removePlayer=pill("Remove player",false,Runnable{
                 val town=townUi
                 if(town!=null&&town.linked()){town.removeLinkedTraveller(p);return@Runnable}
-                confirm("Remove ${p.name}?",Runnable{data.checkpoint();data.orphan.addAll(p.reminders);data.players.removeAt(index);data.save();closeSheet();showBoard()})
+                confirm("Remove ${p.name}?",Runnable{if(data.players.getOrNull(index)===p)SeatRosterEditor.remove(h,index)})
             })
             removePlayer.setTextColor(RED);removePlayer.background=bg(MainActivity.blend(SURFACE,RED,.13f),RED,10f)
             IconGlyph.apply(removePlayer,"trash-2",RED,19,true);add(list,removePlayer,-1,48,9);groups["remove"]=listOf(divider,removePlayer)
@@ -524,6 +523,17 @@ internal class PlayerPanelController(private val h:MainActivity){
         if(actual==null||p.roleId==p.perceived)return@with
         if(p.reminders.none{it.text==label&&it.roleId==actual.id})
             p.reminders.add(GrimoireData.Reminder(label,actual.id,0xffd9c89b.toInt()).apply{autoDisguise=true})
+    }
+    fun toggleShroud(index:Int,p:GrimoireData.Player,refresh:Runnable?=null)=with(h){
+        if(data.players.getOrNull(index)!==p)return@with
+        data.checkpoint();p.dead=!p.dead;p.ghost=p.dead
+        if(refresh!=null)refresh.run()else{data.save();board?.reload();haptic()}
+        board?.animateShroudForPlayer(index,p.dead)
+    }
+    fun changeRole(p:GrimoireData.Player,role:GrimoireData.Role,refresh:Runnable?=null)=with(h){
+        if(data.players.none{it===p})return@with
+        data.checkpoint();p.history.add(p.roleId);p.roleId=role.id;p.perceived=role.id;ensureDisguise(p)
+        data.save();board?.reload();refresh?.run()
     }
     fun present(p:GrimoireData.Player){if(h.data.displayRole(p)!=null)h.presentPanelPlayer(p)}
 }

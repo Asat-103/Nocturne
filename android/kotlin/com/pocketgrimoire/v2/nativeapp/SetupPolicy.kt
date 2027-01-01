@@ -14,6 +14,7 @@ import kotlin.math.abs
  * complete ruling on an ability. */
 object SetupPolicy {
     data class Role(val id:String,val name:String,val team:String,val ability:String,val setup:Boolean)
+    enum class Structure { STANDARD, NO_EVIL, NO_DEMON, BABYSAT_DEMON, LEGION, CHOSEN_MINIONS, LINE_MINIONS }
     data class Rule(
         val deltas:Set<Int> = setOf(0),
         val absoluteOutsiders:Boolean = false,
@@ -23,9 +24,13 @@ object SetupPolicy {
         val noDemon:Boolean = false,
         val noEvil:Boolean = false,
         val required:Set<String> = emptySet(),
-        val manual:List<String> = emptyList()
+        val manual:List<String> = emptyList(),
+        val structure:Structure = Structure.STANDARD,
+        val floorOutsider:Boolean = false,
+        val optionalCopies:Int = 0,
+        val automaticChoice:Boolean = false
     ) {
-        val autoSafe get()=manual.isEmpty()&&!absoluteOutsiders&&minions==0&&demons==0&&!noDemon&&!noEvil
+        val autoSafe get()=(manual.isEmpty()&&!absoluteOutsiders||automaticChoice)&&minions==0&&demons==0&&!noDemon&&!noEvil
     }
     private val bracket=Regex("""\[([^\]]+)]""")
     private val outsiderChoices=Regex("""^([+-]?\s*\d{1,2}|[+-]?\s*\d{1,2}\s+(?:or|to)\s+[+-]?\s*\d{1,2})\s+outsiders?\.?$""")
@@ -42,7 +47,7 @@ object SetupPolicy {
 
     @JvmStatic fun parse(role:Role):Rule {
         val clauses=bracket.findAll(role.ability).map{normal(it.groupValues[1])}.toList()
-        var deltas=setOf(0);var absolute=false;var absoluteValues:Set<Int>?=null;var minions=0;var demons=0;var noDemon=false;var noEvil=false
+        var deltas=setOf(0);var absolute=false;var absoluteValues:Set<Int>?=null;var minions=0;var demons=0;var noDemon=false;var noEvil=false;var structure=Structure.STANDARD;var floor=false;var copiesAllowed=0
         val requirements=linkedSetOf<String>()
         val manual=linkedSetOf<String>()
         if(deception.containsMatchIn(role.ability))manual += "Assign the character and any shown role manually."
@@ -77,8 +82,8 @@ object SetupPolicy {
                     Regex("""(?:^|\.\s*)([+-])\s*(\d{1,2})\s+minions?(?:\.|$)""").find(clause)?.let{
                         val m=it.groupValues[2].toIntOrNull()?:0;if(m<=15)minions+=if(it.groupValues[1]=="+")m else -m
                     }
-                    if(clause.contains("evil characters are in a line"))manual += "Check the required evil seating order."
-                    if(clause.contains("you choose which players are which minions"))manual += "Assign Minions according to the ability."
+                    if(clause.contains("evil characters are in a line")){structure=Structure.LINE_MINIONS;manual += "Draw without Minions, then assign the extra Minion and the other Minions in a continuous line with the Demon in the middle."}
+                    if(clause.contains("you choose which players are which minions")){structure=Structure.CHOSEN_MINIONS;manual += "Draw without Minions. The Demon chooses unique script Minions and their players on night one."}
                 }
                 change!=null -> {
                     val n=change.groupValues[2].toInt()*(if(change.groupValues[1]=="+")1 else -1)
@@ -86,66 +91,112 @@ object SetupPolicy {
                     else if(change.groupValues[3].startsWith("minion"))minions+=n else demons+=n
                     // A Demon that is babysat by Minions is not a separate starting player.
                     val ability=normal(role.ability)
-                    if(role.team=="demon"&&minions>0&&ability.contains("babysits")&&ability.contains("is the demon"))noDemon=true
+                    if(role.team=="demon"&&minions>0&&ability.contains("babysits")&&ability.contains("is the demon")){noDemon=true;structure=Structure.BABYSAT_DEMON}
                     manual += "Review the modified starting teams."
                 }
-                clause=="no evil characters" -> {noEvil=true;manual += "No evil starting characters; choose the good-team composition."}
-                clause=="no demon" -> {noDemon=true;manual += "No starting Demon; resolve the ability during the game."}
-                dependency!=null -> requirements += key(dependency.groupValues[1])
+                clause=="no evil characters" -> {noEvil=true;structure=Structure.NO_EVIL;manual += "No evil starting characters; choose any good-team composition."}
+                clause=="no demon" -> {noDemon=true;structure=Structure.NO_DEMON;manual += "No starting Demon. Resolve the later Demon assignment during the game."}
+                dependency!=null -> {
+                    val partner=key(dependency.groupValues[1]);requirements+=partner
+                    // Huntsman replaces a Townsfolk only when Damsel was not already
+                    // in the normal bag. Either the ordinary or +1 Outsider split is legal.
+                    if(role.id=="huntsman"&&partner=="damsel")deltas=combine(deltas,setOf(0,1))
+                }
                 copies!=null&&key(copies.groupValues[1])==key(role.name+"s") -> {
-                    // The zero-extra case is always valid. Extras require the Storyteller's drunk assignment.
+                    copiesAllowed=2
                 }
                 evilAlignment.matches(clause) -> manual += "Assign the required starting alignment; character type counts do not change."
+                clause=="most players are legion" -> {structure=Structure.LEGION;manual+="Replace the ordinary evil team with a majority of Legion tokens; duplicates are required."}
+                clause=="you neighbor the demon" -> manual+="Place the Marionette directly beside the Demon and use a concealed good role."
                 else -> manual += "Review this setup condition: $clause"
             }
         }
         if(clauses.isEmpty()&&role.setup){
             if(normal(role.ability).matches(Regex("""there might be (?:1|one) extra or (?:1|one) fewer outsiders? in play\.?"""))) deltas=combine(deltas,setOf(-1,0,1))
-            else manual += "Review the character's setup ability."
+            else manual += when(role.id){
+                "gardener"->"The Storyteller assigns the seating order and roles instead of a concealed draw."
+                "pope"->"Prepare duplicate good tokens and review any matching bluffs or changed Outsider counts."
+                "tor"->"Do not reveal roles or alignment to players until they die."
+                "deusexfiasco"->"Declare the Fabled rule before play."
+                "bootlegger"->"Declare the custom character or rule before drawing."
+                else->"Review the character's setup ability."
+            }
         }
         if(deltas.isEmpty()){deltas=setOf(0);manual += "Setup adjustments exceed supported bounds."}
-        return Rule(deltas,absolute,absoluteValues,minions,demons,noDemon,noEvil,requirements,manual.toList())
+        if(role.id=="vigormortis"&&-1 in deltas){floor=true}
+        if(role.id=="revolutionary")manual+="Agree on two neighboring, same-alignment players before drawing; both must consent."
+        if(role.id=="spiritofivory")manual+="Track the one-extra-evil-player cap, including alignment changes during setup."
+        if(role.id=="pope")absolute=true
+        return Rule(deltas,absolute,absoluteValues,minions,demons,noDemon,noEvil,requirements,manual.toList(),structure,floor,copiesAllowed,role.id=="xaan"&&absolute&&absoluteValues==null)
     }
 
-    /** Resolve the nearest permissible roster counts, not a fabricated exact
-     * count when the ability leaves the number of Outsiders to the ST. */
-    @JvmStatic fun target(base:IntArray,adjust:Int,roles:List<Role>,actual:IntArray):IntArray {
-        val result=base.copyOf()
+    /** Every permissible starting split, rather than interpreting a choice as
+     * a fixed number. Structural changes are deliberately not inferred from
+     * an in-game alignment (a role type remains its type). */
+    @JvmStatic fun variants(base:IntArray,adjust:Int,roles:List<Role>):List<IntArray>{
+        if(base.size!=5||base.any{it<0})return emptyList()
         val rules=roles.map(::parse)
-        val minions=rules.sumOf{it.minions};val demons=rules.sumOf{it.demons}
-        val evilBefore=result[2]+result[3]
-        if(rules.any{it.noEvil}){result[2]=0;result[3]=0}
-        else {
-            result[2]=(result[2]+minions).coerceIn(0,base.sum()-base[4])
-            result[3]=if(rules.any{it.noDemon})0 else (result[3]+demons).coerceIn(0,base.sum()-base[4]-result[2])
+        val regular=base.sum()-base[4]
+        val structural=rules.map{it.structure}.filter{it!=Structure.STANDARD}.distinct()
+        if(structural.size>1)return emptyList()
+        val mode=structural.firstOrNull()?:Structure.STANDARD
+        val minions=base[2]+rules.sumOf{it.minions};val demons=base[3]+rules.sumOf{it.demons}
+        val evilChoices=when(mode){
+            Structure.NO_EVIL->listOf(0 to 0)
+            Structure.LEGION->((regular/2+1) until regular).map{0 to it}
+            Structure.NO_DEMON,Structure.BABYSAT_DEMON->listOf(minions to 0)
+            // Both pre-N1 draw counts and deliberately preassigned Storyteller
+            // games can be represented; warning clearly describes actual sequence.
+            Structure.CHOSEN_MINIONS,Structure.LINE_MINIONS->listOf(0 to demons,minions to demons).distinct()
+            Structure.STANDARD->listOf(minions to demons)
         }
-        val good=(base[0]+base[1]+evilBefore-result[2]-result[3]).coerceAtLeast(0)
-        val possible=rules.fold(setOf(0)){a,r->combine(a,r.deltas)}
-        val absolute=rules.any{it.absoluteOutsiders}
-        val absoluteCounts=rules.mapNotNull{it.absoluteValues}.reduceOrNull{a,b->a.intersect(b)}
-        val allowed=if(absolute)absoluteCounts?.takeIf{it.isNotEmpty()}?:(0..good).toSet() else possible.mapTo(linkedSetOf()){base[1]+adjust+it}
-        val feasible=allowed.filter{it in 0..good}
-        val chosen=(feasible.ifEmpty{allowed.toList()}).minWithOrNull(compareBy<Int>{abs(it-actual[1])}.thenBy{abs(it-(base[1]+adjust))}.thenBy{it})?:base[1]+adjust
-        result[1]=chosen.coerceIn(0,good);result[0]=good-result[1]
-        return result
+        val deltaRules=rules.filterNot{it.floorOutsider}
+        val possible=deltaRules.fold(setOf(0)){a,r->combine(a,r.deltas)}
+        val floor=rules.count{it.floorOutsider}
+        val explicitAbsolute=rules.mapNotNull{it.absoluteValues}.reduceOrNull{a,b->a.intersect(b)}
+        return evilChoices.flatMap{(m,d)->
+            val good=regular-m-d
+            if(m<0||d<0||good<0)return@flatMap emptyList()
+            val allowed=when{
+                mode in setOf(Structure.NO_EVIL,Structure.LEGION)->(0..good).toSet()
+                explicitAbsolute!=null->explicitAbsolute
+                rules.any{it.absoluteOutsiders}->(0..good).toSet()
+                else->possible.map{(base[1]+adjust+it).let{n->if(n>=0)maxOf(0,n-floor)else n}}.toSet()
+            }
+            allowed.filter{it in 0..good}.sorted().map{n->intArrayOf(good-n,n,m,d,base[4])}
+        }.distinctBy{it.toList()}
     }
+    /** Prefer a completed legal split, then the normal distribution.
+     * The UI exposes every legal choice; no automatic tie silently fixes it. */
+    @JvmStatic fun target(base:IntArray,adjust:Int,roles:List<Role>,actual:IntArray):IntArray{
+        val variants=variants(base,adjust,roles)
+        return variants.minWithOrNull(compareBy<IntArray>{
+            if(it.contentEquals(actual))0 else 1
+        }.thenBy{abs(it[1]-actual[1])+abs(it[2]-actual[2])+abs(it[3]-actual[3])}
+          .thenBy{abs(it[1]-(base[1]+adjust))+abs(it[2]-base[2])+abs(it[3]-base[3])})
+          ?:base.copyOf()
+    }
+    @JvmStatic fun isLegal(base:IntArray,adjust:Int,roles:List<Role>,actual:IntArray)=
+        variants(base,adjust,roles).any{it.contentEquals(actual)}
     @JvmStatic fun review(role:Role,selected:List<Role>):List<String>{
         val rule=parse(role)
         val names=selected.flatMap{listOf(key(it.name),key(it.id))}.toSet()
-        return rule.manual+(if(rule.required.any{it !in names})listOf("A required partner character is missing from the bag.")else emptyList())
+        return rule.manual+
+            (if(rule.required.any{it !in names})listOf("Required partner missing: "+rule.required.filter{it !in names}.joinToString())else emptyList())+
+            (if(rule.optionalCopies>0 && selected.count{it.id==role.id}>1)listOf("Choose exactly one extra Village Idiot to be drunk; at most "+(rule.optionalCopies+1)+" copies.")else emptyList())
     }
 
     private data class Candidate(val role:Role,val rule:Rule,val present:Int,val needs:Int)
-    private data class State(val delta:Int,val present:Int,val needs:Int)
+    private data class State(val delta:Int,val present:Int,val needs:Int,val floor:Int=0,val absolute:Boolean=false)
     private fun enumerateAll(pool:List<Candidate>,count:Int,rng:Random):List<Map<State,List<Role>>> {
         val states=List(count+1){linkedMapOf<State,List<Role>>()}
         states[0][State(0,0,0)]=emptyList()
         val shuffled=ArrayList(pool).also{java.util.Collections.shuffle(it,rng)}
         for(c in shuffled) {
-            for(n in count downTo 1) for((s,r) in states[n-1]) for(delta in c.rule.deltas){
+            for(n in count downTo 1) for((s,r) in states[n-1]) for(delta in if(c.rule.floorOutsider)setOf(0)else c.rule.deltas){
                 val sum=s.delta+delta
                 if(sum !in -30..30)continue
-                val next=State(sum,s.present or c.present,s.needs or c.needs)
+                val next=State(sum,s.present or c.present,s.needs or c.needs,s.floor+(if(c.rule.floorOutsider)1 else 0),s.absolute||c.rule.absoluteOutsiders)
                 // Changing traversal order on each sample picks different legal paths.
                 if(next !in states[n])states[n][next]=r+c.role
             }
@@ -185,7 +236,17 @@ object SetupPolicy {
     /** Best of bounded independently shuffled, count-valid candidates. The
      * scoring is a transparent heuristic, not a guarantee of balance. */
     @JvmStatic fun plan(pool:List<Role>,base:IntArray,adjust:Int,existing:List<String>,jinxes:Set<String>,rng:Random):List<String>? {
+        return plan(pool,base,adjust,existing,jinxes,rng,emptyList())
+    }
+
+    @JvmStatic fun plan(pool:List<Role>,base:IntArray,adjust:Int,existing:List<String>,jinxes:Set<String>,rng:Random,support:List<Role>,desired:IntArray?=null):List<String>?{
         if(base.size!=5||base.any{it !in 0..20}||base.sum() !in 5..20)return null
+        val supportRules=support.map(::parse)
+        val supportDeltas=supportRules.filterNot{it.floorOutsider}.fold(setOf(0)){a,r->combine(a,r.deltas)}
+        val supportFloor=supportRules.count{it.floorOutsider}
+        val fixedMin=base[2]+supportRules.sumOf{it.minions}
+        val fixedDem=if(supportRules.any{it.noDemon})0 else base[3]+supportRules.sumOf{it.demons}
+        if(fixedMin<0||fixedDem<0||fixedMin+fixedDem>base.sum()-base[4])return null
         val unique=pool.distinctBy{it.id}.filter{it.team in SetupBagPlanner.TEAMS}
         val parsed=unique.associateWith(::parse)
         val keys=unique.flatMap{r->setOf(key(r.name),key(r.id)).map{it to r.id}}.groupBy({it.first},{it.second}).mapValues{it.value.distinct()}
@@ -203,29 +264,55 @@ object SetupPolicy {
         for(id in existing){val role=tr.firstOrNull{it.id==id};if(role!=null&&travellers.size<base[4])travellers+=role}
         for(role in ArrayList(tr).also{java.util.Collections.shuffle(it,rng)}){if(travellers.size>=base[4])break;travellers+=role}
         if(travellers.size!=base[4])return null
-        val good=base[0]+base[1]
+        val good=base.sum()-base[4]-fixedMin-fixedDem
         
         val samples=if(unique.size>70)8 else 18
         val previous=existing.toSet()
-        var best:List<Role>?=null;var bestScore=Double.NEGATIVE_INFINITY
+        // Retain a best candidate per legal Outsider branch. The final weighted
+        // pick preserves meaningful variation instead of always choosing
+        // the branch with the easiest/highest-scoring team composition.
+        val best=linkedMapOf<Int,Pair<List<Role>,Double>>()
         repeat(samples){
             val tf=enumerateAll(teams[0],minOf(good,teams[0].size),rng)
             val out=enumerateAll(teams[1],minOf(good,teams[1].size),rng)
-            val mn=enumerateAll(teams[2],base[2],rng)[base[2]]
-            val dm=enumerateAll(teams[3],base[3],rng)[base[3]]
+            val mn=enumerateAll(teams[2],fixedMin,rng)[fixedMin]
+            val dm=enumerateAll(teams[3],fixedDem,rng)[fixedDem]
             for((n,os) in out.withIndex()){
+                if(desired!=null&&!desired.contentEquals(intArrayOf(good-n,n,fixedMin,fixedDem,base[4])))continue
                 val ts=tf.getOrNull(good-n)?:continue
                 for((ms,m) in mn)for((ds,d) in dm)for((tsKey,t) in ts)for((osKey,o) in os){
-                    if(n!=base[1]+adjust+ms.delta+ds.delta+tsKey.delta+osKey.delta)continue
+                    val gross=base[1]+adjust+ms.delta+ds.delta+tsKey.delta+osKey.delta
+                    val floor=ms.floor+ds.floor+tsKey.floor+osKey.floor+supportFloor
+                    val anyAbsolute=ms.absolute||ds.absolute||tsKey.absolute||osKey.absolute||supportRules.any{it.absoluteOutsiders}
+                    if(!anyAbsolute&&supportDeltas.none{sd->gross+sd>=0&&maxOf(0,gross+sd-floor)==n})continue
                     val present=ms.present or ds.present or tsKey.present or osKey.present
                     val needs=ms.needs or ds.needs or tsKey.needs or osKey.needs
                     if((present and needs)!=needs)continue
                     val roles=t+o+m+d+travellers
                     val value=score(roles,previous,jinxes)+rng.nextDouble()*2.1
-                    if(value>bestScore){best=roles;bestScore=value}
+                    if(value>(best[n]?.second?:Double.NEGATIVE_INFINITY))best[n]=roles to value
                 }
             }
         }
-        return best?.map{it.id}
+        if(best.isEmpty())return null
+        val duplicateRequired=support.any{it.id=="pope"}
+        fun result(candidate:List<Role>):List<String>?{
+            if(!duplicateRequired)return candidate.map{it.id}
+            val protected= candidate.flatMap{parse(it).required}.toSet()
+            fun plain(role:Role)=role.team in setOf("townsfolk","outsider")&&parse(role)==Rule()&&key(role.id) !in protected&&key(role.name) !in protected
+            val pairs=ArrayList<Pair<Int,Int>>()
+            for(i in candidate.indices)for(j in candidate.indices)if(i!=j&&candidate[i].team==candidate[j].team&&plain(candidate[i])&&plain(candidate[j]))pairs+=i to j
+            if(pairs.isEmpty())return null
+            val (from,to)=pairs[rng.nextInt(pairs.size)]
+            return candidate.mapIndexed{i,r->if(i==from)candidate[to].id else r.id}
+        }
+        val peak=best.values.maxOf{it.second}
+        val weights=best.values.map{kotlin.math.exp((it.second-peak)/2.2)}
+        var choice=rng.nextDouble()*weights.sum()
+        for((i,candidate) in best.values.withIndex()){
+            choice-=weights[i]
+            if(choice<=0)return result(candidate.first)
+        }
+        return result(best.values.last().first)
     }
 }

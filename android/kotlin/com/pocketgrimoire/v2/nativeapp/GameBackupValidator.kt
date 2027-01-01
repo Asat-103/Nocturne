@@ -208,6 +208,12 @@ object GameBackupValidator {
         if(o.has("manualDraw"))check(o.opt("manualDraw") is Boolean,"Invalid draw mode")
         if(!o.optBoolean("allowDuplicates"))check(strings(b).toSet().size==b.length(),"Duplicate bag token without override")
         if(o.has("outsiderAdjust"))check(integer(o.opt("outsiderAdjust"),-3,3),"Invalid setup adjustment")
+        if(o.has("setupTargetChoice")){
+            val raw=o.opt("setupTargetChoice")
+            val values=(raw as? String)?.split(",")?.mapNotNull{it.toIntOrNull()}
+            check(values!=null&&values.size==5&&values.all{it in 0..20}&&values.sum() in 5..20,"Invalid setup choice")
+        }
+        if(o.has("setupReference"))check(o.opt("setupReference")=="lilmonsta"&&catalogue["lilmonsta"]=="demon","Invalid setup reference")
         if(o.has("arrangeFirst"))check(integer(o.opt("arrangeFirst"),0,19),"Invalid first seat position")
         if(o.has("arrangeStretchX"))check(integer(o.opt("arrangeStretchX"),60,100),"Invalid horizontal arrangement stretch")
         if(o.has("arrangeStretchY"))check(integer(o.opt("arrangeStretchY"),60,100),"Invalid vertical arrangement stretch")

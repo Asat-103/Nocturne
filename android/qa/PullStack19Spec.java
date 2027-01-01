@@ -23,7 +23,7 @@ public class PullStack19Spec {
         Context c=RuntimeEnvironment.getApplication();
         for(String key:List.of("pg_native_v2","nocturne_ui_personalization","nocturne_first_game_help"))
             c.getSharedPreferences(key,0).edit().clear().commit();
-        c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+        c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
         MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
         a.data.reduceMotion=true;a.data.resetGame();
         for(String role:List.of("chef","imp","empath","washerwoman","monk","spy","mayor"))
@@ -76,6 +76,17 @@ public class PullStack19Spec {
     }
     @Test public void phonePullsStackOverCover(){verifyStack(app());}
     @Test @Config(qualifiers="w960dp-h600dp-land-mdpi") public void tabletPullsStackOverCover(){verifyStack(app());}
+    @Test public void tabBarSheetsAbovePullRailAndCover(){
+        MainActivity a=app();a.showCoverDrawer(false);layout(a);
+        a.launchPullFolder("Night");layout(a);
+        Assert.assertTrue(a.folderRail.getElevation()>a.nightDrawer.getElevation());
+        a.launchGrimoireTool("More");layout(a);
+        Assert.assertNotNull(a.dockSurface);
+        Assert.assertTrue(a.dockSurface.getElevation()>a.folderRail.getElevation());
+        Assert.assertTrue(a.dockTabs.getElevation()>a.dockSurface.getElevation());
+        Assert.assertTrue(a.nightDrawer.getElevation()>a.coverDrawer.getElevation());
+        a.finish();
+    }
     @Test public void notesCancelAndDoneDoNotRelayoutText(){
         MainActivity a=app();a.data.notes="original";a.openNotes();layout(a);
         EditText field=a.notesDrawer.findViewWithTag("storyteller-note-editor");

@@ -33,7 +33,7 @@ public class SetupOpacity {
             RuntimeEnvironment.getApplication().getSharedPreferences(k,0).edit().clear().commit();
         new GrimoireData(RuntimeEnvironment.getApplication());
         RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit()
-            .putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+            .putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
         MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
         a.data.theme=theme;a.data.uiScale=scale;a.data.reduceMotion=true;a.applyTheme();a.showHome();idle(300);
         layout(a,null);return a;

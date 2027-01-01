@@ -14,7 +14,7 @@ internal object ScriptImageExport {
     const val WIDTH=1488
     const val HEIGHT=2105
     fun prepare(activity:Activity,roles:List<ScriptTools.RoleLine>,meta:JSONObject,options:PdfExportOptions.Selection,filename:String):List<Uri>{
-        val pages=ScriptSheetPdf.imagePages(activity,roles,meta,options.theme,options.style,options.print())
+        val pages=ScriptSheetPdf.imagePages(activity,roles,meta,options)
         if(pages.isEmpty())throw IOException("No pages")
         val uris=ArrayList<Uri>(pages.size)
         for((index,picture) in pages.withIndex()){

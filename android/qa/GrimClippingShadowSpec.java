@@ -25,7 +25,7 @@ public class GrimClippingShadowSpec {
     }
     MainActivity app(){
         Context c=RuntimeEnvironment.getApplication();for(String k:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))c.getSharedPreferences(k,0).edit().clear().commit();
-        new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+        new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
         MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;a.data.theme="dark";a.applyTheme();
         for(String id:List.of("chef","imp","washerwoman","monk","spy","mayor","empath"))a.data.players.add(new GrimoireData.Player(id,id,id,a.data.role(id).evil()));
         return a;

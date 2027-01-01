@@ -22,7 +22,7 @@ public class NearbyTownControllerSpec {
     private void idle(){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200));}
     private MainActivity launch(){
         Context c=RuntimeEnvironment.getApplication();for(String p:new String[]{"pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","towns-grim-link","towns-friend-connection"})c.getSharedPreferences(p,0).edit().clear().commit();
-        new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+        new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
         MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;a.currentHomeTab=TownUi.TAB;a.showHome();idle();return a;
     }
     @Test public void browserInviteExactBoundary(){

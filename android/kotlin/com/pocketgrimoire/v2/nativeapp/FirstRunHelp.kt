@@ -20,6 +20,7 @@ internal object FirstRunHelp {
     private const val ACTIVE="guide_active"
     @JvmStatic fun prefs(h:MainActivity):SharedPreferences=h.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
     @JvmStatic fun onLaunch(h:MainActivity,priorState:Boolean){
+        ContextHints.install(h)
         val p=prefs(h)
         if(!p.getBoolean(KNOWN,false)){
             val e=p.edit().putBoolean(KNOWN,true)
@@ -32,7 +33,7 @@ internal object FirstRunHelp {
             if(!prefs(h).getBoolean(INTRO,false)&&!h.isFinishing&&!h.isDestroyed&&
                 h.screen=="home"&&h.currentHomeTab==0&&!h.hasActiveSheet()&&!h.data.hasActiveSession()){
                 prefs(h).edit().putBoolean(INTRO,true).commit()
-                show(h,true)
+                show(h)
             }
         },if(h.data.reduceMotion)120L else 440L)
     }
@@ -40,16 +41,18 @@ internal object FirstRunHelp {
     @JvmStatic fun seen(h:MainActivity,id:String)=prefs(h).getBoolean("seen_"+id,false)
     @JvmStatic fun replay(h:MainActivity){
         prefs(h).edit().putBoolean(KNOWN,true).putBoolean(INTRO,true).putBoolean(ACTIVE,false).commit()
-        show(h,false)
+        show(h)
     }
-    @JvmStatic fun replayTour(h:MainActivity)=GestureTour.show(h)
+    @JvmStatic fun hintsEnabled(h:MainActivity)=ContextHints.enabled(h)
+    @JvmStatic fun setHintsEnabled(h:MainActivity,enabled:Boolean)=ContextHints.setEnabled(h,enabled)
     @JvmStatic fun reset(h:MainActivity){
         h.getSharedPreferences("nocturne_ui_hints",Context.MODE_PRIVATE).edit().remove("pull_used").remove("wiki_pin_seen").apply()
+        ContextHints.reset(h)
         h.toast("Interface hints reset.")
     }
-    @JvmStatic fun setupStep(h:MainActivity,step:Int){}
-    @JvmStatic fun bagReady(h:MainActivity){}
-    @JvmStatic fun boardReady(h:MainActivity){}
+    @JvmStatic fun setupStep(h:MainActivity,step:Int){ContextHints.refresh(h)}
+    @JvmStatic fun bagReady(h:MainActivity){ContextHints.refresh(h)}
+    @JvmStatic fun boardReady(h:MainActivity){ContextHints.refresh(h)}
 
     private class Draft(data:GrimoireData){
         var step=0
@@ -71,11 +74,11 @@ internal object FirstRunHelp {
             h.data.save()
         }
     }
-    private fun show(h:MainActivity,offerTour:Boolean){
+    private fun show(h:MainActivity){
         val draft=Draft(h.data)
-        h.openBottom("Make Nocturne yours",620){parent->Wizard(h,draft,parent,offerTour).mount()}
+        h.openBottom("Make Nocturne yours",620){parent->Wizard(h,draft,parent).mount()}
     }
-    private class Wizard(val h:MainActivity,val draft:Draft,val parent:LinearLayout,val offerTour:Boolean){
+    private class Wizard(val h:MainActivity,val draft:Draft,val parent:LinearLayout){
         val indicator=h.row().apply { gravity=Gravity.CENTER_VERTICAL;tag="onboarding-progress" }
         val scroll=h.scroll(h.vertical())
         val body=h.vertical()
@@ -119,7 +122,7 @@ internal object FirstRunHelp {
             scroll.scrollTo(0,0)
             footer.removeAllViews()
             val back=h.pill(if(step==0)"Skip" else "Back",false,Runnable{
-                if(step>0)showStep(step-1) else if(offerTour){h.closeSheet();GestureTour.show(h)}else h.dismissUserSheet()
+                if(step>0)showStep(step-1) else {h.dismissUserSheet();ContextHints.refresh(h)}
             })
             if(step>0)IconGlyph.apply(back,"chevron-left",MainActivity.TEXT,17,true)
             h.fitLine(back,10f,13f)
@@ -130,7 +133,7 @@ internal object FirstRunHelp {
                     h.applyTheme()
                     h.applyPrivacyProtection()
                     h.showHome()
-                    if(offerTour)GestureTour.show(h)
+                    ContextHints.refresh(h)
                 }
             })
             h.fitLine(nextButton,10f,13f)

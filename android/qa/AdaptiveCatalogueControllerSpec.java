@@ -9,7 +9,7 @@ public class AdaptiveCatalogueControllerSpec {
     void idle(){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(80));}
     MainActivity launch(){
         Context c=RuntimeEnvironment.getApplication();for(String key:new String[]{"pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"})c.getSharedPreferences(key,0).edit().clear().commit();
-        new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+        new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
         MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.homebrewDiscovery=true;a.data.reduceMotion=true;a.currentHomeTab=6;a.showHome();layout(a);return a;
     }
     View layout(MainActivity a){View v=a.getWindow().getDecorView();int w=a.getResources().getDisplayMetrics().widthPixels,h=a.getResources().getDisplayMetrics().heightPixels;v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));v.layout(0,0,w,h);v.getViewTreeObserver().dispatchOnPreDraw();idle();return v;}

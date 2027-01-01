@@ -24,7 +24,7 @@ public class NightOrder19Spec {
     @Before public void start(){
         var c=RuntimeEnvironment.getApplication();
         for(String p:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","nocturne-night-order")) c.getSharedPreferences(p,0).edit().clear().commit();
-        c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+        c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
         a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;
         a.data.resetGame();for(String role:List.of("washerwoman","chef","empath","imp","poisoner","monk","mayor"))
             a.data.players.add(new GrimoireData.Player("Seat "+role,role,role,false));
@@ -60,7 +60,7 @@ public class NightOrder19Spec {
         a.renderNightDrawer(false);layout();for(String key:List.of("dusk","dawn","demoninfo","minioninfo"))Assert.assertNull(a.nightDrawer.findViewWithTag("night-step-"+key));
         Assert.assertNotNull(a.nightDrawer.findViewWithTag("night-bottom-controls"));
     }
-    @Test public void fitViewExpandsOnlySelectedInstructionAndKeepsSeatDoor()throws Exception{
+    @Test public void fitViewExpandsOnlySelectedInstructionAndKeepsSeatAction()throws Exception{
         a.getSharedPreferences("nocturne-night-order",0).edit().putInt("mode",NightOrderPreferences.FIT).commit();a.openNight();layout();
         Assert.assertEquals(NightOrderPreferences.FIT,NightOrderPreferences.read(a).getMode());
         View chef=a.nightDrawer.findViewWithTag("night-instruction-chef"),washer=a.nightDrawer.findViewWithTag("night-instruction-washerwoman");
@@ -70,6 +70,24 @@ public class NightOrder19Spec {
         View seat=desc(a.nightDrawer,"Chef \u2022 #2 Seat chef \u2022 Dead, open player");Assert.assertTrue(seat instanceof TextView);
         Assert.assertNotNull(((TextView)seat).getCompoundDrawables()[2]);
         Assert.assertNotNull(a.nightDrawer.findViewWithTag("night-phase-toggle"));screenshot("alpha19-night-fit");
+    }
+    @Test public void tapTargetsKeepReferenceSeatAndCompletionSeparateInAllViews(){
+        for(int mode:List.of(NightOrderPreferences.CARDS,NightOrderPreferences.NIGHT_SHEET,NightOrderPreferences.FIT)){
+            a.getSharedPreferences("nocturne-night-order",0).edit().putInt("mode",mode).commit();
+            if(a.nightDrawer==null)a.openNight();else a.renderNightDrawer(false);
+            layout();
+            View role=a.nightDrawer.findViewWithTag("night-role-washerwoman"), mark=a.nightDrawer.findViewWithTag("night-complete-washerwoman");
+            Assert.assertNotNull(role);Assert.assertNotNull(mark);Assert.assertTrue(role.isClickable());Assert.assertTrue(mark.isClickable());
+            View seat=desc(a.nightDrawer,"Washerwoman \u2022 #1 Seat washerwoman, open player");
+            Assert.assertNotNull(seat);Assert.assertTrue(seat.isClickable());
+            View step=a.nightDrawer.findViewWithTag("night-step-washerwoman");
+            Assert.assertNotNull(step);Assert.assertFalse("Card background cannot accidentally mark a step",step.isClickable());
+            Assert.assertTrue(mark.getHeight()>=a.touchSize());
+            Assert.assertTrue(seat.getHeight()>=a.touchSize());
+            boolean was=mark.isSelected();mark.performClick();layout();Assert.assertEquals(!was,mark.isSelected());
+            if(mode==NightOrderPreferences.FIT)Assert.assertNotNull(a.nightDrawer.findViewWithTag("night-instruction-disclosure-washerwoman"));
+            else Assert.assertNull(a.nightDrawer.findViewWithTag("night-instruction-disclosure-washerwoman"));
+        }
     }
     @Test public void panelViewButtonChangesPersistedMode(){
         a.openNight();layout();View settings=a.nightDrawer.findViewWithTag("night-order-settings");Assert.assertNotNull(settings);settings.performClick();layout();

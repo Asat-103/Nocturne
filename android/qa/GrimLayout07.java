@@ -26,7 +26,7 @@ public class GrimLayout07 {
  private View text(View v,String key){if(v instanceof TextView t&&key.equals(t.getText().toString().replace("\uFFFC","").replace("\u2009","").trim()))return t;if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View q=text(g.getChildAt(i),key);if(q!=null)return q;}return null;}
  private MainActivity start(){
   for(String p:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))RuntimeEnvironment.getApplication().getSharedPreferences(p,0).edit().clear().commit();
-  new GrimoireData(RuntimeEnvironment.getApplication());RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+  new GrimoireData(RuntimeEnvironment.getApplication());RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
   MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;a.data.resetGame();
   for(String id:List.of("chef","imp","empath","washerwoman","monk","spy","mayor"))a.data.players.add(new GrimoireData.Player(id,id,id,false));
   a.showBoard();layout(a,false);layout(a,false);return a;

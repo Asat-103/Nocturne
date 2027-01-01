@@ -13,7 +13,7 @@ import org.robolectric.annotation.*;
 
 @RunWith(RobolectricTestRunner.class) @Config(sdk=34,qualifiers="w411dp-h820dp-hdpi") @GraphicsMode(GraphicsMode.Mode.NATIVE) @LooperMode(LooperMode.Mode.PAUSED)
 public class LocalDrawReveal16Spec {
- MainActivity launch(){android.content.Context c=RuntimeEnvironment.getApplication();for(String key:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","character-viewer"))c.getSharedPreferences(key,0).edit().clear().commit();new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;a.currentHomeTab=0;a.showHome();layout(a);return a;}
+ MainActivity launch(){android.content.Context c=RuntimeEnvironment.getApplication();for(String key:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","character-viewer"))c.getSharedPreferences(key,0).edit().clear().commit();new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;a.currentHomeTab=0;a.showHome();layout(a);return a;}
  void layout(MainActivity a){View v=a.getWindow().getDecorView();int w=a.getResources().getDisplayMetrics().widthPixels,h=a.getResources().getDisplayMetrics().heightPixels;v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));v.layout(0,0,w,h);v.getViewTreeObserver().dispatchOnPreDraw();Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300));}
  View findDescription(View v,String label){if(label.equals(v.getContentDescription()))return v;if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View found=findDescription(g.getChildAt(i),label);if(found!=null)return found;}return null;}
  View findText(View v,String label){if(v instanceof TextView t&&label.equals(t.getText().toString()))return v;if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View found=findText(g.getChildAt(i),label);if(found!=null)return found;}return null;}
@@ -38,8 +38,10 @@ public class LocalDrawReveal16Spec {
  }
  private void checkRevealGeometry(MainActivity a,View stage,DrawFlipSurface face,View details,View name,View confirm,boolean landscape){
   RectF token=face.tokenBounds();Assert.assertTrue(token.width()>0);Assert.assertTrue(token.height()>0);
-  if(landscape)Assert.assertTrue("Token and details occupy separate panes",token.right<=details.getLeft()+1);
-  else Assert.assertTrue("Token cannot overlap details as IME opens",token.bottom<=details.getTop()+1);
+  Assert.assertTrue("Token cannot overlap role details as IME opens",token.bottom<=details.getTop()+1);
+  Assert.assertTrue("Title sits directly below token",details.getTop()-token.bottom<=a.dp(8));
+  View actions=stage.findViewWithTag("local-draw-actions");Assert.assertNotNull(actions);
+  if(landscape)Assert.assertTrue("Actions in separate pane",token.right<=actions.getLeft()+1);else Assert.assertTrue("Details and actions separate",details.getBottom()<=actions.getTop()+1);
   int[] n=new int[2],c=new int[2];name.getLocationOnScreen(n);confirm.getLocationOnScreen(c);
   Assert.assertTrue("Name and confirm have only a compact gap",c[1]-(n[1]+name.getHeight())<=a.dp(12));
  }

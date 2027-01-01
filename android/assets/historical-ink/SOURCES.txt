@@ -1,6 +1,6 @@
 Historical ink artwork in Nocturne
-Lossless WebP plates use original historical scans, not recreated paths or AI
-art. Scans are cropped, resized and extracted to transparent ink. Selected
+Historical WebP plates use original historical scans, not recreated paths or AI
+art. The Devil Mask is an artist-authored open-license icon. Scans are cropped, resized and extracted to transparent ink. Selected
 fine-line plates have slight alpha-mask line-weight treatment; curated plates
 have fully transparent padding to prevent clipping. Nocturne tints the masks;
 no endorsement is implied. Earlier low-resolution crops and typeset symbols
@@ -24,11 +24,13 @@ plate XXVIII (Wellcome 33482i), engraving and etching. Public Domain Mark.
 https://wellcomecollection.org/works/wwyz85nm
 https://iiif.wellcomecollection.org/image/V0025817ER/full/full/0/default.jpg
 
-demon.webp - Francois Chauveau, Satyr Mask with a Laurel Wreath Draped Over
-the Horns, Divers Masques, ca.1635-45. Met object 425532, Open Access CC0;
-crop isolating the head.
-https://www.metmuseum.org/art/collection/search/425532
-https://images.metmuseum.org/CRDImages/dp/web-large/DP837352.jpg
+demon.webp - Devil Mask by Delapouite (Game-icons.net), CC BY 3.0.
+Artist-authored vector artwork, transparent foreground rasterized and padded
+for small-size legibility; tinted by Nocturne. Replaces the dense Chauveau
+mask from earlier versions. No affiliation or endorsement is implied.
+https://game-icons.net/1x1/delapouite/devil-mask.html
+https://github.com/game-icons/icons/blob/master/delapouite/devil-mask.svg
+https://creativecommons.org/licenses/by/3.0/
 
 compass.webp - Piri Reis, compass rose from 1513 chart. Public domain.
 https://commons.wikimedia.org/wiki/File:Piri_Reis_map_compass_rose.png

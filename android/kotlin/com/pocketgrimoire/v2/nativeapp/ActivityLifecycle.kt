@@ -67,7 +67,7 @@ internal class ActivityLifecycle(private val h:MainActivity) {
     }
     fun newIntent(intent:Intent) { h.intent=intent;h.townUi?.receiveInvite(intent);h.handleNotificationIntent(intent) }
     fun start() { if(h.hingeTracker==null) h.hingeTracker=AdaptiveHingeTracker(h);h.hingeTracker?.start() }
-    fun resume() { h.applyPrivacyProtection();h.townUi?.onResume();h.refreshGameNotification(false);OfficialContentUpdates.maybeCheck(h) }
+    fun resume() { ContextHints.foreground(h,true);h.applyPrivacyProtection();h.townUi?.onResume();h.refreshGameNotification(false);OfficialContentUpdates.maybeCheck(h) }
     fun configuration(c:Configuration) {
         h.adaptiveMeasuredWidthPx=0;h.adaptiveMeasuredHeightPx=0;h.adaptiveAwaitingMetrics=true
         val density=h.resources.displayMetrics.density;h.adaptiveConfigWidthPx=Math.round(c.screenWidthDp*density);h.adaptiveConfigHeightPx=Math.round(c.screenHeightDp*density)
@@ -101,7 +101,7 @@ internal class ActivityLifecycle(private val h:MainActivity) {
     fun queueReflow() { val host=h.navigationHost ?: return;h.adaptiveRefreshQueued=true;host.removeCallbacks(reflow);host.postDelayed(reflow,115) }
     fun reflowScene() {
         val d=h.data ?: return
-        val onboarding=if(h.screen=="home" && h.activePage?.caption in setOf("Make Nocturne yours",GestureTour.CAPTION)) h.activePage else null
+        val onboarding=if(h.screen=="home" && h.activePage?.caption=="Make Nocturne yours") h.activePage else null
         if(h.screen=="home") { if(h.currentHomeTab==4) h.settingsHub?.remember();AdaptiveCataloguePane.beginReflow(h);ScriptTools.dismissWindowsForNavigation(h) }
         h.homeLayers.clear();h.clearBackLayers();h.clearPrivateOverlays()
         if(d.drawActive) { if(d.manualDraw) { h.showBoard();h.manualSheet() } else h.showDrawHandover() }
@@ -110,7 +110,7 @@ internal class ActivityLifecycle(private val h:MainActivity) {
         else { h.showHome();if(onboarding!=null) h.openBottom(onboarding.caption,onboarding.height,onboarding.fill) }
     }
     fun pause() {
-        h.clearPrivateOverlays();h.townUi?.onPause()
+        ContextHints.foreground(h,false);h.clearPrivateOverlays();h.townUi?.onPause()
         val d=h.data
         if(d!=null && !h.externalPending) {
             if(d.drawActive && !d.manualDraw) { d.drawRevealed=false;d.covered=true;d.save();if(h.screen=="draw") h.showDrawHandover() }

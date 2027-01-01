@@ -47,7 +47,8 @@ internal class PdfExportOptions(initial: Selection) {
     }
 
     /** Print always uses Light while remembering the user's previous digital theme. */
-    internal class Selection(theme: String?, style: String?, output: String?) {
+    internal class Selection @JvmOverloads constructor(theme: String?, style: String?, output: String?,
+        @JvmField val firstNight: Boolean = false, @JvmField val otherNights: Boolean = false, @JvmField val splitTable: Boolean = false) {
         @JvmField val preferredTheme = choice(THEMES, if (theme == "midnight") "amoled" else theme, "light")
         @JvmField val style = choice(STYLES, style, "simple")
         @JvmField val output = choice(OUTPUTS, output, "digital")
@@ -62,7 +63,10 @@ internal class PdfExportOptions(initial: Selection) {
     private var style = STYLES.indexOf(initial.style).coerceAtLeast(0)
     private var output = OUTPUTS.indexOf(initial.output).coerceAtLeast(0)
 
-    fun selection() = Selection(THEMES[theme], STYLES[style], OUTPUTS[output])
+    private var firstNight=initial.firstNight
+    private var otherNights=initial.otherNights
+    private var splitTable=initial.splitTable
+    fun selection() = Selection(THEMES[theme], STYLES[style], OUTPUTS[output],firstNight,otherNights,splitTable)
 
     private fun caption(activity: Activity, box: LinearLayout, label: String) {
         val text = ScriptTools.t(activity, label, 13, MainActivity.GOLD, true)
@@ -86,7 +90,7 @@ internal class PdfExportOptions(initial: Selection) {
         val themes = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         val printLight = ScriptTools.t(activity, "Light · print-friendly", 13, MainActivity.GOLD, false)
         val refresh = Runnable {
-            guidance.text = if (output == 1) "Double-sided · flip on long edge. Print uses Light to save ink." else "Roster pages only"
+            guidance.text = if (output == 1) "Double-sided · flip on long edge. Print uses Light to save ink." else "Script roster with optional reference pages."
             themes.visibility = if (output == 1) View.GONE else View.VISIBLE
             printLight.visibility = if (output == 1) View.VISIBLE else View.GONE
         }
@@ -107,6 +111,12 @@ internal class PdfExportOptions(initial: Selection) {
         segments(activity, box, AnimatedSegments(activity, arrayOf("Simple","Fancy"), null, style) { index ->
             style = index; changed.run()
         }.setContentDescriptions(arrayOf("PDF style Simple","PDF style Fancy")))
+        (activity as? MainActivity)?.let { host ->
+            caption(activity,box,"Include reference sheets")
+            host.switchRow(box,"First night order",firstNight){firstNight=it;changed.run()}
+            host.switchRow(box,"Other nights order",otherNights){otherNights=it;changed.run()}
+            host.switchRow(box,"Player split table",splitTable){splitTable=it;changed.run()}
+        }
         return box
     }
 }

@@ -116,6 +116,9 @@ internal class SetupFlowController(private val h:MainActivity) {
     }
     fun refreshBag() {
         FirstRunHelp.bagReady(h);h.setupSegment?.setLabel(1,"Characters ("+h.data.bag.size+")");h.renderSetupWarnings();h.bagCount?.text="Players: "+h.data.count
+        h.setupCharacterPage?.findViewWithTag<MainActivity.NativeToggle>("setup-duplicates")?.let{toggle->
+            if(toggle.checked!=h.data.allowDuplicates){toggle.checked=h.data.allowDuplicates;toggle.track.animateTo(toggle.checked)}
+        }
         h.bagButton?.let { button ->
             button.text="Bag "+h.data.bag.size+"/"+h.data.count
             button.contentDescription="Bag, "+h.data.bag.size+" of "+h.data.count+" selected. Review selected characters"

@@ -58,10 +58,33 @@ object SetupDrawCommands {
         return a
     }
     private fun policyRole(role:GrimoireData.Role)=SetupPolicy.Role(role.id,role.name,role.team,role.ability,role.setup)
+    private fun supportRules(data:GrimoireData)=
+        (data.fabled.distinct()+listOfNotNull(data.setupReference.takeIf{it=="lilmonsta"&&it in data.scriptIds&&it !in data.bag})).mapNotNull{data.role(it)?.let(::policyRole)}
     private fun selectedRules(data:GrimoireData)=
-        (data.bag + data.fabled.distinct()).mapNotNull{data.role(it)?.let(::policyRole)}
-    @JvmStatic fun target(data:GrimoireData):IntArray =
-        SetupPolicy.target(split(data.count),data.outsiderAdjust,selectedRules(data),actual(data))
+        data.bag.mapNotNull{data.role(it)?.let(::policyRole)}+supportRules(data)
+    @JvmStatic fun variants(data:GrimoireData)=SetupPolicy.variants(split(data.count),data.outsiderAdjust,selectedRules(data))
+    @JvmStatic fun target(data:GrimoireData):IntArray {
+        val variants=variants(data)
+        val explicit=variants.firstOrNull{it.joinToString(",")==data.setupTargetChoice}
+        return explicit?:SetupPolicy.target(split(data.count),data.outsiderAdjust,selectedRules(data),actual(data))
+    }
+    @JvmStatic fun chooseTarget(data:GrimoireData,choice:IntArray?){
+        data.setupTargetChoice=choice?.takeIf{c->variants(data).any{it.contentEquals(c)}}?.joinToString(",").orEmpty()
+        data.save()
+    }
+    @JvmStatic fun preDrawWarnings(data:GrimoireData):List<String>{
+        val rules=selectedRules(data)
+        val warnings=rules.distinctBy{it.id}.flatMap{r->
+            SetupPolicy.review(r,rules).filterNot{r.id in setOf("drunk","lunatic","marionette")&&it.contains("shown role")}
+                .map{"${r.name}: $it"}
+        }.toMutableList()
+        if(!SetupPolicy.isLegal(split(data.count),data.outsiderAdjust,rules,actual(data)))
+            warnings+="The selected role counts do not match a legal setup branch."
+        if("pope" in data.fabled&&data.bag.distinct().size==data.bag.size)warnings+="Pope requires duplicate good roles."
+        if("villageidiot" in data.bag&&data.bag.count{it=="villageidiot"}>3)warnings+="Village Idiot permits at most three copies."
+        if("lilmonsta" in data.bag)warnings+="Lil’ Monsta is not a player role. Remove its token from the bag and select Lil’ Monsta setup instead."
+        return warnings.distinct()
+    }
     @JvmStatic fun setupReview(data:GrimoireData):List<String>{
         val selected=selectedRules(data)
         return selected.distinctBy{it.id}.flatMap{role->SetupPolicy.review(role,selected).map{"${role.name} · $it"}}
@@ -86,18 +109,21 @@ object SetupDrawCommands {
     }
     internal data class BagRequest(
         val options:List<SetupPolicy.Role>,val count:Int,val adjustment:Int,
-        val previous:List<String>,val support:List<String>,val jinxes:Set<String>
+        val previous:List<String>,val support:List<SetupPolicy.Role>,val jinxes:Set<String>,val explicitChoice:String
     )
     @JvmStatic internal fun bagRequest(data:GrimoireData):BagRequest{
         val roles=playable(data)
-        return BagRequest(roles.map(::policyRole),data.count,data.outsiderAdjust,data.bag.toList(),data.fabled.toList(),jinxPairs(data,roles))
+        return BagRequest(roles.map(::policyRole),data.count,data.outsiderAdjust,data.bag.toList(),supportRules(data),jinxPairs(data,roles),data.setupTargetChoice.takeIf{choice->variants(data).any{it.joinToString(",")==choice}}.orEmpty())
     }
     @JvmStatic internal fun plan(request:BagRequest,rng:Random):List<String>? =
-        SetupPolicy.plan(request.options,split(request.count),request.adjustment,request.previous,request.jinxes,rng)
+        SetupPolicy.plan(request.options,split(request.count),request.adjustment,request.previous,request.jinxes,rng,request.support,request.explicitChoice.takeIf{it.isNotEmpty()}?.split(",")?.mapNotNull{it.toIntOrNull()}?.takeIf{it.size==5}?.toIntArray())
     @JvmStatic internal fun applyBag(data:GrimoireData,request:BagRequest,planned:List<String>?):Boolean{
         if(planned==null||planned.size!=data.count||data.drawActive||bagRequest(data)!=request)return false
-        val previous=data.bag;data.bag=planned.toMutableList()
-        if(!actual(data).contentEquals(target(data))){data.bag=previous;return false}
+        val previous=data.bag;val previousChoice=data.setupTargetChoice;data.bag=planned.toMutableList()
+        data.setupTargetChoice=""
+        if(!SetupPolicy.isLegal(split(data.count),data.outsiderAdjust,selectedRules(data),actual(data))){data.bag=previous;data.setupTargetChoice=previousChoice;return false}
+        if(previousChoice==actual(data).joinToString(","))data.setupTargetChoice=previousChoice
+        if(planned.size!=planned.distinct().size&&"pope" in data.fabled)data.allowDuplicates=true
         data.disguises.keys.retainAll(data.bag.toSet())
         return true
     }
@@ -168,6 +194,6 @@ object SetupDrawCommands {
         data.orphan.clear();data.disguises.clear();data.phase="night";data.day=1
         data.nightDone=JSONObject();data.notes="";data.covered=false;data.drawActive=false;data.drawRevealed=false
         data.drawChosen=false;data.drawSlots.clear();data.manualDraw=false;data.drawIndex=0
-        data.allowDuplicates=false;data.outsiderAdjust=0
+        data.allowDuplicates=false;data.outsiderAdjust=0;data.setupTargetChoice="";data.setupReference=""
     }
 }

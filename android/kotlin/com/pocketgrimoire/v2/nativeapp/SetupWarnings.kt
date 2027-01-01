@@ -63,6 +63,34 @@ internal object SetupWarnings {
         }
         return HomebrewCatalog.hasJinx(data,id,data.bag.toHashSet())
     }
+    @JvmStatic fun chooseSplit(h:MainActivity)=with(h){
+        val choices=SetupDrawCommands.variants(data)
+        if(choices.size<=1)return@with
+        openBottom("Choose setup split",610){l->
+            val body=vertical()
+            add(body,text("These are the possible starting character counts for the selected rules. Choose a distribution or let the selected tokens determine it.",13f,MUTED,false),-1,-2,8)
+            add(body,pill("Follow selected tokens",data.setupTargetChoice.isEmpty()){
+                SetupDrawCommands.chooseTarget(data,null);dismissUserSheet();refreshBag()
+            },-1,48,7)
+            for(option in choices.sortedWith(compareBy<IntArray>{it[2]}.thenBy{it[3]}.thenBy{it[1]})){
+                val label="TF ${option[0]}   ·   O ${option[1]}   ·   M ${option[2]}   ·   D ${option[3]}"+if(option[4]>0)"   ·   T ${option[4]}" else ""
+                val choice=pill(label,data.setupTargetChoice==option.joinToString(",")){
+                    SetupDrawCommands.chooseTarget(data,option);dismissUserSheet();refreshBag()
+                }
+                choice.contentDescription="Townsfolk ${option[0]}, Outsiders ${option[1]}, Minions ${option[2]}, Demons ${option[3]}, Travellers ${option[4]}"
+                add(body,choice,-1,48,5)
+            }
+            l.addView(scroll(body),LinearLayout.LayoutParams(-1,0,1f));add(l,pill("Done",true){dismissUserSheet()},-1,48,0)
+        }
+    }
+    @JvmStatic fun selectLilMonsta(h:MainActivity,active:Boolean)=with(h){
+        if("lilmonsta" !in data.scriptIds)return@with
+        data.setupReference=if(active)"lilmonsta" else ""
+        data.setupTargetChoice=""
+        if(active)data.bag.removeAll{it=="lilmonsta"}
+        data.save();refreshBag()
+        toast(if(active)"Lil’ Monsta setup: choose an extra Minion, no Demon token." else "Ordinary Demon setup")
+    }
     @JvmStatic fun render(h:MainActivity,host:LinearLayout?)=with(h){
         if(host==null)return@with
         host.removeAllViews()
@@ -73,6 +101,11 @@ internal object SetupWarnings {
         }
         lines.addAll(SetupDrawCommands.setupReview(data))
         lines.addAll(jinxWarnings(data).map{"Jinx · $it"})
+        val choices=SetupDrawCommands.variants(data)
+        val lilAvailable="lilmonsta" in data.scriptIds
+        if(choices.isEmpty())lines.add("Conflicting setup rules: select a Storyteller-approved composition.")
+        if(choices.size>1)lines.add("More than one legal starting split. Tap a count or choose a split below.")
+        if(lilAvailable&&data.setupReference.isEmpty())lines.add("Lil’ Monsta setup is available: the Demon token is not drawn by a player.")
         if(lines.isEmpty()){host.visibility=View.GONE;return@with}
         host.visibility=View.VISIBLE
         val plate=vertical().apply{setPadding(dp(8f),dp(4f),dp(8f),dp(4f));background=bg(RAISED,GOLD,10f);elevation=dp(3f).toFloat()}
@@ -80,6 +113,10 @@ internal object SetupWarnings {
             openBottom("Setup warnings",610){l->
                 val body=vertical()
                 add(body,text("These setup rules and jinxes may change the standard distribution.",13f,MUTED,false),-1,-2,10)
+                if(choices.size>1)add(body,pill("Choose setup split",true){chooseSplit(h)},-1,48,8)
+                if(lilAvailable)add(body,pill(if(data.setupReference=="lilmonsta")"Leave Lil’ Monsta setup" else "Use Lil’ Monsta setup",false){
+                    selectLilMonsta(h,data.setupReference!="lilmonsta");dismissUserSheet()
+                },-1,48,8)
                 for(line in lines){
                     val note=text(line,15f,TEXT,false).apply{setPadding(dp(6f),dp(6f),dp(6f),dp(6f));background=bg(SURFACE,LINE,8f)}
                     add(body,note,-1,-2,6)

@@ -83,7 +83,8 @@ internal object LocalDrawReveal {
         val details=h.vertical();details.gravity=Gravity.CENTER_HORIZONTAL;details.setPadding(h.dp(18f),h.dp(8f),h.dp(18f),h.dp(8f))
         val title=h.title(role.name,24f);title.setTextColor(0xfff5e8ce.toInt());h.add(details,title,-2,-2,6)
         val ability=h.text(role.ability,15f,0xfff5e8ce.toInt(),false);ability.tag="local-draw-ability";ability.gravity=Gravity.CENTER;h.add(details,ability,-1,-2,10)
-        val name=h.edit("Player name",data.seats[data.drawIndex]);name.tag="local-draw-name";details.addView(name,LinearLayout.LayoutParams(-1,h.setupTouch(48)).apply{bottomMargin=h.dp(8f)})
+        val actions=h.vertical();actions.setPadding(h.dp(18f),h.dp(4f),h.dp(18f),h.dp(24f))
+        val name=h.edit("Player name",data.seats[data.drawIndex]);name.tag="local-draw-name";actions.addView(name,LinearLayout.LayoutParams(-1,h.setupTouch(48)).apply{bottomMargin=h.dp(8f)})
         name.setSingleLine(true);name.imeOptions=android.view.inputmethod.EditorInfo.IME_ACTION_DONE
         val confirm=h.pill("Confirm & hide",true){if(h.data.drawRevealed&&h.drawStage===stage){
             (h.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.hideSoftInputFromWindow(name.windowToken,0)
@@ -91,29 +92,39 @@ internal object LocalDrawReveal {
         }};confirm.tag="local-draw-confirm";confirm.visibility=View.INVISIBLE
         val controls=h.row();controls.gravity=Gravity.CENTER_VERTICAL;controls.addView(confirm,LinearLayout.LayoutParams(0,h.setupTouch(52),1f))
         val below=h.scroll(details);below.tag="local-draw-details";below.isFillViewport=false;below.visibility=View.INVISIBLE;below.alpha=0f;below.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        val detailP=FrameLayout.LayoutParams(-1,-2,if(sideReveal)Gravity.RIGHT or Gravity.CENTER_VERTICAL else Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+        val detailP=FrameLayout.LayoutParams(-1,-2,Gravity.TOP or Gravity.LEFT)
         stage.addView(below,detailP)
+        val actionScroll=h.scroll(actions);actionScroll.tag="local-draw-actions";actionScroll.visibility=View.INVISIBLE;actionScroll.alpha=0f
+        actionScroll.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        val actionP=FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM or Gravity.RIGHT)
+        stage.addView(actionScroll,actionP)
         val privacy=h.mountDrawBw(stage){if(h.drawStage===stage&&data.drawRevealed){flip.prepareRegion(region);flip.invalidate()}}
         // On portrait the same lower-right control belongs to the confirm row,
         // so the name and confirm remain adjacent even with a short viewport.
         if(!sideReveal){stage.removeView(privacy);controls.addView(privacy,LinearLayout.LayoutParams(h.setupTouch(48),h.setupTouch(48)).apply{leftMargin=h.dp(8f)})}
         else {val bwP=privacy.layoutParams as FrameLayout.LayoutParams;bwP.gravity=Gravity.BOTTOM or Gravity.LEFT;bwP.leftMargin=h.dp(12f);bwP.rightMargin=0;privacy.layoutParams=bwP}
-        details.addView(controls,LinearLayout.LayoutParams(-1,-2));privacy.isEnabled=false
+        actions.addView(controls,LinearLayout.LayoutParams(-1,-2));privacy.isEnabled=false
         name.setOnEditorActionListener{_,action,_ -> if(action==android.view.inputmethod.EditorInfo.IME_ACTION_DONE){(h.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.hideSoftInputFromWindow(name.windowToken,0);name.clearFocus();true}else false}
         var lastViewportHeight=-1
         measureStage={width,height->
-            val reserve=if(sideReveal)h.setupTouch(52)+h.dp(14f) else 0
-            val panelW=if(sideReveal){if(wideReveal)minOf(h.dp(520f),Math.round(width*.48f)) else Math.round(width*.54f)}else minOf(width,h.dp(620f))
-            val safePanelW=maxOf(1,panelW)
-            details.measure(View.MeasureSpec.makeMeasureSpec(safePanelW,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
-            val maxPanel=if(sideReveal)maxOf(1,height-h.dp(12f))else maxOf(h.dp(44f),height-minOf(h.dp(126f),height/3))
-            val panelH=minOf(maxPanel,details.measuredHeight).coerceIn(1,maxOf(1,height))
-            detailP.width=safePanelW;detailP.height=panelH
-            if(sideReveal)region.set(0f,0f,maxOf(1,width-safePanelW).toFloat(),maxOf(1,height-reserve).toFloat())
-            else region.set(0f,0f,width.toFloat(),maxOf(1,height-panelH).toFloat())
+            val actionW=maxOf(1,if(sideReveal){if(wideReveal)minOf(h.dp(520f),Math.round(width*.46f)) else Math.round(width*.46f)}else minOf(width,h.dp(620f)))
+            actions.measure(View.MeasureSpec.makeMeasureSpec(actionW,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
+            val actionH=minOf(actions.measuredHeight,maxOf(1,if(sideReveal)height else height*45/100)).coerceAtLeast(1)
+            actionP.width=actionW;actionP.height=actionH;actionP.rightMargin=if(sideReveal)0 else maxOf(0,(width-actionW)/2)
+            val artworkW=maxOf(1,if(sideReveal)width-actionW else width)
+            val detailW=maxOf(1,minOf(artworkW,h.dp(620f)))
+            val artworkH=maxOf(1,if(sideReveal)height-h.setupTouch(48)-h.dp(16f) else height-actionH-h.dp(12f))
+            details.measure(View.MeasureSpec.makeMeasureSpec(detailW,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
+            val roleH=minOf(details.measuredHeight,maxOf(1,artworkH*47/100))
+            val roleGap=h.dp(4f)
+            val tokenH=maxOf(1,artworkH-roleH-roleGap)
+            region.set(0f,0f,artworkW.toFloat(),tokenH.toFloat())
             flip.retargetRegion(region)
+            val tokenBottom=flip.tokenBounds().bottom.toInt()
+            detailP.width=detailW;detailP.height=roleH
+            detailP.leftMargin=maxOf(0,(artworkW-detailW)/2);detailP.topMargin=minOf(maxOf(0,artworkH-roleH),tokenBottom+roleGap)
             if(height!=lastViewportHeight){lastViewportHeight=height
-                if(name.hasFocus())below.post{if(name.hasFocus())below.scrollTo(0,maxOf(0,details.height-below.height))}
+                if(name.hasFocus())actionScroll.post{if(name.hasFocus())actionScroll.scrollTo(0,maxOf(0,actions.height-actionScroll.height))}
             }
         }
         stage.post{
@@ -121,8 +132,8 @@ internal object LocalDrawReveal {
             flip.prepareRegion(region)
             val finish=Runnable{
                 if(h.root===frame&&h.drawStage===stage&&data.drawChosen){
-                    data.drawRevealed=true;privacy.isEnabled=true;confirm.visibility=View.VISIBLE;flip.contentDescription="Revealed token ${role.name}";below.visibility=View.VISIBLE;below.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-                    if(data.reduceMotion)below.alpha=1f else below.animate().alpha(1f).setDuration(170).start();h.haptic()
+                    data.drawRevealed=true;privacy.isEnabled=true;confirm.visibility=View.VISIBLE;flip.contentDescription="Revealed token ${role.name}";below.visibility=View.VISIBLE;below.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO;actionScroll.visibility=View.VISIBLE;actionScroll.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                    if(data.reduceMotion){below.alpha=1f;actionScroll.alpha=1f}else{below.animate().alpha(1f).setDuration(170).start();actionScroll.animate().alpha(1f).setDuration(170).start()};h.haptic()
                 }
             }
             if(data.reduceMotion){flip.progress=1f;flip.invalidate();finish.run();return@post}

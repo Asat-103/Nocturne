@@ -18,7 +18,7 @@ public class GlossaryQuerySpec {
         result.sort(ordered);return result;
     }
     @Test public void exactLegacyPublicRosterSelections(){
-        Context c=RuntimeEnvironment.getApplication();new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+        Context c=RuntimeEnvironment.getApplication();new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
         MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();CharactersUi ui=new CharactersUi(a);
         HashSet<String> fav=new HashSet<>();for(int i=0;i<ui.all.size();i+=5)fav.add(ui.all.get(i).id);
         CharactersUi.CatalogState s=new CharactersUi.CatalogState();int tests=0;

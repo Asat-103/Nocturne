@@ -1102,6 +1102,10 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
 fun teamColor(i:Int):Int=when(i){0->BLUE;1->TEAL;2->RED;3->DEMON;else->GOLD}
 fun teamLabel(i:Int):String=arrayOf("Townsfolk","Outsiders","Minions","Demons","Travellers")[i]
 fun toggleBag(r:GrimoireData.Role,origin:View?){
+    if(r.id=="lilmonsta"){
+        SetupWarnings.selectLilMonsta(this,data.setupReference!="lilmonsta")
+        haptic();return
+    }
     val removed=r.id in data.bag
     when {
         removed&&!data.allowDuplicates->{data.bag.remove(r.id);data.save()}
@@ -1118,12 +1122,11 @@ fun startDrawFromSelection(){
         if(town?.linked()==true)town.publishNormalBag()
         else {data.beginDraw(true);closeSheet();showDrawHandover()}
     }
-    var warning=""
-    if(!data.actual().contentEquals(data.target()))warning="The selected team split differs from the suggested setup. Continue with this Storyteller-selected split?"
-    if("marionette" in data.bag)warning+=(if(warning.isEmpty())"" else "\n\n")+"Marionette must neighbour the Demon. Continue with concealed draw?"
-    if(warning.isNotEmpty())confirm(warning,draw)else draw.run()
+    val warnings=SetupDrawCommands.preDrawWarnings(data)
+    if(warnings.isNotEmpty())confirm(warnings.joinToString("\n\n",postfix="\n\nContinue with this Storyteller-selected setup?"),draw)else draw.run()
 }
 fun validateBag():Boolean{
+    if("lilmonsta" in data.bag){toast("Lil' Monsta is a setup token, not a player role. Select Lil' Monsta setup first.");return false}
     if(data.bag.size!=data.count){toast("Choose ${data.count} characters before drawing");return false}
     for(id in listOf("drunk","lunatic","marionette")){
         val disguise=data.disguises[id]
@@ -1158,6 +1161,25 @@ override fun select(i:Int){
         while(retained&&hasActiveSheet()&&activePage?.caption?.startsWith("Seat ")!=true&&sheetHistory.isNotEmpty())restoreParentSheet()
     }
     openPlayer(i)
+}
+override fun radialAction(seat:Int,action:String){
+    val p=data.players.getOrNull(seat)?:return
+    when(action){
+        "shroud"->playerPanel.toggleShroud(seat,p)
+        "show"->playerPanel.present(p)
+        "change"->rolePicker("Change character",townUi?.linkedRoleOptions(p)?:data.scriptRoles()){role->
+            if(data.players.getOrNull(seat)===p){playerPanel.changeRole(p,role);dismissUserSheet()}
+        }
+        "reminder"->reminderPicker(seat)
+        else->if(action.startsWith("reminder:")){
+            val label=action.removePrefix("reminder:")
+            if(data.role(p.roleId)?.reminders?.contains(label)==true){
+                val r=GrimoireData.Reminder(label,p.roleId,0xffd9c89b.toInt())
+                data.checkpoint();p.reminders.add(r);ReminderCatalog.remember(data,r);data.save()
+                board?.reload();board?.burstForPlayer(seat);toast("Reminder added: $label");haptic()
+            }
+        }
+    }
 }
 override fun swap(a:Int,b:Int){data.checkpoint();data.swap(a,b);board?.reload();toast("Seats swapped")}
 override fun moveReminder(from:Int,index:Int,to:Int){
@@ -1220,7 +1242,7 @@ fun addPlayerMenu(){
     if(townUi?.linked()==true){toast("Town seats are locked for this game");return}
     val list=ArrayList(data.scriptRoles());list.addAll(data.official.values.filter{it.team=="traveller"})
     rolePicker("Choose a character",list){r->
-        if(data.players.size>=20){toast("20 seats supported")}else{data.checkpoint();data.players.add(GrimoireData.Player("Player ${data.players.size+1}",r.id,r.id,r.evil()));data.save();closeSheet();showBoard()}
+        SeatRosterEditor.pickInsert(this,r)
     }
 }
 override fun selectSupport(id:String){

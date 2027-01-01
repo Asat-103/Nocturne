@@ -35,6 +35,8 @@ class GrimoireData(@JvmField val context:Context) {
         @JvmField var color=0
         @JvmField var autoDisguise=false
         @JvmField var inGutter=false
+        @JvmField var gutterX=Float.NaN
+        @JvmField var gutterY=Float.NaN
         @JvmField var x=Float.NaN
         @JvmField var y=Float.NaN
         constructor(t:String,r:String,c:Int){uid=UUID.randomUUID().toString();text=t;roleId=r;color=c}
@@ -101,6 +103,8 @@ class GrimoireData(@JvmField val context:Context) {
     @JvmField var day=1
     @JvmField var drawIndex=0
     @JvmField var outsiderAdjust=0
+    @JvmField var setupTargetChoice=""
+    @JvmField var setupReference=""
     @JvmField var drawSlots:MutableList<Int> = ArrayList()
     @JvmField var drawChosen=false
     @JvmField var coverLook=GrimCoverArtwork.DEFAULT

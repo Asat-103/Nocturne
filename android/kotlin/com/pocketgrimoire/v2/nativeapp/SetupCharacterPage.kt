@@ -19,7 +19,7 @@ internal object SetupCharacterPage {
     private fun linked(h:MainActivity)=h.townUi?.linked()==true
     @JvmStatic fun count(h:MainActivity,value:Int){
         if(linked(h))return
-        h.data.count=value.coerceIn(5,h.data.maxSetupPlayers())
+        h.data.count=value.coerceIn(5,h.data.maxSetupPlayers());h.data.setupTargetChoice=""
         while(h.data.bag.size>h.data.count)h.data.bag.removeAt(h.data.bag.lastIndex)
         h.data.ensureSeats();h.data.save();h.refreshBag()
     }
@@ -36,16 +36,19 @@ internal object SetupCharacterPage {
     @JvmStatic fun refreshSplit(h:MainActivity){
         val actual=h.data.actual();val target=h.data.target()
         val base=GrimoireData.split(h.data.count)
+        val branches=SetupDrawCommands.variants(h.data)
         h.splitCells?.forEachIndexed{i,cell->
             if(cell==null)return@forEachIndexed
             val delta=target[i]-base[i]
             cell.visibility=if(i==4&&target[i]==0&&actual[i]==0)View.GONE else View.VISIBLE
-            val count=h.teamLabel(i)+"\n"+actual[i]+" / "+target[i]
-            val adjustment=when{delta>0->" (+$delta)";delta<0->" ($delta)";else->""}
-            cell.text=if(adjustment.isEmpty())count else SpannableString(count+adjustment).apply{
-                setSpan(ForegroundColorSpan(MainActivity.GOLD),count.length,length,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                setSpan(RelativeSizeSpan(.8f),count.length,length,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            val team=h.teamLabel(i)
+            val modified=delta!=0||branches.any{it[i]!=base[i]}
+            val label=team+if(modified)" *" else ""
+            val count=label+"\n"+actual[i]+" / "+target[i]
+            cell.text=if(!modified)count else SpannableString(count).apply{
+                setSpan(ForegroundColorSpan(MainActivity.GOLD),team.length,label.length,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
+            cell.setOnClickListener(if(branches.size>1)View.OnClickListener{SetupWarnings.chooseSplit(h)} else null)
             cell.contentDescription=h.teamLabel(i)+", "+actual[i]+" selected of "+target[i]+
                 if(delta==0)"" else ", adjusted from base "+base[i]
             cell.background=if(actual[i]==target[i])h.bg(MainActivity.blend(MainActivity.SURFACE,0xff4ade80.toInt(),.12f),0,8f)else null

@@ -73,6 +73,9 @@ jobs:
           export GRIMOIRE_KEY_PASS="$GRIMOIRE_KS_PASS"
           bash android/build.sh "$RUNNER_TEMP/nocturne-ci.apk"
           rm -f "$GRIMOIRE_SIGNING_KEY" "$RUNNER_TEMP/nocturne-ci.apk"
+      - name: Verify all 181 official setup rules and randomized legal bags
+        shell: bash
+        run: KOTLINC="$PWD/kotlinc/bin/kotlinc" bash android/qa/check-setup08.sh
       - uses: actions/upload-artifact@v4
         with:
           name: verified-kotlin-toolchain

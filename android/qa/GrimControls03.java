@@ -25,7 +25,7 @@ public class GrimControls03 {
  private void flow(String theme,int scale,String key)throws Exception{
   for(String p:Arrays.asList("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))RuntimeEnvironment.getApplication().getSharedPreferences(p,0).edit().clear().commit();
   new GrimoireData(RuntimeEnvironment.getApplication());
-  RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+  RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
   MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.theme=theme;a.data.uiScale=scale;a.data.reduceMotion=true;a.applyTheme();
   a.data.resetGame();for(String id:Arrays.asList("chef","imp","empath","washerwoman","monk","spy","mayor"))a.data.players.add(new GrimoireData.Player(id,id,id,false));a.data.tokenSize=100;a.uiPersonalization.setAutomaticTokenScale(false);
   a.showBoard();layout(a,false);layout(a,false);Assert.assertNotNull(a.board);
@@ -40,7 +40,7 @@ public class GrimControls03 {
   boolean wide=a.dockTabs.getOrientation()==LinearLayout.VERTICAL;
   if(wide)Assert.assertTrue("add emerges behind side tab",p[0]+strip.getWidth()>q[0]);else Assert.assertTrue("drop-up overlaps add tab",p[1]+strip.getHeight()>q[1]);
   Assert.assertTrue("add remains behind nav",strip.getZ()<a.dockTabs.getZ());snap(a,key+"-add",false);Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ViewConfiguration.getDoubleTapTimeout()+50L));add.performClick();layout(a,false);
-  a.moreMenu();View panel=layout(a,true);Assert.assertNotNull(byDesc(panel,"Script reference"));Assert.assertNotNull(byText(panel,"Edit tabs"));View end=byDesc(panel,"End game");Assert.assertTrue(end instanceof ViewGroup);Assert.assertEquals(MainActivity.RED,((TextView)((ViewGroup)end).getChildAt(1)).getCurrentTextColor());
+  a.moreMenu();View panel=layout(a,true);Assert.assertNotNull(byDesc(panel,"Script reference"));Assert.assertNotNull(byText(panel,"Customize tabs"));View end=byDesc(panel,"End game");Assert.assertTrue(end instanceof ViewGroup);Assert.assertEquals(MainActivity.RED,((TextView)((ViewGroup)end).getChildAt(1)).getCurrentTextColor());
   View disclosure=panel.findViewWithTag("grim-more-arrangement-disclosure");Assert.assertNotNull(disclosure);if(!disclosure.isSelected())disclosure.performClick();panel=layout(a,true);
   SeekBar slider=panel.findViewWithTag("grim-token-scale");Assert.assertNotNull(slider);Assert.assertEquals(14,slider.getMax());
   slider.setProgress(10);Assert.assertEquals(120,a.data.tokenSize);layout(a,false);Assert.assertTrue(face(a)>=original);

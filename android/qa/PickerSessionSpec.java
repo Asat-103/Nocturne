@@ -14,7 +14,7 @@ import org.robolectric.annotation.*;
 public class PickerSessionSpec {
   static View byDesc(View v,String prefix){if(v.getContentDescription()!=null&&v.getContentDescription().toString().startsWith(prefix))return v;if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View f=byDesc(g.getChildAt(i),prefix);if(f!=null)return f;}return null;}
   @Test public void sharedPickerRowsRetainCallbacksAndBagCounts(){
-    var context=RuntimeEnvironment.getApplication();for(String key:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","character-viewer"))context.getSharedPreferences(key,0).edit().clear().commit();new GrimoireData(context);context.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
+    var context=RuntimeEnvironment.getApplication();for(String key:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","character-viewer"))context.getSharedPreferences(key,0).edit().clear().commit();new GrimoireData(context);context.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
     a.data.reduceMotion=true;a.data.allowDuplicates=false;a.data.bag.clear();a.data.bag.addAll(List.of("chef","imp","washerwoman"));
     a.getSharedPreferences("character-viewer",0).edit().clear().commit();
     a.data.pickerView=CharacterViewer.DOUBLE;

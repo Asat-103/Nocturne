@@ -1,12 +1,6 @@
 package com.pocketgrimoire.v2.nativeapp
 
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.ColorFilter
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.PixelFormat
-import android.graphics.drawable.Drawable
 import android.widget.LinearLayout
 import java.util.function.Consumer
 
@@ -33,7 +27,7 @@ internal object NightOrderPreferences {
         }.setContentDescriptions(arrayOf("Night order cards","Compact night sheet","Fit night order to screen"))
         view.tag="night-order-view"
         h.add(host,view,-1,48,6)
-        h.add(host,h.text("Fit to screen condenses instructions. Tap a role name to expand; large screens use two reading columns.",11f,MainActivity.MUTED,false),-1,-2,5)
+        h.add(host,h.text("Fit to screen folds wake instructions; large screens use two columns. Tap a character to read its reference, the player name to manage their seat, or the completion circle to mark a step.",11f,MainActivity.MUTED,false),-1,-2,5)
         fun option(key:String,label:String,value:Boolean){
             h.actionDivider(host)
             SettingsHub.tactileToggle(h,host,label,value,Consumer { on->prefs(h).edit().putBoolean(key,on).apply();changed.run() })
@@ -54,15 +48,4 @@ internal object NightOrderPreferences {
         }
         h.sheetBack=changed
     }
-    /** Open-door glyph combines a visible entrance and the seat action affordance.
-     * Same stroke weights and no text glyph reliance. */
-    internal fun door(h:MainActivity,color:Int):Drawable=object:Drawable(){
-        private val ink=Paint(Paint.ANTI_ALIAS_FLAG).apply{this.color=color;style=Paint.Style.STROKE;strokeWidth=1.65f;strokeCap=Paint.Cap.ROUND;strokeJoin=Paint.Join.ROUND}
-        override fun draw(c:Canvas){val b=bounds;val s=c.save();c.translate(b.left.toFloat(),b.top.toFloat());c.scale(b.width()/24f,b.height()/24f)
-            val p=Path().apply{moveTo(4f,21f);lineTo(4f,3f);lineTo(16f,3f);lineTo(16f,21f);moveTo(4f,3f);lineTo(10f,6f);lineTo(10f,21f);lineTo(4f,21f);moveTo(10f,14f);lineTo(12f,14f);moveTo(16f,21f);lineTo(21f,21f)}
-            c.drawPath(p,ink);c.restoreToCount(s)}
-        override fun setAlpha(a:Int){ink.alpha=a;invalidateSelf()}
-        override fun setColorFilter(f:ColorFilter?){ink.colorFilter=f;invalidateSelf()}
-        override fun getOpacity()=PixelFormat.TRANSLUCENT
-    }.apply{val d=h.dp(17f);setBounds(0,0,d,d)}
 }

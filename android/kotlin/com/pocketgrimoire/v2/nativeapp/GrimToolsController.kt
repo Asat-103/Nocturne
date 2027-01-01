@@ -60,9 +60,19 @@ internal class GrimToolsController(private val h:MainActivity){
             if(officialWiki())playerManagerWeight(script,playerManagerAction("book-open-text","Open Wiki","Open Wiki",Runnable{openCurrentWiki()}))
             add(section("script"),script,-1,60,12)
             val layout=section("layout")
-            sectionLine(layout,"Layout","sliders-horizontal",5)
-            add(layout,playerAction("sliders-horizontal","Edit tabs",false,Runnable{quickViews()}),-1,48,0)
-            val customize=playerAction("sliders-horizontal","Customize More panel",false,Runnable{})
+            sectionLine(layout,"Navigation","layout-grid",5)
+            val tabs=pill("Customize tabs",false,Runnable{quickViews()})
+            tabs.setSingleLine(true);tabs.setPadding(dp(3f),0,dp(3f),0);fitLine(tabs,10f,13f)
+            IconGlyph.apply(tabs,"layout-grid",MainActivity.TEXT,16,true)
+            tabs.contentDescription="Customize Grimoire tabs"
+            val tabsBar=row();tabsBar.gravity=Gravity.CENTER;tabsBar.addView(tabs,lp(166,48));add(layout,tabsBar,-1,60,0)
+            // The editor is an out-of-band affordance, not another reorderable tool.
+            // Match the smaller centered Edit panel control in the player and info panels.
+            val customize=pill("Edit panel",false,Runnable{})
+            customize.setSingleLine(true);customize.setPadding(dp(3f),0,dp(3f),0);fitLine(customize,10f,13f)
+            IconGlyph.apply(customize,"sliders-horizontal",MainActivity.TEXT,16,true)
+            customize.contentDescription="Edit More panel"
+            val editBar=row();editBar.gravity=Gravity.CENTER;editBar.addView(customize,lp(132,48))
             fun redraw(){
                 body.removeAllViews()
                 uiPersonalization.moreOrder().forEach{id->sections[id]?.let{section->
@@ -70,7 +80,7 @@ internal class GrimToolsController(private val h:MainActivity){
                     (section.parent as? android.view.ViewGroup)?.removeView(section)
                     add(body,section,-1,-2,6)
                 }}
-                add(body,customize,-1,48,8)
+                add(body,editBar,-1,60,0)
             }
             customize.setOnClickListener{editMore(Runnable{redraw()})}
             redraw()
@@ -80,7 +90,7 @@ internal class GrimToolsController(private val h:MainActivity){
     private fun editMore(onDone:Runnable)=with(h){
         openBottom("Edit More panel",540,Consumer{outer->
             var draft=ArrayList(uiPersonalization.moreOrder().filter { it in UiPersonalization.defaultMoreOrder() })
-            val names=mapOf("history" to "Undo and redo","arrangement" to "Arrange and display","reference" to "Table reference","game" to "Game actions","script" to "Script","layout" to "Layout")
+            val names=mapOf("history" to "Undo and redo","arrangement" to "Arrange and display","reference" to "Table reference","game" to "Game actions","script" to "Script","layout" to "Navigation tabs")
             val glyphs=mapOf("history" to "undo-2","arrangement" to "layout-grid","reference" to "users","game" to "file-text","script" to "book-open-text","layout" to "sliders-horizontal")
             add(outer,text("Hold and drag the sections to put your most-used tools first.",13f,MUTED,false),-1,-2,6)
             val holder=vertical()

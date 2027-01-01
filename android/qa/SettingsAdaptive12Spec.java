@@ -32,7 +32,7 @@ public class SettingsAdaptive12Spec {
         Context c=RuntimeEnvironment.getApplication();
         for(String key:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))c.getSharedPreferences(key,0).edit().clear().commit();
         new GrimoireData(c);
-        c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("known_install",true).putBoolean("intro_seen",true).commit();
+        c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("known_install",true).putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).commit();
         MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
         a.data.reduceMotion=true;a.currentHomeTab=0;a.showHome();measure(a.getWindow().getDecorView(),a);
         a.navigateHomeTab(4);measure(a.getWindow().getDecorView(),a);return a;

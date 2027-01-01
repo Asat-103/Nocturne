@@ -193,7 +193,7 @@ internal abstract class LinkedTownController(h:MainActivity):NearbyTownControlle
                 };return@action
             }
             val selected=h.data.bag.map{id->BagEntry(roleSpec(id),roleSpec(h.data.disguises.getOrDefault(id,id)))}
-            val reason=if(Arrays.equals(h.data.actual(),h.data.target()))"" else "Storyteller approved setup adjustment"
+            val reason=if(Arrays.equals(h.data.actual(),GrimoireData.split(h.data.count)))"" else "Storyteller approved setup adjustment"
             h.openBottom("Deal roles",270){panel->
                 h.add(panel,h.pill("Draw randomly",true){publishSelected(c,g,selected,reason,null)},-1,52,8)
                 h.add(panel,h.pill("Assign roles (Gardener)",false){gardenSeats(c,g,selected.toMutableList(),reason)},-1,52,8)

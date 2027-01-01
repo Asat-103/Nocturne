@@ -205,14 +205,14 @@ class TableLayout {
     }
 
     /** arc-length lookup for a rounded U. A tall board no longer crowds the central seats. */
-    private fun horseshoe(rx:Float,ry:Float):FloatArray {
+    private fun horseshoe(rx:Float,ry:Float,exponent:Double=.79):FloatArray {
         val samples=96
         val xs=FloatArray(samples+1);val ys=FloatArray(samples+1);val length=FloatArray(samples+1)
         for(i in 0..samples){
             val theta=Math.toRadians(135+270.0*i/samples)
             val c=cos(theta);val s=sin(theta)
-            xs[i]=(sign(c)*abs(c).pow(.79)*rx).toFloat()
-            ys[i]=(sign(s)*abs(s).pow(.79)*ry).toFloat()
+            xs[i]=(sign(c)*abs(c).pow(exponent)*rx).toFloat()
+            ys[i]=(sign(s)*abs(s).pow(exponent)*ry).toFloat()
             if(i>0)length[i]=length[i-1]+hypot((xs[i]-xs[i-1]).toDouble(),(ys[i]-ys[i-1]).toDouble()).toFloat()
         }
         var k=1
@@ -230,12 +230,13 @@ class TableLayout {
     /** Sample equal arc distances around the physical ellipse from the top.
      * Uniform angles crowd its short-axis ends on tall/wide screens. The
      * legacy measure APIs are deliberately unchanged for exact fixture parity. */
-    private fun circle(rx:Float,ry:Float):FloatArray {
+    private fun circle(rx:Float,ry:Float,exponent:Double=1.0):FloatArray {
         val samples=128
         val xs=FloatArray(samples+1);val ys=FloatArray(samples+1);val lengths=FloatArray(samples+1)
         for(i in 0..samples){
             val theta=2.0*Math.PI*i/samples-Math.PI/2
-            xs[i]=(cos(theta)*rx).toFloat();ys[i]=(sin(theta)*ry).toFloat()
+            val c=cos(theta);val s=sin(theta)
+            xs[i]=(sign(c)*abs(c).pow(exponent)*rx).toFloat();ys[i]=(sign(s)*abs(s).pow(exponent)*ry).toFloat()
             if(i>0)lengths[i]=lengths[i-1]+hypot((xs[i]-xs[i-1]).toDouble(),(ys[i]-ys[i-1]).toDouble()).toFloat()
         }
         var k=1
@@ -253,7 +254,15 @@ class TableLayout {
         val cx=width*.5f; val cy=height*.5f
         val rx=max(0f,cx-inset-w*.5f)*(bounds.stretchX/100f)*(bounds.spacing/100f)
         val ry=max(0f,cy-inset-h*.5f)*(bounds.stretchY/100f)*(bounds.spacing/100f)
-        val arc=if(!grid&&bounds.absolute&&count>1)when {bounds.arrangement=="horseshoe"->horseshoe(rx,ry);bounds.customized&&bounds.arrangement=="circle"->circle(rx,ry);else->null} else null
+        // Dense tables gain useful perimeter by progressively filling the rounded corners.
+        // Shape evolves continuously with seat count and physical token footprint, retaining
+        // equal arc-length spacing and the unchanged small-table ellipse.
+        val densityPressure=((count-10)/10f).coerceIn(0f,1f)*(.55f+.45f*(max(w,h).toFloat()/max(1,min(width,height))/.22f).coerceIn(0f,1f))
+        val arc=if(!grid&&bounds.absolute&&count>1)when {
+            bounds.arrangement=="horseshoe"->horseshoe(rx,ry,.79-.24*densityPressure)
+            bounds.customized&&bounds.arrangement=="circle"->circle(rx,ry,1.0-.38*densityPressure)
+            else->null
+        } else null
         for (i in 0 until count) {
             var px=cx; var py=cy
             if (grid) {

@@ -23,7 +23,7 @@ public class CharacterPanelUnifiedSpec {
  void idle(){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(150));}
  MainActivity launch(String mode,int scale){
   Context c=RuntimeEnvironment.getApplication();for(String key:Arrays.asList("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))c.getSharedPreferences(key,0).edit().clear().commit();
-  new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+  new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
   MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.theme=mode;a.data.uiScale=scale;a.data.reduceMotion=true;a.applyTheme();a.showHome();return a;
  }
  void snap(MainActivity a,String name)throws Exception{View v=surface(a);surface(a);Bitmap image=Bitmap.createBitmap(v.getWidth(),v.getHeight(),Bitmap.Config.ARGB_8888);v.draw(new Canvas(image));File dir=new File(System.getProperty("probe.output"));dir.mkdirs();try(FileOutputStream out=new FileOutputStream(new File(dir,name+".png"))){image.compress(Bitmap.CompressFormat.PNG,100,out);}image.recycle();}

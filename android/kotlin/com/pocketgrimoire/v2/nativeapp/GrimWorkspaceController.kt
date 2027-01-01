@@ -141,7 +141,7 @@ internal class GrimWorkspaceController(private val h:MainActivity) {
         val sheet=h.dockSurface?.takeIf{it.parent===h.grimInspectorBody}
         val physical=listOfNotNull(h.nightDrawer,h.notesDrawer).filter{it.parent===h.grimInspectorBody}
         val contenders=physical+listOfNotNull(sheet)
-        val top=contenders.maxByOrNull(PullStackOrder::of)
+        val top=if(sheet!=null && !SheetController.isPullPage(h.activePage)) sheet else contenders.maxByOrNull(PullStackOrder::of)
         h.grimInspectorBody?.visibility=View.VISIBLE;h.grimInspectorBody?.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         h.grimInspectorEmpty?.let { it.visibility=if(top==null) View.VISIBLE else View.GONE;if(top==null) refreshRosterVisibility() }
         for(surface in contenders){surface.visibility=if(surface===top) View.VISIBLE else View.INVISIBLE;surface.importantForAccessibility=if(surface===top) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS}

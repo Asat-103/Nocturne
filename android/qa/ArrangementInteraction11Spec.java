@@ -27,7 +27,7 @@ public class ArrangementInteraction11Spec {
         for(String p:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","nocturne_interactions"))
             RuntimeEnvironment.getApplication().getSharedPreferences(p,0).edit().clear().commit();
         new GrimoireData(RuntimeEnvironment.getApplication());
-        RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+        RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
         MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
         a.data.resetGame();a.data.reduceMotion=true;
         for(String id:List.of("chef","imp","empath","washerwoman","monk","spy","mayor","undertaker","slayer","ravenkeeper","baron"))
@@ -60,7 +60,13 @@ public class ArrangementInteraction11Spec {
         tap(desc(root,"Move first seat forward"));root=surface(a);Assert.assertEquals(0,a.data.arrangeFirst);
         preview=desc(root,"Visual arrangement editor");draw(preview);
         float x=preview.getWidth()/2f,y=preview.getHeight()/2f;
-        gesture(preview,MotionEvent.ACTION_DOWN,x,y-preview.getHeight()/3f);
+        MotionEvent scrollStart=MotionEvent.obtain(10,20,MotionEvent.ACTION_DOWN,x,y,0);
+        try{Assert.assertFalse("Normal scroll touch does not own arrangement gesture",preview.dispatchTouchEvent(scrollStart));}finally{scrollStart.recycle();}
+        Assert.assertEquals(0,a.data.arrangeFirst);
+        float pad=a.dp(21),factor=Math.min((preview.getWidth()-2*pad)/a.board.getWidth(),(preview.getHeight()-2*pad)/a.board.getHeight());
+        float rx=x-(a.board.getWidth()*factor/2f-a.dp(9))*a.data.arrangeStretchX/100f;
+        float ry=y-(a.board.getHeight()*factor/2f-a.dp(9))*a.data.arrangeStretchY/100f;
+        gesture(preview,MotionEvent.ACTION_DOWN,rx,ry);
         gesture(preview,MotionEvent.ACTION_MOVE,x+preview.getWidth()/3f,y);
         gesture(preview,MotionEvent.ACTION_UP,x+preview.getWidth()/3f,y);surface(a);
         Assert.assertTrue(a.data.arrangeFirst>0);

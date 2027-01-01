@@ -211,13 +211,14 @@ internal class NightPanelController(private val h:MainActivity){
     private fun seatControl(p:GrimoireData.Player,label:String):TextView=with(h){
         val ink=if(p.dead)MUTED else GOLD
         val seat=text(seatName(p),11f,ink,false)
-        seat.setCompoundDrawables(null,null,NightOrderPreferences.door(this,ink),null)
-        seat.compoundDrawablePadding=dp(7f);seat.setPadding(dp(5f),0,dp(5f),0)
+        seat.setCompoundDrawables(null,null,IconGlyph.drawable(this,"chevron-right",ink,16),null)
+        seat.compoundDrawablePadding=dp(5f);seat.setPadding(dp(7f),0,dp(5f),0)
         seat.gravity=Gravity.CENTER_VERTICAL;seat.maxLines=2;seat.ellipsize=TextUtils.TruncateAt.END
         seat.minHeight=maxOf(dp(44f),touchSize());seat.isFocusable=true;seat.isClickable=true
         seat.contentDescription="$label \u2022 ${seatName(p)}, open player"
         seat.setOnClickListener{val index=data.players.indexOf(p);if(index>=0)openPlayer(index)}
-        if(p.dead){seat.background=bg(MainActivity.blend(PANEL,SURFACE,.55f),0,8f);seat.tag="night-dead-seat"}
+        seat.background=bg(if(p.dead)MainActivity.blend(PANEL,SURFACE,.55f) else SURFACE,LINE,8f)
+        if(p.dead)seat.tag="night-dead-seat"
         seat
     }
 
@@ -251,12 +252,15 @@ internal class NightPanelController(private val h:MainActivity){
             if(dead)art.alpha=.65f
             art.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES
             art.contentDescription="Read ${role.name} character";art.isFocusable=true;art.isClickable=true
-            art.setOnClickListener{showPanelCharacter(role)};line.addView(art,lp(artSize,artSize))
+            art.setOnClickListener{showPanelCharacter(role)}
+            val hit=maxOf(touchSize(),dp(artSize.toFloat()))
+            val pad=if(compact)maxOf(0,(hit-dp(artSize.toFloat()))/2) else 0
+            art.setPadding(pad,pad,pad,pad);line.addView(art,LinearLayout.LayoutParams(hit,hit))
         }else{
             val glyph=when(id){"dusk"->"moon";"dawn"->"sun";"minioninfo"->"users";else->"shield"}
             val icon=text("",18f,GOLD,false);IconGlyph.apply(icon,glyph,GOLD,if(compact)20 else 24,false);line.addView(icon,lp(artSize,artSize))
         }
-        val mark=pill("",false,Runnable{});mark.setPadding(0,0,0,0)
+        val mark=pill("",false,Runnable{});mark.tag="night-complete-$id";mark.setPadding(0,0,0,0)
         decorateMark(mark,complete,label,false)
         val seatMarks=LinkedHashMap<GrimoireData.Player,TextView>()
         val refreshMarks=Runnable{
@@ -274,6 +278,11 @@ internal class NightPanelController(private val h:MainActivity){
         val heading=title(label,if(compact)13f else 14f);heading.setTextColor(headingInk)
         heading.setSingleLine(false);heading.maxLines=2;heading.gravity=Gravity.CENTER_VERTICAL
         heading.ellipsize=TextUtils.TruncateAt.END
+        if(role!=null){
+            heading.tag="night-role-$id";heading.contentDescription="Read ${role.name} character"
+            heading.minHeight=maxOf(touchSize(),dp(48f));heading.isFocusable=true
+            heading.setOnClickListener{showPanelCharacter(role)}
+        }
         val single=players.singleOrNull()?.takeIf{allMatching.size==1}
         val textBlock=vertical();textBlock.gravity=Gravity.CENTER_VERTICAL
         // Keep the role and its lone seat adjacent on roomy rows; compact rails stack them to avoid clipping.
@@ -287,7 +296,7 @@ internal class NightPanelController(private val h:MainActivity){
             if(single!=null)add(textBlock,seatControl(single,label),-1,-2,0)
         }
         val nameParams=LinearLayout.LayoutParams(0,-2,1f);nameParams.leftMargin=dp(if(compact)3f else 5f)
-        if(tightSide&&!compact){
+        if(tightSide&&!compact&&single!=null){
             add(card,textBlock,-1,-2,3)
             line.addView(View(this),LinearLayout.LayoutParams(0,1,1f))
         }else line.addView(textBlock,nameParams)
@@ -296,17 +305,26 @@ internal class NightPanelController(private val h:MainActivity){
         val instruction=text(NightChecklist.instruction(step.instruction,role),if(mode==NightOrderPreferences.FIT)11f else if(compact)11.5f else 12f,bodyInk,false)
         instruction.tag="night-instruction-$id"
         if(mode==NightOrderPreferences.FIT){
-            // Condense reading rows rather than shrinking interactive controls. Each instruction expands on its own role heading.
+            // The role name always opens its reference. A distinct labeled
+            // disclosure expands only the wake instruction in compact mode.
             instruction.visibility=View.GONE
-            heading.isClickable=true;heading.isFocusable=true
+            val separate=(tightSide&&landscape())||resources.configuration.screenWidthDp/layoutScale()<335
+            val expand=if(separate)pill("Instructions",false,Runnable{}) else vectorButton("chevron-down","Show night instruction",Runnable{})
+            expand.tag="night-instruction-disclosure-$id"
+            expand.setSingleLine(true);expand.textSize=11f;expand.setPadding(dp(5f),0,dp(5f),0)
             fun disclosure(){
                 val expanded=instruction.visibility==View.VISIBLE
-                heading.contentDescription="$label, ${if(expanded)"hide" else "show"} night instruction"
-                heading.setCompoundDrawables(null,null,IconGlyph.drawable(this,if(expanded)"chevron-up" else "chevron-down",headingInk,12),null)
-                heading.compoundDrawablePadding=dp(2f)
+                expand.contentDescription="$label, ${if(expanded)"hide" else "show"} night instruction"
+                expand.text=if(separate){if(expanded)"Hide instructions" else "Instructions"}else ""
+                IconGlyph.apply(expand,if(expanded)"chevron-up" else "chevron-down",headingInk,if(separate)14 else 20,separate)
+                if(Build.VERSION.SDK_INT>=26)expand.tooltipText=if(expanded)"Hide instruction" else "Show instruction"
+                if(Build.VERSION.SDK_INT>=30)expand.stateDescription=if(expanded)"Expanded" else "Collapsed"
             }
             disclosure()
-            heading.setOnClickListener{instruction.visibility=if(instruction.visibility==View.VISIBLE)View.GONE else View.VISIBLE;disclosure()}
+            expand.setOnClickListener{instruction.visibility=if(instruction.visibility==View.VISIBLE)View.GONE else View.VISIBLE;disclosure()}
+            val hit=maxOf(touchSize(),dp(48f))
+            if(separate)card.addView(expand,LinearLayout.LayoutParams(-1,hit).apply{bottomMargin=dp(3f)})
+            else line.addView(expand,line.indexOfChild(mark),LinearLayout.LayoutParams(hit,hit).apply{leftMargin=dp(4f)})
         }
         add(card,instruction,-1,-2,if(compact)2 else 4)
         if(single==null)for(p in players){
@@ -323,6 +341,7 @@ internal class NightPanelController(private val h:MainActivity){
                 val rowParams=LinearLayout.LayoutParams(-1,seatTouch);rowParams.bottomMargin=dp(1f);card.addView(child,rowParams)
             }else add(card,seatLabel,-1,-2,1)
         }
-        card.setOnClickListener{mark.performClick()};add(list,card,-1,-2,if(compact)2 else 6)
+        // Only dedicated completion controls alter the checklist.
+        add(list,card,-1,-2,if(compact)2 else 6)
     }
 }

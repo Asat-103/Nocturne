@@ -20,7 +20,7 @@ public class ReminderGutter19Spec {
     @Before public void begin(){
         var c=RuntimeEnvironment.getApplication();
         for(String key:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))c.getSharedPreferences(key,0).edit().clear().commit();
-        c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+        c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
         a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;a.data.resetGame();
         for(String id:List.of("washerwoman","chef","monk","poisoner","imp"))a.data.players.add(new GrimoireData.Player(id,id,id,a.data.role(id).evil()));
         a.showBoard();layout();
@@ -66,6 +66,27 @@ public class ReminderGutter19Spec {
         a.showCoverDrawer(false);layout();Assert.assertEquals(View.INVISIBLE,a.board.getVisibility());
         a.toggleCoverDrawer(false);layout();Assert.assertEquals(View.VISIBLE,a.board.getVisibility());
         a.uiPersonalization.setReminderGutter("off","left");a.board.reload();layout();Assert.assertEquals(View.VISIBLE,chip(r).getVisibility());Assert.assertNull(a.board.findViewWithTag("reminder-gutter-grip"));
+    }
+    @Test public void pullGutterIsOverlayAndRemindersKeepFreeCoordinates(){
+        a.uiPersonalization.setReminderGutter("pull","bottom");
+        var r=new GrimoireData.Reminder("Free","monk",0xffd9c89b);
+        a.data.orphan.add(r);a.board.reload();layout();
+        var seat=a.board.getChildAt(0);
+        float bx=x(seat),by=y(seat);int width=seat.getWidth(),height=seat.getHeight();
+        a.board.findViewWithTag("reminder-gutter-grip").performClick();layout();
+        Assert.assertEquals(width,seat.getWidth());Assert.assertEquals(height,seat.getHeight());
+        Assert.assertEquals(bx,x(seat),1f);Assert.assertEquals(by,y(seat),1f);
+        drag(chip(r),a.board.getWidth()*.42f,a.board.getHeight()-a.board.dp(35f));
+        Assert.assertTrue(r.inGutter);Assert.assertTrue(Float.isFinite(r.gutterX));
+        float before=r.gutterX;
+        drag(chip(r),a.board.getWidth()*.72f,a.board.getHeight()-a.board.dp(35f));
+        Assert.assertTrue(r.inGutter);Assert.assertTrue(r.gutterX>before+.12f);
+        var saved=new GrimoireData.Reminder(r.json());
+        Assert.assertEquals(r.gutterX,saved.gutterX,.001f);Assert.assertEquals(r.gutterY,saved.gutterY,.001f);
+        a.board.findViewWithTag("reminder-gutter-grip").performClick();layout();
+        Assert.assertEquals(View.GONE,chip(r).getVisibility());
+        a.board.findViewWithTag("reminder-gutter-grip").performClick();layout();
+        Assert.assertEquals(View.VISIBLE,chip(r).getVisibility());Assert.assertEquals(saved.gutterX,r.gutterX,.001f);
     }
     @Test public void detachOutsideAttraction(){
         GrimoireData.Player p=a.data.players.get(0);GrimoireData.Reminder r=new GrimoireData.Reminder("Near","washerwoman",0xffd9c89b);p.reminders.add(r);a.board.reload();layout();

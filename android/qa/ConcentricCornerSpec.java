@@ -21,7 +21,7 @@ public class ConcentricCornerSpec {
  private void idle(){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(350));}
  private MainActivity launch(String theme,int scale,String shape){
   Context c=RuntimeEnvironment.getApplication();for(String k:new String[]{"pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"})c.getSharedPreferences(k,0).edit().clear().commit();
-  new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+  new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
   MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.theme=theme;a.data.uiScale=scale;a.data.reduceMotion=true;a.data.cornerStyle=shape;a.applyTheme();return a;
  }
  private void draw(View v,int w,int h){v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));v.layout(0,0,w,h);Bitmap b=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);v.draw(new Canvas(b));b.recycle();}

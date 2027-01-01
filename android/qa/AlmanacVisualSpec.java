@@ -21,7 +21,7 @@ public class AlmanacVisualSpec {
  void idle(){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(150));}
  MainActivity launch(String mode,int scale){
   Context c=RuntimeEnvironment.getApplication();for(String key:Arrays.asList("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))c.getSharedPreferences(key,0).edit().clear().commit();
-  new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+  new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
   MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.theme=mode;a.data.uiScale=scale;a.data.reduceMotion=true;a.applyTheme();a.showHome();return a;
  }
  View surface(MainActivity a){Dialog d=org.robolectric.shadows.ShadowDialog.getLatestDialog();if(d!=null&&!d.isShowing())d=null;View v=d==null?a.getWindow().getDecorView():d.getWindow().getDecorView();

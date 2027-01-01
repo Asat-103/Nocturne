@@ -24,7 +24,7 @@ public class PlayerControls08Spec {
         for(String p:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))
             RuntimeEnvironment.getApplication().getSharedPreferences(p,0).edit().clear().commit();
         new GrimoireData(RuntimeEnvironment.getApplication());
-        RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+        RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
         MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
         a.data.resetGame();a.data.reduceMotion=true;
         for(String id:List.of("chef","imp","empath","washerwoman","monk","spy","mayor"))

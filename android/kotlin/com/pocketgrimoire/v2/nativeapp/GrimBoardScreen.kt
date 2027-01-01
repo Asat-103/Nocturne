@@ -72,6 +72,16 @@ internal class GrimBoardScreen(private val h:MainActivity) {
         val frame=object:FrameLayout(h) {
             val sealedRim=Paint(Paint.ANTI_ALIAS_FLAG);val interior=Path();val pullClip=Path()
             override fun drawChild(c:Canvas,child:View,drawingTime:Long):Boolean {
+                if(child.tag=="Cover" && h.data.covered){
+                    val result=super.drawChild(c,child,drawingTime)
+                    val board=h.board
+                    if(board!=null&&board.parent===this&&board.visibility!=View.VISIBLE){
+                        val density=resources.displayMetrics.density
+                        val rim=GrimoireBoard.outlineRect(board.left.toFloat(),board.top.toFloat(),board.right.toFloat(),board.bottom.toFloat(),density)
+                        GrimoireBoard.drawOutline(c,sealedRim,rim,GrimoireBoard.outlineRadius(h.data,density),density,GOLD)
+                    }
+                    return result
+                }
                 if(child.tag!="grim-pull-surface") return super.drawChild(c,child,drawingTime)
                 val save=c.save();pullClip.reset();val radius=h.canvasCorner()
                 pullClip.addRoundRect(h.canvasLeft().toFloat(),h.canvasTop().toFloat(),(width-h.canvasRight()).toFloat(),(height-h.canvasBottom()).toFloat(),radius,radius,Path.Direction.CW)
@@ -85,7 +95,7 @@ internal class GrimBoardScreen(private val h:MainActivity) {
                     val save=c.save();GrimoireBoard.outlinePath(interior,gold,radius);c.clipPath(interior);sealedRim.color=PANEL;sealedRim.style=Paint.Style.FILL;c.drawRect(gold,sealedRim);c.restoreToCount(save)
                 }
                 super.dispatchDraw(c)
-                if(sealed && gold!=null && gold.width()>0 && gold.height()>0) GrimoireBoard.drawOutline(c,sealedRim,gold,radius,density,GOLD)
+
             }
         }
         h.boardFrame=frame;h.mountGrimWorkspace();h.updateGrimFocusControl()

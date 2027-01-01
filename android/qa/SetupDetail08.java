@@ -27,7 +27,7 @@ public class SetupDetail08 {
     Context c=RuntimeEnvironment.getApplication();
     for(String k:Arrays.asList("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))c.getSharedPreferences(k,0).edit().clear().commit();
     new GrimoireData(c);
-    c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+    c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
     MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
     a.data.reduceMotion=true;a.data.resetGame();a.showBoard();idle(100);surface(a);return a;
   }
@@ -110,8 +110,8 @@ public class SetupDetail08 {
     TextView towns=(TextView)tag(a,"setup-split-count-0"),outsiders=(TextView)tag(a,"setup-split-count-1");
     Assert.assertEquals("Townsfolk\n0 / 7",towns.getText().toString());
     Assert.assertTrue(a.data.addBag("baron"));a.refreshBag();surface(a);
-    Assert.assertEquals("Townsfolk\n0 / 5 (-2)",towns.getText().toString());
-    Assert.assertEquals("Outsiders\n0 / 2 (+2)",outsiders.getText().toString());
+    Assert.assertEquals("Townsfolk *\n0 / 5",towns.getText().toString());
+    Assert.assertEquals("Outsiders *\n0 / 2",outsiders.getText().toString());
     Assert.assertTrue(outsiders.getContentDescription().toString().contains("adjusted from base 0"));
     Assert.assertArrayEquals(new int[]{7,0,2,1,0},GrimoireData.split(10));
     LinearLayout washer=(LinearLayout)a.roleTiles.get("washerwoman");Assert.assertNotNull(washer);
@@ -119,6 +119,34 @@ public class SetupDetail08 {
     LinearLayout copy=(LinearLayout)washer.getChildAt(1);
     Assert.assertTrue("Ability remains visible",copy.getChildAt(1).getVisibility()==View.VISIBLE);
     Assert.assertTrue("Ability text opens character reference",copy.getChildAt(1).isClickable());
+    a.closeSheet();a.finish();
+  }
+  View described(View v,String label){
+    if(label.contentEquals(v.getContentDescription()==null?"":v.getContentDescription()))return v;
+    if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View result=described(g.getChildAt(i),label);if(result!=null)return result;}
+    return null;
+  }
+  @Test public void variableSetupChoiceAndPersistence()throws Exception{
+    MainActivity a=app();a.data.selectEdition("bmr",false);a.data.count=11;a.data.ensureSeats();
+    Assert.assertTrue(a.data.addBag("godfather"));
+    a.showSetup(1);idle(170);
+    TextView outsiders=(TextView)tag(a,"setup-split-count-1");
+    Assert.assertEquals("Outsiders *\n0 / 0",outsiders.getText().toString());
+    Assert.assertEquals(2,SetupDrawCommands.variants(a.data).size());
+    Assert.assertTrue("Open branch choice directly from adjusted count",outsiders.performClick());idle(160);
+    View higher=described(surface(a),"Townsfolk 6, Outsiders 2, Minions 2, Demons 1, Travellers 0");
+    Assert.assertNotNull("Both Godfather branches available",higher);
+    Assert.assertTrue(higher.performClick());idle(170);
+    Assert.assertArrayEquals(new int[]{6,2,2,1,0},a.data.target());
+    Assert.assertEquals("Outsiders *\n0 / 2",((TextView)tag(a,"setup-split-count-1")).getText().toString());
+    Assert.assertEquals("6,2,2,1,0",a.data.setupTargetChoice);
+    Assert.assertTrue(a.data.save());
+    a.data.validateBackup(a.data.fullJson());
+    GrimoireData restored=new GrimoireData(RuntimeEnvironment.getApplication());
+    Assert.assertEquals("6,2,2,1,0",restored.setupTargetChoice);
+    Assert.assertArrayEquals(new int[]{6,2,2,1,0},restored.target());
+    SetupDrawCommands.chooseTarget(restored,null);
+    Assert.assertEquals("",restored.setupTargetChoice);
     a.closeSheet();a.finish();
   }
   @Test public void rapidSetupTransitionRetainsPages(){

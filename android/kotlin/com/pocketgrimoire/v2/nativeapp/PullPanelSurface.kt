@@ -31,11 +31,13 @@ internal object PullStackOrder {
 }
 internal class PullPanelSurface(private val h:MainActivity) {
     private val closeSides=java.util.WeakHashMap<TextView,Int>()
+    private val flapArrows=java.util.WeakHashMap<TextView,Int>()
     fun stackOrder(view:View)=PullStackOrder.of(view)
     fun currentPhysicalFolder():String? = listOfNotNull(h.nightDrawer,h.notesDrawer).maxByOrNull(PullStackOrder::of)?.tag?.toString() ?: if(h.coverDrawer!=null) "Cover" else null
     fun physicalAboveSheet():Boolean {
         val key=currentPhysicalFolder()
         if(key==null || key=="Cover")return false
+        if(h.dockSurface!=null && !SheetController.isPullPage(h.activePage)) return false
         return PullStackOrder.of(h.folderFor(key))>PullStackOrder.of(h.dockSurface)
     }
     private fun activeSurfaces():Map<String,View> {
@@ -56,13 +58,21 @@ internal class PullPanelSurface(private val h:MainActivity) {
         h.closingFolders.filterKeys{it!="Cover"}.values.forEach(surfaces::add)
         for(page in h.sheetHistory)page.retainedSurface?.let(surfaces::add)
         h.dockSurface?.let(surfaces::add)
+        fun regular(surface:View):Boolean = when(surface){
+            h.dockSurface -> !SheetController.isPullPage(h.activePage)
+            else -> h.sheetHistory.any{it.retainedSurface===surface&&!SheetController.isPullPage(it)}
+        }
         var z=4
-        for(surface in surfaces.sortedBy(PullStackOrder::of)){
+        fun place(surface:View){
             surface.elevation=dp(z).toFloat()
             for(page in h.sheetHistory)if(page.retainedSurface===surface)page.shield?.elevation=dp(z+1).toFloat()
             z+=3
         }
+        for(surface in surfaces.filterNot(::regular).sortedBy(PullStackOrder::of)) place(surface)
+        // Rail controls belong to the Grimoire, below independent tab-bar sheets.
         h.folderRail?.elevation=dp(z+1).toFloat()
+        z+=3
+        for(surface in surfaces.filter(::regular).sortedBy(PullStackOrder::of)) place(surface)
         h.dockTabs?.elevation=dp(z+2).toFloat()
     }
     private fun dp(n:Int)=h.dp(n.toFloat())
@@ -161,7 +171,7 @@ internal class PullPanelSurface(private val h:MainActivity) {
     fun decorate(t:TextView?,label:String,open:Boolean) {
         if(t==null) return
         if(t.isSelected!=open) { t.isSelected=open;t.background=if(open) h.folderCloseSurface() else tabSurface(label,false) }
-        t.text="";stackGlyph(t,label,open)
+        flapArrows.remove(t);t.text="";stackGlyph(t,label,open)
         t.contentDescription=(if(open) "Close " else "Open ")+h.quickToolLabel(label)+(if(h.physicalFolder(label)) " drawer" else " panel")
     }
     private fun coverSettled():Boolean {
@@ -273,9 +283,19 @@ internal class PullPanelSurface(private val h:MainActivity) {
                 if(ready && pop!=null){
                     // Keep independent close buttons anchored to their own rail slots,
                     // so none is obscured by a later drawer.
-                    popClose(pop,id,true);show=false
+                    popClose(pop,id,true)
+                    var x=q.x;var y=q.y
+                    when(q.side){FourEdgePacking.RIGHT->x=panelRect.left-rail[0];FourEdgePacking.LEFT->x=panelRect.right-rail[0]-q.size;FourEdgePacking.BOTTOM->y=panelRect.top-rail[1];else->y=panelRect.bottom-rail[1]-q.size}
+                    val flap=Rect(rail[0]+x,rail[1]+y,rail[0]+x+q.size,rail[1]+y+q.size)
+                    val anchor=Rect(q.x,q.y,q.x+q.size,q.y+q.size)
+                    val candidate=Rect(x,y,x+q.size,y+q.size)
+                    show=Rect.intersects(canvas,flap)&&!Rect.intersects(anchor,candidate)
+                    // The moving flap remains an arrow; the stationary close pop carries the identifying icon.
+                    tab.x=x.toFloat();tab.y=y.toFloat()
+                    if(show && flapArrows[tab]!=q.side){flapArrows[tab]=q.side;tab.background=h.folderCloseSurface();IconGlyph.apply(tab,h.edgeArrow(id,true),GOLD,18,false)}
                 }else{
                     popClose(pop,id,false)
+                    if(flapArrows.remove(tab)!=null)stackGlyph(tab,id,opened.containsKey(id))
                     var x=q.x;var y=q.y
                     when(q.side){FourEdgePacking.RIGHT->x=panelRect.left-rail[0];FourEdgePacking.LEFT->x=panelRect.right-rail[0]-q.size;FourEdgePacking.BOTTOM->y=panelRect.top-rail[1];else->y=panelRect.bottom-rail[1]-q.size}
                     tab.x=x.toFloat();tab.y=y.toFloat();tab.background=null;tab.alpha=1f;tab.elevation=dp(1).toFloat()
@@ -283,6 +303,7 @@ internal class PullPanelSurface(private val h:MainActivity) {
                     show=h.folderDragActive || Rect.intersects(canvas,flap)
                 }
             }else{
+                if(flapArrows.remove(tab)!=null)stackGlyph(tab,id,opened.containsKey(id))
                 if(h.movingPullHint==null){tab.x=q.x.toFloat();tab.y=q.y.toFloat();if(tab.background==null)tab.background=tabSurface(id,false)}
                 val ready=panel!=null&&!closing&&pop!=null
                 popClose(pop,id,ready);show=!ready

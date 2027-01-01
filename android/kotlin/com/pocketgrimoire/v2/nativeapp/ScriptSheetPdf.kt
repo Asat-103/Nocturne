@@ -27,7 +27,8 @@ internal class ScriptSheetPdf private constructor(
     theme: String,
     style: String,
     private val print: Boolean,
-    private val fullArt: Boolean = false
+    private val fullArt: Boolean = false,
+    private val extras: PdfExportOptions.Selection? = null
 ) {
     companion object {
         const val W = 595
@@ -60,6 +61,20 @@ internal class ScriptSheetPdf private constructor(
         fun render(a: Activity, roles: List<ScriptTools.RoleLine>, meta: JSONObject, theme: String, style: String, print: Boolean): ByteArray {
             val renderer = ScriptSheetPdf(a, roles, meta, true, theme, style, print)
             try { return renderer.write(meta) } finally { renderer.doc!!.close() }
+        }
+
+        @JvmStatic @Throws(IOException::class)
+        fun render(a: Activity, roles: List<ScriptTools.RoleLine>, meta: JSONObject, options: PdfExportOptions.Selection): ByteArray {
+            val renderer=ScriptSheetPdf(a,roles,meta,true,options.theme,options.style,options.print(),false,options)
+            try{return renderer.write(meta)}finally{renderer.doc!!.close()}
+        }
+        @JvmStatic fun preview(a: Activity, roles: List<ScriptTools.RoleLine>, meta: JSONObject, options: PdfExportOptions.Selection): List<Picture> {
+            val renderer=ScriptSheetPdf(a,roles,meta,false,options.theme,options.style,options.print(),false,options)
+            renderer.drawAll(meta);return Collections.unmodifiableList(renderer.previewPages)
+        }
+        @JvmStatic fun imagePages(a: Activity, roles: List<ScriptTools.RoleLine>, meta: JSONObject, options: PdfExportOptions.Selection): List<Picture> {
+            val renderer=ScriptSheetPdf(a,roles,meta,false,options.theme,options.style,options.print(),true,options)
+            renderer.drawAll(meta);return Collections.unmodifiableList(renderer.previewPages)
         }
 
         /** Same actual drawing and pagination as PDF, recorded as vector Picture pages. */
@@ -1095,6 +1110,104 @@ internal class ScriptSheetPdf private constructor(
         endPage()
     }
 
+    private fun referenceStart(heading:String,continued:Boolean=false):Float{
+        beginPage();c.drawColor(palette.background)
+        if(fancy){drawFancyPaper();patternedBorder()}
+        text(heading+(if(continued)" (continued)" else ""),M,54f,bold,25f,palette.ink)
+        val titleLines=wrap(title,W-2*M,12f,false).take(2)
+        titleLines.forEachIndexed{i,l->drawLine(l,M,74f+i*14,12f,palette.muted)}
+        val baseline=80f+titleLines.size*14f;rule(M,baseline,W-M,baseline,palette.gold,1.2f)
+        return baseline+18f
+    }
+    private fun referenceFinish(){
+        rule(M,FOOTER-13,W-M,FOOTER-13,palette.gold,.6f)
+        text("Nocturne · Storyteller reference",M,FOOTER,regular,9f,palette.muted)
+        val n=pageIndex.toString();text(n,W-M-measure(n,regular,9f),FOOTER,regular,9f,palette.muted)
+        endPage()
+    }
+    private fun nightSheet(meta:JSONObject,first:Boolean){
+        val heading=if(first)"First night order" else "Other nights order"
+        val orderKey=if(first)"firstNight" else "otherNight"
+        val reminderKey=if(first)"firstNightReminder" else "otherNightReminder"
+        val catalogue=(a as? MainActivity)?.data?:GrimoireData(a)
+        val supplied=GrimoireData.strings(meta.optJSONArray(orderKey))
+        val order=supplied.ifEmpty{if(first)catalogue.firstNight else catalogue.otherNight}
+        data class Entry(val label:String,val instruction:String,val role:ScriptTools.RoleLine?,val rank:String)
+        fun instruction(role:ScriptTools.RoleLine):String{
+            val known=catalogue.official[role.id]
+            val raw=role.raw
+            val reminder=if(raw.has(reminderKey)){if(raw.isNull(reminderKey))"" else raw.optString(reminderKey)}else if(first)known?.first.orEmpty() else known?.other.orEmpty()
+            val reminderRole=if(raw.has("reminders"))GrimoireData.Role(raw) else known
+            return NightChecklist.instruction(reminder,reminderRole)
+        }
+        val entries=ArrayList<Entry>();val seen=HashSet<String>()
+        var rank=0
+        for(id in order){
+            if(!seen.add(id))continue
+            val role=byId[id]
+            val special=when(id){
+                "dusk"->"Dusk" to "All players close their eyes."
+                "dawn"->"Dawn" to "All players open their eyes."
+                "minioninfo"->if(first)"Minion info" to "Wake Minions. Show the Demon and fellow Minions (7+ players unless rules change this)." else null
+                "demoninfo"->if(first)"Demon info" to "Wake the Demon. Show Minions and three good bluffs (7+ players unless rules change this)." else null
+                else->null
+            }
+            if(special!=null)entries.add(Entry(special.first,special.second,null,""))
+            else if(role!=null){val note=instruction(role);if(note.isNotBlank())entries.add(Entry(role.name,note,role,(++rank).toString()))}
+        }
+        // Never guess a wake position for homebrew without a supplied order.
+        for(role in roles){if(role.id in seen)continue;val note=instruction(role);if(note.isNotBlank())entries.add(Entry(role.name, "Storyteller discretion: "+note,role,"–"))}
+        var y=referenceStart(heading)
+        if(entries.isEmpty())text("No night instructions supplied for this script.",M,y+12f,regular,12f,palette.muted)
+        val left=M+56f;val textWidth=W-M-left-18f;val size=11f;val leading=14f
+        for(entry in entries){
+            val titleLines=wrap(entry.label,textWidth,size,true)
+            val lines=wrap(entry.instruction,textWidth,size,false)
+            var index=0;var firstPart=true
+            do{
+                val titleH=titleLines.size*leading
+                val minHeight=maxOf(42f,titleH+leading+12f)
+                if(y+minHeight>LIMIT){referenceFinish();y=referenceStart(heading,true)}
+                val count=minOf(lines.size-index,maxOf(1,((LIMIT-y-titleH-12)/leading).toInt()))
+                val height=maxOf(42f,titleH+count*leading+12)
+                if(firstPart&&entry.role!=null)drawIcon(entry.role,M+18f,y+20f,34f)
+                if(firstPart&&entry.rank.isNotEmpty())text(entry.rank,M,y+13f,bold,9f,palette.muted)
+                titleLines.forEachIndexed{i,line->drawLine(line,left,y+12f+i*leading,size,entry.role?.let(::roleColor)?:palette.gold)}
+                for(i in 0 until count)drawLine(lines[index+i],left,y+12f+titleH+i*leading,size,palette.ink)
+                style(regular,9f,palette.muted);paint.style=Paint.Style.STROKE;paint.strokeWidth=.8f
+                c.drawRect(W-M-12f,y+2f,W-M-2f,y+12f,paint);paint.style=Paint.Style.FILL
+                // Leave blank checkboxes on each continuation for table use.
+                y+=height;rule(M,y-3,W-M,y-3,palette.muted,.25f);index+=count;firstPart=false
+            }while(index<lines.size)
+        }
+        referenceFinish()
+    }
+    private fun splitSheet(meta:JSONObject){
+        var y=referenceStart("Player split")
+        val type=meta.optString("script_type")
+        val core=roles.count{it.team in TEAMS.take(4)}
+        val max=if(type.equals("Teensyville",true)||!type.equals("Full",true)&&core in 1..13)7 else 15
+        val headers=listOf("Players","Townsfolk","Outsiders","Minions","Demons")
+        val width=(W-2*M)/headers.size
+        fun cell(label:String,column:Int,cy:Float,face:Typeface,color:Int,sz:Float){
+            val x=M+width*column+(width-measure(label,face,sz))*.5f
+            text(label,x,cy,face,sz,color)
+        }
+        val colors=listOf(palette.ink,palette.blue,palette.blue,palette.red,palette.red)
+        headers.forEachIndexed{i,h->cell(h,i,y+18f,bold,colors[i],12f)}
+        y+=29f
+        for(n in 5..max){
+            val split=GrimoireData.split(n);val values=listOf(if(n==15)"15+" else n.toString())+split.take(4).map{it.toString()}
+            if(n%2==1){style(regular,10f,ScriptSheetPdf.mix(palette.background,palette.gold,.08f));c.drawRect(M,y,W-M,y+36f,paint)}
+            values.forEachIndexed{i,v->cell(v,i,y+22f,if(i==0)bold else regular,colors[i],14f)}
+            y+=36f;rule(M,y,W-M,y,palette.muted,.3f)
+        }
+        y+=27f
+        val notes=listOf("Base distribution before character or script setup modifiers.",if(max==7)"Teensyville supports up to seven players in Nocturne." else "For 15 or more players, add Travellers as required. Travellers are not included in these base counts.")
+        for(note in notes){for(line in wrap(note,W-2*M,12f,false)){drawLine(line,M,y,12f,palette.ink);y+=15f};y+=7f}
+        referenceFinish()
+    }
+
     private fun drawAll(meta: JSONObject) {
         start()
         fitMain()
@@ -1103,6 +1216,9 @@ internal class ScriptSheetPdf private constructor(
         setupRules(meta.optJSONArray("bootlegger"))
         finish()
         if(print) appendPrintReverse()
+        if(extras?.firstNight==true)nightSheet(meta,true)
+        if(extras?.otherNights==true)nightSheet(meta,false)
+        if(extras?.splitTable==true)splitSheet(meta)
     }
 
     @Throws(IOException::class)

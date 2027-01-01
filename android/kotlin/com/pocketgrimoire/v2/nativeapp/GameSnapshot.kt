@@ -46,6 +46,7 @@ class GameSnapshot private constructor(
         val seats: List<String>, val index: Int, val slots: List<Int>,
         val chosen: Boolean, val active: Boolean, val manual: Boolean,
         val allowDuplicates: Boolean, val outsiderAdjust: Int,
+        val setupTargetChoice:String,val setupReference:String,
         val disguises: Map<String, String>
     )
     private data class SessionState(
@@ -75,25 +76,25 @@ class GameSnapshot private constructor(
     private data class BluffState(val legacy: List<String>, val groups: List<BluffGroup>)
     private data class ReminderState(
         val uid: String, val text: String, val role: String, val color: Int,
-        val autoDisguise: Boolean, val position: Position, val inGutter:Boolean=false
+        val autoDisguise: Boolean, val position: Position, val inGutter:Boolean=false, val gutterPosition:Position=Position(Float.NaN,Float.NaN)
     ) {
         fun json() = JSONObject().apply {
             put("uid",uid); put("text",text); put("roleId",role); put("color",color)
-            put("autoDisguise",autoDisguise); if(inGutter)put("inGutter",true); position.write(this)
+            put("autoDisguise",autoDisguise); if(inGutter)put("inGutter",true); position.write(this);if(gutterPosition.x.isFinite()&&gutterPosition.y.isFinite()){put("gutterX",gutterPosition.x);put("gutterY",gutterPosition.y)}
         }
         fun applyTo(it: GrimoireData.Reminder) {
             it.uid=uid; it.text=text; it.roleId=role; it.color=color
-            it.autoDisguise=autoDisguise; it.inGutter=inGutter; it.x=position.x; it.y=position.y
+            it.autoDisguise=autoDisguise; it.inGutter=inGutter; it.x=position.x; it.y=position.y;it.gutterX=gutterPosition.x;it.gutterY=gutterPosition.y
         }
         fun mutableValue() = GrimoireData.Reminder(text,role,color).also(::applyTo)
         companion object {
             fun capture(r: GrimoireData.Reminder) = ReminderState(
-                r.uid,r.text,r.roleId,r.color,r.autoDisguise,Position(r.x,r.y),r.inGutter
+                r.uid,r.text,r.roleId,r.color,r.autoDisguise,Position(r.x,r.y),r.inGutter,Position(r.gutterX,r.gutterY)
             )
             fun read(o: JSONObject) = ReminderState(
                 o.optString("uid",UUID.randomUUID().toString()),o.optString("text"),
                 o.optString("roleId"),o.optInt("color",0xffd9c89b.toInt()),
-                o.optBoolean("autoDisguise"),Position.read(o),o.optBoolean("inGutter",false)
+                o.optBoolean("autoDisguise"),Position.read(o),o.optBoolean("inGutter",false),Position(o.optDouble("gutterX",Double.NaN).toFloat(),o.optDouble("gutterY",Double.NaN).toFloat())
             )
         }
     }
@@ -167,6 +168,8 @@ class GameSnapshot private constructor(
         for((id,pos) in board.supportPositions) supportPositions.put(id,JSONObject().also(pos::write))
         put("supportPositions",supportPositions); put("disguises",JSONObject(draw.disguises))
         put("allowDuplicates",draw.allowDuplicates); put("outsiderAdjust",draw.outsiderAdjust)
+        if(draw.setupTargetChoice.isNotEmpty())put("setupTargetChoice",draw.setupTargetChoice)
+        if(draw.setupReference.isNotEmpty())put("setupReference",draw.setupReference)
         put("players",array(players.map { it.json() })); put("roster",array(players.map { it.uid }))
         put("orphan",array(orphan.map { it.json() }))
         supplemental?.let{put("supplementalRoles",it.value())}
@@ -192,6 +195,7 @@ class GameSnapshot private constructor(
         data.fabled=board.supports.toMutableList(); data.supportPositions=LinkedHashMap()
         for((id,pos) in board.supportPositions) data.supportPositions[id]=floatArrayOf(pos.x,pos.y)
         data.allowDuplicates=draw.allowDuplicates; data.outsiderAdjust=draw.outsiderAdjust
+        data.setupTargetChoice=draw.setupTargetChoice;data.setupReference=draw.setupReference
         data.disguises=LinkedHashMap(draw.disguises)
         data.players=players.map { it.mutableValue() }.toMutableList()
         data.orphan=orphan.map { it.mutableValue() }.toMutableList()
@@ -233,7 +237,7 @@ class GameSnapshot private constructor(
                 ScriptState(data.edition,data.scriptName,JsonArrayValue.copyOf(data.publicScript),data.scriptIds.toList()),
                 DrawState(data.count,data.bag.toList(),data.drawOrder.toList(),data.seats.toList(),
                     data.drawIndex,data.drawSlots.toList(),data.drawChosen,data.drawActive,data.manualDraw,
-                    data.allowDuplicates,data.outsiderAdjust,LinkedHashMap(data.disguises)),
+                    data.allowDuplicates,data.outsiderAdjust,data.setupTargetChoice,data.setupReference,LinkedHashMap(data.disguises)),
                 SessionState(data.covered,data.phase,data.day,data.notes,JsonObjectValue.copyOf(data.nightDone)!!),
                 BoardState(data.arrangeMode,data.tokenSize,data.reminderSize,data.fabled.toList(),supportPositions,data.arrangeFirst,data.arrangeStretchX,data.arrangeStretchY,data.arrangeSpacing),
                 BluffState(data.bluffs.toList(),groups),data.players.map { PlayerState.capture(it) },
@@ -254,7 +258,7 @@ class GameSnapshot private constructor(
             val draw=DrawState(o.optInt("count",7),strings(o.optJSONArray("bag")),order,
                 strings(o.optJSONArray("seats")),o.optInt("drawIndex"),slots,o.optBoolean("drawChosen"),
                 o.optBoolean("drawActive"),o.optBoolean("manualDraw"),
-                o.optBoolean("allowDuplicates"),o.optInt("outsiderAdjust"),disguises)
+                o.optBoolean("allowDuplicates"),o.optInt("outsiderAdjust"),o.optString("setupTargetChoice"),o.optString("setupReference"),disguises)
             val legacy=strings(o.optJSONArray("bluffs"))
             // Ordered sets take precedence, then legacy name map, then single legacy bluff list.
             val groups=LinkedHashMap<String,BluffGroup>()

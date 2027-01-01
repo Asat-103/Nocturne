@@ -13,6 +13,7 @@ import android.widget.TextView
 internal class SharePdfSummary(private val host: MainActivity, showOptions: Runnable) : LinearLayout(host) {
     private val values = ArrayList<TextView>()
     private val arrow = ImageView(host).apply { scaleType = ImageView.ScaleType.CENTER }
+    private val referenceNote = host.text("",11f,MainActivity.MUTED,false)
     private val compact = ScriptTools.shortLandscape(host)
     private fun unit(n: Float): Int = if (compact) kotlin.math.round(n * resources.displayMetrics.density).toInt() else host.dp(n)
     init {
@@ -67,7 +68,7 @@ internal class SharePdfSummary(private val host: MainActivity, showOptions: Runn
         if (compact) {
             addView(strip, LayoutParams(0, -2, 1f))
             addView(arrow, LayoutParams(unit(24f), unit(44f)))
-        } else addView(strip, LayoutParams(-1, -2))
+        } else {addView(strip, LayoutParams(-1, -2));addView(referenceNote, LayoutParams(-1,-2).apply{topMargin=unit(4f);leftMargin=unit(4f)})}
     }
 
     fun update(selection: PdfExportOptions.Selection, expanded: Boolean) {
@@ -85,7 +86,10 @@ internal class SharePdfSummary(private val host: MainActivity, showOptions: Runn
             IconGlyph.apply(values[i], glyphs[i], MainActivity.TEXT, 15, true)
         }
         arrow.setImageDrawable(IconGlyph.drawable(host, if (expanded) "chevron-up" else "chevron-down", MainActivity.GOLD, 18))
-        if (android.os.Build.VERSION.SDK_INT >= 30) stateDescription = "$output, $theme, $style, ${if (expanded) "expanded" else "collapsed"}"
+        val refs=listOfNotNull("First night".takeIf{selection.firstNight},"Other nights".takeIf{selection.otherNights},"Player split".takeIf{selection.splitTable})
+        referenceNote.text=refs.joinToString(" · ")
+        referenceNote.visibility=if(refs.isEmpty())View.GONE else View.VISIBLE
+        if (android.os.Build.VERSION.SDK_INT >= 30) stateDescription = "$output, $theme, $style, ${refs.joinToString(", ")}, ${if (expanded) "expanded" else "collapsed"}"
     }
 }
 

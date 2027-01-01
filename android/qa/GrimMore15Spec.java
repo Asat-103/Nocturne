@@ -26,7 +26,7 @@ public class GrimMore15Spec {
  }
  @Before public void begin(){
   for(String pref:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","nocturne_interactions"))RuntimeEnvironment.getApplication().getSharedPreferences(pref,0).edit().clear().commit();
-  RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+  RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
   a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;a.data.resetGame();
   for(String role:List.of("chef","imp","empath","washerwoman","monk","spy","mayor"))a.data.players.add(new GrimoireData.Player("Guest "+(a.data.players.size()+1),role,role,false));
   a.data.save();a.showBoard();layout();
@@ -34,16 +34,16 @@ public class GrimMore15Spec {
  @After public void finish(){a.finish();}
  @Test public void editMorePanelCanSaveAndCancel(){
   a.data.reduceMotion=false;label(a.root,"More").performClick();layout();
-  View b=label(a.sheetBody,"Customize More panel");Assert.assertNotNull(b);b.performClick();layout();
+  View b=label(a.sheetBody,"Edit panel");Assert.assertNotNull(b);b.performClick();layout();
   View first=label(a.sheetBody,"Undo and redo");Assert.assertNotNull(first);
   Assert.assertTrue(first.performAccessibilityAction(0x1021021,null));layout();
   View done=label(a.sheetBody,"Done");Assert.assertNotNull(done);done.performClick();layout();
-  Assert.assertNotNull(label(a.sheetBody,"Customize More panel"));
+  Assert.assertNotNull(label(a.sheetBody,"Edit panel"));
   Assert.assertEquals("arrangement",a.uiPersonalization.moreOrder().get(0));
-  label(a.sheetBody,"Customize More panel").performClick();layout();
+  label(a.sheetBody,"Edit panel").performClick();layout();
   View reset=label(a.sheetBody,"Reset order");Assert.assertNotNull(reset);reset.performClick();layout();
   View discard=label(a.sheetBody,"Discard");Assert.assertNotNull(discard);discard.performClick();layout();
-  Assert.assertNotNull(label(a.sheetBody,"Customize More panel"));
+  Assert.assertNotNull(label(a.sheetBody,"Edit panel"));
   Assert.assertEquals("arrangement",a.uiPersonalization.moreOrder().get(0));
  }
  View exact(View v,String s){
@@ -56,7 +56,7 @@ public class GrimMore15Spec {
   a.data.reduceMotion=false;
   for(int pass=0;pass<3;pass++){
    View more=exact(a.root,"More");Assert.assertNotNull("More tab",more);Assert.assertTrue(more.performClick());layout();
-   Assert.assertTrue(a.hasActiveSheet());Assert.assertNotNull(label(a.sheetBody,"Customize More panel"));android.os.Bundle saved=new android.os.Bundle();a.captureGrimWorkspaceState(saved);Assert.assertEquals("More",saved.getString("nocturne-grim-pane"));
+   Assert.assertTrue(a.hasActiveSheet());Assert.assertNotNull(label(a.sheetBody,"Edit panel"));android.os.Bundle saved=new android.os.Bundle();a.captureGrimWorkspaceState(saved);Assert.assertEquals("More",saved.getString("nocturne-grim-pane"));
    if(pass==1){View disclosure=exact(a.root,"Expand Arrange & display");Assert.assertNotNull(disclosure);disclosure.performClick();layout();SeekBar scale=(SeekBar)a.sheetBody.findViewWithTag("grim-token-scale");Assert.assertNotNull(scale);Shadows.shadowOf(scale).getOnSeekBarChangeListener().onStartTrackingTouch(scale);}
    View close=exact(a.root,"Hide Grimoire tools");if(close==null)close=exact(a.root,"Close Grimoire tools");Assert.assertNotNull("Close More X",close);Assert.assertTrue(close.performClick());layout();
    Assert.assertFalse("X closes the sheet",a.hasActiveSheet());Assert.assertFalse("Closing More must not finish the Activity",a.isFinishing());

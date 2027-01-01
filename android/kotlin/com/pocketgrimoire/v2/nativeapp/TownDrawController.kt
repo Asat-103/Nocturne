@@ -186,13 +186,16 @@ internal abstract class TownDrawController(h:MainActivity):LinkedTownController(
     private fun showOneShot(id:String,name:String,t:Team,script:ScriptRef,number:Int,startX:Float,startY:Float,startSize:Float,deadline:Long){
         val p=secureBase("One-time character reveal",true)?:return;revealDeadline=deadline;val role=revealRole(id,name,t,script);val stage=secureOverlay as FrameLayout
         val flip=DrawFlipSurface(h,number,role,startX,startY,startSize);privateFlip=flip;stage.addView(flip,0,FrameLayout.LayoutParams(-1,-1))
-        p.addView(View(h),LinearLayout.LayoutParams(-1,0,1f))
+        val tokenSpacer=View(h);p.addView(tokenSpacer,LinearLayout.LayoutParams(-1,0,1f))
         val details=col();details.gravity=Gravity.CENTER_HORIZONTAL;details.setPadding(h.dp(12f),0,h.dp(12f),h.dp(6f))
         val title=h.title(role.name,24f);title.setTextColor(0xfff5e8ce.toInt());title.gravity=Gravity.CENTER;add(details,title,-2,5)
         val ability=h.text(role.ability,15f,0xfff5e8ce.toInt(),false);ability.gravity=Gravity.CENTER;add(details,ability,-2,6)
         val below=h.scroll(details);below.isFillViewport=false;below.visibility=View.INVISIBLE;below.alpha=0f;below.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         p.addView(below,LinearLayout.LayoutParams(-1,maxOf(h.dp(96f),((h.root?.height?:0)*.24f).toInt())))
+        p.addView(View(h),LinearLayout.LayoutParams(-1,0))
+        val gap=p.getChildAt(p.childCount-1)
         val done=action("Hide now","check",true,::closeSecure);primary(p,done)
+        p.setPadding(p.paddingLeft,p.paddingTop,p.paddingRight,h.dp(24f))
         val tick=object:Runnable{override fun run(){
             if(secureOverlay!==stage)return
             val left=revealDeadline-SystemClock.elapsedRealtime();if(left<=0){closeSecure();return}
@@ -200,7 +203,16 @@ internal abstract class TownDrawController(h:MainActivity):LinkedTownController(
         }};revealTick=tick;tick.run()
         stage.post{
             if(secureOverlay!==stage||SystemClock.elapsedRealtime()>=deadline)return@post
-            val detailHeight=below.height+done.height+h.dp(20f);flip.prepare(stage.width,stage.height,detailHeight)
+            val top=tokenSpacer.top.toFloat()
+            val width=maxOf(1,p.width-p.paddingLeft-p.paddingRight)
+            details.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
+            val available=maxOf(1,stage.height-top.toInt()-done.height-p.paddingBottom-h.dp(16f))
+            val roleH=minOf(details.measuredHeight,maxOf(1,available*45/100))
+            below.layoutParams=LinearLayout.LayoutParams(-1,roleH)
+            val tokenRegion=android.graphics.RectF(0f,top,stage.width.toFloat(),top+maxOf(1,available-roleH))
+            flip.prepareRegion(tokenRegion)
+            tokenSpacer.layoutParams=LinearLayout.LayoutParams(-1,maxOf(1,(flip.tokenBounds().bottom-top).toInt()+h.dp(4f)))
+            gap.layoutParams=LinearLayout.LayoutParams(-1,0,1f)
             val finish=Runnable{
                 if(secureOverlay===stage&&SystemClock.elapsedRealtime()<deadline){
                     flip.contentDescription="Revealed token $name";below.visibility=View.VISIBLE;below.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO

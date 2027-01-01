@@ -79,7 +79,7 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
     private val draftSize=LinkedHashMap<String,Int>()
     private val holder=h.vertical()
     private val tools=h.vertical().apply{gravity=Gravity.CENTER_HORIZONTAL}
-    private val editTiles=h.pill("Edit tiles",false,Runnable(::begin))
+    private val editTiles=h.pill("Edit tiles",false,Runnable(::begin)).apply{tag="hint-home-edit"}
     private val overlay=FrameLayout(h)
     private val spacer=View(h)
     private lateinit var columnButton:TextView

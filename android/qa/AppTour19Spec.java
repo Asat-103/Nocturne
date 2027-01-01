@@ -1,16 +1,12 @@
 package com.pocketgrimoire.v2.nativeapp;
 
 import android.content.Context;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.TextView;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.time.Duration;
 import java.util.List;
 import org.junit.*;
@@ -18,82 +14,62 @@ import org.junit.runner.RunWith;
 import org.robolectric.*;
 import org.robolectric.annotation.*;
 
-/** Native tutorial flow and retained step across window reflow. No player data required. */
+/** Alpha20 contextual hints replace the Alpha19 scripted walkthrough. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=34,qualifiers="w411dp-h820dp-port-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 public class AppTour19Spec {
     MainActivity a;
-    void idle(){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(300));}
-    MainActivity launch(){
+    org.robolectric.android.controller.ActivityController<MainActivity> controller;
+    void idle(){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600));}
+    MainActivity launch(boolean prior){
         Context c=RuntimeEnvironment.getApplication();
-        for(String key:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))
-            c.getSharedPreferences(key,0).edit().clear().commit();
-        c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("known_install",true).putBoolean("intro_seen",true).commit();
-        new GrimoireData(c);
-        a=Robolectric.buildActivity(MainActivity.class).setup().get();
-        a.data.reduceMotion=true;a.currentHomeTab=0;a.showHome();layout(a.getWindow().getDecorView());return a;
+        for(String key:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))c.getSharedPreferences(key,0).edit().clear().commit();
+        if(prior)c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("known_install",true).putBoolean("intro_seen",true).commit();
+        new GrimoireData(c); controller=Robolectric.buildActivity(MainActivity.class).setup();a=controller.get();
+        a.data.reduceMotion=true;a.getWindow().getDecorView().dispatchWindowFocusChanged(true);layout(a.getWindow().getDecorView());return a;
     }
     View layout(View v){
         int w=a.getResources().getDisplayMetrics().widthPixels,h=a.getResources().getDisplayMetrics().heightPixels;
         if(a.sheet!=null&&v==a.sheet.getWindow().getDecorView()){
-            WindowManager.LayoutParams p=a.sheet.getWindow().getAttributes();
-            if(p.width>0)w=p.width;if(p.height>0)h=p.height;
+            WindowManager.LayoutParams p=a.sheet.getWindow().getAttributes();if(p.width>0)w=p.width;if(p.height>0)h=p.height;
         }
-        v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));
-        v.layout(0,0,w,h);v.getViewTreeObserver().dispatchOnPreDraw();idle();return v;
+        v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));v.layout(0,0,w,h);v.getViewTreeObserver().dispatchOnPreDraw();if(v.findViewWithTag("nocturne-launch-wordmark")!=null){android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.ARGB_8888);v.draw(new android.graphics.Canvas(bitmap));bitmap.recycle();}idle();
+        v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));v.layout(0,0,w,h);return v;
     }
+    View text(View v,String s){if(v instanceof TextView t&&t.getText().toString().replace("\uFFFC","").replace("\u2009","").trim().equals(s))return v;if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View result=text(g.getChildAt(i),s);if(result!=null)return result;}return null;}
+    void click(View root,String label){View b=text(root,label);Assert.assertNotNull(label,b);Assert.assertTrue(b.performClick());idle();}
     View sheet(){Assert.assertNotNull(a.sheet);return layout(a.sheet.getWindow().getDecorView());}
-    View text(View v,String s){
-        if(v instanceof TextView t&&t.getText().toString().replace("\uFFFC","").replace("\u2009","").trim().equals(s))return v;
-        if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View result=text(g.getChildAt(i),s);if(result!=null)return result;}
-        return null;
+    View home(){return layout(a.getWindow().getDecorView());}
+    @Test public void noMandatoryTourAfterOnboarding(){
+        launch(false);a.getSharedPreferences("nocturne_first_game_help",0).edit().clear().commit();FirstRunHelp.onLaunch(a,false);idle();
+        Assert.assertNotNull(sheet().findViewWithTag("onboarding-step-0"));click(sheet(),"Next");click(sheet(),"Next");click(sheet(),"Done");
+        Assert.assertNull("No forced walkthrough",a.sheet);Assert.assertTrue(a.data.players.isEmpty());
     }
-    void tap(String s){View b=text(sheet(),s);Assert.assertNotNull(s,b);Assert.assertTrue(s,b.performClick());idle();}
-    void freshOnboarding(){
-        a.getSharedPreferences("nocturne_first_game_help",0).edit().clear().commit();
-        FirstRunHelp.onLaunch(a,false);idle();
-        Assert.assertNotNull(sheet().findViewWithTag("onboarding-step-0"));
+    @Test public void anchorOnceAndReset(){
+        launch(true);a.currentHomeTab=0;a.showHome();View root=home();
+        // Some renderer builds leave the home deck below the fold. In that case use the actual card when it appears naturally after scroll.
+        View card=root.findViewWithTag("context-hint-home_tiles");
+        if(card==null){View edit=text(root,"Edit tiles");Assert.assertNotNull("Home edit affordance exists",edit);edit.requestRectangleOnScreen(new Rect(0,0,edit.getWidth(),edit.getHeight()));root=home();card=root.findViewWithTag("context-hint-home_tiles");}
+        Assert.assertNotNull("Anchored hint",card);Assert.assertEquals(1f,card.getAlpha(),.01f);
+        View anchor=text(root,"Edit tiles");Rect aRect=new Rect(),cRect=new Rect();anchor.getGlobalVisibleRect(aRect);card.getGlobalVisibleRect(cRect);Assert.assertFalse("Card must not cover its anchor",Rect.intersects(aRect,cRect));
+        click(card,"Got it");Assert.assertNull(home().findViewWithTag("context-hint-home_tiles"));
+        Assert.assertTrue(FirstRunHelp.prefs(a).getBoolean("context_seen_home_tiles",false));
+        FirstRunHelp.setHintsEnabled(a,false);Assert.assertFalse(FirstRunHelp.hintsEnabled(a));FirstRunHelp.reset(a);Assert.assertTrue(FirstRunHelp.hintsEnabled(a));
+        Assert.assertNotNull(home().findViewWithTag("context-hint-home_tiles"));
     }
-    void step(int n){
-        View root=sheet();
-        Assert.assertNotNull(root.findViewWithTag("app-tour-step-"+n));
-        View demo=root.findViewWithTag("app-tour-diagram-"+n);
-        Assert.assertNotNull(demo);Assert.assertTrue(demo.getWidth()>0&&demo.getHeight()>0);
-        View skip=text(root,"Skip");Assert.assertNotNull(skip);
-        Rect bounds=new Rect();Assert.assertTrue("Skip must remain visible",skip.getGlobalVisibleRect(bounds));Assert.assertTrue("Skip touch height",bounds.height()>=a.touchSize());
-        Assert.assertTrue(a.data.players.isEmpty());
+    @Test public void backgroundAndPrivateNeverConsumeAnEncounter(){
+        launch(true);a.currentHomeTab=0;a.showHome();home();
+        controller.pause();FirstRunHelp.reset(a);Assert.assertNull(home().findViewWithTag("context-hint-home_tiles"));Assert.assertFalse(FirstRunHelp.prefs(a).getBoolean("context_seen_home_tiles",false));
+        a.screen="private";controller.resume();home();Assert.assertFalse(FirstRunHelp.prefs(a).getBoolean("context_seen_home_tiles",false));
+        a.screen="home";a.showHome();Assert.assertNotNull(home().findViewWithTag("context-hint-home_tiles"));
     }
-    void snap(String name)throws Exception{
-        View root=sheet();Bitmap bitmap=Bitmap.createBitmap(root.getWidth(),root.getHeight(),Bitmap.Config.ARGB_8888);
-        root.draw(new Canvas(bitmap));File dir=new File(System.getProperty("probe.output"));dir.mkdirs();
-        try(FileOutputStream out=new FileOutputStream(new File(dir,name+".png"))){bitmap.compress(Bitmap.CompressFormat.PNG,100,out);}bitmap.recycle();
-    }
-    @Test public void freshDoneOffersTourAndSkipDoesNotChangePreferences(){
-        launch();freshOnboarding();tap("Next");tap("Next");tap("Done");step(0);
-        String theme=a.data.theme;tap("Skip");Assert.assertNull(a.sheet);Assert.assertEquals(theme,a.data.theme);
-        Assert.assertTrue(FirstRunHelp.prefs(a).getBoolean("tour_seen",false));
-    }
-    @Test public void freshSkipOffersTourAndDoneIsDismissible()throws Exception{
-        launch();freshOnboarding();tap("Skip");step(0);snap("tour-phone-hold");
-        tap("Next");step(1);snap("tour-phone-double");
-        tap("Next");step(2);snap("tour-phone-pull");
-        tap("Back");step(1);tap("Next");tap("Next");step(3);snap("tour-phone-custom");
-        tap("Done");Assert.assertNull(a.sheet);Assert.assertTrue(a.data.players.isEmpty());
-        FirstRunHelp.replayTour(a);step(0);tap("Skip");Assert.assertNull(a.sheet);
-    }
-    @Test @Config(qualifiers="w960dp-h600dp-land-mdpi") public void tabletRetainsTourDraftOnReflow()throws Exception{
-        launch();FirstRunHelp.replayTour(a);step(0);tap("Next");step(1);
-        a.adaptiveMeasuredWidthPx=810;
-        java.lang.reflect.Field field=MainActivity.class.getDeclaredField("lifecycle");
-        field.setAccessible(true);((ActivityLifecycle)field.get(a)).reflowScene();
-        layout(a.getWindow().getDecorView());step(1);snap("tour-tablet-reflow");
-        tap("Skip");Assert.assertNull(a.sheet);
-    }
-    @Test @Config(qualifiers="w640dp-h360dp-land-mdpi") public void shortLandscapeKeepsSkipAndNextVisible()throws Exception{
-        launch();FirstRunHelp.replayTour(a);step(0);snap("tour-short-landscape");
-        tap("Next");step(1);tap("Skip");Assert.assertNull(a.sheet);
+    @Test public void placementNeverCrossesAnchorOrSafePane(){
+        Rect area=new Rect(12,12,400,760),anchor=new Rect(60,690,130,735);
+        var p=ContextHints.position(anchor,area,300,160,4);Assert.assertNotNull(p);Rect b=p.getBounds();Assert.assertTrue(area.contains(b));Assert.assertFalse(Rect.intersects(anchor,b));
+        Rect pane=new Rect(420,12,950,580),anchor2=new Rect(430,250,500,300);var p2=ContextHints.position(anchor2,pane,330,170,4);Assert.assertNotNull(p2);Assert.assertTrue(pane.contains(p2.getBounds()));Assert.assertFalse(Rect.intersects(anchor2,p2.getBounds()));
+        Assert.assertNull(ContextHints.position(anchor,new Rect(0,0,180,120),300,160,4));
     }
     @After public void finish(){if(a!=null)a.finish();}
 }

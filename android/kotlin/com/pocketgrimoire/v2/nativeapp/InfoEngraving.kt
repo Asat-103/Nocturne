@@ -13,13 +13,13 @@ import kotlin.math.min
 internal object InfoEngraving {
     private const val INK=0xffeed9ae.toInt()
     data class Choice(val id:String,val label:String)
-    // Curated transparent historical plates only. Retired designs remain valid
+    // Curated transparent historical plates and the licensed Devil Mask. Retired designs remain valid
     // backup IDs; a retired explicit choice becomes an unillustrated card,
     // rather than silently changing the Storyteller's intended message.
     private val catalogue=listOf(
         Choice("auto","Automatic"),Choice("none","No artwork"),
         Choice("eye","Eye"),Choice("eyes","Eyes"),Choice("hands","Open hands"),
-        Choice("demon","Horned mask"),Choice("compass","Compass"),Choice("pray","Praying hands")
+        Choice("demon","Devil mask"),Choice("compass","Compass"),Choice("pray","Praying hands")
     )
     @JvmStatic fun choices():List<Choice> = catalogue
     @JvmStatic fun symbols():List<Pair<String,String>> = catalogue.map{it.id to it.label}

@@ -21,7 +21,10 @@ import java.util.function.Consumer
 /** Native panel stack, retained view ownership, adaptive sizing and dismissal. Activity remains the UI host. */
 internal class SheetController(private val h:MainActivity){
     private fun dp(n:Int)=h.dp(n.toFloat())
-    private val pullOwners=java.util.WeakHashMap<SheetPage,String>()
+    companion object {
+        private val pullOwners=java.util.WeakHashMap<SheetPage,String>()
+        fun isPullPage(page:SheetPage?):Boolean=page?.let{it.edgePullKey ?: pullOwners[it]}!=null
+    }
     private fun owner(page:SheetPage?):String?=page?.let{it.edgePullKey ?: pullOwners[it]}
     private fun dockToolFor(page:SheetPage?):String?=when(owner(page)){
         "Show","Info"->"Info"
@@ -89,7 +92,7 @@ internal class SheetController(private val h:MainActivity){
             else if(h.pendingPullKey==null&&h.sheetHistory.any{it.caption==caption && owner(it)==inheritedOwner}){dismissOnly();h.activePage=null;while(h.sheetHistory.isNotEmpty()){val p=h.sheetHistory.pop();discardRetained(p);if(p.caption==caption && owner(p)==inheritedOwner)break}}
             else parkActiveSheet()
         }else while(h.sheetHistory.isNotEmpty())discardRetained(h.sheetHistory.pop())
-        val page=SheetPage(caption,height,fill);h.activePage=page;page.edgePullKey=h.pendingPullKey?:inheritedPull;(page.edgePullKey?:inheritedOwner)?.let{pullOwners[page]=it};h.pendingPullKey=null;renderSheet(page)
+        val page=SheetPage(caption,height,fill);h.activePage=page;page.edgePullKey=h.pendingPullKey?:inheritedPull;(page.edgePullKey?:inheritedOwner)?.let{pullOwners[page]=it};h.pendingPullKey=null;renderSheet(page);ContextHints.refresh(h)
     }
     private fun forceInspectorEditorModal(page:SheetPage?):Boolean{
         if(page==null||h.screen!="board")return false;val title=page.caption;if(title in listOf("Share script","End game","Confirm"))return true
@@ -183,7 +186,7 @@ internal class SheetController(private val h:MainActivity){
         PanelScrollbars.applyTree(container);requireNotNull(h.grimInspectorBody).addView(container,FrameLayout.LayoutParams(-1,-1));container.elevation=dp(2+h.sheetHistory.size).toFloat();page.fitHeight=h.grimInspectorHeight();if(!h.data.reduceMotion){container.alpha=1f;container.translationY=dp(8).toFloat();container.animate().translationY(0f).setDuration(140).start()};h.refreshFolders();h.updateBackRegistration()
     }
     fun dismissOnly(){h.clearBackLayers();val old=h.sheet;h.sheet=null;h.sheetBody=null;h.sheetBack=null;h.sheetSurface=null;if(old?.isShowing==true)old.dismiss();val v=h.dockSurface;if(v!=null){h.dockSurface=null;v.animate().cancel();(v.parent as? ViewGroup)?.removeView(v)}}
-    fun closeSheet(){val old=h.sheetHeightAnimator;h.sheetHeightAnimator=null;old?.cancel();h.characterFitGeneration++;h.dismissAddStrip();h.clearBackLayers();dismissOnly();h.activePage=null;while(h.sheetHistory.isNotEmpty())discardRetained(h.sheetHistory.pop());h.dockTool=null;h.pendingPullKey=null;positionDock(0,false);h.refreshFolders();h.updateBackRegistration()}
+    fun closeSheet(){val old=h.sheetHeightAnimator;h.sheetHeightAnimator=null;old?.cancel();h.characterFitGeneration++;h.dismissAddStrip();h.clearBackLayers();dismissOnly();h.activePage=null;while(h.sheetHistory.isNotEmpty())discardRetained(h.sheetHistory.pop());h.dockTool=null;h.pendingPullKey=null;positionDock(0,false);h.refreshFolders();h.updateBackRegistration();ContextHints.refresh(h)}
     fun dismissUserSheet(){
         if(h.adaptiveGrim()&&h.dockSurface!=null&&h.dockSurface?.parent===h.grimInspectorBody){if(h.sheetHistory.isNotEmpty())restoreParentSheet()else{val back=h.sheetBack;closeGrimTool();back?.run()};return}
         if(h.sheetHistory.isNotEmpty()){val leaving=h.sheetSurface;if(leaving==null||h.data.reduceMotion){restoreParentSheet();return};leaving.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;leaving.animate().cancel();leaving.animate().translationY(maxOf(dp(80),leaving.height).toFloat()).setDuration(150).withEndAction{if(h.sheetSurface===leaving)restoreParentSheet()}.start();return}

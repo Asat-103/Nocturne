@@ -4,6 +4,15 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 20: Storyteller polish
+
+- Contextual first-use callouts replace the separate app tour. Hints point to actual controls and can be paused, reset or disabled.
+- Setup understands alternative and conditional player splits, support characters and structural rules; Randomize favors legal, varied role combinations and flags Storyteller decisions.
+- Hold a player token to reveal configurable shortcuts, while immediate dragging still moves tokens. Dense games adapt their arrangement, and players can be inserted at a chosen seat.
+- Grimoire sheet hierarchy and cover clipping are refined. The pull-out reminder gutter overlays the board without resizing it, and reminders can move freely within the gutter.
+- Fine-tuning uses dedicated handles; Night Order and More controls use clearer and consistent interaction patterns. Draw confirmations have more breathing room.
+- Script export optionally includes first-night and other-night reference sheets and the base player split. The information-token demon icon is a clearer licensed mask.
+
 ## 9.0.0 Alpha 19: Storyteller controls
 
 - All handwritten Android production code is now Kotlin, including the main Activity and Town transport contracts.

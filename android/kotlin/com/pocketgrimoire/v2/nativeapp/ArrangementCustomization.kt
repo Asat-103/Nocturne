@@ -21,7 +21,7 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
     private val data get()=h.data
     private val seatCount get()=data.players.size.coerceAtLeast(1)
     private var initiated=false
-    private val preview=Preview()
+    private val preview=Preview().apply{tag="grim-arrangement-preview"}
     private lateinit var spacing:SeekBar
     private lateinit var spacingLabel:TextView
     private lateinit var dimensions:TextView
@@ -77,7 +77,7 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
             if(detail.visibility==View.VISIBLE)preview.invalidate()
         }
         add(root,expand,-1,44,0)
-        add(detail,text("Rotate with the slider or drag around the seats. Drag the corner handle to stretch.",12f,MainActivity.MUTED,false),-1,-2,7)
+        add(detail,text("Use the slider or gold rotation grip to move Seat 1. Drag the diagonal grip to stretch. Swipe elsewhere to scroll.",12f,MainActivity.MUTED,false),-1,-2,7)
         add(detail,preview,-1,305,5)
         dimensions=text("",11f,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER}
         add(detail,dimensions,-1,-2,5)
@@ -96,7 +96,7 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
             keyProgressIncrement=1;isEnabled=seatCount>1;contentDescription="Rotate starting seat";tag="grim-seat-rotation"
         }
         rotation.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
-            override fun onStartTrackingTouch(b:SeekBar){begin()}
+            override fun onStartTrackingTouch(b:SeekBar){}
             override fun onProgressChanged(b:SeekBar,value:Int,fromUser:Boolean){
                 if(!fromUser||value==data.arrangeFirst||seatCount<=1)return
                 begin();data.arrangeFirst=value.coerceIn(0,seatCount-1);changed()
@@ -111,9 +111,9 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
             max=6;progress=(data.arrangeSpacing-70)/5;keyProgressIncrement=1;contentDescription="Seat spacing, 70 to 100 percent"
         }
         spacing.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
-            override fun onStartTrackingTouch(b:SeekBar){begin()}
+            override fun onStartTrackingTouch(b:SeekBar){}
             override fun onProgressChanged(b:SeekBar,value:Int,fromUser:Boolean){
-                if(!fromUser)return
+                if(!fromUser||data.arrangeSpacing==70+value*5)return
                 begin();data.arrangeSpacing=70+value*5;changed()
                 if(!b.isPressed)finishArrangementGesture()
             }
@@ -145,6 +145,8 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
         }
         private var handleX=0f
         private var handleY=0f
+        private var rotationX=0f
+        private var rotationY=0f
         private var downX=0f
         private var downY=0f
         private var initialX=100
@@ -154,10 +156,11 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
         private var sweep=0.0
         private var stretch=false
         private var moved=false
+        private var ownsGesture=false
         private var activePointer=-1
         init{
             isFocusable=true;isClickable=true
-            contentDescription="Visual arrangement editor. Swipe around seats to change first seat, drag bottom right handle to stretch. Arrow controls also move the first seat."
+            contentDescription="Visual arrangement editor. Drag the top-left rotation grip or use the rotation slider. Drag the bottom-right stretch grip to resize. Swipe elsewhere to scroll."
             setBackground(h.bg(MainActivity.PANEL,MainActivity.LINE,12f))
         }
         override fun onDraw(canvas:Canvas){
@@ -199,6 +202,17 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
             val sy=(rect.height()/2-h.dp(9f))*data.arrangeStretchY/100f
             outline.set(rect.centerX()-sx,rect.centerY()-sy,rect.centerX()+sx,rect.centerY()+sy)
             handleX=outline.right;handleY=outline.bottom
+            rotationX=outline.left;rotationY=outline.top
+            // Deliberately separate the two grips from the seat preview itself.
+            // A normal scroll starting anywhere else is never an arrangement edit.
+            val rr=h.dp(13f).toFloat();val ring=h.dp(7f).toFloat()
+            paint.style=Paint.Style.FILL;paint.color=MainActivity.PANEL
+            canvas.drawCircle(rotationX,rotationY,rr,paint)
+            paint.style=Paint.Style.STROKE;paint.strokeWidth=h.dp(2f).toFloat();paint.color=MainActivity.GOLD
+            canvas.drawCircle(rotationX,rotationY,rr,paint)
+            canvas.drawArc(rotationX-ring,rotationY-ring,rotationX+ring,rotationY+ring,35f,285f,false,paint)
+            val ax=rotationX+ring*.766f;val ay=rotationY-ring*.643f
+            canvas.drawLine(ax,ay,ax-h.dp(4f),ay,paint);canvas.drawLine(ax,ay,ax,ay-h.dp(4f),paint)
             paint.style=Paint.Style.STROKE;paint.strokeWidth=h.dp(1f).toFloat();paint.color=MainActivity.GOLD
             val r=h.dp(10f).toFloat()
             canvas.drawLine(handleX-r,handleY,handleX,handleY,paint);canvas.drawLine(handleX,handleY-r,handleX,handleY,paint)
@@ -209,7 +223,17 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
             canvas.drawLine(handleX+r*.2f,handleY-r*.55f,handleX+r*.55f,handleY-r*.55f,paint);canvas.drawLine(handleX+r*.55f,handleY-r*.55f,handleX+r*.55f,handleY-r*.2f,paint)
         }
         override fun onTouchEvent(e:MotionEvent):Boolean{
-            if(e.actionMasked==MotionEvent.ACTION_DOWN)activePointer=e.getPointerId(0)
+            if(e.actionMasked==MotionEvent.ACTION_DOWN){
+                // Only visible grips may take gesture ownership. All other touches
+                // return false immediately so the surrounding scroller handles them.
+                val x=e.x;val y=e.y;val hit=h.dp(24f)
+                val resize=hypot((x-handleX).toDouble(),(y-handleY).toDouble())
+                val rotate=hypot((x-rotationX).toDouble(),(y-rotationY).toDouble())
+                stretch=resize<=hit&&resize<=rotate
+                ownsGesture=rect.width()>0f&&(stretch||seatCount>1&&rotate<=hit)
+                if(!ownsGesture)return false
+                activePointer=e.getPointerId(0)
+            }else if(!ownsGesture)return false
             val pointer=e.findPointerIndex(activePointer)
             if(e.actionMasked==MotionEvent.ACTION_MOVE&&pointer<0)return true
             val at=if(pointer>=0)pointer else 0
@@ -221,27 +245,29 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
                     parent?.requestDisallowInterceptTouchEvent(true)
                     downX=ex;downY=ey;initialX=data.arrangeStretchX;initialY=data.arrangeStretchY
                     initialFirst=data.arrangeFirst;lastAngle=angle;sweep=0.0;moved=false
-                    stretch=hypot((ex-handleX).toDouble(),(ey-handleY).toDouble())<h.dp(30f)
                     return true
                 }
                 MotionEvent.ACTION_MOVE->{
                     if(!moved&&hypot((ex-downX).toDouble(),(ey-downY).toDouble())<h.dp(5f))return true
-                    if(!moved){begin();moved=true;h.haptic()}
-                    val oldX=data.arrangeStretchX;val oldY=data.arrangeStretchY;val oldFirst=data.arrangeFirst
+                    var nextX=data.arrangeStretchX;var nextY=data.arrangeStretchY;var nextFirst=data.arrangeFirst
                     if(stretch){
-                        data.arrangeStretchX=(initialX+(ex-downX)/maxOf(1f,rect.width()*.5f)*100).roundToInt().coerceIn(60,100)
-                        data.arrangeStretchY=(initialY+(ey-downY)/maxOf(1f,rect.height()*.5f)*100).roundToInt().coerceIn(60,100)
+                        nextX=(initialX+(ex-downX)/maxOf(1f,rect.width()*.5f)*100).roundToInt().coerceIn(60,100)
+                        nextY=(initialY+(ey-downY)/maxOf(1f,rect.height()*.5f)*100).roundToInt().coerceIn(60,100)
                     }else{
                         var delta=angle-lastAngle
                         if(delta>Math.PI)delta-=2*Math.PI
                         if(delta< -Math.PI)delta+=2*Math.PI
                         sweep+=delta;lastAngle=angle
-                        data.arrangeFirst=Math.floorMod(initialFirst+(sweep*seatCount/(2*Math.PI)).roundToInt(),seatCount)
+                        nextFirst=Math.floorMod(initialFirst+(sweep*seatCount/(2*Math.PI)).roundToInt(),seatCount)
                     }
-                    if(oldX!=data.arrangeStretchX||oldY!=data.arrangeStretchY||oldFirst!=data.arrangeFirst)changed();return true
+                    if(nextX!=data.arrangeStretchX||nextY!=data.arrangeStretchY||nextFirst!=data.arrangeFirst){
+                        if(!moved){begin();moved=true;h.haptic()}
+                        data.arrangeStretchX=nextX;data.arrangeStretchY=nextY;data.arrangeFirst=nextFirst;changed()
+                    }
+                    return true
                 }
-                MotionEvent.ACTION_POINTER_UP->{if(e.getPointerId(e.actionIndex)==activePointer){activePointer=-1;if(moved)finishArrangementGesture();moved=false};return true}
-                MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{activePointer=-1;
+                MotionEvent.ACTION_POINTER_UP->{if(e.getPointerId(e.actionIndex)==activePointer){activePointer=-1;ownsGesture=false;parent?.requestDisallowInterceptTouchEvent(false);if(moved)finishArrangementGesture();moved=false};return true}
+                MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{activePointer=-1;ownsGesture=false;
                     parent?.requestDisallowInterceptTouchEvent(false)
                     if(moved)finishArrangementGesture()else if(e.actionMasked==MotionEvent.ACTION_UP)performClick()
                     return true

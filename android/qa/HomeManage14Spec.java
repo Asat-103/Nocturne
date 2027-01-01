@@ -20,7 +20,7 @@ public class HomeManage14Spec {
  @Before public void begin(){
   for(String pref:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))
     RuntimeEnvironment.getApplication().getSharedPreferences(pref,0).edit().clear().commit();
-  RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
+  RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();
   a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;a.currentHomeTab=0;a.showHome();layout();
  }
  @After public void finish(){a.finish();}

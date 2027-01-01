@@ -478,6 +478,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         NightOrderPreferences.mount(h,nightPreferences,Runnable{})
         add(body,nightPreferences,gap=10)
         add(body,ReminderGutterSettings.card(h),gap=10)
+        add(body,PlayerRadialMenu.settingsCard(h),gap=10)
         InteractionPreferences.mount(h,body)
     }
     fun data(){
@@ -496,11 +497,11 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     }
     fun about(){
         val help=card();headingText(help,"Help");rowTile(help,"book-open","Personalize Nocturne","Mode, colour, community and tabs",Runnable{FirstRunHelp.replay(h)},true);h.actionDivider(help)
-        rowTile(help,"book-open","App tour","Learn gestures and shortcuts",Runnable{FirstRunHelp.replayTour(h)},true);h.actionDivider(help)
+        toggle(help,"Contextual hints",FirstRunHelp.hintsEnabled(h)){FirstRunHelp.setHintsEnabled(h,it)};h.actionDivider(help)
         rowTile(help,"rotate-cw","Reset hints","Show first-use hints again",Runnable{FirstRunHelp.reset(h)},true);add(body,help,gap=10)
         add(body,h.title(h.appVersionLabel(),17f).apply{h.fitTwoLines(this,12f,17f)},50,10)
-        readableActionGroup(body,"Acknowledgements",Array(5){"external-link"},arrayOf("Pocket Grimoire","BotC Scripts","The Pandemonium Institute","Logo artwork · Micaela Dawn","Texture · John Forster (MIT)"),arrayOf(
-            Runnable{h.openSite("https://www.pocketgrimoire.co.uk/")},Runnable{h.openSite("https://www.botcscripts.com/")},Runnable{h.openSite("https://bloodontheclocktower.com/")},Runnable{h.openSite("https://www.micaeladawn.com/")},Runnable{h.openSite("https://github.com/JohnForster/botc-icon-generator")}))
+        readableActionGroup(body,"Acknowledgements",Array(6){"external-link"},arrayOf("Pocket Grimoire","BotC Scripts","The Pandemonium Institute","Logo artwork · Micaela Dawn","Texture · John Forster (MIT)","Devil mask · Delapouite (CC BY 3.0)"),arrayOf(
+            Runnable{h.openSite("https://www.pocketgrimoire.co.uk/")},Runnable{h.openSite("https://www.botcscripts.com/")},Runnable{h.openSite("https://bloodontheclocktower.com/")},Runnable{h.openSite("https://www.micaeladawn.com/")},Runnable{h.openSite("https://github.com/JohnForster/botc-icon-generator")},Runnable{h.openSite("https://game-icons.net/1x1/delapouite/devil-mask.html")}))
         rowTile("file-text","Town · source & licenses","Read the corresponding source notice",Runnable(h::townLicenses))
     }
 }

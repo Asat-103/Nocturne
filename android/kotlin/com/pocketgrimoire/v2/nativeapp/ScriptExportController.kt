@@ -152,7 +152,7 @@ internal object ScriptExportController {
                 val output = filename + selected.suffix() + ".pdf"
                 ScriptTools.IO.execute {
                     try {
-                        val bytes = pdfDocument(activity, roles, metadata, selected.theme, selected.style, selected.print())
+                        val bytes = ScriptSheetPdf.render(activity, roles, metadata, selected)
                         activity.runOnUiThread {
                             if (container.isAttachedToWindow) {
                                 pdf.isEnabled = true
@@ -238,7 +238,7 @@ internal object ScriptExportController {
         val metadata = GrimoireData.cloneObj(ScriptExportCodec.meta(snapshot))
         ScriptTools.IO.execute {
             try {
-                val pages = ScriptSheetPdf.preview(activity, roles, metadata, options.theme, options.style, options.print())
+                val pages = ScriptSheetPdf.preview(activity, roles, metadata, options)
                 activity.runOnUiThread {
                     if (window.showing()) {
                         if (pages.isEmpty()) status.text = "No sheet to display."
