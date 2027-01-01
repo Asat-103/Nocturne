@@ -74,6 +74,6 @@ public class StationaryChrome25Spec extends Visual {
     Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600));Assert.assertFalse(a.hasActiveSheet());a.finish();
   }
   @Test public void badgeIsVisibleAndMovesWithWordmark()throws Exception{
-    MainActivity a=launch("dark",100);View root=surf(a);View badge=tagged(root,"release-stage-chip"),word=tagged(root,"home-wordmark");Assert.assertTrue(badge instanceof TextView);Assert.assertEquals("Alpha",((TextView)badge).getText().toString());Assert.assertTrue(badge.isShown());Assert.assertTrue(badge.getWidth()>0&&badge.getHeight()>0);View subtitle=byText(root,"An Unofficial Grimoire App");Assert.assertNotNull(subtitle);Assert.assertTrue("Badge and subtitle must not overlap",bounds(badge).bottom<=bounds(subtitle).top);snap(a,"alpha-stage-home");a.finish();
+    MainActivity a=launch("dark",100);View root=surf(a);View badge=tagged(root,"release-stage-chip"),word=tagged(root,"home-wordmark");Assert.assertTrue(badge instanceof TextView);Assert.assertEquals("Beta",((TextView)badge).getText().toString());Assert.assertTrue(badge.isShown());Assert.assertTrue(badge.getWidth()>0&&badge.getHeight()>0);View subtitle=byText(root,"An Unofficial Grimoire App");Assert.assertNotNull(subtitle);Assert.assertTrue("Badge and subtitle must not overlap",bounds(badge).bottom<=bounds(subtitle).top);snap(a,"beta-stage-home");a.finish();
   }
 }

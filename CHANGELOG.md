@@ -12,7 +12,7 @@ Back up your games and preferences before updating. APKs signed with the same in
 - Show Character keeps the character picker open behind the private reveal. Closing the reveal restores the same selection interface without returning to Info.
 - Refined Minion and open-hand artwork; updated grasping hand and spiral question motif from supplied references. Artwork credits and redistribution status are documented.
 
-This is a beta prerelease for wider testing, not a stable release. Refer to the integrated verification report for tested devices, remaining limitations and asset provenance.
+This is a beta prerelease for wider testing, not a stable release. [Integrated verification report](android/qa/BETA01-INTEGRATED-RESULT.md): 66 final native regressions passed and more than 16 minutes of installed-emulator testing across six sizes. Wider physical-device and artwork-rights checks remain open.
 
 ## 9.0.0 Alpha 30: Storyteller workflow and copy polish
 

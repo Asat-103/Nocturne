@@ -10,6 +10,8 @@ p.add_argument("--adb",required=True)
 p.add_argument("--output",required=True,type=Path)
 p.add_argument("--seconds",type=int,default=1200)
 p.add_argument("--skip-homebrew-enable",action="store_true")
+p.add_argument("--only",choices=["more","scripts","glossary","setup","keyboard"])
+p.add_argument("--viewport",default="411x820",help="Size in dp for a focused follow-up")
 a=p.parse_args()
 out=a.output;out.mkdir(parents=True,exist_ok=True)
 pkg="com.pocketgrimoire.nativegrimoire"
@@ -98,6 +100,19 @@ def more():
   time.sleep(.8);t=dump()
   if find(t,"Token size, 20 to 160 percent") is None and find(t,"Close Grimoire tools") is None:
    tap("^More$");t=dump()
+ # On short displays the first screenful ends at the table reference.
+ # Scroll the mounted More panel, not the Grimoire board.
+ t=dump()
+ for _ in range(3):
+  if find(t,"Token size, 20 to 160 percent") is not None:break
+  close=find(t,"Close Grimoire tools")
+  if close is None:break
+  screens=[n for n in nodes(t) if n.get("class")=="android.widget.ScrollView"]
+  if not screens:break
+  cx=bounds(close)[0]
+  candidates=[n for n in screens if bounds(n)[0]<cx+150 and bounds(n)[2]>=cx]
+  scroll=max(candidates or screens,key=lambda n:(bounds(n)[2]-bounds(n)[0])*(bounds(n)[3]-bounds(n)[1]))
+  x0,y0,x1,y1=bounds(scroll);x=(x0+x1)//2;swipe(x,y1-18,x,y0+(y1-y0)//4,450);t=dump()
  t=require("Token size, 20 to 160 percent","Scale slider missing")
  n=find(t,"Token size, 20 to 160 percent")
  b=bounds(n);y=(b[1]+b[3])//2;x0=b[0]+int((b[2]-b[0])*.09);x1=b[2]-int((b[2]-b[0])*.09);xm=(b[0]+b[2])//2
@@ -138,7 +153,7 @@ def grimoire_gestures():
 def glossary():
  home();tap("^Glossary$");t=require("Character view:","Glossary view control missing")
  shot("glossary-before")
- for mode in ("Two Columns","Icons","Single Column"):
+ for mode in ("Two Columns","Icons","Single Column","Tiles"):
   tap("Character view:")
   tap("^"+mode+"$",True);back()
   require("Character view:","View toggle lost glossary")
@@ -182,11 +197,11 @@ def scripts():
    tapnode(row);deadline=time.monotonic()+20
    while time.monotonic()<deadline:
     t=dump()
-    if find(t,"Use Script|Script reference|Close Script"):break
-    if find(t,"export unavailable"):break
+    if find(t,"Use Script|Close Script") is not None:break
+    if find(t,"export unavailable") is not None:break
    shot("homebrew-detail")
    back();t=dump()
-   if find(t,"Loading export"):raise RuntimeError("Obsolete Homebrew loading panel returned")
+   if find(t,"Loading export") is not None:raise RuntimeError("Obsolete Homebrew loading panel returned")
    require("Script view:","Homebrew close did not return to the directory")
 def settings():
  home();tap("^Settings$");shot("settings")
@@ -205,6 +220,13 @@ def setup():
  # Only continue through explicitly named safe buttons in this disposable test.
  if tap("^Continue$|^Start New Game$|^Archive & Start New$|^Archive and Start New$",True):shot("setup")
  else:back()
+def keyboard():
+ grim()
+ if not tap("Open Notes drawer|^Notes$",True):raise RuntimeError("Notes affordance missing")
+ t=dump();n=next((n for n in nodes(t) if n.get("class")=="android.widget.EditText"),None)
+ if n is None:raise RuntimeError("Notes editor missing")
+ tapnode(n);shell("input","text","Beta%stest%snote");checks["actions"]+=1;time.sleep(.8);shot("notes-keyboard")
+ back();shot("notes-keyboard-dismissed");back()
 def viewport(w,h):
  shell("wm","size",f"{w*2}x{h*2}")
  shell("wm","density","320")
@@ -222,6 +244,12 @@ groups=[("reveal",reveal),("scale and More",more),("cover/night/notes",pull),("h
         ("glossary",glossary),("script views",scripts),("settings and Back",settings),("Town",town)]
 log("BEGIN actual installed APK exercise")
 log(shell("dumpsys","package",pkg).split("versionName=")[1].splitlines()[0])
+if a.only:
+ w,h=map(int,a.viewport.lower().split("x"));viewport(w,h)
+ f={"more":more,"scripts":scripts,"glossary":glossary,"setup":setup,"keyboard":keyboard}[a.only]
+ check(f"{w}x{h} focused {a.only}",f)
+ log(f"END focused exercise after {time.monotonic()-start:.1f}s; {checks}")
+ (out/"progress.json").write_text(json.dumps({**checks,"elapsed":round(time.monotonic()-start,1),"finished":True},indent=2));sys.exit(0 if checks["fail"]==0 else 1)
 if not a.skip_homebrew_enable:viewport(411,820);check("enable Homebrew discovery",enable_homebrew)
 while time.monotonic()-start<a.seconds or rounds<len(layouts):
  w,h=layouts[rounds%len(layouts)];viewport(w,h);lab=f"{w}x{h}"
