@@ -1,0 +1,317 @@
+package com.pocketgrimoire.v2.nativeapp
+
+import android.graphics.*
+import android.graphics.drawable.*
+import android.os.Build
+import android.os.Bundle
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.style.ImageSpan
+import android.view.*
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+
+/** Native pull handles and panel clipping keep the mating edge inside the gold canvas. */
+internal class PullPanelSurface(private val h:MainActivity) {
+    private fun dp(n:Int)=h.dp(n.toFloat())
+    private fun MainActivity.bg(fill:Int,stroke:Int,radius:Int)=bg(fill,stroke,radius.toFloat())
+    fun tab(label:String,on:Runnable):TextView {
+        val t=h.pill("",false,on);t.background=tabSurface(label,false);t.setPadding(dp(6),dp(5),dp(6),dp(5));decorate(t,label,false)
+        if(h.physicalFolder(label)) h.bindFolderHandle(t,label,on) else bindLauncher(t,label)
+        if(label=="Undo") { t.isEnabled=h.data.canUndoBoard();t.alpha=if(t.isEnabled) 1f else .48f }
+        h.reserveTabEdge(t)
+        t.accessibilityDelegate=object:View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(v:View,n:AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(v,n)
+                val labels=arrayOf("Move to right edge","Move to left edge","Move to top edge","Move to bottom edge")
+                for(e in labels.indices) n.addAction(AccessibilityNodeInfo.AccessibilityAction(0x1022000+e,labels[e]))
+            }
+            override fun performAccessibilityAction(v:View,action:Int,b:Bundle?):Boolean {
+                val e=action-0x1022000
+                if(e in 0..3 && h.currentFolder()==null && !h.hasActiveSheet()) {
+                    val anchor=FourEdgePacking.anchor(h.uiPersonalization.pullPositions().getOrDefault(label,500));val positions=LinkedHashMap(h.uiPersonalization.pullPositions());positions[label]=FourEdgePacking.pack(e,anchor)
+                    h.uiPersonalization.applyPullLayout(h.uiPersonalization.pullOrder(),positions,true);h.markPullUsed();h.refreshPullSlots(true);h.board?.requestLayout();return true
+                }
+                return super.performAccessibilityAction(v,action,b)
+            }
+        };return t
+    }
+    fun bindLauncher(v:View,label:String) {
+        v.setOnTouchListener(object:View.OnTouchListener {
+            var x=0f;var y=0f;var moving=false;var hold:Runnable?=null
+            override fun onTouch(t:View,e:MotionEvent):Boolean {
+                when(e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        x=e.rawX;y=e.rawY;moving=false
+                        hold=Runnable { if(h.currentFolder()==null && !h.hasActiveSheet()) { h.markPullUsed();moving=true;h.haptic();t.scaleX=.94f;t.scaleY=.94f;t.parent.requestDisallowInterceptTouchEvent(true);h.showPullHint(label,x,y) } }
+                        t.postDelayed(hold,450)
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        if(moving) h.previewPullTab(label,e.rawX,e.rawY)
+                        else if(hold!=null && kotlin.math.hypot(e.rawX-x,e.rawY-y)>dp(8)) { t.removeCallbacks(hold);hold=null }
+                    }
+                    MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL -> {
+                        hold?.let { t.removeCallbacks(it) };t.parent.requestDisallowInterceptTouchEvent(false);t.scaleX=1f;t.scaleY=1f
+                        if(moving) {
+                            if(e.actionMasked==MotionEvent.ACTION_UP) h.movePullTab(label,e.rawX,e.rawY) else { h.clearPullHint();h.refreshPullSlots(true) }
+                        } else if(e.actionMasked==MotionEvent.ACTION_UP && kotlin.math.hypot(e.rawX-x,e.rawY-y)<dp(12)) t.performClick()
+                    }
+                };return true
+            }
+        })
+    }
+    fun popClose(close:TextView?,label:String,show:Boolean) {
+        if(close==null || show==(close.visibility==View.VISIBLE)) return
+        close.animate().cancel();close.visibility=if(show) View.VISIBLE else View.INVISIBLE;close.importantForAccessibility=if(show) View.IMPORTANT_FOR_ACCESSIBILITY_YES else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        close.isClickable=show;close.isFocusable=show;if(!show) return
+        close.text="";IconGlyph.apply(close,h.edgeArrow(label,true),TEXT,20,false);close.background=h.folderCloseSurface();close.contentDescription="Close "+h.quickToolLabel(label);close.elevation=dp(2).toFloat()
+        if(!h.data.reduceMotion) { close.scaleX=.76f;close.scaleY=.76f;close.alpha=0f;close.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(145).start() }
+        else { close.scaleX=1f;close.scaleY=1f;close.alpha=1f }
+    }
+    fun tabSurface(label:String,active:Boolean):Drawable {
+        val surface=h.bg(if(active) PANEL else ((PANEL and 0xffffff) or 0x9a000000.toInt()),LINE,10)
+        val r=h.dp(h.corner(10f)).toFloat()
+        surface.cornerRadii=when(h.edgeFor(label)) {
+            FourEdgePacking.RIGHT->floatArrayOf(r,r,0f,0f,0f,0f,r,r)
+            FourEdgePacking.LEFT->floatArrayOf(0f,0f,r,r,r,r,0f,0f)
+            FourEdgePacking.TOP->floatArrayOf(0f,0f,0f,0f,r,r,r,r)
+            else->floatArrayOf(r,r,r,r,0f,0f,0f,0f)
+        };return surface
+    }
+    fun stackGlyph(view:TextView,label:String) {
+        val main=IconGlyph.drawable(h,h.folderGlyph(label),TEXT,18) ?: return
+        val arrow=IconGlyph.drawable(h,h.edgeArrow(label,false),GOLD,12) ?: return
+        val side=h.edgeFor(label);val mw=main.bounds.width();val mh=main.bounds.height();val aw=arrow.bounds.width();val ah=arrow.bounds.height();val gap=dp(2)
+        val row=FourEdgePacking.vertical(side);val arrowFirst=side==FourEdgePacking.RIGHT || side==FourEdgePacking.BOTTOM
+        val width=if(row) mw+aw+gap else maxOf(mw,aw);val height=if(row) maxOf(mh,ah) else mh+ah+gap
+        val stack=object:Drawable() {
+            override fun draw(c:Canvas) {
+                val b=bounds;val mx=b.left+(if(row) if(arrowFirst) aw+gap else 0 else (b.width()-mw)/2)
+                val my=b.top+(if(row) (b.height()-mh)/2 else if(arrowFirst) ah+gap else 0)
+                main.setBounds(mx,my,mx+mw,my+mh);main.draw(c)
+                val ax=b.left+(if(row) if(arrowFirst) 0 else mw+gap else (b.width()-aw)/2)
+                val ay=b.top+(if(row) (b.height()-ah)/2 else if(arrowFirst) 0 else mh+gap)
+                arrow.setBounds(ax,ay,ax+aw,ay+ah);arrow.draw(c)
+            }
+            override fun setAlpha(a:Int){main.alpha=a;arrow.alpha=a}
+            override fun setColorFilter(f:ColorFilter?){main.colorFilter=f;arrow.colorFilter=f}
+            override fun getOpacity()=PixelFormat.TRANSLUCENT
+        }
+        stack.setBounds(0,0,width,height);val mark=SpannableString("?");mark.setSpan(ImageSpan(stack,ImageSpan.ALIGN_CENTER),0,1,Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        view.setCompoundDrawables(null,null,null,null);view.includeFontPadding=false;view.text=mark;view.gravity=Gravity.CENTER
+    }
+    fun decorate(t:TextView?,label:String,open:Boolean) {
+        if(t==null) return
+        if(t.isSelected!=open) { t.isSelected=open;t.background=if(open) h.folderCloseSurface() else tabSurface(label,false) }
+        t.text="";if(open) IconGlyph.apply(t,h.edgeArrow(label,true),TEXT,20,false) else stackGlyph(t,label)
+        t.contentDescription=(if(open) "Close " else "Open ")+h.quickToolLabel(label)+(if(h.physicalFolder(label)) " drawer" else " panel")
+    }
+    private fun coverSettled():Boolean {
+        if(!h.data.covered || h.board==null || h.board.visibility==View.VISIBLE || h.folderDragActive || h.coverDrawer==null) return false
+        val moving=h.movingFolder(h.coverDrawer) ?: return false
+        return kotlin.math.abs(moving.translationX)<1f && kotlin.math.abs(moving.translationY)<1f
+    }
+    fun joinedSurface(label:String,joinWidth:Int):Drawable {
+        val opaquePanel=PANEL or 0xff000000.toInt();val stock=h.MaterialSurface(opaquePanel,opaquePanel,0f);stock.setColor(opaquePanel)
+        return object:Drawable() {
+            val outline=Paint(Paint.ANTI_ALIAS_FLAG);val panel=Path();val flap=Path()
+            override fun draw(c:Canvas) {
+                val b=bounds;val l=b.left.toFloat();val t=b.top.toFloat();val r=b.right.toFloat();val bot=b.bottom.toFloat();val half=maxOf(.5f,dp(1)*.5f)
+                val radius=h.dp(h.corner(16f)).toFloat();val tabRadius=h.dp(h.corner(10f)).toFloat()
+                val e=h.edgeFor(label);val q=h.edgeSlots[label]
+                val join=if(q==null) 0f else minOf(joinWidth.toFloat(),minOf(b.width(),b.height())*.45f)
+                val cross=if(q==null) 0f else maxOf(0,minOf((if(FourEdgePacking.vertical(e)) b.height() else b.width())-q.size,if(FourEdgePacking.vertical(e)) q.y else q.x)).toFloat()
+                val extent=q?.size?.toFloat() ?: join
+                panel.reset();flap.reset();val body=RectF(l+half,t+half,r-half,bot-half);val tab=RectF()
+                if(label=="Cover" && coverSettled()) { stock.bounds=b;stock.draw(c);return }
+                if(join>0) {
+                    when(e) {
+                        FourEdgePacking.RIGHT->{body.left+=join;tab.set(l+half,t+cross+half,body.left+radius+dp(2),t+cross+extent-half)}
+                        FourEdgePacking.LEFT->{body.right-=join;tab.set(body.right-radius-dp(2),t+cross+half,r-half,t+cross+extent-half)}
+                        FourEdgePacking.BOTTOM->{body.top+=join;tab.set(l+cross+half,t+half,l+cross+extent-half,body.top+radius+dp(2))}
+                        else->{body.bottom-=join;tab.set(l+cross+half,body.bottom-radius-dp(2),l+cross+extent-half,bot-half)}
+                    };flap.addRoundRect(tab,tabRadius,tabRadius,Path.Direction.CW)
+                }
+                panel.addRoundRect(body,radius,radius,Path.Direction.CW);if(join>0) panel.op(flap,Path.Op.UNION)
+                c.save();c.clipPath(panel);stock.bounds=b;stock.draw(c);c.restore();outline.color=LINE;outline.style=Paint.Style.STROKE;outline.strokeWidth=maxOf(1,dp(1)).toFloat();c.drawPath(panel,outline)
+            }
+            override fun setAlpha(a:Int){stock.alpha=a;outline.alpha=a;invalidateSelf()}
+            override fun setColorFilter(f:ColorFilter?){stock.colorFilter=f;invalidateSelf()}
+            override fun getOpacity()=PixelFormat.TRANSLUCENT
+        }
+    }
+    fun mount(label:String,drawer:LinearLayout,dragClose:Runnable?):FrameLayout {
+        PanelScrollbars.applyTree(drawer)
+        if(h.adaptiveGrim() && label!="Cover") {
+            h.focusGrimInspector(true);h.cancelClosingFolder(label);val viewport=FrameLayout(h);viewport.tag=label;viewport.background=h.bg(SURFACE,0,14);viewport.clipChildren=true
+            val body=FrameLayout(h);drawer.setPadding(dp(10),dp(8),dp(10),dp(10));body.addView(drawer,FrameLayout.LayoutParams(-1,-1));viewport.addView(body,FrameLayout.LayoutParams(-1,-1));h.grimPhysicalPane().addView(viewport,FrameLayout.LayoutParams(-1,-1))
+            if(!h.data.reduceMotion) { viewport.alpha=1f;viewport.translationY=dp(8).toFloat();viewport.animate().translationY(0f).setDuration(140).start() };return viewport
+        }
+        if(h.adaptiveGrim() && label=="Cover") {
+            h.cancelClosingFolder(label);val viewport=FrameLayout(h);viewport.tag=label;viewport.clipChildren=true;h.clipCanvasCorners(viewport)
+            val body=FrameLayout(h);body.setBackgroundColor(PANEL or 0xff000000.toInt());body.addView(drawer,FrameLayout.LayoutParams(-1,-1));viewport.addView(body,FrameLayout.LayoutParams(-1,-1))
+            val f=FrameLayout.LayoutParams(-1,-1,Gravity.TOP or Gravity.LEFT);f.setMargins(h.canvasLeft(),h.canvasTop(),h.canvasRight(),h.canvasBottom());h.boardFrame.addView(viewport,f);viewport.elevation=dp(2).toFloat();return viewport
+        }
+        h.cancelClosingFolder(label)
+        val viewport=object:FrameLayout(h) {
+            val cap=Path()
+            override fun dispatchDraw(c:Canvas) { val save=c.save();c.clipRect(0,0,width,height);h.clipToGrimCanvas(c,this,cap);super.dispatchDraw(c);c.restoreToCount(save) }
+        }
+        viewport.tag=label;viewport.clipChildren=true;viewport.clipToPadding=true
+        val e=h.edgeFor(label);val w=h.pullRailWidth();val height=h.pullRailHeight();val reserve=if(h.edgeSlots.containsKey(label)) h.pullExtent() else 0
+        val vertical=FourEdgePacking.vertical(e);val full=label=="Cover" || h.compactHorizontalNight(label);val gutter=h.closeClearance(label)
+        val panelW=if(full || !vertical) w else minOf(dp(440)+gutter,w);val panelH=height
+        if(full) h.clipCanvasCorners(viewport)
+        val body=FrameLayout(h);body.background=joinedSurface(label,reserve)
+        val bodyFrame=FrameLayout.LayoutParams(if(full && vertical) panelW+reserve else -1,if(full && !vertical) panelH+reserve else -1,Gravity.TOP or Gravity.LEFT)
+        if(full && e==FourEdgePacking.RIGHT) bodyFrame.leftMargin=-reserve;if(full && e==FourEdgePacking.BOTTOM) bodyFrame.topMargin=-reserve
+        viewport.addView(body,bodyFrame)
+        drawer.setPadding(dp(10)+(if(e==FourEdgePacking.RIGHT) reserve else if(e==FourEdgePacking.LEFT) gutter else 0),dp(8)+(if(e==FourEdgePacking.BOTTOM) reserve else if(e==FourEdgePacking.TOP) gutter else 0),dp(10)+(if(e==FourEdgePacking.LEFT) reserve else if(e==FourEdgePacking.RIGHT) gutter else 0),dp(8)+(if(e==FourEdgePacking.TOP) reserve else if(e==FourEdgePacking.BOTTOM) gutter else 0))
+        body.addView(drawer,FrameLayout.LayoutParams(-1,-1));h.boardFrame.addView(viewport,h.canvasPanelFrame(e,panelW,panelH));viewport.elevation=dp(2).toFloat()
+        viewport.addOnLayoutChangeListener { _,_,_,_,_,_,_,_,_->if(viewport.width>0) h.updatePullOcclusion() };return viewport
+    }
+    fun refreshDockSelection() {
+        if(!h.adaptiveGrim()) return
+        val sheet=h.hasActiveSheet()
+        for((key,button) in h.grimDockTools) {
+            val selected=when(key) {
+                "Night"->h.nightDrawer!=null && !sheet
+                "Notes"->h.notesDrawer!=null && !sheet
+                "Show"->sheet && (h.dockTool=="Info" || h.activePage?.caption=="Info")
+                "More"->sheet && h.dockTool=="More"
+                "Script"->sheet && h.dockTool=="Script"
+                else->false
+            }
+            if(selected==button.isSelected) continue
+            button.isSelected=selected;val ink=if(selected) ON_ACCENT else TEXT;button.setTextColor(ink);button.background=h.bg(if(selected) GOLD else RAISED,0,11)
+            button.setCompoundDrawablesWithIntrinsicBounds(null,IconGlyph.drawable(h,h.quickToolIcon(key),ink,24),null,null)
+        }
+    }
+    fun refreshFolders() {
+        h.refreshGrimInspector();refreshDockSelection();h.syncFolder(h.nightTab,h.nightClose,"Night",h.nightDrawer,false);h.syncFolder(h.notesTab,h.notesClose,"Notes",h.notesDrawer,false);h.syncFolder(h.coverTab,h.coverClose,"Cover",h.coverDrawer,true)
+        for((id,t) in h.extraPullTabs) { if(h.addStrip!=null && h.addStripPull && id=="Add") continue;decorate(t,id,h.activePage?.edgePullKey==id) }
+        h.folderRail?.let { rail->val pullLayer=h.dockSurface!=null && h.activePage?.edgePullKey!=null;rail.elevation=if(pullLayer) h.dockSurface.elevation+dp(1) else dp(3).toFloat();rail.bringToFront() }
+        h.dockSurface?.bringToFront();h.dockTabs?.bringToFront()
+        h.folderRail?.let { rail->if(rail.width>0) updateOcclusion();rail.post { if(h.folderRail===rail) updateOcclusion() } };h.updateBackRegistration()
+    }
+    fun updateOcclusion() {
+        val railView=h.folderRail ?: return
+        if(h.adaptiveGrim() && h.coverDrawer==null && !h.closingFolders.containsKey("Cover")) {
+            for(id in h.visiblePullOrder()) {
+                val tab=h.tabFor(id) ?: continue;val q=h.edgeSlots[id] ?: continue
+                if(h.movingPullHint==null) { tab.x=q.x.toFloat();tab.y=q.y.toFloat();if(tab.background==null) tab.background=tabSurface(id,false) }
+                tab.visibility=View.VISIBLE;tab.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO;popClose(h.closeFor(id),id,false)
+            };return
+        }
+        var active=if(h.adaptiveGrim()) if(h.coverDrawer!=null || h.closingFolders.containsKey("Cover")) "Cover" else null else h.activePage?.edgePullKey
+        if(active==null) active=h.currentFolder()
+        var closing=false
+        if(active==null && h.closingFolders.isNotEmpty()) { active=h.closingFolders.keys.first();closing=true }
+        val regular=!h.adaptiveGrim() && h.dockSurface!=null && h.activePage!=null && h.activePage.edgePullKey==null
+        if(regular) active=null
+        var panel=if(!h.adaptiveGrim() && h.activePage!=null && h.dockSurface!=null) h.dockSurface else if(active==null) null else h.folderFor(active)
+        if(panel==null && active!=null) { panel=h.closingFolders[active];closing=panel!=null }
+        val face=if(panel===h.dockSurface) panel else h.movingFolder(panel)
+        val panelRect=Rect();val rail=IntArray(2);railView.getLocationOnScreen(rail);val canvas=Rect(rail[0],rail[1],rail[0]+h.pullRailWidth(),rail[1]+h.pullRailHeight())
+        if(face!=null && (face.width<=0 || face.height<=0)) return
+        if(face!=null) { val loc=IntArray(2);face.getLocationOnScreen(loc);panelRect.set(loc[0],loc[1],loc[0]+face.width,loc[1]+face.height) }
+        for(id in h.visiblePullOrder()) {
+            val tab=h.tabFor(id) ?: continue;val pop=h.closeFor(id);val q=h.edgeSlots[id] ?: continue
+            var x=q.x;var y=q.y;var show:Boolean
+            if(id==active && face!=null) {
+                when(q.side) { FourEdgePacking.RIGHT->x=panelRect.left-rail[0];FourEdgePacking.LEFT->x=panelRect.right-rail[0]-q.size;FourEdgePacking.BOTTOM->y=panelRect.top-rail[1];else->y=panelRect.bottom-rail[1]-q.size }
+                tab.x=x.toFloat();tab.y=y.toFloat();if(tab.background!=null) tab.background=null;tab.alpha=1f
+                val flap=Rect(rail[0]+x,rail[1]+y,rail[0]+x+q.size,rail[1]+y+q.size);show=h.folderDragActive || Rect.intersects(canvas,flap)
+                val offset=kotlin.math.abs(if(h.edgeVertical(id)) face.translationX else face.translationY)
+                if(id=="Cover" && !h.folderDragActive && (h.board!=null && h.board.visibility!=View.VISIBLE || offset<1)) show=false
+                if(h.compactHorizontalSheet(id) && !h.folderDragActive && kotlin.math.abs(face.translationY)<1) show=false
+                if(show && railView.getChildAt(railView.childCount-1)!==tab && tab.elevation<dp(1)) tab.elevation=dp(1).toFloat()
+                val ready=!closing && !h.folderDragActive && offset<=maxOf(dp(12).toFloat(),h.folderTravel(id,panel)*.11f)
+                popClose(pop,id,ready)
+            } else {
+                if(h.movingPullHint==null) { if(tab.x!=q.x.toFloat()) tab.x=q.x.toFloat();if(tab.y!=q.y.toFloat()) tab.y=q.y.toFloat();if(tab.background==null) tab.background=tabSurface(id,false) }
+                val pos=Rect(rail[0]+q.x,rail[1]+q.y,rail[0]+q.x+q.size,rail[1]+q.y+q.size)
+                show=(!regular || h.sheetHistory.isEmpty()) && (panel==null || !Rect.intersects(panelRect,pos));popClose(pop,id,false)
+            }
+            tab.visibility=if(show) View.VISIBLE else View.INVISIBLE;tab.importantForAccessibility=if(show) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        }
+    }
+    fun cancelClosing(label:String) {
+        val closing=h.closingFolders.remove(label) ?: return
+        h.movingFolder(closing)?.animate()?.cancel();(closing.parent as? ViewGroup)?.removeView(closing)
+        h.tabFor(label)?.let { it.animate().cancel();it.alpha=1f;it.scaleX=1f;it.scaleY=1f }
+    }
+    fun close(view:View?,animate:Boolean) {
+        if(view==null || h.boardFrame==null) return
+        val parent=(view.parent as? FrameLayout) ?: h.boardFrame;val label=view.tag.toString()
+        if(label=="Notes") {
+            val input=view.findViewWithTag<View>("storyteller-note-editor")
+            if(input is EditText && input.hasFocus()) {
+                val keyboard=h.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+                keyboard?.hideSoftInputFromWindow(input.windowToken,0);input.clearFocus()
+            }
+        }
+        if(h.isGrimInspectorParent(parent)) {
+            view.animate().cancel();parent.removeView(view);h.closingFolders.remove(label);h.refreshGrimInspector()
+            if(animate && h.grimLayoutPlan?.sliding==true && !h.hasActiveSheet() && h.nightDrawer==null && h.notesDrawer==null) h.focusGrimInspector(false)
+            return
+        }
+        val moving=h.movingFolder(view)
+        if(animate && !h.data.reduceMotion) {
+            h.closingFolders[label]=view;moving.animate().cancel()
+            val travel=h.edgeSign(label)*h.folderTravel(label,view)
+            moving.animate().translationX(if(h.edgeVertical(label)) travel else 0f).translationY(if(h.edgeVertical(label)) 0f else travel).setStartDelay(0).setDuration(220)
+                .setUpdateListener { updateOcclusion() }.withEndAction { parent.removeView(view);if(h.closingFolders[label]===view) h.closingFolders.remove(label);if(h.boardFrame===parent) refreshFolders() }.start()
+        } else { parent.removeView(view);if(h.closingFolders[label]===view) h.closingFolders.remove(label) }
+    }
+    fun toggleCover(animate:Boolean) {
+        val old=h.coverDrawer
+        if(old!=null) {
+            h.coverDrawer=null;h.data.covered=false;h.data.save();h.hideGrimPrivacyOverlay();h.board?.let { it.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES;it.visibility=View.VISIBLE }
+            close(old,animate);h.emptyBoardAction?.visibility=View.VISIBLE;refreshFolders();return
+        };showCover(animate)
+    }
+    fun showCover(animate:Boolean) {
+        val board=h.board ?: return
+        if(h.boardFrame==null || h.coverDrawer!=null) return
+        h.data.covered=true;h.data.save()
+        if(h.adaptiveGrim()) { board.visibility=View.INVISIBLE;board.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
+        val face=GrimCoverArtwork.Face(h);face.gravity=Gravity.CENTER;face.contentDescription="Grimoire cover"
+        val logo=NocturneWordmark(h);logo.tag="cover-wordmark";val caption=h.text("Grimoire Covered",15f,MUTED,false);caption.gravity=Gravity.CENTER
+        val center=object:FrameLayout(h) {
+            override fun onMeasure(ws:Int,hs:Int) {
+                val w=MeasureSpec.getSize(ws);val height=MeasureSpec.getSize(hs);val ch=minOf(dp(30),maxOf(dp(18),height/5))
+                val mh=maxOf(1,minOf(dp(if(h.landscape()) 86 else 116),height-2*(ch+dp(4))))
+                setMeasuredDimension(w,height);logo.measure(MeasureSpec.makeMeasureSpec(w,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(mh,MeasureSpec.EXACTLY));caption.measure(MeasureSpec.makeMeasureSpec(w,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(ch,MeasureSpec.EXACTLY))
+            }
+            override fun onLayout(changed:Boolean,l:Int,t:Int,r:Int,b:Int) {
+                val w=r-l;val height=b-t;val lt=(height-logo.measuredHeight)/2
+                logo.layout(0,lt,w,lt+logo.measuredHeight);val ct=logo.bottom+dp(4);caption.layout(0,ct,w,ct+caption.measuredHeight)
+            }
+        }
+        center.addView(logo);center.addView(caption);face.addView(center,LinearLayout.LayoutParams(-1,-1))
+        val boundary=mount("Cover",face,Runnable { toggleCover(true) });val ce=h.edgeFor("Cover");val reserve=if(h.edgeSlots.containsKey("Cover")) h.pullExtent() else 0;val gutter=h.closeClearance("Cover")
+        val sx=if(h.edgeVertical("Cover")) gutter else 0;val sy=if(h.edgeVertical("Cover")) 0 else gutter
+        if(!h.adaptiveGrim() && !h.edgeVertical("Cover") && h.pullRailHeight()-2*gutter<dp(126) && h.edgeSlots.containsKey("Cover")) {
+            val slot=h.edgeSlots["Cover"]!!;val left=slot.x;val right=h.pullRailWidth()-slot.x-slot.size;val padding=dp(8)
+            face.setPadding(if(left>=right) padding else slot.x+slot.size+padding,padding+(if(ce==FourEdgePacking.BOTTOM) reserve else 0),if(left>=right) h.pullRailWidth()-slot.x+padding else padding,padding+(if(ce==FourEdgePacking.TOP) reserve else 0))
+        } else if(h.adaptiveGrim()) face.setPadding(dp(16),dp(12),dp(16),dp(12))
+        else face.setPadding(dp(10)+sx+(if(ce==FourEdgePacking.RIGHT) reserve else 0),dp(8)+sy+(if(ce==FourEdgePacking.BOTTOM) reserve else 0),dp(10)+sx+(if(ce==FourEdgePacking.LEFT) reserve else 0),dp(8)+sy+(if(ce==FourEdgePacking.TOP) reserve else 0))
+        h.coverDrawer=boundary;val shutter=h.movingFolder(boundary);board.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;h.emptyBoardAction?.visibility=View.INVISIBLE
+        if(h.folderDragActive) {
+            if(!h.adaptiveGrim()) board.visibility=View.VISIBLE;h.setMovingOffset("Cover",shutter,h.folderTravel("Cover",boundary))
+        } else if(animate && !h.data.reduceMotion) {
+            h.setMovingOffset("Cover",shutter,h.folderTravel("Cover",boundary))
+            shutter.post {
+                if(h.coverDrawer!==boundary) return@post
+                h.setMovingOffset("Cover",shutter,h.folderTravel("Cover",boundary))
+                shutter.animate().translationX(0f).translationY(0f).setDuration(220).setUpdateListener { updateOcclusion() }.withEndAction {
+                    if(h.coverDrawer===boundary && !h.folderDragActive) { h.board.visibility=View.INVISIBLE;h.tabFor("Cover")?.let { it.visibility=View.INVISIBLE;it.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS };updateOcclusion() }
+                }.start()
+            }
+        } else { board.visibility=View.INVISIBLE;h.tabFor("Cover")?.visibility=View.INVISIBLE }
+        refreshFolders();updateOcclusion()
+    }
+
+}

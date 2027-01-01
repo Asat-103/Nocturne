@@ -30,3 +30,6 @@ Development only, not a new public APK. Alpha17 tag and download remain unchange
 
 ## 18G: navigation, private windows, Town controls and Add palette
 - Replaced Java scene retention, private overlay lifecycle, local public Town prompts/phase controls and anchored Add hold/double-tap palette with Kotlin. Signed APK 28,516,219 bytes, SHA256 d99f5fa48f1d8edf91c8cfd97bd125451fbeb651015d6579bb64ab672660131f. 93.42% raw Kotlin, 93.25% excluding generated profile data. All integrated G tests pass; screenshots compared in native renderer.
+
+## 18H: lifecycle, all-edge pull tabs, cover, notes and script reference
+- Moved launch, lifecycle and adaptive resizing, pull handle and cover surfaces, private notes, script reference and control customization to Kotlin. Verified full signed development APK 28,536,699 bytes SHA256 4beb88cfaf5506dda0fc9ae1a7bd83c8ba6cc6b8ca78377ac806325a7896f851. Normalized Git source ratio 95.056% raw / 94.931% excluding generated profile. All native H regression tests passed, including all four pull edges in portrait and landscape and 1,344 adaptive geometry cases.
