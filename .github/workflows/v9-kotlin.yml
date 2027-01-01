@@ -18,7 +18,7 @@ permissions:
 jobs:
   session:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -84,6 +84,27 @@ jobs:
             android/out/work/aligned.apk
             android/out/work/classes.jar
           compression-level: 0
+          retention-days: 1
+      - name: Run native Storyteller regression and render screenshots
+        shell: bash
+        run: |
+          bash android/qa/renderer/bootstrap.sh
+          NATIVE_RUN_ID=storyteller-alpha20 bash android/qa/renderer/run-native.sh AppTour19Spec ReadmeScreenshotsSpec PlayerRadial20Spec Alpha20HostActionsSpec PullStack19Spec ReminderGutter19Spec
+      - name: Run native setup, controls and PDF reference regressions
+        shell: bash
+        run: |
+          NATIVE_RUN_ID=controls-alpha20 bash android/qa/renderer/run-native.sh SetupDetail08 SetupShare07 SettingsOnboardingAlpha08Spec StatePersistenceSpec GrimControls03 GrimMore15Spec ArrangementInteraction11Spec PlayerControls08Spec GrimLayout07 NightOrder19Spec PdfReferences20Spec LocalDrawReveal16Spec TownGameDrawControllerSpec
+      - name: Preserve renderer evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-renderer-evidence
+          path: |
+            android/qa/renderer/runs/storyteller-alpha20/result.log
+            android/qa/renderer/runs/storyteller-alpha20/screens/
+            android/qa/renderer/runs/controls-alpha20/result.log
+            android/qa/renderer/runs/controls-alpha20/screens/
+          if-no-files-found: ignore
           retention-days: 1
       - uses: actions/upload-artifact@v4
         with:
