@@ -95,6 +95,25 @@ public class TokenStudioParity {
         Assert.assertSame(identity,front.getText());
         a.finish();
     }
+    @Test public void reversiblePreviewSwipesWithoutSelectingOrRebuilding(){
+        MainActivity a=app();TokenStudio.showHub(a,a.data);
+        View hub=current(a),tile=desc(hub,"Test front");
+        Assert.assertNotNull(tile);
+        long now=android.os.SystemClock.uptimeMillis();
+        int step=0;for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_MOVE,MotionEvent.ACTION_UP}){
+            float x=action==MotionEvent.ACTION_DOWN?tile.getWidth()*.7f:tile.getWidth()*.2f;
+            MotionEvent event=MotionEvent.obtain(now,now+step++*20L,action,x,tile.getHeight()*.5f,0);
+            tile.dispatchTouchEvent(event);event.recycle();
+        }
+        Assert.assertSame(tile,desc(hub,"Test reverse"));
+        Assert.assertFalse(tile.isSelected());
+        tap(tile);
+        Assert.assertSame(tile,desc(hub,"Test reverse, selected"));
+        Assert.assertFalse(((TextView)tile).getText().toString().contains("\u2713"));
+        Assert.assertTrue(tile.performAccessibilityAction(0x1021072,null));
+        Assert.assertSame(tile,desc(hub,"Test front, selected"));
+        a.finish();
+    }
     @Test public void nativeInfoCatalogueEditorAttachAndBluff()throws Exception{
         MainActivity a=app();
         TokenStudio.showHub(a,a.data);

@@ -9,7 +9,7 @@ public class DesignPrimitivesParity {
  @Test public void allMaterialPaletteAndAssets()throws Exception{
    MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
    MessageDigest md=MessageDigest.getInstance("SHA-256");
-   for(String tex:AppearanceDesign.TEXTURES)for(boolean light:new boolean[]{false,true})ints(md,AppearanceDesign.sample(tex,light));
+   for(String tex:new String[]{"grain","none","paper","leather"})for(boolean light:new boolean[]{false,true})ints(md,AppearanceDesign.sample(tex,light));
    for(String theme:new String[]{"dark","light","midnight"})for(String bg:AppearanceDesign.BACKGROUNDS){
       ints(md,AppearanceDesign.backgroundRoles(theme,bg));for(String accent:AppearanceDesign.ACCENTS){int c=AppearanceDesign.accentFor(a,accent,theme,bg);ints(md,c,AppearanceDesign.onAccent(c));}
    }

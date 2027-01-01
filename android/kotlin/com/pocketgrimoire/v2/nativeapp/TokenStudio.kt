@@ -6,6 +6,8 @@ import android.view.ActionMode
 import android.view.Menu
 import android.view.MenuItem
 import android.view.ViewConfiguration
+import android.view.MotionEvent
+import kotlin.math.abs
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.text.InputFilter
@@ -251,6 +253,7 @@ internal object TokenStudio {
     private class QuickDraft {
         var front="";var back="";var custom=-1
         val attachments=LinkedHashSet<String>()
+        val reversePreviews=HashSet<Int>()
         var scrollY=0;var bluffX=0;var infoX=0
         var bluffsExpanded=false;var revealNew=false
         fun selected(f:String,b:String,i:Int)=custom==i&&front==f&&back==b
@@ -294,6 +297,7 @@ internal object TokenStudio {
         private val rows=infoRows(h.resources.configuration.screenHeightDp,h.landscape())
         private val colWidth=max(146,min(232,((if(wide)h.sheetWidthEstimateDp()*.58f else h.sheetWidthEstimateDp().toFloat())*.63f).toInt()))
         private val fronts=ArrayList<String>();private val backs=ArrayList<String>();private val custom=ArrayList<Int>();private val tiles=ArrayList<TextView>();private val keys=ArrayList<String>()
+        private val surfaces=ArrayList<View>()
         private var lastTapKey="";private var lastTapAt=0L
         private val footer=h.vertical()
         private val chips=h.row()
@@ -415,31 +419,104 @@ internal object TokenStudio {
         private fun revealDraft(){
             if(draft.front.isEmpty()&&draft.attachments.isEmpty())return
             remember.run()
-            direct(h,d,draft.front,draft.back,ArrayList(draft.attachments),resume,
-                if(draft.custom>=0)swatchColor(d.customInfo.optJSONArray(draft.custom),draft.front) else 0,
-                artworkId(d.customInfo.optJSONArray(draft.custom),false),artworkId(d.customInfo.optJSONArray(draft.custom),true))
+            val reverse=draft.custom>=0&&draft.custom in draft.reversePreviews&&draft.back.isNotEmpty()
+            val card=d.customInfo.optJSONArray(draft.custom)
+            direct(h,d,if(reverse)draft.back else draft.front,if(reverse)draft.front else draft.back,ArrayList(draft.attachments),resume,
+                if(draft.custom>=0)swatchColor(card,draft.front) else 0,
+                artworkId(card,reverse),artworkId(card,!reverse))
+        }
+        private fun renderTile(i:Int){
+            val t=tiles[i];val f=fronts[i];val on=draft.selected(f,backs[i],custom[i]);val ix=custom[i]
+            val reversed=ix in draft.reversePreviews&&backs[i].isNotEmpty()
+            val phrase=if(reversed)backs[i] else f
+            var color=if(ix>=0)swatchColor(d.customInfo.optJSONArray(ix),f) else infoColor(f)
+            if(color==0)color=0xff174e7a.toInt()
+            t.typeface=infoTypeface(h)
+            t.text=TextUtils.concat(infoWords(h,phrase,false),if(backs[i].isEmpty())"" else " ↔")
+            surfaces[i].background=physicalCard(h,color,on)
+            t.contentDescription=InfoTextStyle.plain(phrase)+(if(on)", selected" else "")
+            t.isSelected=on
         }
         private fun refresh(){
-            for(i in tiles.indices){
-                val t=tiles[i];val f=fronts[i];val on=draft.selected(f,backs[i],custom[i]);val ix=custom[i]
-                var color=if(ix>=0)swatchColor(d.customInfo.optJSONArray(ix),f) else infoColor(f)
-                if(color==0)color=0xff174e7a.toInt()
-                t.typeface=infoTypeface(h)
-                t.text=TextUtils.concat(if(on)"✓ " else "",infoWords(h,f,false),if(backs[i].isEmpty())"" else " ↔")
-                t.background=physicalCard(h,color,on)
-                t.contentDescription=InfoTextStyle.plain(f)+(if(on)", selected" else "")
-                t.isSelected=on
-            }
+            for(i in tiles.indices)renderTile(i)
             val canShow=draft.front.isNotEmpty()||draft.attachments.isNotEmpty()
             show.isEnabled=canShow;show.alpha=if(canShow)1f else .48f
             refreshChips()
         }
+        /** Turn only the text face; card surface, selection tick and menu stay
+         * anchored. A perpendicular swipe leaves the catalogue's own scrolling
+         * and long-hold reorder gesture available. */
+        private fun turnPreview(i:Int,forward:Float=1f){
+            val ix=custom[i]
+            if(ix<0||backs[i].isEmpty())return
+            val t=tiles[i]
+            lastTapKey=""
+            if(ix in draft.reversePreviews)draft.reversePreviews.remove(ix) else draft.reversePreviews.add(ix)
+            h.haptic()
+            t.animate().cancel()
+            if(d.reduceMotion){
+                t.translationX=0f;t.translationY=0f;t.alpha=1f;renderTile(i);return
+            }
+            val horizontal=d.verticalInfoTokens
+            val distance=min(if(horizontal)t.width*.45f else t.height*.60f,px(h,48).toFloat())*forward
+            val out=t.animate().alpha(0f).setDuration(95)
+            if(horizontal)out.translationX(distance) else out.translationY(distance)
+            out.withEndAction{
+                // Nested edits can rebuild the catalogue before this animation finishes.
+                if(i !in tiles.indices||tiles[i]!==t)return@withEndAction
+                renderTile(i)
+                if(horizontal)t.translationX=-distance else t.translationY=-distance
+                t.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(140).start()
+            }.start()
+        }
+        private fun swipeToTurn(tile:TextView,i:Int){
+            val slop=ViewConfiguration.get(h).scaledTouchSlop
+            tile.setOnTouchListener(object:View.OnTouchListener{
+                var startX=0f;var startY=0f;var decision=0
+                val horizontal=d.verticalInfoTokens
+                override fun onTouch(v:View,e:MotionEvent):Boolean{
+                    when(e.actionMasked){
+                        MotionEvent.ACTION_DOWN->{
+                            startX=e.rawX;startY=e.rawY;decision=0
+                            v.parent?.requestDisallowInterceptTouchEvent(true)
+                        }
+                        MotionEvent.ACTION_MOVE->{
+                            if(decision==0){
+                                val dx=e.rawX-startX;val dy=e.rawY-startY
+                                val axis=if(horizontal)dx else dy;val cross=if(horizontal)dy else dx
+                                if(max(abs(axis),abs(cross))>slop){
+                                    if(abs(axis)>abs(cross)*1.2f){
+                                        decision=1;lastTapKey=""
+                                        MotionEvent.obtain(e).also{it.action=MotionEvent.ACTION_CANCEL;v.onTouchEvent(it);it.recycle()}
+                                    }else{
+                                        decision=-1;v.parent?.requestDisallowInterceptTouchEvent(false)
+                                    }
+                                }
+                            }
+                            return decision==1
+                        }
+                        MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{
+                            v.parent?.requestDisallowInterceptTouchEvent(false)
+                            val claimed=decision==1
+                            if(claimed&&e.actionMasked==MotionEvent.ACTION_UP){
+                                val axis=if(horizontal)e.rawX-startX else e.rawY-startY
+                                if(abs(axis)>=max(slop*2f,px(h,22).toFloat()))turnPreview(i,if(axis<0)-1f else 1f)
+                            }
+                            decision=0
+                            return claimed
+                        }
+                    }
+                    return false
+                }
+            })
+        }
         private fun customCell(tile:TextView,phrase:String,ix:Int):View{
             val holder=FrameLayout(h);holder.addView(tile,FrameLayout.LayoutParams(-1,-1))
-            tile.setPadding(px(h,4),px(h,2),h.touchSize()+px(h,3),px(h,2))
+            tile.background=null
+            tile.setPadding(h.touchSize()+px(h,3),px(h,2),px(h,22),px(h,2))
             val manage=h.vectorButton("ellipsis","Manage "+InfoTextStyle.plain(phrase),Runnable{})
             manage.background=h.actionSurface(android.graphics.Color.TRANSPARENT,0,8f,IVORY)
-            holder.addView(manage,FrameLayout.LayoutParams(h.touchSize(),-1,Gravity.END))
+            holder.addView(manage,FrameLayout.LayoutParams(h.touchSize(),-1,Gravity.START))
             manage.setOnClickListener{
                 remember.run()
                 val pop=ExpressiveChoices.Floating(h,manage,px(h,180),"Token Actions")
@@ -452,6 +529,8 @@ internal object TokenStudio {
                         val confirm=h.vertical();h.add(confirm,label(h,InfoTextStyle.plain(phrase),17,MainActivity.TEXT,true),-1,-2,8)
                         h.add(confirm,h.pill("Delete",true,Runnable{
                             d.checkpoint();d.customInfo.remove(ix);d.infoTokenOrder=InfoTokenOrdering.deleted(d.infoTokenOrder,ix).toMutableList();d.save()
+                            val previews=draft.reversePreviews.filter{it!=ix}.map{if(it>ix)it-1 else it}
+                            draft.reversePreviews.clear();draft.reversePreviews.addAll(previews)
                             if(draft.custom==ix){draft.front="";draft.back="";draft.custom=-1}
                             else if(draft.custom>ix)draft.custom--
                             resume.run()
@@ -470,7 +549,7 @@ internal object TokenStudio {
         private fun rebuildCatalog(){
             var previousX=tokenCarousel.scrollX;val previousY=scroll.scrollY
             if(tiles.isEmpty())previousX=draft.infoX
-            tokenGrid.removeAllViews();columns.removeAllViews();fronts.clear();backs.clear();custom.clear();tiles.clear();keys.clear()
+            tokenGrid.removeAllViews();columns.removeAllViews();fronts.clear();backs.clear();custom.clear();tiles.clear();keys.clear();surfaces.clear()
             for(key in InfoTokenOrdering.reconcile(d.infoTokenOrder,UPSTREAM_MESSAGES.size,d.customInfo.length())){
                 val index=key.substringAfter(':').toIntOrNull()?:continue
                 if(key.startsWith("builtin:")){
@@ -504,10 +583,13 @@ internal object TokenStudio {
                         h.haptic();refresh()
                     }
                 })
-                h.fitTwoLines(tile,10f,13f);tile.maxLines=3;tile.setPadding(px(h,5),px(h,2),px(h,5),px(h,2));tile.setTextColor(Color.WHITE);tiles.add(tile)
+                h.fitTwoLines(tile,10f,13f);tile.maxLines=3;tile.setPadding(px(h,15),px(h,2),px(h,22),px(h,2));tile.setTextColor(Color.WHITE);tiles.add(tile)
                 val cell=if(ix>=0)customCell(tile,phrase,ix) else tile
                 cell.transitionName=key;cell.tag="info-order:"+key
-                grid.addTile(key,cell,tile){lastTapKey=""}
+                surfaces.add(cell)
+                if(back.isNotEmpty())swipeToTurn(tile,i)
+                val flip:(()->Unit)?=if(back.isEmpty())null else ({turnPreview(i)})
+                grid.addTile(key,cell,tile,flip){lastTapKey=""}
             }
             refresh()
             val keepX=previousX;val keepY=previousY;val reveal=draft.revealNew;draft.revealNew=false
@@ -779,6 +861,7 @@ internal object TokenStudio {
                 val card=JSONArray();card.put(front);card.put(get(b,500));card.put(chosen);card.put(icons[0]);card.put(icons[1])
                 d.checkpoint();replace(d.customInfo,index,card);d.save()
                 draft.front=front;draft.back=get(b,500);draft.custom=if(index<0)d.customInfo.length()-1 else index
+                draft.reversePreviews.remove(draft.custom)
                 draft.revealNew=index<0;resume.run()
             })
             pairedFooter(h,root,h.pill("Cancel",false,Runnable{h.dismissUserSheet()}),save)

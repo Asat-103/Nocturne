@@ -87,6 +87,17 @@ public class PullStack19Spec {
         Assert.assertTrue(a.nightDrawer.getElevation()>a.coverDrawer.getElevation());
         a.finish();
     }
+    @Test public void dockNightAndNotesSitAboveCoveredBoardClose(){
+        MainActivity a=app();
+        a.uiPersonalization.applyPullLayout(List.of("Cover","Script","Show"),Map.of("Cover",FourEdgePacking.pack(FourEdgePacking.RIGHT,500)),true);
+        a.showBoard();layout(a);a.showCoverDrawer(false);layout(a);
+        Assert.assertNotNull(a.coverDrawer);Assert.assertNotNull(a.closeFor("Cover"));
+        a.launchGrimoireTool("Night");layout(a);Assert.assertNotNull(a.nightDrawer);
+        Assert.assertTrue("Night tab panel overlays cover close rail",a.nightDrawer.getElevation()>a.folderRail.getElevation());
+        a.launchGrimoireTool("Notes");layout(a);Assert.assertNotNull(a.notesDrawer);
+        Assert.assertTrue("Notes tab panel overlays cover close rail",a.notesDrawer.getElevation()>a.folderRail.getElevation());
+        Assert.assertEquals(View.INVISIBLE,a.board.getVisibility());a.finish();
+    }
     @Test public void notesCancelAndDoneDoNotRelayoutText(){
         MainActivity a=app();a.data.notes="original";a.openNotes();layout(a);
         EditText field=a.notesDrawer.findViewWithTag("storyteller-note-editor");

@@ -3,8 +3,6 @@ package com.pocketgrimoire.v2.nativeapp
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.nocturne.core.TableLayout
@@ -49,15 +47,10 @@ internal object SeatInsertionPicker {
             }
             val preview=SeatInsertionPreview(h,players,newPlayer){describe(it)}
             preview.tag="seat-insertion-preview";preview.background=h.bg(PANEL,LINE,14f)
-            // Dense tables get an intentionally scrollable canvas, rather than shrinking
-            // tap targets. On ordinary screens the full preview fits horizontally.
-            val horizontal=HorizontalScrollView(h).apply{
-                isFillViewport=true;isHorizontalScrollBarEnabled=false;isVerticalScrollBarEnabled=false
-                overScrollMode=View.OVER_SCROLL_IF_CONTENT_SCROLLS;clipToPadding=false
-            }
-            horizontal.addView(preview,FrameLayout.LayoutParams(-2,-2))
-            val wrapper=h.vertical();wrapper.addView(horizontal,LinearLayout.LayoutParams(-1,-2))
-            val scroll=h.scroll(wrapper).apply{tag="seat-insertion-scroll";isFillViewport=true}
+            // Fit the actual diagram to the panel width first. Only unusually
+            // short windows need vertical scroll; never pan horizontally to choose a seat.
+            val wrapper=h.vertical();wrapper.addView(preview,LinearLayout.LayoutParams(-1,-2))
+            val scroll=h.scroll(wrapper).apply{tag="seat-insertion-scroll";isFillViewport=false}
             body.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
             h.add(body,description,-1,-2,6)
             val confirm=h.pill("Add To Seat",true){
@@ -80,13 +73,14 @@ internal class SeatInsertionPreview(
 ):ViewGroup(h){
     private val count=original.size+1
     private val geometry=TableLayout()
-    private val target=h.dp(54f)
+    private var target=h.dp(54f)
     private val gap=h.dp(8f)
     private val inset=h.dp(9f)
     private var selected=original.size
     private var previewWidth=0
     private var previewHeight=0
     private var computedSelection=-1
+    private var fittedTarget=target
     private val buttons=ArrayList<TextView>(count)
     private val roleName=h.data.role(incoming.roleId)?.name?:"New player"
     init{
@@ -111,7 +105,7 @@ internal class SeatInsertionPreview(
         for((i,button) in buttons.withIndex()){
             val current=i==selected
             val player=if(current)incoming else original[if(i<selected)i else i-1]
-            button.text=(i+1).toString()+"\n"+(if(current)"＋" else player.name.ifBlank{"Player "+(i+1)})
+            button.text=if(count>=15)(i+1).toString()+(if(current)" +" else "") else (i+1).toString()+"\n"+(if(current)"＋" else player.name.ifBlank{"Player "+(i+1)})
             button.isSelected=current;button.setTextColor(if(current)GOLD else TEXT)
             button.background=h.bg(if(current)PANEL else RAISED,if(current)GOLD else LINE,27f)
             val action=if(original.isEmpty())"first player" else if(i==original.size)"after "+original.last().name else "before "+original[i].name
@@ -126,8 +120,12 @@ internal class SeatInsertionPreview(
     private fun layoutGeometry(w:Int,height:Int){
         // The preview is a miniature, not a token-size editor. 62% provides a
         // conservative visual seat size and preserves the original arrangement.
-        geometry.measureBoardCustomized(w,height,inset,resources.displayMetrics.density,count,h.data.arrangeMode,62,false,false,
-            anchor(),h.data.arrangeStretchX,h.data.arrangeStretchY,h.data.arrangeSpacing)
+        val percent=Math.round(target/(88f*resources.displayMetrics.density)*100f).coerceIn(20,100)
+        val sx=if(count>=15)max(88,h.data.arrangeStretchX) else h.data.arrangeStretchX
+        val sy=if(count>=15)max(88,h.data.arrangeStretchY) else h.data.arrangeStretchY
+        val spacing=if(count>=15)100 else h.data.arrangeSpacing
+        geometry.measureBoardCustomized(w,height,inset,resources.displayMetrics.density,count,h.data.arrangeMode,percent,false,false,
+            anchor(),sx,sy,spacing)
     }
     private fun clearTargets():Boolean{
         for(i in 0 until count)for(j in 0 until i)
@@ -135,24 +133,36 @@ internal class SeatInsertionPreview(
         return true
     }
     override fun onMeasure(ws:Int,hs:Int){
-        val desired=h.dp(if(count>=15)340f else 270f)
         val supplied=MeasureSpec.getSize(ws)
-        val w=when(MeasureSpec.getMode(ws)){MeasureSpec.EXACTLY->supplied;MeasureSpec.AT_MOST->max(desired,supplied);else->max(max(desired,supplied),h.dp(h.sheetWidthEstimateDp().toFloat()-26f))}
-        var width=max(desired,w)
-        var height=h.dp(if(h.data.arrangeMode=="columns")max(280f,((count+1)/2)*66f) else max(280f,count*28f))
-        // On very dense layouts or a deliberately squashed arrangement, expand the
-        // preview instead of shrinking interactive targets or allowing overlap.
-        if(previewWidth==width&&computedSelection==selected&&previewHeight>0){height=previewHeight;layoutGeometry(width,height)}
+        val width=max(1,if(supplied>0)supplied else h.dp((h.sheetWidthEstimateDp()-26).coerceAtLeast(180).toFloat()))
+        val available=max(h.dp(220f),minOf(h.dp(500f),h.maxSheetHeight(h.docked())-h.dp(214f)))
+        val ideal=h.dp(if(h.data.arrangeMode=="columns")max(260f,((count+1)/2)*43f) else max(260f,count*20f))
+        var height=minOf(available,ideal)
+        if(previewWidth==width&&computedSelection==selected&&previewHeight>0){height=previewHeight;target=fittedTarget;layoutGeometry(width,height)}
         else{
-            for(attempt in 0 until 12){
+            val sizes=if(count>=15)intArrayOf(48,44,40,36) else intArrayOf(54,48,44,40)
+            var fit=false
+            for(dp in sizes){
+                target=h.dp(dp.toFloat());height=minOf(available,ideal)
                 layoutGeometry(width,height)
-                if(clearTargets())break
-                height+=h.dp(44f)
-                if(attempt%3==2)width+=h.dp(44f)
+                while(!clearTargets()&&height<available){
+                    height=minOf(available,height+h.dp(24f));layoutGeometry(width,height)
+                }
+                if(clearTargets()){fit=true;break}
+            }
+            if(!fit){
+                // A very short or narrow window cannot safely fit all twenty;
+                // preserve separate hit regions and allow vertical scrolling.
+                target=h.dp(if(count>=15)40f else 44f)
+                height=max(available,ideal)
+                for(attempt in 0 until 20){
+                    layoutGeometry(width,height);if(clearTargets())break
+                    height+=h.dp(28f)
+                }
             }
             layoutGeometry(width,height)
         }
-        previewWidth=width;previewHeight=height;computedSelection=selected
+        previewWidth=width;previewHeight=height;computedSelection=selected;fittedTarget=target
         setMeasuredDimension(width,height)
         val size=MeasureSpec.makeMeasureSpec(target,MeasureSpec.EXACTLY)
         for(button in buttons)button.measure(size,size)

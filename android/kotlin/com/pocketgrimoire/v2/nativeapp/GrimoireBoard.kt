@@ -57,6 +57,8 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     private var radialIcons:List<android.graphics.drawable.Drawable?> = emptyList()
     private var radialChips:List<Chip?> = emptyList()
     private var radialSource:View?=null
+    private var radialOverlay:View?=null
+    private var radialOverlayHost:ViewGroup?=null
     private var pendingHold:Runnable?=null
     private val radialLocation=IntArray(2)
     private val reminderNodes=ArrayList<Chip>()
@@ -245,8 +247,41 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         safe.inset(inset,inset)
         outlinePath(childGoldClip,safe,max(0f,outlineRadius(data,density)-inset))
         canvas.clipPath(childGoldClip)
-        try { super.dispatchDraw(canvas);drawReminderParticles(canvas);radialPlan?.let{PlayerRadialMenu.draw(canvas,it,radialSelected,radialProgress,density,context,data,radialIcons,radialChips)} }
+        try { super.dispatchDraw(canvas);drawReminderParticles(canvas);if(radialOverlay==null)drawRadial(canvas) }
         finally { canvas.restoreToCount(saved) }
+    }
+    private fun drawRadial(canvas:Canvas){
+        if(data.covered||!isShown)return
+        radialPlan?.let{PlayerRadialMenu.draw(canvas,it,radialSelected,radialProgress,density,context,data,radialIcons,radialChips)}
+    }
+    private fun installRadialOverlay(){
+        val group=parent as? ViewGroup?:return
+        val overlayView=object:View(context){
+            private val clip=Path()
+            override fun onDraw(c:Canvas){
+                val save=c.save()
+                val safe=outlineRect(0f,0f,width.toFloat(),height.toFloat(),density)
+                val inset=max(1f,outlineStroke(density)*.5f);safe.inset(inset,inset)
+                outlinePath(clip,safe,max(0f,outlineRadius(data,density)-inset))
+                c.clipPath(clip);drawRadial(c);c.restoreToCount(save)
+            }
+        }.apply{importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO}
+        radialOverlayHost=group;radialOverlay=overlayView
+        // Overlay drawing is above pull-handle siblings, never a touch target.
+        // Do not raise the board itself above its privacy cover or panels.
+        group.overlay.add(overlayView);positionRadialOverlay()
+    }
+    private fun positionRadialOverlay(){
+        val view=radialOverlay?:return;val group=radialOverlayHost?:return
+        val here=IntArray(2);val there=IntArray(2)
+        getLocationOnScreen(here);group.getLocationOnScreen(there)
+        val x=here[0]-there[0];val y=here[1]-there[1]
+        view.layout(x,y,x+width,y+height);view.invalidate()
+    }
+    private fun invalidateRadial(){positionRadialOverlay();invalidate()}
+    private fun removeRadialOverlay(){
+        radialOverlay?.let{radialOverlayHost?.overlay?.remove(it)}
+        radialOverlay=null;radialOverlayHost=null
     }
 
     private fun drawReminderParticles(canvas:Canvas) {
@@ -599,7 +634,8 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         v.scaleX=1f;v.scaleY=1f;v.pivotX=v.width*.5f;v.pivotY=v.height*.5f;v.elevation=0f
     }
     private fun cancelHold(){pendingHold?.let{removeCallbacks(it)};pendingHold=null}
-    private fun clearRadial(){cancelHold();radialAnimator?.cancel();radialAnimator=null;radialPlan=null;radialSelected=-1;radialSource=null;radialIcons=emptyList();radialChips=emptyList();invalidate()}
+    fun dismissRadialMenu(){clearRadial()}
+    private fun clearRadial(){cancelHold();radialAnimator?.cancel();radialAnimator=null;radialPlan=null;radialSelected=-1;radialSource=null;radialIcons=emptyList();radialChips=emptyList();removeRadialOverlay();invalidate()}
     private fun openRadial(source:View,centerX:Float,centerY:Float,tokenRadius:Float,actions:List<PlayerRadialMenu.Action>):Boolean {
         if(data.covered||!isShown||source.parent!==this)return false
         (context as? MainActivity)?.let{if(it.currentFolder()!=null||(it.hasActiveSheet()&&!it.adaptiveGrim()))return false}
@@ -607,8 +643,9 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         val plan=PlayerRadialMenu.plan(width.toFloat(),height.toFloat(),density,centerX,centerY,tokenRadius,actions)?:return false
         radialPlan=plan;radialSelected=-1;radialSource=source;radialIcons=actions.map{if(it.reminder!=null)null else IconGlyph.drawable(context,it.icon,MainActivity.TEXT,18)};radialChips=PlayerRadialMenu.reminderChips(context,data,plan);host.haptic()
         radialProgress=if(data.reduceMotion)1f else 0f
-        if(!data.reduceMotion)radialAnimator=ValueAnimator.ofFloat(0f,1f).apply{duration=250L+(plan.targets.size-1)*42L;interpolator=android.view.animation.LinearInterpolator();addUpdateListener{radialProgress=it.animatedValue as Float;invalidate()};start()}
-        invalidate();return true
+        installRadialOverlay()
+        if(!data.reduceMotion)radialAnimator=ValueAnimator.ofFloat(0f,1f).apply{duration=180L+(plan.targets.size-1)*30L;interpolator=android.view.animation.LinearInterpolator();addUpdateListener{radialProgress=it.animatedValue as Float;invalidateRadial()};start()}
+        invalidateRadial();return true
     }
     /** Uniform hold/drag arbitration for actual board tokens, never triggering on an unselected lift. */
     private abstract inner class RadialDrag:DragGesture() {
@@ -630,7 +667,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
                     if(menuOpened){
                         val plan=radialPlan?:return true;getLocationOnScreen(radialLocation)
                         val hit=if(kotlin.math.hypot(e.rawX-downX,e.rawY-downY)>dp(12f))plan.direction(e.rawX-radialLocation[0],e.rawY-radialLocation[1])else -1
-                        if(hit!=radialSelected){radialSelected=hit;if(hit>=0)host.haptic();invalidate()};return true
+                        if(hit!=radialSelected){radialSelected=hit;if(hit>=0)host.haptic();invalidateRadial()};return true
                     }
                     if(kotlin.math.hypot(e.rawX-downX,e.rawY-downY)>dp(7f))cancelHold()
                 }
@@ -664,11 +701,29 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             for(ch in reminderNodes)if(ch.owner==index){ch.bringToFront();ch.translationX=v.translationX;ch.translationY=v.translationY}
         }
         override fun drop(v:View,dx:Float,dy:Float){
-            move(v,dx,dy);data.checkpoint();persistCenters();val p=data.players[index]
-            val center=normalizedCenter(v);val deltaX=center[0]-p.x;val deltaY=center[1]-p.y
-            p.x=center[0];p.y=center[1];data.raise(p)
-            for(r in p.reminders){r.x=GrimoireData.clamp(r.x+deltaX);r.y=GrimoireData.clamp(r.y+deltaY)}
-            data.save();resetDrag(v);reload();host.haptic();v.isPressed=false
+            move(v,dx,dy);data.checkpoint();persistCenters()
+            val oldOrder=data.players.map{it.uid}
+            val p=data.players[index];val fromX=p.x;val fromY=p.y
+            val center=normalizedCenter(v);val face=parentCenter(index)
+            // Dropping squarely on another face is a deliberate physical seat swap.
+            var target=-1;var distance=Float.POSITIVE_INFINITY
+            for(i in nodes.indices)if(i!=index){
+                val other=parentCenter(i);val gap=kotlin.math.hypot(face[0]-other[0],face[1]-other[1])
+                if(gap<distance&&gap<=max(dp(20f).toFloat(),currentTokenSize*.43f)){target=i;distance=gap}
+            }
+            if(target>=0){
+                val other=data.players[target];val toX=other.x;val toY=other.y
+                moveSeatPosition(p,toX,toY);moveSeatPosition(other,fromX,fromY)
+                java.util.Collections.swap(data.players,index,target)
+            }else{
+                moveSeatPosition(p,center[0],center[1])
+                // Free relocation can cross multiple visual seats without
+                // landing directly on one. Infer the new order relative to
+                // the same automatic seat-one anchor, retaining free positions.
+                reorderVisualSeats()
+            }
+            data.raise(p);data.save();resetDrag(v);reload();host.haptic();v.isPressed=false
+            if(oldOrder!=data.players.map{it.uid})(context as? MainActivity)?.toast("Seat Order Updated")
         }
         override fun tap(v:View){v.performClick();v.isPressed=false}
         override fun cancel(v:View){
@@ -676,6 +731,42 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             for(ch in reminderNodes){ch.translationX=0f;ch.translationY=0f}
             v.isPressed=false
         }
+    }
+
+    private fun moveSeatPosition(p:GrimoireData.Player,x:Float,y:Float){
+        val dx=x-p.x;val dy=y-p.y
+        p.x=x;p.y=y
+        for(r in p.reminders)if(r.x.isFinite()&&r.y.isFinite()){
+            r.x=GrimoireData.clamp(r.x+dx);r.y=GrimoireData.clamp(r.y+dy)
+        }
+    }
+    private fun reorderVisualSeats(){
+        val n=data.players.size
+        if(n<2||width<=0||height<=0)return
+        val playW=max(1,gutter.play.width().toInt());val playH=max(1,gutter.play.height().toInt())
+        val canonical=TableLayout()
+        canonical.measureBoardCustomized(playW,playH,goldClearance(),density,n,data.arrangeMode,data.tokenSize,data.showNames,false,0,
+            data.arrangeStretchX,data.arrangeStretchY,data.arrangeSpacing)
+        // Use actual canonical path, including the snake column layout and
+        // the grid fallback. Rank points by their nearest path segment; ties
+        // keep prior list order so tiny adjustments cannot reshuffle seats.
+        val start=Math.floorMod(data.arrangeFirst,n)-.5f
+        fun rank(p:GrimoireData.Player):Float{
+            val x=p.x*width-gutter.play.left;val y=p.y*height-gutter.play.top
+            var best=Float.POSITIVE_INFINITY;var position=0f
+            for(i in 0 until n){
+                val j=(i+1)%n;val ax=canonical.x(i);val ay=canonical.y(i)
+                val dx=canonical.x(j)-ax;val dy=canonical.y(j)-ay
+                val len=dx*dx+dy*dy
+                if(len<.01f)continue
+                val t=(((x-ax)*dx+(y-ay)*dy)/len).coerceIn(0f,1f)
+                val gap=(x-ax-dx*t)*(x-ax-dx*t)+(y-ay-dy*t)*(y-ay-dy*t)
+                if(gap<best){best=gap;position=i+t}
+            }
+            return ((position-start)%n+n)%n
+        }
+        val ordered=data.players.withIndex().sortedWith(compareBy<IndexedValue<GrimoireData.Player>>{rank(it.value)}.thenBy{it.index}).map{it.value}
+        if(ordered!=data.players){data.players.clear();data.players.addAll(ordered)}
     }
 
     private fun seatHit(seat:LinearLayout,x:Float,y:Float):Boolean{
@@ -876,6 +967,14 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             table.pin(i,px,py)
             val node=nodes[i];val params=node.getChildAt(0).layoutParams
             params.width=size;params.height=size
+            val label=node.getChildAt(1) as TextView
+            val labelSize=(11f*density*data.uiScale/100f*(size/(88f*density))).coerceIn(dp(7f).toFloat(),dp(14f).toFloat()).toInt()
+            val labelWidth=min(table.seatWidth(),max(dp(36f),Math.round(size*1.15f)))
+            if(label.maxWidth!=labelWidth)label.maxWidth=labelWidth
+            if(label.tag!=labelSize){
+                label.tag=labelSize
+                label.setAutoSizeTextTypeUniformWithConfiguration(dp(7f),max(dp(7f)+1,labelSize),max(1,dp(.5f)),TypedValue.COMPLEX_UNIT_PX)
+            }
             node.measure(MeasureSpec.makeMeasureSpec(table.seatWidth(),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(table.seatHeight(),MeasureSpec.EXACTLY))
         }
         for(support in supports){
@@ -906,16 +1005,17 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             val v=supports[i];val z=v.measuredWidth;val extra=v.unseated
             if(extra!=null){
                 val point=if(extra.x.isFinite()&&extra.y.isFinite())floatArrayOf(extra.x*width,extra.y*height)
-                    else unseatedCenter(z,supports.take(i))
+                    else looseCenter(z,supports.take(i)+reminderNodes.filter{it.owner<0&&it.reminder.x.isFinite()&&it.visibility==VISIBLE})
                 layoutCentered(v,z,point[0],point[1])
             }else{
                 val pos=data.supportPositions[v.supportId]
-                val x=pos?.get(0)?.times(width)?: (width/2f+((i%4)-1.5f)*(z+dp(4f)))
-                val y=pos?.get(1)?.times(height)?: (height/2f+(i/4)*(z+dp(4f)))
-                layoutCentered(v,z,x,y)
+                val point=if(pos!=null)floatArrayOf(pos[0]*width,pos[1]*height)
+                    else looseCenter(z,supports.take(i)+reminderNodes.filter{it.owner<0&&it.reminder.x.isFinite()&&it.visibility==VISIBLE})
+                layoutCentered(v,z,point[0],point[1])
             }
         }
         var gutterIndex=0
+        val positioned=ArrayList<View>(supports)
         for(ch in reminderNodes){
             val z=ch.measuredWidth;val x:Float;val y:Float
             if(gutter.enabled&&ch.owner<0&&ch.reminder.inGutter){
@@ -931,10 +1031,10 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
                 val v=nodes[ch.owner];val angle=Math.toRadians((-50+ch.index*58).toDouble());val rad=max(z*.80f,v.width*.47f)
                 x=v.left+v.width/2f+rad*Math.cos(angle).toFloat();y=v.top+v.height/2f+rad*Math.sin(angle).toFloat()
             } else {
-                val n=ch.index.coerceAtLeast(0);val angle=n*2.399963f;val dist=(z+dp(4f))*kotlin.math.sqrt(n.toFloat())
-                x=gutter.play.centerX()+dist*kotlin.math.cos(angle);y=gutter.play.centerY()+dist*kotlin.math.sin(angle)
+                val point=looseCenter(z,positioned)
+                x=point[0];y=point[1]
             }
-            layoutCentered(ch,z,x,y)
+            layoutCentered(ch,z,x,y);positioned.add(ch)
         }
         layoutGutterControls()
         if(gutterStart.isNotEmpty()){
@@ -953,24 +1053,29 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     }
     /** Choose the nearest unobstructed point to the board centre. If the board
      * is packed, maximize separation; the Storyteller may still move it freely. */
-    private fun unseatedCenter(size:Int,prior:List<View>):FloatArray{
+    private fun looseCenter(size:Int,prior:List<View>):FloatArray{
         val cx=gutter.play.centerX();val cy=gutter.play.centerY();val step=max(dp(12f),size/2)
-        val obstructions=nodes+prior
+        val obstructions=nodes+prior.filter{it.width>0&&it.height>0&&it.visibility==VISIBLE}
         var best=playCenter(cx,cy,size,size);var bestScore=Float.NEGATIVE_INFINITY
-        val nx=max(1,(gutter.play.width()/step).toInt());val ny=max(1,(gutter.play.height()/step).toInt())
-        for(ix in -nx/2..nx/2)for(iy in -ny/2..ny/2){
-            val point=playCenter(cx+ix*step,cy+iy*step,size,size)
-            val clearance=obstructions.minOfOrNull{v->
-                kotlin.math.hypot(point[0]-v.left-v.width*.5f,point[1]-v.top-v.height*.5f)-(min(v.width,v.height)+size)*.47f
-            }?:size.toFloat()
-            val score=min(clearance,dp(8f).toFloat())*8f-kotlin.math.hypot(point[0]-cx,point[1]-cy)*.10f
-            if(score>bestScore){bestScore=score;best=point}
+        val rings=max(1,Math.ceil(kotlin.math.hypot(gutter.play.width(),gutter.play.height()).toDouble()/step*.5).toInt())
+        for(ring in 0..rings){
+            val samples=if(ring==0)1 else max(8,ring*8)
+            for(i in 0 until samples){
+                val angle=2*Math.PI*i/samples
+                val point=playCenter(cx+ring*step*Math.cos(angle).toFloat(),cy+ring*step*Math.sin(angle).toFloat(),size,size)
+                val clearance=obstructions.minOfOrNull{v->
+                    kotlin.math.hypot(point[0]-v.left-v.translationX-v.width*.5f,point[1]-v.top-v.translationY-v.height*.5f)-(min(v.width,v.height)+size)*.47f
+                }?:size.toFloat()
+                val score=min(clearance,dp(8f).toFloat())*8f-kotlin.math.hypot(point[0]-cx,point[1]-cy)*.10f
+                if(score>bestScore){bestScore=score;best=point}
+                if(clearance>=dp(8f))return point
+            }
         }
         return best
     }
     fun newUnseatedPosition():FloatArray?{
         if(width<=0||height<=0||currentTokenSize<=0)return null
-        val pos=unseatedCenter(currentTokenSize,supports)
+        val pos=looseCenter(currentTokenSize,supports+reminderNodes.filter{it.visibility==VISIBLE})
         return floatArrayOf(GrimoireData.clamp(pos[0]/width),GrimoireData.clamp(pos[1]/height))
     }
     private fun layoutCentered(view:View,size:Int,x:Float,y:Float){

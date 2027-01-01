@@ -174,9 +174,9 @@ internal object TokenReveal {
                     max(px(h,100),minOf(safe.width()-px(h,26),px(h,320),((safe.height()-px(h,100))*9f/16f).toInt()))
                 else max(px(h,100),min(safe.width()-px(h,26),px(h,410)))
                 val horizontal=px(h,if(only)18 else 16)
-                val top=px(h,if(only)12 else 10)
+                val top=px(h,if(only)12 else 18)
                 val bottom=px(h,if(only)16 else 14)
-                val artHeight=if(only)max(px(h,60),(cardW*.62f).toInt()) else px(h,if(side)90 else 85)
+                val artHeight=if(only)max(px(h,60),(cardW*.62f).toInt()) else px(h,if(side)104 else 100)
                 val card=h.vertical()
                 card.gravity=Gravity.CENTER
                 card.tag="info-reveal-card"
@@ -184,7 +184,7 @@ internal object TokenReveal {
                 card.isClickable=true
                 face=card
                 val art=InfoArtworkView(h);art.tag="info-reveal-artwork"
-                card.addView(art,LinearLayout.LayoutParams(-1,artHeight).apply{bottomMargin=px(h,8)})
+                card.addView(art,LinearLayout.LayoutParams(-1,artHeight).apply{bottomMargin=px(h,if(only)8 else 4)})
                 val text=h.text("",20f,IVORY,false)
                 text.gravity=Gravity.CENTER
                 text.typeface=TokenStudio.infoTypeface(h)
@@ -210,7 +210,7 @@ internal object TokenReveal {
                 for((faceText,symbol) in arrayOf(front to frontArtwork,back to backArtwork))if(faceText.isNotEmpty()){
                     bind(faceText,symbol)
                     text.measure(View.MeasureSpec.makeMeasureSpec(max(1,cardW-horizontal*2),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
-                    required=max(required,text.measuredHeight+top+bottom+if(InfoEngraving.normalizeChoice(symbol)=="none")0 else artHeight+px(h,8))
+                    required=max(required,text.measuredHeight+top+bottom+if(InfoEngraving.normalizeChoice(symbol)=="none")0 else artHeight+px(h,if(only)8 else 4))
                 }
                 card.minimumHeight=required
                 bind(front,frontArtwork)
@@ -252,11 +252,11 @@ internal object TokenReveal {
                     val card=face
                     if(d.reduceMotion||card==null){reverse=!reverse;flipFace();return@Runnable}
                     flipping=true
-                    card.animate().scaleX(.012f).setDuration(260).setInterpolator(AccelerateDecelerateInterpolator()).withEndAction{
+                    card.animate().scaleX(.012f).setDuration(170).setInterpolator(AccelerateDecelerateInterpolator()).withEndAction{
                         if(!base.isAttachedToWindow){flipping=false;return@withEndAction}
                         reverse=!reverse
                         flipFace()
-                        card.animate().scaleX(1f).setDuration(260).setInterpolator(AccelerateDecelerateInterpolator()).withEndAction{flipping=false}.start()
+                        card.animate().scaleX(1f).setDuration(170).setInterpolator(AccelerateDecelerateInterpolator()).withEndAction{flipping=false}.start()
                     }.start()
                 })
                 bar.addView(flip,h.lp(48,48))

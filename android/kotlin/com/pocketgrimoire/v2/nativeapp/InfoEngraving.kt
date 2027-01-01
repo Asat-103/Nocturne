@@ -19,7 +19,7 @@ internal object InfoEngraving {
     private val catalogue=listOf(
         Choice("auto","Automatic"),Choice("none","No Artwork"),
         Choice("eye","Eye"),Choice("eyes","Eyes"),Choice("hands","Open Hands"),
-        Choice("demon","Skull And Crossbones"),Choice("minion","Skull"),Choice("compass","Compass Rose"),Choice("pray","Praying Hands"),Choice("sun_eye","Radiant Eye")
+        Choice("demon","Skull And Crossbones"),Choice("minion","Three Skulls"),Choice("compass","Compass Rose"),Choice("pray","Praying Hands"),Choice("sun_eye","Radiant Eye")
     )
     @JvmStatic fun choices():List<Choice> = catalogue
     @JvmStatic fun symbols():List<Pair<String,String>> = catalogue.map{it.id to it.label}
@@ -38,7 +38,7 @@ internal object InfoEngraving {
     }
     @JvmStatic fun draw(c:Canvas,p:Paint,phrase:String,host:MainActivity) = drawSelected(c,p,automatic(phrase),host)
     @JvmStatic fun drawSelected(c:Canvas,p:Paint,id:String,host:MainActivity) {
-        val extent=when(id){"eyes","demon"->2.00f;"hands"->1.72f;else->1.56f}
+        val extent=when(id){"eyes","demon","minion"->2.00f;"hands"->1.72f;else->1.56f}
         drawSymbol(c,p,host,id,RectF(-extent*.5f,-.74f,extent*.5f,.74f))
     }
     @JvmStatic fun drawSymbol(c:Canvas,p:Paint,host:MainActivity,id:String,rect:RectF) {

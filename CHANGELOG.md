@@ -4,6 +4,16 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 29: Seat order, navigation and Info tokens
+
+- Page headers and content slide and fade together; Settings and the navigation controls hold their screen coordinates.
+- Automatic visual seat reordering and explicit seat editing preserve player identities and attached reminders. Dense Traveller insertion, scalable labels, central loose tokens and faster radial actions improve board handling.
+- Swipe reversible Info previews, with a separate selection check, faster reveals, larger attached artwork and updated compass and Minions art.
+- Full team names in Setup alternatives, Clean texture, and clipped cover artwork with corrected Night Order and Notes layering.
+
+**Verification:** 74 initial and 40 final native regressions passed; installed Android emulator navigation confirmed fixed Settings bounds in compact portrait and 16:9 landscape. [Detailed results](android/qa/ALPHA29-INTEGRATED-RESULT.md).
+
+
 ## 9.0.0 Alpha 28: Navigation and board refinements
 
 - Tab headers and script source toggles move with the page; Settings enters over the outgoing page with a fading background.

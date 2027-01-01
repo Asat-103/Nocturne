@@ -37,7 +37,7 @@ internal class GrimTabsEditor(private val h:MainActivity) {
                     paintBottom.accept(id in pinned);bottom.setPadding(dp(2),0,dp(2),0);h.fitLine(bottom,9f,13f)
                     bottom.setOnClickListener {
                         if(fixed) { h.toast("More stays available");return@setOnClickListener }
-                        if(id in pinned) pinned.remove(id) else if(pinned.size>=5) { h.toast("Four controls plus More");return@setOnClickListener } else pinned.add(maxOf(0,pinned.indexOf("More")),id)
+                        if(id in pinned) pinned.remove(id) else if(pinned.size>=5) { h.toast("Maximum Reached");return@setOnClickListener } else pinned.add(maxOf(0,pinned.indexOf("More")),id)
                         paintBottom.accept(id in pinned);orderRefresh.run()
                     };rr.addView(bottom,h.lp(56,48))
                     val edge=h.pill("",false) {}

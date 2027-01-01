@@ -521,6 +521,7 @@ fun scroll(content:LinearLayout):ScrollView=PanelScrollbars.create(this).also{it
 fun ensureTownUi(){if(townUi==null){val ui=TownUi(this);townUi=ui;data.onSaved=Runnable{ui.onGrimSaved()}}}
 fun homeTabs(){navigationScenes.mountHomeNavigation()}
 fun sharedSettingsButton(close:Boolean=false):TextView=navigationScenes.settingsButton(close)
+    fun mountStationarySettingsAction()=navigationScenes.mountSettingsAction()
 fun progressStationaryBack(f:Float):Boolean=navigationScenes.progressStationaryBack(f)
 fun commitHomeNavigationOrder(visible:List<Int>){data.homeTabOrder=HomeNavigationPolicy.mergeVisible(data.homeTabOrder,visible);homeLayers.clear();data.save();homeTabs()}
 fun homeTabLabel(id:Int)=when(id){0->"Home";8->"Grimoire";1->"Scripts";2->"Saved";5->"Town";6->"Glossary";else->"Wiki"}
@@ -539,7 +540,7 @@ fun handleNotificationIntent(intent:Intent?){when(intent?.action){GameNotifier.R
 fun showHome(){data.covered=false;data.save();resetRoot("home");renderHomeFrame();refreshGameNotification(false)}
 fun showInitialHome(){if(data.covered){data.covered=false;data.save()};resetRoot("home");renderHomeFrame()}
 fun resumeExistingGame(){if(townUi?.linked()==true&&data.players.isEmpty()){townUi!!.openLinkedTown();return};showBoard();if(data.drawActive){if(data.manualDraw)manualSheet()else showDrawHandover()}else if(data.players.isEmpty()&&data.unseatedTokens.isEmpty())showSetup(1)}
-fun renderHomeFrame(){if(currentHomeTab==2){currentHomeTab=1;scriptsSaved=true;scriptsHomebrew=false};if(!data.homebrewDiscovery)scriptsHomebrew=false;if(!data.homeTabVisible(currentHomeTab))currentHomeTab=0;homeEditDiscard=null;scriptsHome.reset();titleFont=AppTypography.secondary(this,data.secondaryFont);root!!.background=gradFelt();Workspace(this,AdaptiveWindow.of(this)).mount()}
+fun renderHomeFrame(){if(currentHomeTab==2){currentHomeTab=1;scriptsSaved=true;scriptsHomebrew=false};if(!data.homebrewDiscovery)scriptsHomebrew=false;if(!data.homeTabVisible(currentHomeTab))currentHomeTab=0;homeEditDiscard=null;scriptsHome.reset();titleFont=AppTypography.secondary(this,data.secondaryFont);root!!.background=gradFelt();Workspace(this,AdaptiveWindow.of(this)).mount();navigationScenes.mountSettingsAction()}
 fun adaptiveHomeDesk(w:AdaptiveWindow)=w.workspace()&&(w.separatingHinge()!=null||w.widthDp>=w.heightDp)||w.rail()&&w.contentWidthDp()>=495&&w.heightDp<480&&w.separatingHinge()==null
 fun adaptiveHomeLeftPx(w:AdaptiveWindow):Int{if(!w.workspace())return Math.round(maxOf(212f,minOf(270f,w.contentWidthDp()*.42f))*w.density);if(w.separatingHinge()!=null)return maxOf(1,w.leftPanePx()-w.railWidthPx());return maxOf(Math.round(250*w.density),minOf(Math.round(350*w.density),Math.round(w.contentWidthPx()*.30f)))}
 fun adaptiveHomeRightRegion(w:AdaptiveWindow)=maxOf(1,if(w.separatingHinge()!=null)w.rightPanePx()else w.contentWidthPx()-adaptiveHomeLeftPx(w)-dp(16))

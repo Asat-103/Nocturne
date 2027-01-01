@@ -67,8 +67,8 @@ internal class GrimBoardScreen(private val h:MainActivity) {
         }
         val graySize=h.lp(48,48);graySize.leftMargin=dp(6);top.addView(h.grayscaleButton { h.board?.reload() },graySize)
         val settingsSize=h.lp(48,48);settingsSize.leftMargin=dp(6)
-        top.addView(h.vectorButton("settings","Settings") { h.navigateHomeTab(4) },settingsSize)
         if(h.townUi?.linked()==true) { val townSize=h.lp(48,48);townSize.leftMargin=dp(6);top.addView(h.vectorButton("users","Return to Town") { h.townUi?.openLinkedTown() },townSize) }
+        top.addView(h.sharedSettingsButton(),settingsSize)
         chrome.addView(top,LinearLayout.LayoutParams(-1,maxOf(dp(60),h.touchSize()+dp(12))).apply {
             if(separatedHeader){val inset=AdaptiveHeaderChrome.railInset(initialWindow);setMargins(inset,inset,inset,0)}
         })
@@ -121,7 +121,7 @@ internal class GrimBoardScreen(private val h:MainActivity) {
         h.mountTownControls();h.statusChanged()
         if(h.data.players.isEmpty()&&h.data.unseatedTokens.isEmpty()) h.mountEmptyBoardAction()
         if(preserveCover) h.showCoverDrawer(false)
-        h.refreshGrimDockSelection();h.updateBackRegistration();h.refreshGameNotification(true)
+        h.mountStationarySettingsAction();h.refreshGrimDockSelection();h.updateBackRegistration();h.refreshGameNotification(true)
     }
     private fun mountDock(wide:Boolean) {
         val plan=h.grimLayoutPlan?:return

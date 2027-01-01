@@ -72,12 +72,32 @@ internal object SetupWarnings {
                 SetupDrawCommands.chooseTarget(data,null);dismissUserSheet();refreshBag()
             },-1,48,7)
             for(option in choices.sortedWith(compareBy<IntArray>{it[2]}.thenBy{it[3]}.thenBy{it[1]})){
-                val label="TF ${option[0]}   ·   O ${option[1]}   ·   M ${option[2]}   ·   D ${option[3]}"+if(option[4]>0)"   ·   T ${option[4]}" else ""
-                val choice=pill(label,data.setupTargetChoice==option.joinToString(",")){
-                    SetupDrawCommands.chooseTarget(data,option);dismissUserSheet();refreshBag()
+                val selected=data.setupTargetChoice==option.joinToString(",")
+                val choice=vertical().apply{
+                    tag="setup-split-option";isSelected=selected;isClickable=true;isFocusable=true
+                    setPadding(dp(9f),dp(5f),dp(9f),dp(5f))
+                    background=bg(if(selected)RAISED else SURFACE,if(selected)GOLD else LINE,12f)
+                    contentDescription="Townsfolk ${option[0]}, Outsiders ${option[1]}, Minions ${option[2]}, Demons ${option[3]}, Travellers ${option[4]}"
+                    setOnClickListener{SetupDrawCommands.chooseTarget(data,option);dismissUserSheet();refreshBag()}
                 }
-                choice.contentDescription="Townsfolk ${option[0]}, Outsiders ${option[1]}, Minions ${option[2]}, Demons ${option[3]}, Travellers ${option[4]}"
-                add(body,choice,-1,48,5)
+                val teams=(0..(if(option[4]>0)4 else 3)).toList()
+                // Keep the actual team names intact even in a narrow inspector
+                // or on a phone using larger UI scaling. The choice card is
+                // one accessible touch target with independently tinted counts.
+                val cols=if(sheetWidthEstimateDp()>=(if(teams.size>4)550 else 430))teams.size else 2
+                for(group in teams.chunked(cols)){
+                    val line=row().apply{gravity=Gravity.CENTER}
+                    for(i in group){
+                        val cell=text(teamLabel(i)+"  "+option[i],13f,teamColor(i),true).apply{
+                            gravity=Gravity.CENTER;tag="setup-split-team-$i"
+                            setSingleLine(true);h.fitLine(this,10f,13f)
+                            importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                        }
+                        line.addView(cell,LinearLayout.LayoutParams(0,maxOf(dp(36f),touchSize()/2),1f))
+                    }
+                    choice.addView(line,LinearLayout.LayoutParams(-1,-2))
+                }
+                choice.minimumHeight=touchSize();pressFeedback(choice);add(body,choice,-1,-2,5)
             }
             l.addView(scroll(body),LinearLayout.LayoutParams(-1,0,1f));add(l,pill("Done",true){dismissUserSheet()},-1,48,0)
         }
@@ -103,7 +123,7 @@ internal object SetupWarnings {
         val choices=SetupDrawCommands.variants(data)
         val lilAvailable="lilmonsta" in data.scriptIds
         if(choices.isEmpty())lines.add("Conflicting setup rules: select a Storyteller-approved composition.")
-        if(choices.size>1)lines.add("More than one legal starting split. Tap a count or choose a split below.")
+        if(choices.size>1)lines.add("More than one legal starting split. Tap a count or choose a split.")
         if(lilAvailable&&data.setupReference.isEmpty())lines.add("Lil’ Monsta setup is available: the Demon token is not drawn by a player.")
         if(lines.isEmpty()){host.visibility=View.GONE;h.setupWarningButton=null;h.roleRows?.let{it.setPadding(it.paddingLeft,it.paddingTop,it.paddingRight,0)};return@with}
         host.visibility=View.VISIBLE

@@ -38,49 +38,48 @@ internal class NavigationScenes(private val h:MainActivity) {
         when{w.rail()->HomeNavigationUi.mountRail(h,routes,active);w.separatingHinge()!=null->HomeNavigationUi.mountFold(h,routes,active,w);else->HomeNavigationUi.mountPhone(h,routes,active,w)}
         navigation=liveHomeNav(root);navKey=key
     }
-    fun settingsButton(close:Boolean):TextView{
-        fun fresh()=h.vectorButton(if(close)"x" else "material:settings",if(close)"Close Settings" else "Settings",Runnable{if(close)h.closeSettings()else h.navigateHomeTab(4)})
-        if(buildingPreview)return fresh().apply{tag="stationary-settings-action";visibility=View.INVISIBLE}
-        val key=chromeKey();val stored=sharedAction
-        val button=if(stored!=null&&actionKey==key){
-            // Leave the outgoing header's exact geometry intact, not a second button.
-            (stored.parent as? ViewGroup)?.let{parent->val at=parent.indexOfChild(stored);val params=stored.layoutParams;parent.removeViewAt(at);parent.addView(View(h).apply{importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO},at,params)}
-            stored.apply{visibility=View.VISIBLE;elevation=0f;alpha=1f;translationX=0f;translationY=0f;contentDescription=if(close)"Close Settings" else "Settings";IconGlyph.apply(this,if(close)"x" else "material:settings",MainActivity.TEXT,22,false);setOnClickListener{if(close)h.closeSettings()else h.navigateHomeTab(4)}}
-        }else fresh()
-        sharedAction=button;actionKey=key;button.tag="stationary-settings-action";return button
+    // Pages reserve their own control space. Only one actual gear is mounted
+    // to the stationary root, so a page's collapse or transition cannot move it.
+    fun settingsButton(@Suppress("UNUSED_PARAMETER") close:Boolean):TextView=TextView(h).apply{
+        tag="settings-action-slot";visibility=View.INVISIBLE
+        importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        isClickable=false;isFocusable=false
+    }
+    fun mountSettingsAction(){
+        if(buildingPreview)return
+        val root=h.root?:return
+        val slot=root.findViewWithTag<View>("settings-action-slot")
+        if(slot==null||(h.screen=="home"&&h.currentHomeTab==5&&h.townUi?.hasBack()==true)){sharedAction?.let(::detach);return}
+        val close=h.screen=="home"&&h.currentHomeTab==4
+        val key=chromeKey()
+        val button=sharedAction?.takeIf{actionKey==key}?:h.vectorButton("material:settings","Settings",Runnable{h.navigateHomeTab(4)})
+        sharedAction?.let(::detach);button.tag="stationary-settings-action";button.contentDescription=if(close)"Close Settings" else "Settings"
+        IconGlyph.apply(button,if(close)"x" else "material:settings",MainActivity.TEXT,22,false)
+        button.setOnClickListener{if(close)h.closeSettings()else h.navigateHomeTab(4)}
+        button.visibility=View.VISIBLE;button.alpha=1f;button.translationX=0f;button.translationY=0f;button.elevation=dp(6).toFloat()
+        val w=AdaptiveWindow.of(h);val size=h.catalogueControlHeightPx()
+        val top=if(AdaptiveHeaderChrome.flatRail(w))AdaptiveHeaderChrome.controlTop(h,w) else dp(8)
+        root.addView(button,FrameLayout.LayoutParams(size,size,Gravity.TOP or Gravity.RIGHT).apply{rightMargin=dp(14);topMargin=top})
+        sharedAction=button;actionKey=key
+        liveHomeNav(root)?.bringToFront()
     }
     private data class Pose(val v:View,val x:Float=v.translationX,val y:Float=v.translationY,val a:Float=v.alpha,val clip:android.graphics.Rect?=v.clipBounds){
         fun moveY(delta:Float){v.translationY=y+delta;if(delta<0&&v.width>0&&v.height>0){val top=(-delta).toInt().coerceIn(0,v.height);val rect=android.graphics.Rect(0,top,v.width,v.height);clip?.let{if(!rect.intersect(it))rect.setEmpty()};v.clipBounds=rect}else v.clipBounds=clip}
         fun restore(){v.translationX=x;v.translationY=y;v.alpha=a;v.clipBounds=clip}
     }
-    private fun header(layer:View):View?=listOf("stationary-header-group","adaptive-page-header","adaptive-town-header","stationary-home-header","adaptive-home-header","grim-header").firstNotNullOfOrNull{layer.findViewWithTag<View>(it)}
-    private fun contains(parent:View,child:View):Boolean{var n:View?=child;while(n!=null){if(n===parent)return true;n=n.parent as? View};return false}
-    /** Only siblings outside the header branch move. Nested catalogue morphs retain their real parents and scroll state. */
-    private fun pageParts(layer:FrameLayout):List<Pose>{
-        val base=mainContent(layer)?:return emptyList();val head=header(base)?:return listOf(Pose(base))
-        val result=ArrayList<Pose>()
-        fun walk(v:View){if(v===head)return;if(v is ViewGroup&&contains(v,head)){for(i in 0 until v.childCount)walk(v.getChildAt(i))}else result.add(Pose(v))}
-        walk(base);return result
-    }
-    private fun headerParts(layer:View):List<Pose>{
-        val head=header(layer)?:return emptyList();val gear=head.findViewWithTag<View>("stationary-settings-action")
-        if(gear==null)return listOf(Pose(head))
-        val result=ArrayList<Pose>()
-        fun walk(v:View){if(v===gear)return;if(v is ViewGroup&&contains(v,gear)){for(i in 0 until v.childCount)walk(v.getChildAt(i))}else result.add(Pose(v))}
-        walk(head);return result
-    }
+    // The entire page owns its physical header, wordmark, controls, and scroll.
+    // Animating the same parent for all of them preserves its nested transforms.
+    private fun pageParts(layer:FrameLayout):List<Pose> = mainContent(layer)?.let{listOf(Pose(it))}?:emptyList()
     private fun finishSettingsMotion(){
         val prior=moving;moving=null;prior?.cancel();motionRestore?.invoke();motionRestore=null
         settingsPlate?.let{plate->plate.removeAllViews();detach(plate)};settingsPlate=null
     }
-    private data class StationaryBack(val incoming:List<Pose>,val outgoing:List<Pose>,val incomingHeader:List<Pose>,val outgoingHeader:List<Pose>,val fromSettings:Boolean,val distance:Float,val direction:Float){
+    private data class StationaryBack(val incoming:List<Pose>,val outgoing:List<Pose>,val fromSettings:Boolean,val distance:Float,val direction:Float){
         fun apply(f:Float){
-            for(p in outgoing){p.v.translationX=p.x+if(fromSettings)0f else -direction*distance*f;p.moveY(if(fromSettings)-distance*f else 0f);p.v.alpha=p.a*if(fromSettings)(1f-f)else 1f}
-            for(p in incoming){p.v.translationX=p.x+if(fromSettings)0f else direction*distance*(1f-f);p.v.alpha=p.a}
-            for(p in incomingHeader){p.v.translationX=p.x+if(fromSettings)0f else direction*distance*(1f-f);p.v.alpha=p.a*if(fromSettings)f else 1f}
-            for(p in outgoingHeader){p.v.translationX=p.x+if(fromSettings)0f else -direction*distance*f;p.v.alpha=p.a*if(fromSettings)(1f-f)else 1f}
+            for(p in outgoing){p.v.translationX=p.x+if(fromSettings)0f else -direction*distance*f;p.moveY(if(fromSettings)-distance*f else 0f);p.v.alpha=p.a*(1f-f)}
+            for(p in incoming){p.v.translationX=p.x+if(fromSettings)0f else direction*distance*(1f-f);p.v.alpha=p.a*if(fromSettings)1f else f}
         }
-        fun restore(){(incoming+outgoing+incomingHeader+outgoingHeader).forEach(Pose::restore)}
+        fun restore(){(incoming+outgoing).forEach(Pose::restore)}
     }
     fun hasStationaryBack():Boolean=backMotion!=null
     fun progressStationaryBack(f:Float):Boolean{val m=backMotion?:return false;m.apply(f);h.slideIndicator?.x=h.slideIndicatorX+(h.slideIndicatorTarget-h.slideIndicatorX)*f;return true}
@@ -215,7 +214,7 @@ internal class NavigationScenes(private val h:MainActivity) {
             val live=liveHomeNav(scene);h.slideNavHidden=liveHomeNav(prior);h.slideNavHidden?.visibility=View.INVISIBLE
             scene.addView(preview,0,FrameLayout.LayoutParams(-1,-1));h.layoutBackLayer(preview,scene)
             val settings=h.screen=="home"&&h.currentHomeTab==4
-            backMotion=StationaryBack(pageParts(prior),pageParts(scene),headerParts(prior),headerParts(scene),settings,if(settings)maxOf(dp(100),scene.height/5).toFloat() else maxOf(dp(220),scene.width).toFloat(),h.homeSlideDirection(currentRoute(),h.homeBackTab()).toFloat())
+            backMotion=StationaryBack(pageParts(prior),pageParts(scene),settings,if(settings)maxOf(dp(100),scene.height/5).toFloat() else maxOf(dp(220),scene.width).toFloat(),h.homeSlideDirection(currentRoute(),h.homeBackTab()).toFloat())
             val indicator=live?.findViewWithTag<View>("home-nav-indicator");h.slideIndicator=indicator;val target=live?.findViewWithTag<View>("route-"+h.homeBackTab())
             if(indicator!=null){h.slideIndicatorX=indicator.x;h.slideIndicatorTarget=target?.left?.toFloat()?:h.slideIndicatorX}
             backMotion?.apply(0f)
@@ -244,8 +243,7 @@ internal class NavigationScenes(private val h:MainActivity) {
         if(route==3&&currentRoute()==4){h.settingsHub?.gotoPage("archives",1);return}
         switchRoute(route,true,true)
     }
-    /** Retained chrome is never part of either animated page. Titles fade at
-     * fixed coordinates while content moves along the physical route. */
+    /** Retained chrome is never part of either animated page. Each page moves and fades as one physical surface. */
     private fun pageMotion(prior:FrameLayout?,axis:Int,dir:Float,enteringSettings:Boolean,animate:Boolean,oldDock:View?=null){
         val scene=h.root?:return
         if(!animate||h.data.reduceMotion||prior==null||prior===scene)return
@@ -256,20 +254,18 @@ internal class NavigationScenes(private val h:MainActivity) {
         // Both page shells keep their real layout; a foreground outgoing Settings
         // must not paint an opaque full-window background over the new page.
         if(axis==1&&!enteringSettings)prior.background=null
-        val index=if(axis==1&&!enteringSettings){val nav=liveHomeNav(scene)?:h.dockTabs;nav?.let{scene.indexOfChild(it).takeIf{index->index>=0}}?:scene.childCount}else 0
+        val index=if(axis==1&&!enteringSettings){val nav=scene.findViewWithTag<View>("stationary-settings-action")?:liveHomeNav(scene)?:h.dockTabs;nav?.let{scene.indexOfChild(it).takeIf{index->index>=0}}?:scene.childCount}else 0
         scene.addView(plate,index.coerceIn(0,scene.childCount),FrameLayout.LayoutParams(-1,-1));h.layoutBackLayer(plate,scene)
         val fadePlate=if(axis==1&&enteringSettings)View(h).apply{background=h.gradient(BG,PANEL,0f,0);alpha=0f;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;scene.addView(this,(scene.indexOfChild(plate)+1).coerceAtMost(scene.childCount),FrameLayout.LayoutParams(-1,-1))}else null
-        liveHomeNav(scene)?.bringToFront();h.dockTabs?.bringToFront()
-        val out=pageParts(prior);val inc=pageParts(scene);val oldHeader=headerParts(prior);val newHeader=headerParts(scene)
+        scene.findViewWithTag<View>("stationary-settings-action")?.bringToFront();liveHomeNav(scene)?.bringToFront();h.dockTabs?.bringToFront()
+        val out=pageParts(prior);val inc=pageParts(scene)
         val distance=if(axis==1)maxOf(dp(100),scene.height/5).toFloat()else maxOf(dp(220),AdaptiveWindow.of(h).contentWidthPx()).toFloat()
         fun apply(f:Float){
             fadePlate?.alpha=f
-            for(p in out){p.v.translationX=p.x+if(axis==0)-dir*distance*f else 0f;p.moveY(if(axis==1&&!enteringSettings)-distance*f else 0f);p.v.alpha=p.a*if(axis==1&&!enteringSettings)(1f-f)else 1f}
-            for(p in inc){p.v.translationX=p.x+if(axis==0)dir*distance*(1f-f)else 0f;p.moveY(if(axis==1&&enteringSettings)-distance*(1f-f)else 0f);p.v.alpha=p.a*if(axis==1&&enteringSettings)f else 1f}
-            for(p in oldHeader){p.v.translationX=p.x+if(axis==0)-dir*distance*f else 0f;p.v.alpha=p.a*if(axis==1)(1f-f)else 1f}
-            for(p in newHeader){p.v.translationX=p.x+if(axis==0)dir*distance*(1f-f)else 0f;p.moveY(if(axis==1&&enteringSettings)-distance*(1f-f)else 0f);p.v.alpha=p.a*if(axis==1)f else 1f}
+            for(p in out){p.v.translationX=p.x+if(axis==0)-dir*distance*f else 0f;p.moveY(if(axis==1&&!enteringSettings)-distance*f else 0f);p.v.alpha=p.a*if(axis==0||!enteringSettings)(1f-f)else 1f}
+            for(p in inc){p.v.translationX=p.x+if(axis==0)dir*distance*(1f-f)else 0f;p.moveY(if(axis==1&&enteringSettings)-distance*(1f-f)else 0f);p.v.alpha=p.a*if(axis==0||enteringSettings)f else 1f}
         }
-        motionRestore={ (out+inc+oldHeader+newHeader).forEach(Pose::restore);prior.background=oldBg;fadePlate?.let(::detach);if(oldDock!=null&&oldDockVisibility!=null)oldDock.visibility=oldDockVisibility }
+        motionRestore={ (out+inc).forEach(Pose::restore);prior.background=oldBg;fadePlate?.let(::detach);if(oldDock!=null&&oldDockVisibility!=null)oldDock.visibility=oldDockVisibility }
         apply(0f)
         val animation=android.animation.ValueAnimator.ofFloat(0f,1f);moving=animation;animation.duration=if(axis==1)230 else 220;animation.interpolator=android.view.animation.DecelerateInterpolator(1.4f)
         animation.addUpdateListener{if(moving===animation)apply(it.animatedValue as Float)}

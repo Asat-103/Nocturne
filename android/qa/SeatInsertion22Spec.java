@@ -59,15 +59,49 @@ public class SeatInsertion22Spec {
             preview.measure(View.MeasureSpec.makeMeasureSpec(a.dp(280),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
             preview.layout(0,0,preview.getMeasuredWidth(),preview.getMeasuredHeight());
             Assert.assertEquals(20,preview.getChildCount());
+            Assert.assertEquals("Dense preview uses available width, not horizontal scrolling",a.dp(280),preview.getMeasuredWidth());
             for(int i=0;i<20;i++){
                 View v=preview.getChildAt(i);
-                Assert.assertTrue(v.getWidth()>=a.dp(48)&&v.getHeight()>=a.dp(48));
+                Assert.assertTrue(v.getWidth()>=a.dp(36)&&v.getHeight()>=a.dp(36));
                 Assert.assertTrue(v.getLeft()>=0&&v.getRight()<=preview.getWidth()&&v.getTop()>=0&&v.getBottom()<=preview.getHeight());
                 Assert.assertNotNull(v.getContentDescription());
                 Rect bounds=new Rect(v.getLeft(),v.getTop(),v.getRight(),v.getBottom());
                 for(int j=0;j<i;j++){View p=preview.getChildAt(j);Assert.assertFalse(mode+" overlapping seat targets "+i+" and "+j,Rect.intersects(bounds,new Rect(p.getLeft(),p.getTop(),p.getRight(),p.getBottom())));}
             }
         }
+    }
+
+    @Test public void dragSeatOntoAnotherSwapsLogicalRosterAndPersistsWhenArranged(){
+        var first=a.data.players.get(0);var other=a.data.players.get(1);
+        var reminder=new GrimoireData.Reminder("Test Attached","chef",0);first.reminders.add(reminder);
+        a.showBoard();layout();
+        float[][] centers=a.board.publicSeatCenters();int w=a.board.getWidth(),h=a.board.getHeight();
+        float sx=centers[0][0]*w,sy=centers[0][1]*h,tx=centers[1][0]*w,ty=centers[1][1]*h;
+        int[] screen=new int[2];a.board.getLocationOnScreen(screen);long t=android.os.SystemClock.uptimeMillis();
+        for(int type:new int[]{android.view.MotionEvent.ACTION_DOWN,android.view.MotionEvent.ACTION_MOVE,android.view.MotionEvent.ACTION_UP}){
+            float x=type==android.view.MotionEvent.ACTION_DOWN?sx:tx,y=type==android.view.MotionEvent.ACTION_DOWN?sy:ty;
+            var event=android.view.MotionEvent.obtain(t,t+20,type,x+screen[0],y+screen[1],0);event.offsetLocation(-screen[0],-screen[1]);a.board.dispatchTouchEvent(event);event.recycle();
+        }
+        layout();Assert.assertSame(other,a.data.players.get(0));Assert.assertSame(first,a.data.players.get(1));
+        Assert.assertSame(reminder,a.data.players.get(1).reminders.get(0));
+        float[][] swapped=a.board.publicSeatCenters();
+        Assert.assertEquals(centers[0][0],swapped[0][0],.02f);Assert.assertEquals(centers[1][0],swapped[1][0],.02f);
+        var order=a.data.players.stream().map(q->q.uid).toList();
+        a.data.resetPositions();a.data.arrangeMode="columns";a.data.save();a.board.reload();layout();
+        Assert.assertEquals(order,a.data.players.stream().map(q->q.uid).toList());
+        var restored=new GrimoireData(RuntimeEnvironment.getApplication());
+        Assert.assertEquals(order,restored.players.stream().map(q->q.uid).toList());
+        Assert.assertEquals(reminder.uid,restored.players.get(1).reminders.get(0).uid);
+    }
+    @Test public void explicitSeatOrderEditorReordersWithoutChangingRoleIdentity(){
+        var first=a.data.players.get(0);var second=a.data.players.get(1);
+        SeatRosterEditor.INSTANCE.openOrder(a);View root=layout();
+        View item=root.findViewWithTag("seat-order-"+first.uid);Assert.assertNotNull(item);
+        Assert.assertTrue(item.performAccessibilityAction(0x1021021,null));
+        Assert.assertSame("Draft does not mutate the live game",first,a.data.players.get(0));
+        root.findViewWithTag("seat-order-done").performClick();layout();
+        Assert.assertSame(second,a.data.players.get(0));Assert.assertSame(first,a.data.players.get(1));
+        Assert.assertEquals("chef",first.roleId);
     }
     @Test public void unseatedCopiesAreMovableFullSizeAndNightStepsAreIndependent(){
         int original=a.data.players.size(),regular=a.data.regularPlayers(),alive=a.data.alive(),count=a.data.count;

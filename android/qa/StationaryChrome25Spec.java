@@ -27,20 +27,29 @@ public class StationaryChrome25Spec extends Visual {
   void routeTest()throws Exception{
     MainActivity a=launch("dark",100);a.data.reduceMotion=false;a.data.townsEnabled=true;a.scriptsSaved=true;a.data.hiddenHomeTabs.remove("7");a.navigateHomeTab(1);tick(a,260);
     View nav=tagged(a.root,"home-nav-tabs"),gear=tagged(a.root,"stationary-settings-action");Rect navBounds=bounds(nav);Rect headBounds=bounds(gear);
-    for(int route:new int[]{6,5,7,4}){
+    for(int route:new int[]{6,0,1,5,7,4}){
       a.navigateHomeTab(route);tick(a,70);View root=layoutOnly(a);
       Assert.assertSame("One retained navigation instance",nav,tagged(a.root,"home-nav-tabs"));Assert.assertSame("One retained settings action",gear,tagged(a.root,"stationary-settings-action"));
       Assert.assertEquals("Nav never translates with content",navBounds,bounds(nav));Assert.assertEquals(1f,nav.getAlpha(),.01f);Assert.assertEquals(1f,gear.getAlpha(),.01f);
       Assert.assertEquals(1,count(root,"home-nav-tabs"));Assert.assertEquals(1,count(root,"stationary-settings-action"));
-      Rect current=bounds(gear);Assert.assertTrue("Stable header X "+headBounds+" -> "+current,Math.abs(headBounds.right-current.right)<=a.dp(5));Assert.assertTrue("Stationary header Y "+headBounds+" -> "+current,Math.abs(headBounds.centerY()-current.centerY())<=a.dp(8));
+      Rect current=bounds(gear);Assert.assertEquals("Settings control remains in identical window coordinates",headBounds,current);
       tick(a,250);
       View indicator=nav.findViewWithTag("home-nav-indicator");int expected=route==4?7:route;View selected=nav.findViewWithTag("route-"+expected);
       if(indicator!=null&&selected!=null)Assert.assertEquals("Live marker follows current tab",selected.getLeft(),indicator.getX(),1f);
     }
-    Assert.assertEquals("Close Settings",gear.getContentDescription());a.prepareRootBackLayer();Assert.assertTrue(a.progressStationaryBack(.6f));Assert.assertEquals(navBounds,bounds(nav));Assert.assertEquals(1f,nav.getAlpha(),.01f);Assert.assertEquals(1f,gear.getAlpha(),.01f);a.clearBackLayers();a.closeSettings();tick(a,260);Assert.assertEquals(7,a.currentHomeTab);Assert.assertSame(nav,tagged(a.root,"home-nav-tabs"));a.finish();
+    Assert.assertEquals("Close Settings",gear.getContentDescription());View settings=tagged(a.root,"adaptive-page-header");Rect start=bounds(settings);a.prepareRootBackLayer();Assert.assertTrue(a.progressStationaryBack(.6f));Assert.assertTrue("Settings header follows its page upward",bounds(settings).top<start.top);Assert.assertEquals(headBounds,bounds(gear));Assert.assertEquals(navBounds,bounds(nav));Assert.assertEquals(1f,nav.getAlpha(),.01f);Assert.assertEquals(1f,gear.getAlpha(),.01f);a.clearBackLayers();a.closeSettings();tick(a,260);Assert.assertEquals(7,a.currentHomeTab);Assert.assertSame(nav,tagged(a.root,"home-nav-tabs"));a.finish();
   }
   @Test public void phoneHeaderNavigationAndPredictiveBackStayStationary()throws Exception{routeTest();}
   @Test @Config(qualifiers="w960dp-h600dp-land-mdpi") public void tabletRailAndHeaderStayStationary()throws Exception{routeTest();}
+  @Test @Config(qualifiers="w720dp-h1280dp-mdpi") public void portraitTabletGearAndHeaderStayStationary()throws Exception{routeTest();}
+  @Test @Config(qualifiers="w720dp-h360dp-land-mdpi") public void shortLandscapeGearAndHeaderStayStationary()throws Exception{routeTest();}
+  @Test public void nestedTownPageCannotKeepTheLandingGear()throws Exception{
+    MainActivity a=launch("dark",100);a.data.townsEnabled=true;a.navigateHomeTab(5);tick(a,260);
+    View gear=tagged(a.root,"stationary-settings-action");Rect anchor=bounds(gear);
+    a.townUi.push(new android.widget.FrameLayout(a));tick(a,260);
+    Assert.assertNull(a.root.findViewWithTag("stationary-settings-action"));a.townUi.goBack();tick(a,260);
+    Assert.assertSame(gear,tagged(a.root,"stationary-settings-action"));Assert.assertEquals(anchor,bounds(gear));a.finish();
+  }
   @Test public void quickPredictiveBackCompletesInsteadOfCutting()throws Exception{
     MainActivity a=launch("dark",100);a.data.reduceMotion=false;a.data.townsEnabled=true;a.navigateHomeTab(6);tick(a,260);a.navigateHomeTab(5);tick(a,260);
     View nav=tagged(a.root,"home-nav-tabs");var cb=(android.window.OnBackAnimationCallback)a.registerBack(a.getWindow(),()->a.root,()->false,a::onBackPressed);

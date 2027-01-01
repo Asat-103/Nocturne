@@ -24,7 +24,7 @@ plate XXVIII (Wellcome 33482i), engraving and etching. Public Domain Mark.
 https://wellcomecollection.org/works/wwyz85nm
 https://iiif.wellcomecollection.org/image/V0025817ER/full/full/0/default.jpg
 
-minion.webp - Christoffel van Sichem (I),
+Legacy minion.webp (through Alpha28) - Christoffel van Sichem (I),
 coat of arms depicting altar, coffin and skull and crossbones, woodcut.
 Wellcome Collection 33856i, Public Domain Mark. Crop isolates the skeleton's skull.
 Local alpha mask extracts existing strokes with transparent margins. No new illustrative drawing.
@@ -49,3 +49,11 @@ supplied by the project owner on January 1, 2027. Transparent ink extraction,
 contrast adjustment, and perimeter padding only; no AI-generated artwork.
 Original artist, source publication, and license were not supplied; no public-domain
 or CC license is asserted for these specific reference images.
+
+Alpha29: Compass extraction from the same owner-supplied January 1 reference
+retains the dotted vertical axis above and below the rose while removing the
+separate fleur-de-lis ornament. minion.webp now uses three copies of the skull
+head cropped from the same owner-supplied Demon reference, arranged at modestly
+different scales; the prior van Sichem plate is retained in earlier releases.
+The source qualifications for the Alpha24 owner-supplied references apply to
+these derivatives as well.

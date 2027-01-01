@@ -55,7 +55,7 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         }
         val headerPlate=ColorDrawable(BG).apply{alpha=0}
         header.background=headerPlate
-        add(shell,header,-1,54,2)
+        add(shell,header,-1,64,2)
         val word=NocturneWordmark(h).apply {
             tag="home-wordmark"
             importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -201,7 +201,7 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         val library=FrameLayout(h).apply{tag="adaptive-home-library"}
         desk.addView(library,LinearLayout.LayoutParams(0,-1,1f))
         val grid=vertical().apply{
-            setPadding(dp(if(tiny)8f else 16f),dp(if(tiny)6f else 16f),dp(if(tiny)8f else 16f),dp(20f))
+            setPadding(dp(if(tiny)8f else 16f),dp(if(quietDesk)16f else 62f),dp(if(tiny)8f else 16f),dp(20f))
             if(quietDesk)gravity=Gravity.CENTER_VERTICAL
         }
         val list=scroll(grid).apply{isVerticalScrollBarEnabled=false;isFillViewport=quietDesk}

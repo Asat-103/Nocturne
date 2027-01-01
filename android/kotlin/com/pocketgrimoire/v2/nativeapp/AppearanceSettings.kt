@@ -157,8 +157,8 @@ internal object AppearanceSettings {
         fun render(){
             val type=h.data.surfaceTexture;val intensity=h.data.materialIntensity(type)
             changing=true;slider.progress=intensity;slider.isEnabled=type!="none";slider.alpha=if(type=="none") .45f else 1f;changing=false
-            label.text=if(type=="none")"Smooth: no texture" else "Texture intensity: $intensity%"
-            slider.contentDescription=if(type=="none")"Texture intensity unavailable for Smooth" else "Texture intensity $intensity percent"
+            label.text=if(type=="none")"Clean: no texture" else "Texture intensity: $intensity%"
+            slider.contentDescription=if(type=="none")"Texture intensity unavailable for Clean" else "Texture intensity $intensity percent"
             buttons.forEachIndexed{i,v->
                 val selected=AppearanceDesign.TEXTURES[i]==type;v.isSelected=selected
                 v.contentDescription=AppearanceDesign.TEXTURE_LABELS[i]+" texture"+if(selected)", selected" else ""

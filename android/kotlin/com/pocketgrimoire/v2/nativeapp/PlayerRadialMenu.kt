@@ -37,14 +37,17 @@ internal object PlayerRadialMenu {
     }
     fun supportActions(c:Context,d:GrimoireData,id:String):List<Action> = buildList {
         if(!enabled(c)||!available(c,"supportShortcuts"))return@buildList
-        add(Action("show","Show","eye"));add(Action("reminder","Reminder","plus"));add(Action("remove","Remove","trash-2"))
-        if(available(c,"roleReminders"))d.role(id)?.reminders?.distinct()?.take(2)?.forEach{label->add(Action("reminder:$label",label,"",GrimoireData.Reminder(label,id,0xffd9c89b.toInt())))}
+        val reminders=d.role(id)?.reminders?.distinct().orEmpty()
+        add(Action("show","Show","eye"))
+        if(reminders.isNotEmpty()&&available(c,"reminder"))add(Action("reminder","Reminder","plus"))
+        add(Action("remove","Remove","trash-2"))
+        if(available(c,"roleReminders"))reminders.take(2).forEach{label->add(Action("reminder:$label",label,"",GrimoireData.Reminder(label,id,0xffd9c89b.toInt())))}
     }
     // Custom radial gesture, separate from ordinary Android long-clicks.
-    // Keep a quick 280ms default while honouring deliberately extended
+    // Keep a quick 250ms default while honouring deliberately extended
     // device touch-and-hold accessibility settings (such as medium/long).
     fun holdDelay()=holdDelay(android.view.ViewConfiguration.getLongPressTimeout())
-    fun holdDelay(deviceTimeout:Int):Long=if(deviceTimeout>500)deviceTimeout.toLong() else minOf(280,deviceTimeout.coerceAtLeast(220)).toLong()
+    fun holdDelay(deviceTimeout:Int):Long=if(deviceTimeout>500)deviceTimeout.toLong() else 250L
     fun plan(w:Float,h:Float,density:Float,sourceX:Float,sourceY:Float,actions:List<Action>):Plan? =
         plan(w,h,density,sourceX,sourceY,0f,actions)
     fun plan(w:Float,h:Float,density:Float,centerX:Float,centerY:Float,tokenRadius:Float,actions:List<Action>):Plan? {

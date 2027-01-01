@@ -21,8 +21,13 @@ public class ReadmeScreenshotsSpec {
  void settle(){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250));}
  void measure(View v,int w,int h){for(int n=0;n<3;n++){v.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));v.layout(0,0,w,h);v.getViewTreeObserver().dispatchOnPreDraw();settle();}}
  View layout(MainActivity a){View v=a.getWindow().getDecorView();measure(v,a.getResources().getDisplayMetrics().widthPixels,a.getResources().getDisplayMetrics().heightPixels);return v;}
+ boolean logosSettled(View view){
+   if(view instanceof AsyncCatalogueLogo logo&&view.isShown()&&view.getLocalVisibleRect(new Rect())&&(!logo.isReady()||logo.isFallback()))return false;
+   if(view instanceof ViewGroup group)for(int i=0;i<group.getChildCount();i++)if(!logosSettled(group.getChildAt(i)))return false;
+   return true;
+ }
  void snap(MainActivity a,String filename)throws Exception{
-   View v=layout(a);Bitmap b=Bitmap.createBitmap(v.getWidth(),v.getHeight(),Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(b);v.draw(canvas);
+   View v=layout(a);for(int i=0;i<100&&!logosSettled(v);i++){Thread.sleep(50);v=layout(a);}Assert.assertTrue("Settled visible native script artwork: "+filename,logosSettled(v));Bitmap b=Bitmap.createBitmap(v.getWidth(),v.getHeight(),Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(b);v.draw(canvas);
    Dialog d=a.sheet;if(d!=null&&d.isShowing()){View content=d.getWindow().getDecorView();WindowManager.LayoutParams p=d.getWindow().getAttributes();int w=p.width>0?Math.min(p.width,v.getWidth()):v.getWidth(),h=p.height>0?Math.min(p.height,v.getHeight()):v.getHeight();measure(content,w,h);Paint dim=new Paint();dim.setColor(Color.BLACK);dim.setAlpha(Math.round(p.dimAmount*255));canvas.drawRect(0,0,v.getWidth(),v.getHeight(),dim);canvas.save();canvas.translate((v.getWidth()-w)/2f,(p.gravity&Gravity.BOTTOM)==Gravity.BOTTOM?v.getHeight()-h:(v.getHeight()-h)/2f);content.draw(canvas);canvas.restore();}
    File out=new File(System.getProperty("probe.output"),filename+".png");try(FileOutputStream f=new FileOutputStream(out)){b.compress(Bitmap.CompressFormat.PNG,100,f);}b.recycle();
  }

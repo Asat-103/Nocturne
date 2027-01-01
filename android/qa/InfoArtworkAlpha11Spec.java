@@ -110,12 +110,12 @@ public class InfoArtworkAlpha11Spec {
         TokenReveal.present(a,a.data,"Choose now","Well done",Arrays.asList("chef","monk","washerwoman"),TokenStudio.INFO_SWATCHES[1],"eye","pray");
         idle();Dialog dialog=ShadowDialog.getLatestDialog();View root=layout(a,dialog);root=layout(a,dialog);
         View artwork=root.findViewWithTag("info-reveal-artwork");
-        Assert.assertNotNull(artwork);Assert.assertTrue("Attachment art region not a sliver",artwork.getHeight()>=a.dp(80));
+        Assert.assertNotNull(artwork);Assert.assertTrue("Attachment art region not a sliver",artwork.getHeight()>=a.dp(96));
         Assert.assertEquals("Artwork: eye",artwork.getContentDescription());int front=inkPixels(artwork);
         Assert.assertTrue("Selected eye ink rendered offline",front>50);snap(root,"info-attached-artwork");
         tap(desc(root,"Flip info token"));root=layout(a,dialog);root=layout(a,dialog);
         artwork=root.findViewWithTag("info-reveal-artwork");Assert.assertEquals("Artwork: pray",artwork.getContentDescription());
-        Assert.assertTrue("Reverse remains large and visible",artwork.getHeight()>=a.dp(80)&&inkPixels(artwork)>50);snap(root,"info-reverse-artwork");
+        Assert.assertTrue("Reverse remains large and visible",artwork.getHeight()>=a.dp(96)&&inkPixels(artwork)>50);snap(root,"info-reverse-artwork");
         a.closePrivateOverlay();a.finish();
     }
     @Test public void everyCatalogueChoiceResolvesOffline(){

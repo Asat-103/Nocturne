@@ -38,7 +38,11 @@ public class AppearanceAlpha21Spec {
         android.graphics.BitmapShader paper=a.settingsTextureShader("paper",0xff201727);
         Assert.assertNotNull(paper);Assert.assertSame(paper,a.settingsTextureShader("paper",0xff201727));
         Assert.assertNotSame(paper,AppearanceDesign.shader("paper",0xff201727,a.getResources().getDisplayMetrics().density));
-        get(r,"surface-texture:none").performClick();Assert.assertFalse(slider.isEnabled());
+        Assert.assertArrayEquals(new String[]{"Velvet","Parchment","Leather","Clean"},AppearanceDesign.TEXTURE_LABELS);
+        Assert.assertArrayEquals(new String[]{"grain","paper","leather","none"},AppearanceDesign.TEXTURES);
+        Assert.assertEquals("Clean",((TextView)get(r,"surface-texture:none")).getText().toString());
+        get(r,"surface-texture:none").performClick();Assert.assertFalse(slider.isEnabled());Assert.assertEquals("none",a.data.surfaceTexture);
+        Assert.assertEquals("Clean: no texture",((TextView)get(r,"surface-texture-intensity-label")).getText().toString());
         get(r,"surface-texture:leather").performClick();Assert.assertTrue(slider.isEnabled());Assert.assertEquals(70,slider.getProgress());Assert.assertEquals(20,a.data.parchmentIntensity);a.finish();
     }
     @Test public void fontAssetsAndLegacySettings()throws Exception{

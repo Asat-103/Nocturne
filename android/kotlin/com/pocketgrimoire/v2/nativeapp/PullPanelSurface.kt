@@ -72,6 +72,7 @@ internal class PullPanelSurface(private val h:MainActivity) {
         h.dockSurface?.let(surfaces::add)
         fun regular(surface:View):Boolean = when(surface){
             h.dockSurface -> !SheetController.isPullPage(h.activePage)
+            h.nightDrawer,h.notesDrawer -> surface.tag?.toString() !in h.visiblePullOrder()
             else -> h.sheetHistory.any{it.retainedSurface===surface&&!SheetController.isPullPage(it)}
         }
         var z=4
@@ -191,28 +192,34 @@ internal class PullPanelSurface(private val h:MainActivity) {
         val moving=h.movingFolder(h.coverDrawer) ?: return false
         return kotlin.math.abs(moving.translationX)<1f && kotlin.math.abs(moving.translationY)<1f
     }
+    /** Identical mating silhouette clips the moving fill AND its child art. */
+    private fun joinedPath(label:String,joinWidth:Int,b:Rect,panel:Path,flap:Path){
+        panel.reset();flap.reset()
+        if(label=="Cover"&&coverSettled()){panel.addRect(RectF(b),Path.Direction.CW);return}
+        val half=maxOf(.5f,dp(1)*.5f);val radius=h.dp(h.corner(16f)).toFloat();val tabRadius=h.dp(h.corner(10f)).toFloat()
+        val e=h.edgeFor(label);val q=h.edgeSlots[label]
+        val join=if(q==null)0f else minOf(joinWidth.toFloat(),minOf(b.width(),b.height())*.45f)
+        val cross=if(q==null)0f else maxOf(0,minOf((if(FourEdgePacking.vertical(e))b.height() else b.width())-q.size,if(FourEdgePacking.vertical(e))q.y else q.x)).toFloat()
+        val extent=q?.size?.toFloat()?:join
+        val body=RectF(b.left+half,b.top+half,b.right-half,b.bottom-half);val tab=RectF()
+        if(join>0){
+            when(e){
+                FourEdgePacking.RIGHT->{body.left+=join;tab.set(b.left+half,b.top+cross+half,body.left+radius+dp(2),b.top+cross+extent-half)}
+                FourEdgePacking.LEFT->{body.right-=join;tab.set(body.right-radius-dp(2),b.top+cross+half,b.right-half,b.top+cross+extent-half)}
+                FourEdgePacking.BOTTOM->{body.top+=join;tab.set(b.left+cross+half,b.top+half,b.left+cross+extent-half,body.top+radius+dp(2))}
+                else->{body.bottom-=join;tab.set(b.left+cross+half,body.bottom-radius-dp(2),b.left+cross+extent-half,b.bottom-half)}
+            };flap.addRoundRect(tab,tabRadius,tabRadius,Path.Direction.CW)
+        }
+        panel.addRoundRect(body,radius,radius,Path.Direction.CW);if(join>0)panel.op(flap,Path.Op.UNION)
+    }
     fun joinedSurface(label:String,joinWidth:Int):Drawable {
         val opaquePanel=PANEL or 0xff000000.toInt();val stock=h.MaterialSurface(opaquePanel,opaquePanel,0f);stock.setColor(opaquePanel)
         return object:Drawable() {
             val outline=Paint(Paint.ANTI_ALIAS_FLAG);val panel=Path();val flap=Path()
             override fun draw(c:Canvas) {
-                val b=bounds;val l=b.left.toFloat();val t=b.top.toFloat();val r=b.right.toFloat();val bot=b.bottom.toFloat();val half=maxOf(.5f,dp(1)*.5f)
-                val radius=h.dp(h.corner(16f)).toFloat();val tabRadius=h.dp(h.corner(10f)).toFloat()
-                val e=h.edgeFor(label);val q=h.edgeSlots[label]
-                val join=if(q==null) 0f else minOf(joinWidth.toFloat(),minOf(b.width(),b.height())*.45f)
-                val cross=if(q==null) 0f else maxOf(0,minOf((if(FourEdgePacking.vertical(e)) b.height() else b.width())-q.size,if(FourEdgePacking.vertical(e)) q.y else q.x)).toFloat()
-                val extent=q?.size?.toFloat() ?: join
-                panel.reset();flap.reset();val body=RectF(l+half,t+half,r-half,bot-half);val tab=RectF()
-                if(label=="Cover" && coverSettled()) { stock.bounds=b;stock.draw(c);return }
-                if(join>0) {
-                    when(e) {
-                        FourEdgePacking.RIGHT->{body.left+=join;tab.set(l+half,t+cross+half,body.left+radius+dp(2),t+cross+extent-half)}
-                        FourEdgePacking.LEFT->{body.right-=join;tab.set(body.right-radius-dp(2),t+cross+half,r-half,t+cross+extent-half)}
-                        FourEdgePacking.BOTTOM->{body.top+=join;tab.set(l+cross+half,t+half,l+cross+extent-half,body.top+radius+dp(2))}
-                        else->{body.bottom-=join;tab.set(l+cross+half,body.bottom-radius-dp(2),l+cross+extent-half,bot-half)}
-                    };flap.addRoundRect(tab,tabRadius,tabRadius,Path.Direction.CW)
-                }
-                panel.addRoundRect(body,radius,radius,Path.Direction.CW);if(join>0) panel.op(flap,Path.Op.UNION)
+                val b=bounds
+                if(label=="Cover"&&coverSettled()){stock.bounds=b;stock.draw(c);return}
+                joinedPath(label,joinWidth,b,panel,flap)
                 c.save();c.clipPath(panel);stock.bounds=b;stock.draw(c);c.restore();outline.color=LINE;outline.style=Paint.Style.STROKE;outline.strokeWidth=maxOf(1,dp(1)).toFloat();c.drawPath(panel,outline)
             }
             override fun setAlpha(a:Int){stock.alpha=a;outline.alpha=a;invalidateSelf()}
@@ -242,7 +249,14 @@ internal class PullPanelSurface(private val h:MainActivity) {
         val vertical=FourEdgePacking.vertical(e);val full=label=="Cover" || h.compactHorizontalNight(label);val gutter=h.closeClearance(label)
         val panelW=if(full || !vertical) w else minOf(dp(440)+gutter,w);val panelH=height
         if(full) h.clipCanvasCorners(viewport)
-        val body=FrameLayout(h);body.background=joinedSurface(label,reserve)
+        val body=if(label!="Cover")FrameLayout(h) else object:FrameLayout(h){
+            val silhouette=Path();val flap=Path();val inkBounds=Rect()
+            override fun dispatchDraw(c:Canvas){
+                inkBounds.set(0,0,width,height);joinedPath(label,reserve,inkBounds,silhouette,flap)
+                val save=c.save();c.clipPath(silhouette);super.dispatchDraw(c);c.restoreToCount(save)
+            }
+        }
+        body.background=joinedSurface(label,reserve)
         val bodyFrame=FrameLayout.LayoutParams(if(full && vertical) panelW+reserve else -1,if(full && !vertical) panelH+reserve else -1,Gravity.TOP or Gravity.LEFT)
         if(full && e==FourEdgePacking.RIGHT) bodyFrame.leftMargin=-reserve;if(full && e==FourEdgePacking.BOTTOM) bodyFrame.topMargin=-reserve
         viewport.addView(body,bodyFrame)
@@ -364,6 +378,7 @@ internal class PullPanelSurface(private val h:MainActivity) {
     }
     fun showCover(animate:Boolean) {
         val board=h.board ?: return
+        board.dismissRadialMenu()
         if(h.boardFrame==null || h.coverDrawer!=null) return
         h.data.covered=true;h.data.save()
         // Keep the board physically visible under the sliding cover. Its accessibility is sealed immediately.

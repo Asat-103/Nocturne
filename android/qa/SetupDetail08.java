@@ -136,6 +136,13 @@ public class SetupDetail08 {
     Assert.assertTrue("Open branch choice directly from adjusted count",outsiders.performClick());idle(160);
     View higher=described(surface(a),"Townsfolk 6, Outsiders 2, Minions 2, Demons 1, Travellers 0");
     Assert.assertNotNull("Both Godfather branches available",higher);
+    String[] expected={"Townsfolk  6","Outsiders  2","Minions  2","Demons  1"};
+    for(int i=0;i<expected.length;i++){
+      TextView team=higher.findViewWithTag("setup-split-team-"+i);
+      Assert.assertNotNull(team);Assert.assertEquals(expected[i],team.getText().toString());
+      Assert.assertEquals(a.teamColor(i),team.getCurrentTextColor());
+      Assert.assertNotNull(team.getLayout());Assert.assertEquals("Full team label",0,team.getLayout().getEllipsisCount(0));
+    }
     Assert.assertTrue(higher.performClick());idle(170);
     Assert.assertArrayEquals(new int[]{6,2,2,1,0},a.data.target());
     Assert.assertEquals("Outsiders *\n0 / 2",((TextView)tag(a,"setup-split-count-1")).getText().toString());
@@ -147,6 +154,19 @@ public class SetupDetail08 {
     Assert.assertArrayEquals(new int[]{6,2,2,1,0},restored.target());
     SetupDrawCommands.chooseTarget(restored,null);
     Assert.assertEquals("",restored.setupTargetChoice);
+    a.closeSheet();a.finish();
+  }
+  @Test @Config(qualifiers="w320dp-h640dp-mdpi") public void narrowSetupSplitFullTeamLabels(){
+    MainActivity a=app();a.data.uiScale=125;a.data.selectEdition("bmr",false);a.data.count=11;a.data.ensureSeats();
+    Assert.assertTrue(a.data.addBag("godfather"));
+    SetupWarnings.chooseSplit(a);idle(160);
+    View option=described(surface(a),"Townsfolk 6, Outsiders 2, Minions 2, Demons 1, Travellers 0");Assert.assertNotNull(option);
+    for(int i=0;i<4;i++){
+      TextView team=option.findViewWithTag("setup-split-team-"+i);Assert.assertNotNull(team);
+      Assert.assertTrue(team.getText().toString().startsWith(a.teamLabel(i)));
+      Assert.assertEquals(a.teamColor(i),team.getCurrentTextColor());
+      Assert.assertNotNull(team.getLayout());Assert.assertEquals("No ellipsized team on narrow device",0,team.getLayout().getEllipsisCount(0));
+    }
     a.closeSheet();a.finish();
   }
   @Test public void rapidSetupTransitionRetainsPages(){

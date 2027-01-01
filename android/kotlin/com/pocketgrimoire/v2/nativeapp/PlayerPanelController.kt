@@ -57,6 +57,9 @@ internal class PlayerPanelController(private val h:MainActivity){
         placement.setTrackRadius(innerRadius(20f,12f));add(detail,placement,-1,48,6)
         fineTune=ArrangementCustomization(h,Runnable{board?.post{syncScale.run()}})
         add(detail,fineTune.view(),-1,-2,6)
+        val seatOrder=pill("Edit Seat Order",false,Runnable{SeatRosterEditor.openOrder(h)}).apply{tag="grim-seat-order-editor"}
+        IconGlyph.apply(seatOrder,"list-ordered",TEXT,19,true)
+        add(detail,seatOrder,-1,48,6)
         val scaleGroup=vertical();scaleGroup.tag="grim-token-scale-group"
         val scaleHeader=row();scaleHeader.gravity=Gravity.CENTER_VERTICAL
         val scaleLabel=text("",13f,TEXT,false);scaleLabel.tag="grim-token-scale-label";scaleHeader.addView(scaleLabel,LinearLayout.LayoutParams(0,-2,1f))

@@ -17,8 +17,8 @@ import kotlin.math.min
 internal object AppearanceDesign {
     @JvmField val ACCENTS=arrayOf("gold","violet","teal","coral","blue","green","system","monochrome")
     @JvmField val ACCENT_LABELS=arrayOf("Gold","Violet","Teal","Coral","Blue","Green","Material You","Monochrome")
-    @JvmField val TEXTURES=arrayOf("grain","none","paper","leather")
-    @JvmField val TEXTURE_LABELS=arrayOf("Velvet","Smooth","Parchment","Leather")
+    @JvmField val TEXTURES=arrayOf("grain","paper","leather","none")
+    @JvmField val TEXTURE_LABELS=arrayOf("Velvet","Parchment","Leather","Clean")
     @JvmField val BACKGROUNDS=arrayOf("classic","charcoal","oxblood","forest","navy","sepia","grey")
     @JvmField val BACKGROUND_LABELS=arrayOf("Nocturne","Charcoal","Oxblood","Forest","Navy blue","Umber","Monochrome grey")
     @JvmField val BODY_FONTS=arrayOf("Lora","Literata","Atkinson Hyperlegible","Eczar","Alegreya Sans","IBM Plex Mono")

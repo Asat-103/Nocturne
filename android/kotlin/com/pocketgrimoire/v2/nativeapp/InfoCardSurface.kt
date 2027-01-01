@@ -85,7 +85,7 @@ internal class InfoCardSurface(
         val edgeInset=max(host.dp(4f).toFloat(),unit*.037f)
         val inner=RectF(r).apply { inset(edgeInset,edgeInset) }
         paint.style=Paint.Style.STROKE
-        paint.strokeWidth=max(1,host.dp(if(selected)2f else 1f)).toFloat()
+        paint.strokeWidth=max(1,host.dp(if(selected)3f else 1f)).toFloat()
         paint.color=if(selected)0xfff0ca80.toInt() else 0x969b875d.toInt()
         paint.alpha=drawableAlpha
         c.drawRect(inner,paint)
@@ -98,6 +98,22 @@ internal class InfoCardSurface(
             c.scale(if(i%2==0)ornament else -ornament,if(i<2)ornament else -ornament)
             cornerOrnament(c,paint,gold)
             c.restore()
+        }
+        if(selected){
+            val radius=min(host.dp(9f).toFloat(),unit*.20f)
+            val cx=r.right-edgeInset-radius*.9f
+            val cy=r.top+edgeInset+radius*.9f
+            paint.style=Paint.Style.FILL;paint.color=0xfff5cf83.toInt()
+            c.drawCircle(cx,cy,radius,paint)
+            paint.style=Paint.Style.STROKE;paint.strokeCap=Paint.Cap.ROUND
+            paint.strokeJoin=Paint.Join.ROUND;paint.strokeWidth=max(1.5f,radius*.20f)
+            paint.color=0xff30221b.toInt()
+            c.drawPath(Path().apply{
+                moveTo(cx-radius*.46f,cy)
+                lineTo(cx-radius*.13f,cy+radius*.32f)
+                lineTo(cx+radius*.50f,cy-radius*.34f)
+            },paint)
+            paint.style=Paint.Style.FILL
         }
         paint.shader=null
         paint.colorFilter=null

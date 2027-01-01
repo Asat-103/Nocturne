@@ -3,6 +3,46 @@ package com.pocketgrimoire.v2.nativeapp
 
 /** Roster editing keeps identities and reminders attached while reflowing the numbered table. */
 internal object SeatRosterEditor {
+    fun openOrder(h:MainActivity){
+        val data=h.data;val original=data.players.toList()
+        if(original.size<2){h.toast("Add More Players To Reorder Seats");return}
+        h.openBottom("Edit Seat Order",650){body->
+            h.add(body,h.text("Drag players into their clockwise table order.",13f,MainActivity.MUTED,false),-1,-2,6)
+            val byId=original.associateBy{it.uid}
+            var draft=original.map{it.uid}
+            val labels=LinkedHashMap<String,android.widget.TextView>()
+            fun refresh(){
+                draft.forEachIndexed{index,id->labels[id]?.let{label->
+                    label.text="${index+1}. ${byId.getValue(id).name.ifBlank{"Player ${index+1}"}}"
+                    label.contentDescription="Seat ${index+1}, ${byId.getValue(id).name}, reorder"
+                }}
+            }
+            val reorder=ReorderLayout(h,1,52,true,java.util.function.Consumer{order->draft=order.toList();refresh()})
+            for(p in original){
+                val tile=h.row();tile.gravity=android.view.Gravity.CENTER_VERTICAL;tile.tag="seat-order-"+p.uid
+                tile.background=h.bg(MainActivity.SURFACE,MainActivity.LINE,12f)
+                val label=h.text(p.name,14f,MainActivity.TEXT,false).apply{
+                    setPadding(h.dp(10f),0,h.dp(6f),0);maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END
+                }
+                labels[p.uid]=label;tile.addView(label,android.widget.LinearLayout.LayoutParams(0,-2,1f))
+                val handle=h.vectorButton("grip-vertical","Hold To Reorder "+p.name,Runnable{})
+                tile.addView(handle,h.lp(48,48));reorder.addTile(p.uid,tile,handle,true)
+            }
+            refresh()
+            val holder=h.vertical();h.add(holder,reorder,-1,-2,0);body.addView(h.scroll(holder),android.widget.LinearLayout.LayoutParams(-1,0,1f))
+            val done=h.pill("Done",true){
+                if(data.players.map{it.uid}!=original.map{it.uid}){h.toast("The roster changed. Open Seat Order again.");h.dismissUserSheet();return@pill}
+                if(draft!=original.map{it.uid}){
+                    val edit:()->Unit={data.players.clear();data.players.addAll(draft.map{byId.getValue(it)})}
+                    h.board?.reflowRoster(edit)?:run{data.checkpoint();edit();data.clearSeatPositions();data.save()}
+                    h.toast("Seat Order Updated")
+                }
+                h.dismissUserSheet()
+            }.apply{tag="seat-order-done"}
+            h.add(body,done,-1,48,0)
+        }
+    }
+
     fun pickInsert(h:MainActivity,role:GrimoireData.Role){
         val players=h.data.players
         if(!SetupDrawCommands.playerRole(role))return

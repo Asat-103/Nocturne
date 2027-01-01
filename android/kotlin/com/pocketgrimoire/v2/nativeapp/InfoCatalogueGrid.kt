@@ -31,7 +31,7 @@ internal class InfoCatalogueGrid(
     private var before:List<String>?=null
     private var accepted=false
     init{clipChildren=false}
-    fun addTile(key:String,tile:View,handle:View,onStart:()->Unit){
+    fun addTile(key:String,tile:View,handle:View,flip:(()->Unit)?=null,onStart:()->Unit){
         require(!tiles.containsKey(key))
         order.add(key);tiles[key]=tile;addView(tile)
         handle.setOnLongClickListener{
@@ -43,8 +43,10 @@ internal class InfoCatalogueGrid(
                 super.onInitializeAccessibilityNodeInfo(v,node)
                 node.addAction(AccessibilityNodeInfo.AccessibilityAction(0x1021070,"Move Earlier"))
                 node.addAction(AccessibilityNodeInfo.AccessibilityAction(0x1021071,"Move Later"))
+                if(flip!=null)node.addAction(AccessibilityNodeInfo.AccessibilityAction(0x1021072,"Turn Over"))
             }
             override fun performAccessibilityAction(v:View,action:Int,args:Bundle?):Boolean{
+                if(action==0x1021072&&flip!=null){flip();return true}
                 if(action==0x1021070||action==0x1021071){
                     val from=order.indexOf(key);val to=from+if(action==0x1021070)-1 else 1
                     if(to !in order.indices)return false
