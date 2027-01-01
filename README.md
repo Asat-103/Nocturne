@@ -43,7 +43,7 @@ Automatically illustrated script logos with adaptive lettering, artwork and colo
 <img src="android/screens/responsive-logo-showcase.png" alt="Social Strings in three automatically composed sizes" width="100%">
 </details>
 
-## Built for All Layouts!
+## Supports Multiple Layouts.
 
 <p align="center">
 <img src="android/screens/tablet-board.jpg" alt="Tablet grimoire and Storyteller tools" width="68%">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
