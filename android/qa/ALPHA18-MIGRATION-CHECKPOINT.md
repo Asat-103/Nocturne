@@ -22,4 +22,8 @@ Development only, not a new public APK. Alpha17 tag and download remain unchange
 
 ## 18E: setup and script files
 - SetupFlowController and ScriptFileController replace retained setup, bag, role disguise, manual assignment, reset options, validation, script imports and SAF backup/export UI. Signed build 28,487,547 bytes SHA256 f43bbfedb6c6c96c230d88ee5e22145cc1ba9d9a3e142e3912eafefe64ea4664; 91.06% raw, 90.84% excluding generated data.
-- 26/29 tests pass; 2 catalogue tests had no configured golden fixture directory, and one obsolete roomy-inspector expectation fails identically with the exact pre-migration Java MainActivity overlay. Four setup viewport flow assertions passed (411x820, 800x1200, 320x640 light, 640x360 landscape). All ten reference screenshot checks compared. No release.
+- 26/29 tests pass; 2 catalogue tests had no configured golden fixture directory, and one obsolete roomy-inspector expectation fails identically with the exact pre-migration Java MainActivity overlay. Four setup viewport flow assertions passed (411x820, 800x1200, 320x640 light, 640x360 landscape). All ten reference screenshots byte-identical to Alpha17. No release.
+
+## 18F: board and draw
+- Replaced MainActivity board assembly, adaptive workspace/roster/route state and shared concealed draw surface with Kotlin. 92.43% production Kotlin raw, 92.24% excluding generated profile. Signed APK 28,503,931 bytes SHA256 1829a682e0b2e6a0f201af78e8632b24efa48b3846173f5dfd05f912dd32546b.
+- 35/36 native tests passed (More, focus, adaptive board and transient, local draw, Town draw, home navigation and screenshots). One legacy tablet cover test references the removed full-workspace cover wordmark; the original Java host already uses board-only cover-wordmark. All ten README captures byte-identical. No public build.
