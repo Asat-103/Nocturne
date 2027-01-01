@@ -3,6 +3,7 @@ package com.pocketgrimoire.v2.nativeapp
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -24,6 +25,11 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
     private lateinit var spacing:SeekBar
     private lateinit var spacingLabel:TextView
     private lateinit var dimensions:TextView
+    private lateinit var rotation:SeekBar
+    private lateinit var rotationLabel:TextView
+    private var updatePosted=false
+    private val updateBoard=Runnable{updatePosted=false;h.board?.requestLayout()}
+
     fun refresh(){preview.invalidate()}
     private fun begin(){
         if(!initiated){
@@ -33,15 +39,24 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
         }
     }
     private fun changed(){
-        preview.invalidate()
-        dimensions.text="Width ${data.arrangeStretchX}%   ·   Height ${data.arrangeStretchY}%"
-        spacingLabel.text="Seat spacing · ${data.arrangeSpacing}%"
-        h.board?.requestLayout()
+        preview.postInvalidateOnAnimation()
+        val dim="Width ${data.arrangeStretchX}%   •   Height ${data.arrangeStretchY}%"
+        val space="Seat spacing • ${data.arrangeSpacing}%"
+        val rot="Seat rotation • ${data.arrangeFirst}/${(seatCount-1).coerceAtLeast(0)}"
+        if(dimensions.text!=dim)dimensions.text=dim
+        if(spacingLabel.text!=space)spacingLabel.text=space
+        if(::rotation.isInitialized){
+            if(rotation.progress!=data.arrangeFirst)rotation.progress=data.arrangeFirst
+            if(rotationLabel.text!=rot)rotationLabel.text=rot
+        }
+        // Do not remeasure the full token tree for every pointer event.
+        if(!updatePosted){updatePosted=true;preview.postDelayed(updateBoard,32)}
     }
     // Avoid the Activity.finish() implicit receiver in with(h) UI callbacks.
     private fun finishArrangementGesture(){
         if(!initiated)return
         initiated=false
+        preview.removeCallbacks(updateBoard);updatePosted=false
         data.save();h.board?.let{it.requestLayout();it.invalidate();it.post{if(h.board===it)h.statusChanged()}};onChange.run()
     }
     private fun rotate(by:Int){
@@ -62,7 +77,7 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
             if(detail.visibility==View.VISIBLE)preview.invalidate()
         }
         add(root,expand,-1,44,0)
-        add(detail,text("Drag around the numbered seats to rotate the starting seat. Drag the corner handle to stretch.",12f,MainActivity.MUTED,false),-1,-2,7)
+        add(detail,text("Rotate with the slider or drag around the seats. Drag the corner handle to stretch.",12f,MainActivity.MUTED,false),-1,-2,7)
         add(detail,preview,-1,305,5)
         dimensions=text("",11f,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER}
         add(detail,dimensions,-1,-2,5)
@@ -74,6 +89,22 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
         }),2)
         weighted(controls,vectorButton("rotate-cw","Move first seat forward",Runnable{rotate(1)}),2)
         add(detail,controls,-1,44,8)
+        rotationLabel=text("",12f,MainActivity.TEXT,false)
+        add(detail,rotationLabel,-1,-2,3)
+        rotation=expressiveSlider().apply{
+            max=(seatCount-1).coerceAtLeast(1);progress=data.arrangeFirst.coerceIn(0,max)
+            keyProgressIncrement=1;isEnabled=seatCount>1;contentDescription="Rotate starting seat";tag="grim-seat-rotation"
+        }
+        rotation.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
+            override fun onStartTrackingTouch(b:SeekBar){begin()}
+            override fun onProgressChanged(b:SeekBar,value:Int,fromUser:Boolean){
+                if(!fromUser||value==data.arrangeFirst||seatCount<=1)return
+                begin();data.arrangeFirst=value.coerceIn(0,seatCount-1);changed()
+                if(!b.isPressed)finishArrangementGesture()
+            }
+            override fun onStopTrackingTouch(b:SeekBar){finishArrangementGesture()}
+        })
+        add(detail,rotation,-1,44,5)
         spacingLabel=text("",12f,MainActivity.TEXT,false)
         add(detail,spacingLabel,-1,-2,3)
         spacing=expressiveSlider().apply{
@@ -91,6 +122,7 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
         add(detail,spacing,-1,44,0);add(root,detail,-1,-2,0)
         dimensions.text="Width ${data.arrangeStretchX}%   ·   Height ${data.arrangeStretchY}%"
         spacingLabel.text="Seat spacing · ${data.arrangeSpacing}%"
+        rotationLabel.text="Seat rotation • ${data.arrangeFirst}/${(seatCount-1).coerceAtLeast(0)}"
         root.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{
             override fun onViewAttachedToWindow(v:View){}
             override fun onViewDetachedFromWindow(v:View){finishArrangementGesture()}
@@ -102,6 +134,15 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
         private val rect=RectF()
         private val table=TableLayout()
         private val outline=RectF()
+        private var lastFirst=-1
+        private var targets=FloatArray(0)
+        private var origins=FloatArray(0)
+        private var movingSince=0L
+        private fun mix(index:Int,now:Long):Float{
+            val p=((now-movingSince)/120f).coerceIn(0f,1f)
+            val ease=1f-(1f-p)*(1f-p)
+            return if(index in origins.indices)origins[index]+(targets[index]-origins[index])*ease else targets[index]
+        }
         private var handleX=0f
         private var handleY=0f
         private var downX=0f
@@ -133,9 +174,19 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
             table.measureBoardCustomized(w,ht,h.dp(8f),resources.displayMetrics.density,seatCount,data.arrangeMode,
                 data.tokenSize,data.showNames,h.uiPersonalization.automaticTokenScale(),data.arrangeFirst,
                 data.arrangeStretchX,data.arrangeStretchY,data.arrangeSpacing)
+            val now=SystemClock.uptimeMillis()
+            val count=seatCount*2
+            if(targets.size!=count){targets=FloatArray(count);origins=FloatArray(0);lastFirst=-1}
+            if(lastFirst!=data.arrangeFirst && lastFirst>=0 && !data.reduceMotion){
+                origins=FloatArray(count){mix(it,now)};movingSince=now
+            }else if(lastFirst<0||data.reduceMotion){origins=FloatArray(0)}
+            lastFirst=data.arrangeFirst
+            for(i in 0 until seatCount){targets[i*2]=table.x(i);targets[2*i+1]=table.y(i)}
+            if(origins.isNotEmpty()&&now-movingSince<120)postInvalidateOnAnimation()
+            else origins=FloatArray(0)
             val radius=(table.face()*displayScale*.46f).coerceIn(h.dp(5f).toFloat(),h.dp(19f).toFloat())
             for(i in 0 until seatCount){
-                val x=rect.left+table.x(i)*displayScale;val y=rect.top+table.y(i)*displayScale
+                val x=rect.left+mix(i*2,now)*displayScale;val y=rect.top+mix(i*2+1,now)*displayScale
                 paint.style=Paint.Style.STROKE;paint.strokeWidth=h.dp(if(i==0)1.8f else 1f).toFloat()
                 paint.color=if(i==0)MainActivity.GOLD else MainActivity.MUTED
                 canvas.drawCircle(x,y,radius,paint)
@@ -176,6 +227,7 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
                 MotionEvent.ACTION_MOVE->{
                     if(!moved&&hypot((ex-downX).toDouble(),(ey-downY).toDouble())<h.dp(5f))return true
                     if(!moved){begin();moved=true;h.haptic()}
+                    val oldX=data.arrangeStretchX;val oldY=data.arrangeStretchY;val oldFirst=data.arrangeFirst
                     if(stretch){
                         data.arrangeStretchX=(initialX+(ex-downX)/maxOf(1f,rect.width()*.5f)*100).roundToInt().coerceIn(60,100)
                         data.arrangeStretchY=(initialY+(ey-downY)/maxOf(1f,rect.height()*.5f)*100).roundToInt().coerceIn(60,100)
@@ -186,7 +238,7 @@ internal class ArrangementCustomization(private val h:MainActivity, private val 
                         sweep+=delta;lastAngle=angle
                         data.arrangeFirst=Math.floorMod(initialFirst+(sweep*seatCount/(2*Math.PI)).roundToInt(),seatCount)
                     }
-                    changed();return true
+                    if(oldX!=data.arrangeStretchX||oldY!=data.arrangeStretchY||oldFirst!=data.arrangeFirst)changed();return true
                 }
                 MotionEvent.ACTION_POINTER_UP->{if(e.getPointerId(e.actionIndex)==activePointer){activePointer=-1;if(moved)finishArrangementGesture();moved=false};return true}
                 MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{activePointer=-1;

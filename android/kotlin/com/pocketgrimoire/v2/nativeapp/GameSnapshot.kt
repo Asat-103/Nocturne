@@ -75,25 +75,25 @@ class GameSnapshot private constructor(
     private data class BluffState(val legacy: List<String>, val groups: List<BluffGroup>)
     private data class ReminderState(
         val uid: String, val text: String, val role: String, val color: Int,
-        val autoDisguise: Boolean, val position: Position
+        val autoDisguise: Boolean, val position: Position, val inGutter:Boolean=false
     ) {
         fun json() = JSONObject().apply {
             put("uid",uid); put("text",text); put("roleId",role); put("color",color)
-            put("autoDisguise",autoDisguise); position.write(this)
+            put("autoDisguise",autoDisguise); if(inGutter)put("inGutter",true); position.write(this)
         }
         fun applyTo(it: GrimoireData.Reminder) {
             it.uid=uid; it.text=text; it.roleId=role; it.color=color
-            it.autoDisguise=autoDisguise; it.x=position.x; it.y=position.y
+            it.autoDisguise=autoDisguise; it.inGutter=inGutter; it.x=position.x; it.y=position.y
         }
         fun mutableValue() = GrimoireData.Reminder(text,role,color).also(::applyTo)
         companion object {
             fun capture(r: GrimoireData.Reminder) = ReminderState(
-                r.uid,r.text,r.roleId,r.color,r.autoDisguise,Position(r.x,r.y)
+                r.uid,r.text,r.roleId,r.color,r.autoDisguise,Position(r.x,r.y),r.inGutter
             )
             fun read(o: JSONObject) = ReminderState(
                 o.optString("uid",UUID.randomUUID().toString()),o.optString("text"),
                 o.optString("roleId"),o.optInt("color",0xffd9c89b.toInt()),
-                o.optBoolean("autoDisguise"),Position.read(o)
+                o.optBoolean("autoDisguise"),Position.read(o),o.optBoolean("inGutter",false)
             )
         }
     }

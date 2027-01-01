@@ -32,7 +32,7 @@ internal object FirstRunHelp {
             if(!prefs(h).getBoolean(INTRO,false)&&!h.isFinishing&&!h.isDestroyed&&
                 h.screen=="home"&&h.currentHomeTab==0&&!h.hasActiveSheet()&&!h.data.hasActiveSession()){
                 prefs(h).edit().putBoolean(INTRO,true).commit()
-                show(h)
+                show(h,true)
             }
         },if(h.data.reduceMotion)120L else 440L)
     }
@@ -40,8 +40,9 @@ internal object FirstRunHelp {
     @JvmStatic fun seen(h:MainActivity,id:String)=prefs(h).getBoolean("seen_"+id,false)
     @JvmStatic fun replay(h:MainActivity){
         prefs(h).edit().putBoolean(KNOWN,true).putBoolean(INTRO,true).putBoolean(ACTIVE,false).commit()
-        show(h)
+        show(h,false)
     }
+    @JvmStatic fun replayTour(h:MainActivity)=GestureTour.show(h)
     @JvmStatic fun reset(h:MainActivity){
         h.getSharedPreferences("nocturne_ui_hints",Context.MODE_PRIVATE).edit().remove("pull_used").remove("wiki_pin_seen").apply()
         h.toast("Interface hints reset.")
@@ -64,17 +65,17 @@ internal object FirstRunHelp {
             h.data.accent=accent
             h.data.backgroundPalette=background
             h.data.homebrewDiscovery=homebrew
-            h.data.townsEnabled=towns||(h.townsUi?.linked()==true)
+            h.data.townsEnabled=towns||(h.townUi?.linked()==true)
             h.data.privacyProtection=privacy
             h.data.hiddenHomeTabs=ArrayList(hidden)
             h.data.save()
         }
     }
-    private fun show(h:MainActivity){
+    private fun show(h:MainActivity,offerTour:Boolean){
         val draft=Draft(h.data)
-        h.openBottom("Make Nocturne yours",620){parent->Wizard(h,draft,parent).mount()}
+        h.openBottom("Make Nocturne yours",620){parent->Wizard(h,draft,parent,offerTour).mount()}
     }
-    private class Wizard(val h:MainActivity,val draft:Draft,val parent:LinearLayout){
+    private class Wizard(val h:MainActivity,val draft:Draft,val parent:LinearLayout,val offerTour:Boolean){
         val indicator=h.row().apply { gravity=Gravity.CENTER_VERTICAL;tag="onboarding-progress" }
         val scroll=h.scroll(h.vertical())
         val body=h.vertical()
@@ -118,7 +119,7 @@ internal object FirstRunHelp {
             scroll.scrollTo(0,0)
             footer.removeAllViews()
             val back=h.pill(if(step==0)"Skip" else "Back",false,Runnable{
-                if(step==0)h.dismissUserSheet() else showStep(step-1)
+                if(step>0)showStep(step-1) else if(offerTour){h.closeSheet();GestureTour.show(h)}else h.dismissUserSheet()
             })
             if(step>0)IconGlyph.apply(back,"chevron-left",MainActivity.TEXT,17,true)
             h.fitLine(back,10f,13f)
@@ -129,6 +130,7 @@ internal object FirstRunHelp {
                     h.applyTheme()
                     h.applyPrivacyProtection()
                     h.showHome()
+                    if(offerTour)GestureTour.show(h)
                 }
             })
             h.fitLine(nextButton,10f,13f)
@@ -188,7 +190,7 @@ internal object FirstRunHelp {
         fun navigation(){
             heading("Navigation","Choose the tabs you want to see.")
             val ids=arrayOf("1","6","5","7")
-            val labels=arrayOf("Scripts","Glossary","Towns","Wiki")
+            val labels=arrayOf("Scripts","Glossary","Town","Wiki")
             val cols=if(wide())4 else 2
             for(i in ids.indices step cols){
                 val line=h.row()
@@ -205,7 +207,7 @@ internal object FirstRunHelp {
                     paint()
                     tile.setOnClickListener{
                         if(id=="5"){
-                            if(h.townsUi?.linked()==true)return@setOnClickListener
+                            if(h.townUi?.linked()==true)return@setOnClickListener
                             draft.towns=!draft.towns
                         }else if(!draft.hidden.remove(id))draft.hidden.add(id)
                         paint();h.haptic()

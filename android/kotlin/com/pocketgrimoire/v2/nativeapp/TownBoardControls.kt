@@ -4,6 +4,15 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.BG
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RAISED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.ON_ACCENT
 
 /** Public Town controls live outside the private Grimoire canvas. */
 internal class TownBoardControls(private val h:MainActivity) {
@@ -14,7 +23,8 @@ internal class TownBoardControls(private val h:MainActivity) {
         "CLOSE_EYES"->"Close your eyes";"OPEN_EYES"->"Open your eyes";"NOMINATIONS"->"Nominations";"VOTING"->"Voting";else->"No prompt"
     }
     fun mount() {
-        if(h.chrome==null || h.townsUi?.linkedPlaying()!=true) return
+        val chrome=h.chrome?:return
+        if(h.townUi?.linkedPlaying()!=true) return
         val controls=h.row();h.townControls=controls;controls.gravity=Gravity.CENTER_VERTICAL;controls.tag="town-game-controls"
         controls.setPadding(dp(10),dp(4),dp(10),dp(5));controls.background=h.gradient(PANEL,BG,0f,LINE)
         val height=maxOf(dp(48),h.touchSize())
@@ -23,27 +33,27 @@ internal class TownBoardControls(private val h:MainActivity) {
         val action=h.pill("Start day",true) { requestPhase(if(h.data.phase=="night") "day" else "night") }
         h.townPhaseAction=action;action.setPadding(dp(4),0,dp(4),0);action.setSingleLine(true);h.fitLine(action,11f,15f);action.tag="town-advance-phase"
         val next=LinearLayout.LayoutParams(0,height,1.25f);next.rightMargin=dp(6);controls.addView(action,next)
-        h.townPromptAction=h.vectorButton("material:chat","Public prompts",Runnable { openPrompts() });h.townPromptAction.tag="town-public-prompts"
-        controls.addView(h.townPromptAction,LinearLayout.LayoutParams(height,height));h.chrome.addView(controls,LinearLayout.LayoutParams(if(h.adaptiveGrim()) h.grimBoardPlannedWidth else -1,height+dp(9)));refresh()
+        val prompt=h.vectorButton("material:chat","Public prompts",Runnable { openPrompts() });h.townPromptAction=prompt;prompt.tag="town-public-prompts"
+        controls.addView(prompt,LinearLayout.LayoutParams(height,height));chrome.addView(controls,LinearLayout.LayoutParams(if(h.adaptiveGrim()) h.grimBoardPlannedWidth else -1,height+dp(9)));refresh()
     }
     fun refresh() {
-        val towns=h.townsUi ?: return
+        val towns=h.townUi ?: return
         val controls=h.townControls ?: return
+        val state=h.townPhaseState?:return;val prompt=h.townPromptAction?:return;val action=h.townPhaseAction?:return
         if(h.screen!="board") return
         val playing=towns.linkedPlaying();controls.visibility=if(playing) View.VISIBLE else View.GONE;if(!playing) return
         val night=h.data.phase!="day";val pending=towns.linkedPhasePending();val ready=towns.linkedControlReady()
         val label=(if(night) "Night " else "Day ")+maxOf(1,h.data.day)
-        h.townPhaseState.text=label;h.townPhaseState.contentDescription="Town phase: "+label
+        state.text=label;state.contentDescription="Town phase: "+label
         val next=when { pending->"Sending…";!ready->"Town connection";night->"Start day";else->"Start night" }
-        val action=h.townPhaseAction
         action.text=next;action.contentDescription=when { pending->"Changing Town phase";!ready->"Open Town connection";night->"Start day "+maxOf(1,h.data.day);else->"Start night "+(maxOf(1,h.data.day)+1) }
         IconGlyph.apply(action,if(pending || !ready) "rotate-cw" else if(night) "sun" else "moon-star",ON_ACCENT,18,true);action.isEnabled=!pending;action.alpha=if(pending) .55f else 1f
-        h.townPromptAction.isEnabled=ready && !pending;h.townPromptAction.alpha=if(ready && !pending) 1f else .48f
-        h.townPromptAction.contentDescription="Public prompts · "+promptLabel(towns.publicPrompt())
+        prompt.isEnabled=ready && !pending;prompt.alpha=if(ready && !pending) 1f else .48f
+        prompt.contentDescription="Public prompts · "+promptLabel(towns.publicPrompt())
         (h.notesDrawer?.findViewWithTag<View>("notes-phase-label") as? TextView)?.text=label
     }
     fun requestPhase(target:String) {
-        val towns=h.townsUi ?: return
+        val towns=h.townUi ?: return
         if(!towns.linkedPlaying() || towns.linkedPhasePending()) return
         if(!towns.linkedControlReady()) { towns.openLinkedTown();return }
         towns.setLinkedPhase(target, Runnable {
@@ -53,7 +63,7 @@ internal class TownBoardControls(private val h:MainActivity) {
         });refresh()
     }
     fun openPrompts() {
-        val towns=h.townsUi ?: return
+        val towns=h.townUi ?: return
         if(!towns.linkedPlaying() || !towns.linkedControlReady() || towns.linkedPhasePending()) return
         h.openingPublicPrompt=true
         try {

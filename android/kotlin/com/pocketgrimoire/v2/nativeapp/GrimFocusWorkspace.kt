@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
 
 /** A viewport onto two adjacent, independently laid-out live workspaces.
  * Focus is camera movement, not changing either workspace's width. */
-class GrimFocusWorkspace(private val host: MainActivity) : LinearLayout(host) {
+internal class GrimFocusWorkspace(private val host: MainActivity) : LinearLayout(host) {
     private lateinit var board: View
     private lateinit var inspector: View
     private var animation: ValueAnimator? = null

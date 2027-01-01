@@ -67,7 +67,7 @@ class NearbyTownPort private constructor(
         val s=value.trim{it.code<=32};if(s.isEmpty()||s.length>max||s.codePoints().anyMatch{Character.isISOControl(it)})throw IOException("Invalid local name");return s
     }
     private fun isHost():Boolean=host!=null&&own!=null&&own==hostId
-    private fun group():Group=Group(groupId(),townName,own!!.toString(),own==hostId)
+    private fun group():Group=Group(groupId(),townName!!,own!!.toString(),own==hostId)
     private fun routed(peer:UUID):Boolean=peer!=own&&(if(isHost())connected.contains(peer)&&roster.containsKey(peer)else live&&peer==hostId)
     private fun member(p:Peer):Member{
         val owner=p.id==hostId

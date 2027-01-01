@@ -27,7 +27,7 @@ public class TownAppearanceSpec {
   new GrimoireData(c);
   c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
   MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();
-  a.data.theme=theme;a.data.uiScale=scale;a.data.reduceMotion=true;a.data.cornerStyle=shape;a.applyTheme();a.currentHomeTab=TownsUi.TAB;a.showHome();idle();return a;
+  a.data.theme=theme;a.data.uiScale=scale;a.data.reduceMotion=true;a.data.cornerStyle=shape;a.applyTheme();a.currentHomeTab=TownUi.TAB;a.showHome();idle();return a;
  }
  private View layout(MainActivity a){
   View v=a.getWindow().getDecorView();int w=a.getResources().getDisplayMetrics().widthPixels,ht=a.getResources().getDisplayMetrics().heightPixels;
@@ -51,8 +51,8 @@ public class TownAppearanceSpec {
   snap(v,shot+"-towns");
   if(!"square".equals(shape)){GradientDrawable rounded=(GradientDrawable)((View)start.getParent()).getBackground();Assert.assertTrue("Joined card visibly rounded",rounded.getCornerRadius()>=a.dp("soft".equals(shape)?6:15));}
   View info=v.findViewWithTag("towns-info");Assert.assertNotNull(info);Assert.assertTrue(info.getWidth()>=a.touchSize());info.performClick();idle();
-  Field fld=TownsUi.class.getDeclaredField("townInfoPopup");fld.setAccessible(true);PopupWindow popup=(PopupWindow)fld.get(a.townsUi);Assert.assertNotNull(popup);Assert.assertTrue(popup.isShowing());Assert.assertNotNull(text(popup.getContentView(),"Your Storyteller grimoire stays private."));popup.dismiss();
-  Assert.assertNull(fld.get(a.townsUi));
+  Field fld=TownUi.class.getDeclaredField("townInfoPopup");fld.setAccessible(true);PopupWindow popup=(PopupWindow)fld.get(a.townUi);Assert.assertNotNull(popup);Assert.assertTrue(popup.isShowing());Assert.assertNotNull(text(popup.getContentView(),"Your Storyteller grimoire stays private."));popup.dismiss();
+  Assert.assertNull(fld.get(a.townUi));
  }
  @Test public void portraitDark()throws Exception{town("dark",100,"rounded","phone");}
  @Test @Config(qualifiers="w320dp-h640dp-mdpi") public void narrowLight()throws Exception{town("light",130,"pill","narrow");}

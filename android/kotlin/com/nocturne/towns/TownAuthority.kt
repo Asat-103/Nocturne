@@ -4,6 +4,8 @@ import java.io.*
 import java.security.SecureRandom
 import java.util.*
 import com.nocturne.towns.TownProtocol.*
+import com.nocturne.towns.TownProtocol.Companion.immutableList
+import com.nocturne.towns.TownProtocol.Companion.standardSplit
 
 /** Serialized Storyteller authority. The durable wrapper commits before returning targeted reveals. */
 class TownAuthority private constructor(private val auth:AuthVerifier, input:DataInputStream?):TownTransport {
@@ -40,7 +42,7 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
     }
     @Synchronized override fun submit(session:Session?,request:Request?):Reply {
         val peer=auth.require(session);check(request!=null && request.command()!=null,Code.INVALID_INPUT);val r=request!!
-        val key=Key(peer.id(),requireRequestId(r.requestId()));val actor=peer.id();val cmd=r.command();val digest=fingerprint(r)
+        val key=Key(peer.id(),requireRequestId(r.requestId()));val actor=peer.id();val cmd=r.command()!!;val digest=fingerprint(r)
         if(cmd is CreateTown){
             check(r.townId()==null && r.membershipEpoch()==0L,Code.INVALID_INPUT)
             return dedup(createReplays,key,digest){
@@ -64,14 +66,14 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
     private fun apply(t:Town,actor:UUID,cmd:Command):Reply = when(cmd){
         is InviteMember->{
             check(actor==t.owner,Code.NOT_AUTHORIZED);check(cmd.peerId()!=null && !t.members.containsKey(cmd.peerId()),Code.INVALID_INPUT)
-            val id=UUID.randomUUID();t.invites[id]=Invite(cmd.peerId());Invitation(t.id,id,cmd.peerId())
+            val id=UUID.randomUUID();t.invites[id]=Invite(cmd.peerId()!!);Invitation(t.id,id,cmd.peerId()!!)
         }
         is RemoveMember->{
             check(actor==t.owner,Code.NOT_AUTHORIZED);check(cmd.peerId()!=null && cmd.peerId()!=t.owner,Code.INVALID_INPUT)
             check(t.members.containsKey(cmd.peerId()),Code.INVALID_INPUT)
             t.game?.let {g->check(g.storyteller!=cmd.peerId() && g.seats.none{it.peer==cmd.peerId()},Code.PARTICIPANT_ACTIVE)}
             t.members.remove(cmd.peerId());t.invites.entries.removeIf{it.value.intendedPeer==cmd.peerId()}
-            t.epoch++;append(t,MemberRemoved(cmd.peerId()));townReceipt(t)
+            t.epoch++;append(t,MemberRemoved(cmd.peerId()!!));townReceipt(t)
         }
         is SendChat->{append(t,ChatPosted(actor,text(cmd.text(),4000)));townReceipt(t)}
         is CreateGame->{
@@ -95,7 +97,7 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
         is SetPrivateBag->prepareBag(t,actor,cmd.gameId(),cmd.expectedRevision(),cmd.entries(),cmd.adjustmentReason())
         is UpdatePrivateRole->{
             val g=storyteller(t,actor,cmd.gameId(),cmd.expectedRevision());stage(g,Stage.PLAYING);val old=g.assigned[cmd.peerId()];check(old!=null,Code.NOT_PLAYER)
-            val role=validateRole(cmd.actual());g.assigned[cmd.peerId()]=Assignment(old!!.token,old.initial,role,old.shown)
+            val role=validateRole(cmd.actual());g.assigned[cmd.peerId()!!]=Assignment(old!!.token,old.initial,role,old.shown)
             Receipt(t.seq,t.epoch,g.id,g.revision)
         }
         is PublishBag->{
@@ -117,7 +119,7 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
         is ReorderSeats->{
             val g=storyteller(t,actor,cmd.gameId(),cmd.expectedRevision());check(g.stage!=Stage.JOINING,Code.WRONG_STAGE)
             val order=cmd.seatOrder();check(order!=null && order.size==g.seats.size && HashSet(order).size==order.size,Code.INVALID_INPUT)
-            val sorted=order.map{seat(g,it)};g.seats.clear();g.seats.addAll(sorted);changed(t,g,Change.SEATING)
+            val sorted=order!!.map{seat(g,it)};g.seats.clear();g.seats.addAll(sorted);changed(t,g,Change.SEATING)
         }
         is SetPublicPhase->{
             val g=storyteller(t,actor,cmd.gameId(),cmd.expectedRevision());stage(g,Stage.PLAYING);check(cmd.phase()!=null && cmd.cycle() in 1..10000,Code.INVALID_INPUT)
@@ -136,12 +138,12 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
             val g=storyteller(t,actor,cmd.gameId(),cmd.expectedRevision());stage(g,Stage.PLAYING)
             check(cmd.peerId()!=null && cmd.peerId()!=g.storyteller && t.members.containsKey(cmd.peerId()),Code.NOT_PLAYER)
             check(g.seats.none{it.peer==cmd.peerId()},Code.INVALID_INPUT);check(g.seats.size<20 && g.travellers.size<5,Code.PLAYER_LIMIT)
-            val role=travellerRole(cmd.character());g.travellers[cmd.peerId()]=TravellerInfo(cmd.peerId(),role,cmd.evil());g.seats.add(Seat(cmd.peerId()));changed(t,g,Change.JOINED)
+            val role=travellerRole(cmd.character());g.travellers[cmd.peerId()!!]=TravellerInfo(cmd.peerId()!!,role,cmd.evil());g.seats.add(Seat(cmd.peerId()!!));changed(t,g,Change.JOINED)
         }
         is UpdateTraveller->{
             val g=storyteller(t,actor,cmd.gameId(),cmd.expectedRevision());stage(g,Stage.PLAYING)
             val old=g.travellers[cmd.peerId()];check(old!=null,Code.NOT_PLAYER)
-            val role=travellerRole(cmd.character());g.travellers[cmd.peerId()]=TravellerInfo(cmd.peerId(),role,cmd.evil())
+            val role=travellerRole(cmd.character());g.travellers[cmd.peerId()!!]=TravellerInfo(cmd.peerId()!!,role,cmd.evil())
             if(old!!.character()!=role)changed(t,g,Change.STATUS)else Receipt(t.seq,t.epoch,g.id,g.revision)
         }
         is RemoveTraveller->{
@@ -158,8 +160,8 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
         }
         is FinishGame->{
             val g=storyteller(t,actor,cmd.gameId(),cmd.expectedRevision());stage(g,Stage.PLAYING);check(cmd.winner()!=null,Code.INVALID_INPUT)
-            val published=if(cmd.publishGrim())Optional.of(immutableList(g.seats.map{s->val tr=g.travellers[s.peer];val role=if(tr==null)g.assigned.getValue(s.peer).role else RoleSpec(tr.character().id(),tr.character().name(),Team.TRAVELLER);PublishedRole(s.peer,role.id(),role.label(),role.team())}))else Optional.empty()
-            val archive=ArchiveView(g.id,g.storyteller,g.title,g.script,g.lockedCount,g.cycle,cmd.winner(),seats(t,g),published)
+            val published=if(cmd.publishGrim())Optional.of(immutableList(g.seats.map{s->val tr=g.travellers[s.peer];val role=if(tr==null)g.assigned.getValue(s.peer).role else RoleSpec(tr.character().id(),tr.character().name(),Team.TRAVELLER);PublishedRole(s.peer,role.id()!!,role.label()!!,role.team()!!)}))else Optional.empty()
+            val archive=ArchiveView(g.id,g.storyteller,g.title,g.script,g.lockedCount,g.cycle,cmd.winner()!!,seats(t,g),published)
             append(t,GameArchived(archive));t.archives.add(StoredArchive(t.seq,archive));clearGame(t,g);Receipt(t.seq,t.epoch,g.id,g.revision+1)
         }
         else->throw Failure(Code.INVALID_INPUT)
@@ -167,8 +169,8 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
     private fun prepareBag(t:Town,actor:UUID,game:UUID?,revision:Long,entries:List<BagEntry>?,adjustmentReason:String?):Reply {
         val g=storyteller(t,actor,game,revision);stage(g,Stage.LOCKED);check(entries!=null && entries.size==g.lockedCount,Code.BAG_INVALID)
         val actual=ArrayList<RoleSpec>();val shown=ArrayList<RoleSpec>();val byId=HashMap<String,RoleSpec>();val totals=IntArray(Team.values().size)
-        entries!!.forEach{entry->val role=validateRole(entry.actual());val display=validateRole(entry.shown());val old=byId.putIfAbsent(role.id(),role);check(old==null || old==role,Code.BAG_INVALID)
-            actual.add(role);shown.add(display);totals[role.team().ordinal]++}
+        entries!!.forEach{entry->val role=validateRole(entry.actual());val display=validateRole(entry.shown());val old=byId.putIfAbsent(role.id()!!,role);check(old==null || old==role,Code.BAG_INVALID)
+            actual.add(role);shown.add(display);totals[role.team()!!.ordinal]++}
         val distribution=Distribution(totals[0],totals[1],totals[2],totals[3],totals[4]);val reason=javaTrim(adjustmentReason);check(reason.length<=400,Code.BAG_INVALID);check(distribution==g.standard || reason.isNotEmpty(),Code.BAG_INVALID)
         g.bag=immutableList(actual);g.shownBag=immutableList(shown);g.adjustmentReason=reason;return changed(t,g,Change.PREPARING)
     }
@@ -180,7 +182,7 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
     }
     @Synchronized override fun claimAndReveal(session:Session?,request:ClaimRequest?):ClaimOutcome {
         val peer=auth.require(session);check(request!=null,Code.INVALID_INPUT);val r=request!!;requireRequestId(r.requestId())
-        val t=townFor(r.townId(),peer.id());active(t,r.gameId());val key=Key(peer.id(),r.requestId());val digest=fingerprint(r)
+        val t=townFor(r.townId(),peer.id());active(t,r.gameId());val key=Key(peer.id(),r.requestId()!!);val digest=fingerprint(r)
         existing(t.replay,key,digest)?.let {check(it.reply is Claimed,Code.REQUEST_CONFLICT);return ClaimOutcome(it.reply as Claimed,Optional.empty())}
         try {
             epoch(t,r.membershipEpoch());val g=active(t,r.gameId());stage(g,Stage.DRAWING);seat(g,peer.id());check(!g.assigned.containsKey(peer.id()),Code.ALREADY_CLAIMED)
@@ -189,7 +191,7 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
             // with their reserved payload and update the other reservation atomically.
             if(g.reserved.isNotEmpty()){
                 val own=g.reserved[peer.id()];check(own!=null,Code.BAG_INVALID)
-                val clicked=r.tokenId()
+                val clicked=r.tokenId()!!
                 if(own!=clicked){
                     val owner=g.reserved.entries.firstOrNull{it.value==clicked};check(owner!=null,Code.BAG_INVALID)
                     val source=own!!;val actual=g.available.getValue(source);val shown=g.shownAvailable.getValue(source)
@@ -200,8 +202,8 @@ class TownAuthority private constructor(private val auth:AuthVerifier, input:Dat
             }
             val role=g.available[r.tokenId()];check(role!=null,Code.TOKEN_UNAVAILABLE)
             // Claim and issuance are one serialized operation; cache only role-free receipt.
-            val shown=g.shownAvailable.remove(r.tokenId());check(shown!=null,Code.BAG_INVALID);g.available.remove(r.tokenId());g.assigned[peer.id()]=Assignment(r.tokenId(),role!!,role,shown!!)
-            val result=changed(t,g,Change.CLAIMED);val claim=Claimed(g.id,r.tokenId(),result.sequence(),t.epoch,g.revision);t.replay[key]=Replay(digest,claim,null)
+            val shown=g.shownAvailable.remove(r.tokenId());check(shown!=null,Code.BAG_INVALID);g.available.remove(r.tokenId());g.assigned[peer.id()]=Assignment(r.tokenId()!!,role!!,role,shown!!)
+            val result=changed(t,g,Change.CLAIMED);val claim=Claimed(g.id,r.tokenId()!!,result.sequence(),t.epoch,g.revision);t.replay[key]=Replay(digest,claim,null)
             return ClaimOutcome(claim,Optional.of(EphemeralReveal(shown)))
         }catch(failure:Failure){t.replay[key]=Replay(digest,null,failure.code());throw failure}
     }

@@ -34,6 +34,7 @@ class GrimoireData(@JvmField val context:Context) {
         @JvmField var roleId=""
         @JvmField var color=0
         @JvmField var autoDisguise=false
+        @JvmField var inGutter=false
         @JvmField var x=Float.NaN
         @JvmField var y=Float.NaN
         constructor(t:String,r:String,c:Int){uid=UUID.randomUUID().toString();text=t;roleId=r;color=c}

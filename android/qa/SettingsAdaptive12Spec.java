@@ -93,8 +93,28 @@ public class SettingsAdaptive12Spec {
         for(String page:List.of("personalization","grimoire","scripts","data","about")){
             route(a,page);snap(root(a),stem+"-"+page);
             if(split&&page.equals("grimoire")&&AdaptiveWindow.of(a).heightDp>=850&&AdaptiveWindow.of(a).heightDp>AdaptiveWindow.of(a).widthDp){
-                Assert.assertTrue("short content and heading within hand reach",hub.detailTitle.getTop()>a.dp(100));
-                Assert.assertEquals(0,hub.scroller().getScrollY());
+                ScrollView details=hub.scroller();
+                Assert.assertEquals(0,details.getScrollY());
+                View content=details.getChildAt(0);
+                int viewport=details.getHeight()-details.getPaddingTop()-details.getPaddingBottom();
+                if(content.getHeight()<=viewport){
+                    Assert.assertTrue("short content and heading within hand reach",hub.detailTitle.getTop()>a.dp(100));
+                }else{
+                    Rect heading=bounds(hub.detailTitle);
+                    Assert.assertTrue("long-content heading visible",heading.height()>=a.dp(40));
+                    Assert.assertTrue("long settings can scroll",details.canScrollVertically(1));
+                    View gutter=r.findViewWithTag("reminder-gutter-mode");
+                    View interactions=findText(r,"Interaction defaults");
+                    Assert.assertNotNull("new reminder gutter controls",gutter);
+                    Assert.assertNotNull("new interaction controls",interactions);
+                    for(View control:List.of(gutter,interactions)){
+                        control.requestRectangleOnScreen(new Rect(0,0,control.getWidth(),control.getHeight()),true);
+                        idle();root(a);
+                        Assert.assertTrue("new setting reachable below initial viewport",bounds(control).height()>=control.getHeight()-a.dp(2));
+                    }
+                    Assert.assertTrue("long settings scrolled",details.getScrollY()>0);
+                    details.scrollTo(0,0);idle();
+                }
             }
         }
         route(a,"appearance");tap(root(a),"Custom theme");root(a);

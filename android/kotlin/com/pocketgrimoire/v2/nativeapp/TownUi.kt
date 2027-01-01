@@ -11,6 +11,14 @@ import com.nocturne.towns.TownProtocol.*
 import com.nocturne.towns.transport.SimplexTownPort
 import com.nocturne.towns.transport.SimplexTransport
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RAISED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.ON_ACCENT
 import java.io.File
 import java.io.IOException
 import java.util.*
@@ -19,7 +27,7 @@ import java.util.function.Consumer
 import java.util.function.Function
 
 /** Native Town landing, private social chat and completed public archives. Draw state is isolated in the game controller. */
-internal class TownsUi(h:MainActivity):TownGameController(h){
+internal class TownUi(h:MainActivity):TownGameController(h){
     private var connectingClient:RemoteTownClient?=null;private var connecting=false;private var connectionFailed=friendPrefs.getBoolean("startupFailed",false)
     private var connectionStage=friendPrefs.getString("startupStage","").orEmpty();private var connectionDetails=friendPrefs.getString("startupDiagnostics","").orEmpty();private var pendingInvite=""
     private val chatStore=TownChatStore(h);private var chatInput:EditText?=null;private var newMessagesButton:TextView?=null;private var chatViewport:FrameLayout?=null
@@ -32,7 +40,7 @@ internal class TownsUi(h:MainActivity):TownGameController(h){
         if(!nearbyRadioLost){primary(wait,action("Reconnect","rotate-cw",true,::retryNearby));add(wait,View(h),7,0)}
         primary(wait,action(if(nearbyHost&&linked()){if(linkedStage==Stage.DRAWING)"End interrupted draw" else "Continue in person"}else if(nearbyHost)"Close table" else "Leave town","x",false,::leaveInterruptedGame));squareBody?.let{add(it,wait,-2,9)}
     }
-    private fun platformDiagnostics():String{var version="unknown";try{val info=h.packageManager.getPackageInfo(h.packageName,0);version="${info.versionName} (${if(Build.VERSION.SDK_INT>=28)info.longVersionCode else info.versionCode.toLong()})"}catch(_:Exception){};return "Nocturne Towns $version\nAndroid API ${Build.VERSION.SDK_INT}\nABI ${Build.SUPPORTED_ABIS.joinToString(", ")}"}
+    private fun platformDiagnostics():String{var version="unknown";try{val info=h.packageManager.getPackageInfo(h.packageName,0);version="${info.versionName} (${if(Build.VERSION.SDK_INT>=28)info.longVersionCode else info.versionCode.toLong()})"}catch(_:Exception){};return "Nocturne Town $version\nAndroid API ${Build.VERSION.SDK_INT}\nABI ${Build.SUPPORTED_ABIS.joinToString(", ")}"}
     private fun actionCause(error:Throwable?):Throwable?{var cause=error;while((cause is CompletionException||cause is ExecutionException)&&cause.cause!=null)cause=cause.cause;return cause}
     private fun safeFailureClass(error:Throwable?)=actionCause(error)?.javaClass?.simpleName?.replace(Regex("[^A-Za-z0-9_$]"),"")?:"Unknown"
     private fun startupMessage(diagnostics:String?,error:Throwable?):String{val text=diagnostics.orEmpty().lowercase(Locale.ROOT);val type=safeFailureClass(error);return when{(text.contains("abi")&&text.contains("unsupported"))||type.contains("UnsatisfiedLink")||text.contains("native_load")||text.contains("engine_load")->"The messaging engine could not start on this phone.";text.contains("keystore")||text.contains("database")||text.contains("storage")->"The private message store could not open.";text.contains("relay")||text.contains("network")||type.contains("Timeout")||type.contains("UnknownHost")->"The private messaging connection could not be established.";else->"Private messaging could not start."}}
@@ -59,7 +67,7 @@ internal class TownsUi(h:MainActivity):TownGameController(h){
     private fun status()=remote?.status()?:if(connecting)"Connecting." else "Not connected"
     override fun savedSelection(town:UUID?)=chatStore.selection(town)
     override fun rememberSelection(town:UUID?,game:UUID?){chatStore.selection(town,game)}
-    override fun safely(task:Runnable){try{task.run()}catch(e:Failure){h.toast(failureMessage(e.code()))}catch(_:Exception){h.toast("Towns could not complete that action. Local data retained.")}}
+    override fun safely(task:Runnable){try{task.run()}catch(e:Failure){h.toast(failureMessage(e.code()))}catch(_:Exception){h.toast("Town could not complete that action. Local data retained.")}}
     override fun failureMessage(code:Code)=when(code){Code.TOKEN_UNAVAILABLE->"That token was already taken. Pick another.";Code.ALREADY_CLAIMED,Code.REVEAL_CONSUMED->"Your token has already been drawn.";Code.COUNT_MISMATCH,Code.PLAYER_LIMIT->"The player count does not match this script.";Code.UNCLAIMED->"Wait for every player to draw.";Code.GAME_PINNED->"This town already has a pinned game.";Code.BAG_INVALID->"Choose a complete bag and explain any changed split.";Code.WRONG_STAGE,Code.STALE_GAME,Code.STALE_REVISION->"The game changed. Refresh and try again.";Code.NOT_AUTHORIZED->"Only the Storyteller can do that.";else->"Action unavailable in this local state."}
     private fun shortAction(visible:String,spoken:String,glyph:String,primary:Boolean,run:Runnable)=action(visible,glyph,primary,run).apply{contentDescription=spoken}
     private fun pair(p:LinearLayout,a:TextView,b:TextView){val r=h.row();val height=maxOf(h.dp(50f),h.touchSize());r.addView(a,LinearLayout.LayoutParams(0,height,1f));r.addView(b,LinearLayout.LayoutParams(0,height,1f).apply{leftMargin=h.dp(7f)});p.addView(r,LinearLayout.LayoutParams(-1,height))}
@@ -69,7 +77,7 @@ internal class TownsUi(h:MainActivity):TownGameController(h){
     override fun top(page:LinearLayout,title:String,subtitle:String,back:Boolean,secondary:Runnable?,glyph:String,spoken:String){
         val r=h.row();r.gravity=Gravity.CENTER_VERTICAL;if(back)r.addView(h.vectorButton("chevron-left","Back",::goBack),h.lp(48,48))
         val info=col();val t=heading(title,22)
-        if(!back&&title=="Towns"&&LOCAL_ONLY){val titleRow=h.row();titleRow.gravity=Gravity.CENTER_VERTICAL;t.setSingleLine(true);t.ellipsize=null;t.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);val titleWidth=kotlin.math.ceil(t.paint.measureText(title)).toInt()+h.dp(4f);titleRow.addView(t,LinearLayout.LayoutParams(titleWidth,-2));val details=h.bareIcon("info","About Towns",Runnable{});IconGlyph.apply(details,"info",GOLD,17,false);details.setPadding(0,0,0,0);details.tag="towns-info";details.setOnClickListener(::showTownsInfo);titleRow.addView(details,LinearLayout.LayoutParams(h.touchSize(),h.touchSize()));add(info,titleRow,-2,0)}else{h.fitLine(t,13f,22f);add(info,t,29,0)}
+        if(!back&&title=="Town"&&LOCAL_ONLY){val titleRow=h.row();titleRow.gravity=Gravity.CENTER_VERTICAL;t.setSingleLine(true);t.ellipsize=null;t.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);val titleWidth=kotlin.math.ceil(t.paint.measureText(title)).toInt()+h.dp(4f);titleRow.addView(t,LinearLayout.LayoutParams(titleWidth,-2));val details=h.bareIcon("info","About Town",Runnable{});IconGlyph.apply(details,"info",GOLD,17,false);details.setPadding(0,0,0,0);details.tag="towns-info";details.setOnClickListener(::showTownsInfo);titleRow.addView(details,LinearLayout.LayoutParams(h.touchSize(),h.touchSize()));add(info,titleRow,-2,0)}else{h.fitLine(t,13f,22f);add(info,t,29,0)}
         if(subtitle.isNotEmpty()){val sub=label(subtitle,11,MUTED);h.fitLine(sub,10f,11f);add(info,sub,19,0)}
         r.addView(info,LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(h.dp(if(back)9f else 0f),0,h.dp(7f),0)});if(secondary!=null)r.addView(h.vectorButton(glyph,spoken,secondary),h.lp(48,48));add(page,r,55,9)
     }
@@ -78,7 +86,7 @@ internal class TownsUi(h:MainActivity):TownGameController(h){
         for(i in labels.indices){val line=h.row();line.gravity=Gravity.CENTER_VERTICAL;line.tag="town-feature-$i";line.minimumHeight=h.dp(if(compact)30f else 36f);val icon=image(glyphs[i],GOLD,if(compact)18 else 22);val size=if(compact)26 else 32;line.addView(icon,h.lp(size,size));val word=label(labels[i],if(compact)12 else 14,TEXT);word.maxLines=2;word.gravity=Gravity.CENTER_VERTICAL;word.typeface=AppTypography.body(h,h.data.bodyFont);line.addView(word,LinearLayout.LayoutParams(-2,-2).apply{leftMargin=h.dp(7f)});block.addView(line,LinearLayout.LayoutParams(-1,-2))};features.addView(block,LinearLayout.LayoutParams(-2,-2));return features
     }
     private fun showTownsInfo(anchor:View){
-        closeTownsInfo();val body=sectionCard();body.tag="towns-info-popup";body.setPadding(h.dp(14f),h.dp(12f),h.dp(14f),h.dp(12f));add(body,heading("Towns",18),-2,0);add(body,label("A local game for players around your table. Host over shared Wi-Fi or a hotspot; players scan a QR in their browsers to draw roles, read the script and follow the live town square.",14,TEXT),-2,8);note(body,"Your Storyteller grimoire stays private.")
+        closeTownsInfo();val body=sectionCard();body.tag="towns-info-popup";body.setPadding(h.dp(14f),h.dp(12f),h.dp(14f),h.dp(12f));add(body,heading("Town",18),-2,0);add(body,label("A local game for players around your table. Host over shared Wi-Fi or a hotspot; players scan a QR in their browsers to draw roles, read the script and follow the live town square.",14,TEXT),-2,8);note(body,"Your Storyteller grimoire stays private.")
         val frame=Rect();anchor.getWindowVisibleDisplayFrame(frame);val width=minOf(maxOf(h.dp(180f),frame.width()-h.dp(24f)),h.dp(330f));val popup=PopupWindow(body,width,-2,true);townInfoPopup=popup;popup.setOnDismissListener{if(townInfoPopup===popup)townInfoPopup=null};popup.setBackgroundDrawable(h.bg(SURFACE,LINE,16f));popup.elevation=h.dp(8f).toFloat();popup.isOutsideTouchable=true;popup.isClippingEnabled=true;popup.showAsDropDown(anchor,-h.dp(20f),h.dp(2f),Gravity.START)
     }
     private fun closeTownsInfo(){val popup=townInfoPopup;townInfoPopup=null;popup?.dismiss()}
@@ -86,7 +94,7 @@ internal class TownsUi(h:MainActivity):TownGameController(h){
     fun mount(base:LinearLayout){
         beforeRootReset();host=FrameLayout(h);base.addView(host,LinearLayout.LayoutParams(-1,0,1f));pages.clear();chatPage=null;squarePage=null
         val oldRoute=route;val oldTown=townId;val oldClient=client
-        try{renderList()}catch(_:RuntimeException){val failed=page();top(failed,"Towns","Local storage unavailable",false,Runnable{h.currentHomeTab=4;h.showHome()},"material:settings","Settings");note(failed,"Unable to open saved towns. No data was erased.");push(failed);return}
+        try{renderList()}catch(_:RuntimeException){val failed=page();top(failed,"Town","Local storage unavailable",false,Runnable{h.currentHomeTab=4;h.showHome()},"material:settings","Settings");note(failed,"Unable to open saved towns. No data was erased.");push(failed);return}
         if(oldRoute==2&&oldClient===nearby&&nearby!=null&&oldTown!=null)safely{if(nearbySocialTown!=null&&remote!=null){client=remote;townId=nearbySocialTown;selectedGame=null;showChat()};client=nearby;townId=nearbyTown;selectedGame=nearbyGame;showSquare()}
         else if(oldRoute>0&&oldTown!=null&&oldClient===remote&&remote!=null)safely{client=remote;townId=oldTown;selectedGame=null;showChat()}
         else maybeConnect()
@@ -104,20 +112,20 @@ internal class TownsUi(h:MainActivity):TownGameController(h){
     fun close(){pendingScan=null;pendingScanAnchor=null;pendingRadioAction=null;pendingRadioDenied=null;onPause();closeNearbySession(false);try{completedGames?.close()}catch(_:IOException){};completedGames=null;cancelPendingGrimSync();try{remote?.close();connectingClient?.close()}catch(_:IOException){};remote=null;connectingClient=null;client=null}
     fun beforeRootReset(){closeTownsInfo();pendingScan=null;pendingScanAnchor=null;closeScanner();rememberChatAnchor();if(secureOverlay!=null)closeSecure();if(remoteDrawOverlay!=null)closeRemoteDraw(false);if(route==2)cancelDrawSecrets()}
     override fun push(page:View){val prev=pages.peekLast();prev?.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;pages.addLast(page);host.addView(page,FrameLayout.LayoutParams(-1,-1));if(!h.data.reduceMotion&&prev!=null){page.translationX=h.dp(22f).toFloat();page.alpha=1f;page.animate().translationX(0f).setDuration(180).start()}}
-    private fun renderList(){route=0;val p=page();top(p,"Towns",if(LOCAL_ONLY)"" else "Private groups",false,Runnable{h.navigateHomeTab(4)},"material:settings","Settings");val body=col();townList=body;scroll(p,body);push(p);refreshList()}
+    private fun renderList(){route=0;val p=page();top(p,"Town",if(LOCAL_ONLY)"" else "Private groups",false,Runnable{h.navigateHomeTab(4)},"material:settings","Settings");val body=col();townList=body;scroll(p,body);push(p);refreshList()}
     private fun refreshList(){
         val list=townList?:return;list.removeAllViews()
         if(LOCAL_ONLY){
             if(renderAdaptiveTownLanding())return;(list.parent as? ScrollView)?.isFillViewport=true;list.gravity=Gravity.CENTER
             val mark=TownMeetupMark(h,GOLD);val cfg=h.resources.configuration;val tight=cfg.screenHeightDp<690||h.data.uiScale>=120
-            add(list,mark,if(cfg.screenHeightDp<500)50 else if(tight)70 else 108,if(tight)3 else 6);add(list,townsFeatures(tight),-2,if(tight)4 else 8);add(list,nearbyActions(),-2,if(tight)6 else 12);return
+            add(list,mark,if(cfg.screenHeightDp<500)92 else if(tight)132 else 186,if(tight)3 else 6);add(list,townsFeatures(tight),-2,if(tight)4 else 8);add(list,nearbyActions(),-2,if(tight)6 else 12);return
         }
         val connected=remote;(list.parent as? ScrollView)?.isFillViewport=connected==null;list.gravity=if(connected==null)Gravity.CENTER_VERTICAL else Gravity.TOP
         if(connected==null){
             add(list,nearbyActions(),-2,12);val intro=sectionCard();add(intro,heading("Your towns",19).apply{gravity=Gravity.CENTER},-2,7)
             if(connecting){add(intro,label(connectionStage.ifEmpty{"Connecting to private messaging."},14,GOLD),-2,5);intro.addView(ProgressBar(h),h.lp(34,34).apply{gravity=Gravity.CENTER_HORIZONTAL});add(list,intro,-2,10);return}
             if(connectionFailed){add(intro,heading(connectionStage.ifEmpty{"Connection failed"},16),-2,8);note(intro,"Your name and consent have been saved. Retry without entering any relay settings. If it fails again, copy the diagnostic and send it to the developer.");primary(intro,action("Retry connection","rotate-cw",true){connect(friendPrefs.getString("name","").orEmpty(),true)});add(intro,View(h),7,0);primary(intro,action("Copy diagnostics","copy",false,::copyDiagnostics));add(list,intro,-2,10);return}
-            val name=h.edit("Your name",friendPrefs.getString("name","").orEmpty());name.filters=arrayOf(InputFilter.LengthFilter(60));add(intro,name,54,8);note(intro,"Towns uses independent Taurix IT public SimpleX relays, provided as-is. No Nocturne account or server.");add(intro,action("Relay information","external-link",false){h.openSite(SimplexTransport.OPERATOR_PAGE)},48,8)
+            val name=h.edit("Your name",friendPrefs.getString("name","").orEmpty());name.filters=arrayOf(InputFilter.LengthFilter(60));add(intro,name,54,8);note(intro,"Town uses independent Taurix IT public SimpleX relays, provided as-is. No Nocturne account or server.");add(intro,action("Relay information","external-link",false){h.openSite(SimplexTransport.OPERATOR_PAGE)},48,8)
             primary(intro,action("Agree & connect","check",true){val n=name.text.toString().trim{it<=' '};if(n.isEmpty())h.toast("Enter your name")else connect(n,true)});add(list,intro,-2,10);return
         }
         add(list,nearbyActions(),-2,10);val panel=sectionCard();add(panel,heading("Your towns",20),-2,3);add(panel,label(status(),12,MUTED),-2,8)
@@ -183,7 +191,7 @@ internal class TownsUi(h:MainActivity):TownGameController(h){
     private fun inviteReady(content:LinearLayout,link:String){
         content.removeAllViews();val shareLink=android.net.Uri.Builder().scheme("nocturne").authority("join").appendQueryParameter("invite",link).build().toString()
         try{add(content,ThemedQr.image(h,shareLink,512,"Private Town invitation QR code"),260,10)}catch(_:Exception){note(content,"QR could not be rendered. You can still share or copy the invitation.")}
-        note(content,"One friend per invitation · expires in 1 hour. Tap QR to switch contrast. Let your friend scan this QR in Towns › Join town, or share the private link.");primary(content,action("Share invite","share-2",true){val send=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"Join my Nocturne town:\n$shareLink");h.startActivity(Intent.createChooser(send,"Share Town invitation"))});add(content,View(h),7,0)
+        note(content,"One friend per invitation · expires in 1 hour. Tap QR to switch contrast. Let your friend scan this QR in Town › Join town, or share the private link.");primary(content,action("Share invite","share-2",true){val send=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"Join my Nocturne town:\n$shareLink");h.startActivity(Intent.createChooser(send,"Share Town invitation"))});add(content,View(h),7,0)
         primary(content,action("Copy invite","copy",false){val cb=h.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager;val clip=ClipData.newPlainText("Private Town invitation",shareLink);if(Build.VERSION.SDK_INT>=33)clip.description.extras=PersistableBundle().apply{putBoolean("android.content.extra.IS_SENSITIVE",true)};cb.setPrimaryClip(clip);h.toast("Invitation copied")})
     }
     private fun requestInvite(content:LinearLayout,captured:TownClient,target:UUID){
@@ -219,7 +227,7 @@ internal class TownsUi(h:MainActivity):TownGameController(h){
         if(!h.isDestroyed&&townId==target&&chatPage!=null)refreshChat(false)
     }}}
     private fun retryChat(target:UUID,old:TownChatStore.Outgoing){val retry=Runnable{val sender=client?:return@Runnable;if(townId!=target)return@Runnable;try{val history=sender.chatHistory(target);if(old.state()==TownChatStore.SendState.UNCERTAIN&&history.any{it.mine()&&it.itemId()>old.baseline()&&it.text()==old.text()}){chatStore.remove(target,old.localId());refreshChat(false);h.toast("Message already appears in chat");return@Runnable};val row=chatStore.begin(target,old.text(),chatStore.maxItem(history));chatStore.remove(target,old.localId());refreshChat(true);dispatchChat(sender,target,row)}catch(_:Exception){h.toast("Retry unavailable. Message retained.")}};if(old.state()==TownChatStore.SendState.FAILED)retry.run()else h.confirm("Try sending this message again? The previous send could not be confirmed. Check the chat to avoid a duplicate.",retry)}
-    private fun members(){val t=town();val target=townId;h.openBottom("Town members",660){l->val body=col();add(body,label("${t.name()} · ${t.members().size} member${if(t.members().size==1)"" else "s"}",13,MUTED),-2,10);for(m in t.members()){val row=h.row();row.setPadding(h.dp(7f),h.dp(5f),h.dp(7f),h.dp(5f));row.background=h.bg(SURFACE,0,12f);row.addView(avatar(m.displayName(),m.peerId(),42),h.lp(42,42));val words=col();val name=label(m.displayName()+if(m.peerId()==me())" (you)" else "",15,TEXT);h.fitLine(name,11f,15f);add(words,name,25,0);if(m.owner())add(words,label("Town owner",11,GOLD),18,0);row.addView(words,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=h.dp(10f)});add(body,row,58,5)};scroll(l,body);if(client?.canInvite(target)==true)primary(l,action("Invite friends","users",true,::inviteFriends))}}
+    private fun members(){val t=town();val target=townId ?: return;h.openBottom("Town members",660){l->val body=col();add(body,label("${t.name()} · ${t.members().size} member${if(t.members().size==1)"" else "s"}",13,MUTED),-2,10);for(m in t.members()){val row=h.row();row.setPadding(h.dp(7f),h.dp(5f),h.dp(7f),h.dp(5f));row.background=h.bg(SURFACE,0,12f);row.addView(avatar(m.displayName(),m.peerId(),42),h.lp(42,42));val words=col();val name=label(m.displayName()+if(m.peerId()==me())" (you)" else "",15,TEXT);h.fitLine(name,11f,15f);add(words,name,25,0);if(m.owner())add(words,label("Town owner",11,GOLD),18,0);row.addView(words,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=h.dp(10f)});add(body,row,58,5)};scroll(l,body);if(client?.canInvite(target)==true)primary(l,action("Invite friends","users",true,::inviteFriends))}}
     override fun refreshChat(bottom:Boolean){
         val messages=chatMessages?:return;val target=townId?:return;val sender=client?:return;if(chatPage==null||sender===nearby)return
         val t=town();chatTitle?.text=t.name();chatSub?.text="${t.members().size} member${if(t.members().size==1)"" else "s"}";refreshPinned(t)

@@ -2,6 +2,8 @@ package com.pocketgrimoire.v2.nativeapp
 
 import android.widget.LinearLayout
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
 
 /** All game-ending and archive transitions pass through the same persistence gates. */
 internal class GameSessionUi(private val h:MainActivity) {
@@ -23,7 +25,7 @@ internal class GameSessionUi(private val h:MainActivity) {
             h.add(card,h.text("Night / Day "+a.optInt("day")+" • "+(a.optJSONArray("players")?.length() ?: 0)+" players"+extra,13f,MUTED,false),-1,-2,8)
             val rr=h.row()
             h.weighted(rr,h.pill("Restore",true) { confirm("Restore this snapshot?",Runnable {
-                if(h.townsUi?.linked()==true) { h.toast("End the town game before restoring another Grimoire");return@Runnable }
+                if(h.townUi?.linked()==true) { h.toast("End the town game before restoring another Grimoire");return@Runnable }
                 if(!archive()) return@Runnable
                 d.loadGame(a);d.clearBoardHistory();d.save();if(d.drawActive && !d.manualDraw) h.showDrawHandover() else { h.showBoard();if(d.drawActive && d.manualDraw) h.manualSheet() }
             }) },3)
@@ -39,7 +41,7 @@ internal class GameSessionUi(private val h:MainActivity) {
         }
     }
     fun endMenu() {
-        if(h.townsUi?.linked()==true) { h.townsUi.endLinkedGame();return }
+        h.townUi?.let{if(it.linked()){it.endLinkedGame();return}}
         if(!h.data.hasActiveSession()) { h.currentHomeTab=0;h.showHome();return }
         h.openBottom("End game",440) { l ->
             val choices=h.vertical();h.add(choices,h.text("Return to Home without starting a new game.",14f,MUTED,false),-1,-2,10)
@@ -59,7 +61,7 @@ internal class GameSessionUi(private val h:MainActivity) {
     }
     fun startSetup() {
         if(h.data.recoveryBlocked()) { h.toast("Saving is paused. Restore a backup in Settings.");return }
-        if(h.townsUi?.linked()==true) { h.townsUi.openLinkedTown();return }
+        h.townUi?.let{if(it.linked()){it.openLinkedTown();return}}
         if(h.data.hasActiveSession()) confirm("Archive the current game and begin a new setup?",Runnable {
             if(!archive()) return@Runnable
             h.data.resetGame();h.data.save();h.showBoard();h.showSetup(0)

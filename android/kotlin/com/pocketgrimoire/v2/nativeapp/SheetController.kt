@@ -10,24 +10,54 @@ import android.view.*
 import android.view.animation.DecelerateInterpolator
 import android.widget.*
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
 import com.pocketgrimoire.v2.nativeapp.MainActivity.SheetPage
 import java.util.function.Consumer
 
 /** Native panel stack, retained view ownership, adaptive sizing and dismissal. Activity remains the UI host. */
 internal class SheetController(private val h:MainActivity){
     private fun dp(n:Int)=h.dp(n.toFloat())
+    private val pullOwners=java.util.WeakHashMap<SheetPage,String>()
+    private fun owner(page:SheetPage?):String?=page?.let{it.edgePullKey ?: pullOwners[it]}
+    private fun dockToolFor(page:SheetPage?):String?=when(owner(page)){
+        "Show","Info"->"Info"
+        "Script"->"Script"
+        "Add"->"Add"
+        "More"->"More"
+        else->when(page?.caption){"Info"->"Info";"Script reference"->"Script";"Grimoire tools"->"More";else->null}
+    }
+    /** Each open pull root owns its nested pages; closing one never dismisses another. */
+    fun closePull(label:String):Boolean{
+        val active=owner(h.activePage)==label
+        val retained=h.sheetHistory.filter{owner(it)==label}
+        if(!active&&retained.isEmpty())return false
+        if(active){dismissOnly();h.activePage=null}
+        for(page in retained){h.sheetHistory.remove(page);discardRetained(page)}
+        if(active){if(h.sheetHistory.isNotEmpty())restoreParentSheet()else closeGrimTool()}
+        else h.refreshFolders()
+        return true
+    }
     fun hasActiveSheet()=h.activePage!=null&&(h.sheet?.isShowing==true||h.dockSurface!=null)
     fun launchGrimoireTool(key:String){when(key){
         "Info","Show"->openDock("Info",Runnable{h.openInfo()})
         "Add"->h.addMenu()
-        "Notes"->{val was=hasActiveSheet();if(was)closeSheet();if(!h.adaptiveGrim()||!was||h.notesDrawer==null)h.openNotes()}
-        "Night"->{val was=hasActiveSheet();if(was)closeSheet();if(!h.adaptiveGrim()||!was||h.nightDrawer==null)h.openNight()}
-        "Cover"->{if(!h.adaptiveGrim()&&hasActiveSheet())closeSheet();h.toggleCoverDrawer(true)}
+        "Notes"->{val drawer=h.notesDrawer;if(drawer!=null&&listOfNotNull(h.nightDrawer,h.dockSurface).any{PullStackOrder.of(it)>PullStackOrder.of(drawer)}){PullStackOrder.register(drawer);h.refreshFolders()}else h.openNotes()}
+        "Night"->{val drawer=h.nightDrawer;if(drawer!=null&&listOfNotNull(h.notesDrawer,h.dockSurface).any{PullStackOrder.of(it)>PullStackOrder.of(drawer)}){PullStackOrder.register(drawer);h.refreshFolders()}else h.openNight()}
+        "Cover"->h.toggleCoverDrawer(true)
         "Script"->openDock("Script",Runnable{h.reference()})
         "Undo"->if(h.data.undoBoard())h.showBoard()else h.toast("Nothing to undo")
         "More"->openDock("More",Runnable{h.moreMenu()})
     }}
-    fun openDock(tool:String,action:Runnable){val requested=h.pendingPullKey;if(tool==h.dockTool&&hasActiveSheet()&&requested==h.activePage.edgePullKey){closeGrimTool();return};closeSheet();h.pendingPullKey=requested;h.dockTool=tool;action.run()}
+    fun openDock(tool:String,action:Runnable){
+        val requested=h.pendingPullKey
+        if(requested!=null){if(closePull(requested))return}
+        else{if(tool==h.dockTool&&hasActiveSheet()&&h.activePage?.edgePullKey==null){closeGrimTool();return};closeSheet()}
+        h.pendingPullKey=requested;h.dockTool=tool;action.run()
+    }
     fun closeGrimTool(){closeSheet();if(h.grimLayoutPlan?.sliding==true&&h.nightDrawer==null&&h.notesDrawer==null)h.focusGrimInspector(false)}
     /** Captures view-specific setup/player binding ownership for retained panels. */
     fun retainSheetBindings(page:SheetPage):Runnable{
@@ -37,29 +67,29 @@ internal class SheetController(private val h:MainActivity){
         return Runnable{h.roleRows=rows;h.bagSummary=summary;h.setupWarnings=warnings;h.pouch=oldPouch;h.bagCount=count;h.bagButton=bag;h.setupWarningButton=warning;h.summaryText=summaryLabel;h.splitCells=splits;h.roleScroll=sc;h.roleNames=names;h.roleWarningBadges=badges;h.roleTiles=tiles;h.setupStep=step;h.filter=query;h.showAbilities=abilities;h.setupDistributionTouched=distribution;h.playerManagerSeat=managerSeat;h.playerTokenPreviewSeat=previewSeat;h.playerTokenPreview=preview}
     }
     fun parkActiveSheet(){
-        if(!hasActiveSheet())return;val p=h.activePage;p.back=h.sheetBack;p.retainedSurface=h.sheetSurface;p.retainedBody=h.sheetBody;p.retainedDialog=h.sheet;p.retainedDock=h.dockSurface!=null;p.retainedHeight=h.sheetSurface?.height?:dp(p.height);p.restoreBindings=retainSheetBindings(p)
+        if(!hasActiveSheet())return;val p=h.activePage ?: return;p.back=h.sheetBack;p.retainedSurface=h.sheetSurface;p.retainedBody=h.sheetBody;p.retainedDialog=h.sheet;p.retainedDock=h.dockSurface!=null;p.retainedHeight=h.sheetSurface?.height?:dp(p.height);p.restoreBindings=retainSheetBindings(p)
         val surface=p.retainedSurface;surface?.apply{animate().cancel();translationX=0f;translationY=0f;alpha=1f;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS}
         if(p.retainedDock&&h.adaptiveGrim()&&surface!=null&&surface.parent===h.grimInspectorBody)surface.visibility=View.INVISIBLE
-        else if(p.retainedDock&&h.boardFrame!=null){val shield=View(h);shield.setBackgroundColor(0x47000000);shield.isClickable=true;shield.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;shield.elevation=surface.elevation+dp(1);h.boardFrame.addView(shield,FrameLayout.LayoutParams(-1,-1));p.shield=shield}
+        else if(p.retainedDock&&h.boardFrame!=null){val shield=View(h);shield.setBackgroundColor(if(h.pendingPullKey!=null) Color.TRANSPARENT else 0x47000000);shield.isClickable=true;shield.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;shield.elevation=(surface?.elevation ?: 0f)+dp(1);h.boardFrame?.addView(shield,FrameLayout.LayoutParams(-1,-1));p.shield=shield}
         h.sheetHistory.push(p);h.activePage=null;h.sheet=null;h.sheetSurface=null;h.sheetBody=null;h.sheetBack=null;h.dockSurface=null
     }
     fun removeShield(p:SheetPage?){val shield=p?.shield?:return;(shield.parent as? ViewGroup)?.removeView(shield);p.shield=null}
     fun discardRetained(p:SheetPage?){if(p==null)return;removeShield(p);p.retainedDialog?.takeIf{it.isShowing}?.dismiss();val surface=p.retainedSurface;if(p.retainedDock&&surface?.parent is ViewGroup){surface.animate().cancel();(surface.parent as ViewGroup).removeView(surface)};p.retainedDialog=null;p.retainedSurface=null;p.retainedBody=null}
     fun restoreParentSheet(){
-        val previous=h.sheetHistory.pollFirst()?:run{closeSheet();return};dismissOnly();removeShield(previous);h.activePage=previous;h.sheetSurface=previous.retainedSurface;h.sheetBody=previous.retainedBody;h.sheet=previous.retainedDialog;h.dockSurface=if(previous.retainedDock)h.sheetSurface as LinearLayout? else null;h.sheetBack=previous.back
+        val previous=h.sheetHistory.pollFirst()?:run{closeSheet();return};dismissOnly();removeShield(previous);h.activePage=previous;h.sheetSurface=previous.retainedSurface;h.sheetBody=previous.retainedBody;h.sheet=previous.retainedDialog;h.dockSurface=if(previous.retainedDock)h.sheetSurface as LinearLayout? else null;h.sheetBack=previous.back;h.dockTool=dockToolFor(previous) ?: h.dockTool
         previous.restoreBindings?.run();h.sheetSurface?.apply{visibility=View.VISIBLE;animate().cancel();translationX=0f;translationY=0f;clipBounds=null;alpha=1f;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO}
         h.sheet?.window?.setDimAmount(if(h.sheetHistory.isEmpty()) .64f else .30f);positionDock(previous.retainedHeight,false);h.refreshFolders();h.updateBackRegistration()
     }
     fun openBottom(caption:String,height:Int,fill:Consumer<LinearLayout>,retainCharacterParent:Boolean=false){
-        val old=h.activePage;val inheritedPull=if(!retainCharacterParent&&old!=null&&old.caption==caption)old.edgePullKey else null
+        val old=h.activePage;val inheritedOwner=owner(old);val inheritedPull=if(!retainCharacterParent&&old!=null&&old.caption==caption)old.edgePullKey else null
         if(caption=="Info"&&h.screen=="board"&&h.dockTabs!=null&&h.dockTool==null&&!hasActiveSheet()){closeSheet();h.dockTool="Info"}
         if(hasActiveSheet()){
             if(retainCharacterParent)parkActiveSheet()
-            else if(h.activePage.caption==caption||(h.adaptiveGrim()&&h.activePage.caption.startsWith("Seat ")&&caption.startsWith("Seat "))){dismissOnly();h.activePage=null}
-            else if(h.sheetHistory.any{it.caption==caption}){dismissOnly();h.activePage=null;while(h.sheetHistory.isNotEmpty()){val p=h.sheetHistory.pop();discardRetained(p);if(p.caption==caption)break}}
+            else if((h.pendingPullKey==null||h.pendingPullKey==h.activePage?.edgePullKey)&& (h.activePage?.caption==caption||(h.adaptiveGrim()&&h.activePage?.caption?.startsWith("Seat ")==true&&caption.startsWith("Seat ")))){dismissOnly();h.activePage=null}
+            else if(h.pendingPullKey==null&&h.sheetHistory.any{it.caption==caption && owner(it)==inheritedOwner}){dismissOnly();h.activePage=null;while(h.sheetHistory.isNotEmpty()){val p=h.sheetHistory.pop();discardRetained(p);if(p.caption==caption && owner(p)==inheritedOwner)break}}
             else parkActiveSheet()
         }else while(h.sheetHistory.isNotEmpty())discardRetained(h.sheetHistory.pop())
-        val page=SheetPage(caption,height,fill);h.activePage=page;page.edgePullKey=h.pendingPullKey?:inheritedPull;h.pendingPullKey=null;renderSheet(page)
+        val page=SheetPage(caption,height,fill);h.activePage=page;page.edgePullKey=h.pendingPullKey?:inheritedPull;(page.edgePullKey?:inheritedOwner)?.let{pullOwners[page]=it};h.pendingPullKey=null;renderSheet(page)
     }
     private fun forceInspectorEditorModal(page:SheetPage?):Boolean{
         if(page==null||h.screen!="board")return false;val title=page.caption;if(title in listOf("Share script","End game","Confirm"))return true
@@ -79,7 +109,7 @@ internal class SheetController(private val h:MainActivity){
         val key=h.activePage?.edgePullKey;if(key!=null&&!h.adaptiveGrim()&&docked()){val width=if(h.edgeVertical(key))minOf(h.pullRailWidth(),dp(440)+h.closeClearance(key))else h.pullRailWidth();val inset=if(h.compactHorizontalSheet(key))dp(12)else dp(28)+if(h.edgeVertical(key))h.pullExtent()+h.closeClearance(key)else 0;return maxOf(140,Math.round((width-inset)/(density*scale)))}
         val measured=adaptiveDialogWidthPx();val w=if(measured>0)Math.round(measured/density)else AdaptiveWindow.of(h).widthDp;return maxOf(200,(w/scale).toInt()-(if(docked()&&h.landscape())96 else 0))
     }
-    fun maxSheetHeight(dock:Boolean):Int{if(dock&&h.adaptiveGrim())return h.grimInspectorHeight();val windowHeight=h.root?.height?.takeIf{it>0}?:h.resources.displayMetrics.heightPixels;val boardHeight=if(dock&&h.boardFrame.height>0)h.boardFrame.height else windowHeight-dp(56);if(!dock&&AdaptiveTransient.floating(AdaptiveWindow.of(h)))return maxOf(1,minOf(windowHeight,AdaptiveTransient.height(AdaptiveWindow.of(h))));return maxOf(dp(155),if(dock)boardHeight-dp(10)else windowHeight)}
+    fun maxSheetHeight(dock:Boolean):Int{if(dock&&h.adaptiveGrim())return h.grimInspectorHeight();val windowHeight=h.root?.height?.takeIf{it>0}?:h.resources.displayMetrics.heightPixels;val boardHeight=if(dock&&(h.boardFrame?.height ?: 0)>0)(h.boardFrame?.height ?: 0) else windowHeight-dp(56);if(!dock&&AdaptiveTransient.floating(AdaptiveWindow.of(h)))return maxOf(1,minOf(windowHeight,AdaptiveTransient.height(AdaptiveWindow.of(h))));return maxOf(dp(155),if(dock)boardHeight-dp(10)else windowHeight)}
     fun positionDock(panelHeight:Int,animate:Boolean){h.dockTabs?.apply{elevation=dp(10+3*h.sheetHistory.size).toFloat();this.animate().cancel();translationX=0f;translationY=0f;bringToFront()}}
     fun setSheetHeight(container:View,opened:Dialog?,height:Int,dock:Boolean){
         if(dock&&h.adaptiveGrim()&&container.parent===h.grimInspectorBody)return;val safe=maxOf(dp(150),minOf(maxSheetHeight(dock),height))
@@ -101,7 +131,7 @@ internal class SheetController(private val h:MainActivity){
     private fun fullContentPull(page:SheetPage?)=page?.edgePullKey!=null&&(page.caption=="Info"||page.caption=="Script reference")
     fun contentFitHeight(container:LinearLayout,page:SheetPage,dock:Boolean):Int{
         if(dock&&fullContentPull(page)&&!h.adaptiveGrim())return h.pullRailHeight()
-        val width=if(dock&&h.adaptiveGrim())h.grimInspectorWidth()else if(dock&&h.boardFrame!=null&&h.boardFrame.width>0)maxOf(1,h.boardFrame.width-dp(8))else adaptiveDialogWidthPx().takeIf{it>0}?:h.root?.width?.takeIf{it>0}?:h.resources.displayMetrics.widthPixels
+        val width=if(dock&&h.adaptiveGrim())h.grimInspectorWidth()else if(dock&&h.boardFrame!=null&&(h.boardFrame?.width ?: 0)>0)maxOf(1,(h.boardFrame?.width ?: 0)-dp(8))else adaptiveDialogWidthPx().takeIf{it>0}?:h.root?.width?.takeIf{it>0}?:h.resources.displayMetrics.widthPixels
         container.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));val cap=minOf(maxSheetHeight(dock),dp(page.height));if(containsVirtualList(container))return cap;return maxOf(1,minOf(cap,maxOf(dp(150),container.measuredHeight)))
     }
     fun containsVirtualList(view:View):Boolean{if(view is AdapterView<*>)return true;if(view is ViewGroup)for(i in 0 until view.childCount)if(containsVirtualList(view.getChildAt(i)))return true;return false}
@@ -117,7 +147,7 @@ internal class SheetController(private val h:MainActivity){
         if(h.adaptiveGrim()&&!forceInspectorEditorModal(page)){renderGrimInspectorSheet(page);return}
         val caption=page.caption;page.managerSeat=h.playerManagerSeat;h.sheetBack=page.back;val dock=docked()&&caption!="Share script";val pull=page.edgePullKey;val compactPull=h.compactHorizontalSheet(pull);val compactInfo=dock&&!h.landscape()&&pull==null&&caption=="Info"
         val opened=if(dock)null else object:Dialog(h){override fun onBackPressed(){this@SheetController.dismissUserSheet()}}.apply{h.sheet=this;requestWindowFeature(Window.FEATURE_NO_TITLE)}
-        val container=h.vertical();if(pull!=null)container.tag="grim-pull-surface";container.orientation=LinearLayout.VERTICAL;h.sheetSurface=container;val shortSetup=caption=="Setup"&&h.compactSetup();var panel=container
+        val container=h.vertical();PullStackOrder.register(container);if(pull!=null)container.tag="grim-pull-surface";container.orientation=LinearLayout.VERTICAL;h.sheetSurface=container;val shortSetup=caption=="Setup"&&h.compactSetup();var panel=container
         if(caption=="Setup"&&pull==null){SetupActionTray.mount(h,container);panel=h.vertical();container.addView(panel,LinearLayout.LayoutParams(-1,0,1f))}
         panel.setPadding(dp(14),dp(4),dp(14)+(if(dock&&h.landscape()&&!h.grimExternalDock()&&pull==null)dp(92)else 0),dp(if(compactInfo)4 else 12)+(if(dock&&!h.landscape()&&!h.grimExternalDock()&&pull==null)dp(86)else 0))
         val gd=h.gradient(PANEL,SURFACE,20f,LINE)
@@ -131,14 +161,14 @@ internal class SheetController(private val h:MainActivity){
         if(compactPull&&bodyOwnsScroll&&caption!="Grimoire tools"&&caption!="Script reference"){
             panel.removeView(body);val outer=PanelScrollbars.create(h);outer.isFillViewport=false;val tall=FrameLayout(h);tall.addView(body,FrameLayout.LayoutParams(-1,-1));outer.addView(tall,FrameLayout.LayoutParams(-1,dp(330)));panel.addView(outer,LinearLayout.LayoutParams(-1,0,1f))
         }else if(!bodyOwnsScroll){panel.removeView(body);val safe=h.scroll(body);safe.isFillViewport=false;panel.addView(safe,LinearLayout.LayoutParams(-1,0,1f))}
-        if(compactPull&&h.edgeFor(pull)==FourEdgePacking.BOTTOM){val bp=bar.layoutParams;panel.removeView(bar);panel.addView(bar,bp)};if(pull!=null)handleArea.visibility=View.GONE
+        if(compactPull&&pull!=null&&h.edgeFor(pull)==FourEdgePacking.BOTTOM){val bp=bar.layoutParams;panel.removeView(bar);panel.addView(bar,bp)};if(pull!=null)handleArea.visibility=View.GONE
         PanelScrollbars.applyTree(container);val initial=contentFitHeight(container,page,dock);page.fitHeight=initial;if(pull==null){bindSheetHandle(handleArea,container,opened,initial,dock);bindSheetHandle(label,container,opened,initial,dock)}else handleArea.visibility=View.GONE
         if(dock){
             h.dockSurface=container;val frame=if(pull==null)FrameLayout.LayoutParams(-1,initial,Gravity.BOTTOM).apply{setMargins(dp(4),0,dp(4),0)}else{val edge=h.edgeFor(pull);val w=h.pullRailWidth();val railHeight=h.pullRailHeight();val vertical=h.edgeVertical(pull);val pw=if(vertical)minOf(w,dp(440)+h.closeClearance(pull))else w;val ph=if(vertical||compactPull||fullContentPull(page))railHeight else minOf(railHeight,initial);h.canvasPanelFrame(edge,pw,ph)}
-            h.boardFrame.addView(container,frame);container.elevation=dp(7+3*h.sheetHistory.size).toFloat();container.addOnLayoutChangeListener{_,_,_,_,_,_,_,_,_->if(h.dockSurface===container)h.updatePullOcclusion()}
-            if(pull!=null){h.setMovingOffset(pull,container,(if(h.data.reduceMotion)0 else maxOf(1,(if(h.edgeVertical(pull))frame.width else frame.height)-(if(compactPull)0 else h.pullExtent()))).toFloat());container.animate().translationX(0f).translationY(0f).setDuration(if(h.data.reduceMotion)0 else 220).setUpdateListener{h.updatePullOcclusion()}.withEndAction{if(h.dockSurface===container){container.translationX=0f;container.translationY=0f;container.clipBounds=null;container.invalidate();h.boardFrame.invalidate();h.updatePullOcclusion()}}.start();h.refreshFolders()}
+            requireNotNull(h.boardFrame).addView(container,frame);container.elevation=dp(7+3*h.sheetHistory.size).toFloat();container.addOnLayoutChangeListener{_,_,_,_,_,_,_,_,_->if(h.dockSurface===container)h.updatePullOcclusion()}
+            if(pull!=null){h.setMovingOffset(pull,container,(if(h.data.reduceMotion)0 else maxOf(1,(if(h.edgeVertical(pull))frame.width else frame.height)-(if(compactPull)0 else h.pullExtent()))).toFloat());container.animate().translationX(0f).translationY(0f).setDuration(if(h.data.reduceMotion)0 else 220).setUpdateListener{h.updatePullOcclusion()}.withEndAction{if(h.dockSurface===container){container.translationX=0f;container.translationY=0f;container.clipBounds=null;container.invalidate();h.boardFrame?.invalidate();h.updatePullOcclusion()}}.start();h.refreshFolders()}
             else{container.translationY=if(h.data.reduceMotion)0f else initial.toFloat();val animation=container.animate().translationY(0f).setDuration(if(h.data.reduceMotion)0 else 220);if(!h.landscape())animation.setInterpolator(DecelerateInterpolator());animation.start();if(!h.landscape())positionDock(initial,true)}
-            positionDock(initial,false);h.updateBackRegistration()
+            positionDock(initial,false);h.refreshFolders();h.updateBackRegistration()
         }else{
             val dialog=opened!!;dialog.setContentView(container);val win=dialog.window;if(win!=null){h.applyWindowPrivacy(win);win.setBackgroundDrawableResource(android.R.color.transparent);win.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);win.attributes=win.attributes.apply{dimAmount=if(h.sheetHistory.isEmpty()).64f else .30f};win.setGravity(Gravity.BOTTOM);win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)}
             dialog.setCanceledOnTouchOutside(true);dialog.show();if(!h.data.reduceMotion){container.translationY=dp(34).toFloat();container.alpha=1f;container.animate().translationY(0f).setDuration(200).setInterpolator(DecelerateInterpolator()).start()};if(win!=null){positionAdaptiveDialog(dialog,initial);ImeMotion.install(win.decorView,h){arrayOf(container)};container.tag=h.registerBack(win,{container},{false},::dismissUserSheet)}
@@ -146,16 +176,16 @@ internal class SheetController(private val h:MainActivity){
         }
     }
     fun renderGrimInspectorSheet(page:SheetPage){
-        h.focusGrimInspector(true);page.managerSeat=h.playerManagerSeat;h.sheet=null;h.sheetBack=page.back;val container=h.vertical();container.tag="grim-context-panel";h.sheetSurface=container;h.dockSurface=container;var panel=container
+        h.focusGrimInspector(true);page.managerSeat=h.playerManagerSeat;h.sheet=null;h.sheetBack=page.back;val container=h.vertical();PullStackOrder.register(container);container.tag="grim-context-panel";h.sheetSurface=container;h.dockSurface=container;var panel=container
         if(page.caption=="Setup"){SetupActionTray.mount(h,container);panel=h.vertical();container.addView(panel,LinearLayout.LayoutParams(-1,0,1f))}
         panel.setPadding(dp(10),dp(8),dp(10),dp(10));panel.background=h.bg(SURFACE,0,14f);panel.isClickable=true;val bar=h.row();val label=h.title(page.caption,19f);h.fitMeasuredHeading(label,19f);label.setHorizontallyScrolling(false);label.gravity=Gravity.CENTER_VERTICAL;bar.addView(label,LinearLayout.LayoutParams(0,dp(48),1f));if(h.sheetHistory.isNotEmpty())h.appendControl(bar,h.vectorButton("chevron-left","Back to previous panel",::dismissUserSheet),48,48,4);h.appendControl(bar,h.vectorButton("x","Hide ${page.caption}",::closeGrimTool),48,48,4);h.add(panel,bar,-1,48,6)
         val body=h.vertical();h.sheetBody=body;panel.addView(body,LinearLayout.LayoutParams(-1,0,1f));page.fill.accept(body);if(!ownsScroll(body)){panel.removeView(body);val safe=h.scroll(body);safe.isFillViewport=false;panel.addView(safe,LinearLayout.LayoutParams(-1,0,1f))}
-        PanelScrollbars.applyTree(container);h.grimInspectorBody.addView(container,FrameLayout.LayoutParams(-1,-1));container.elevation=dp(2+h.sheetHistory.size).toFloat();page.fitHeight=h.grimInspectorHeight();if(!h.data.reduceMotion){container.alpha=1f;container.translationY=dp(8).toFloat();container.animate().translationY(0f).setDuration(140).start()};h.refreshFolders();h.updateBackRegistration()
+        PanelScrollbars.applyTree(container);requireNotNull(h.grimInspectorBody).addView(container,FrameLayout.LayoutParams(-1,-1));container.elevation=dp(2+h.sheetHistory.size).toFloat();page.fitHeight=h.grimInspectorHeight();if(!h.data.reduceMotion){container.alpha=1f;container.translationY=dp(8).toFloat();container.animate().translationY(0f).setDuration(140).start()};h.refreshFolders();h.updateBackRegistration()
     }
     fun dismissOnly(){h.clearBackLayers();val old=h.sheet;h.sheet=null;h.sheetBody=null;h.sheetBack=null;h.sheetSurface=null;if(old?.isShowing==true)old.dismiss();val v=h.dockSurface;if(v!=null){h.dockSurface=null;v.animate().cancel();(v.parent as? ViewGroup)?.removeView(v)}}
     fun closeSheet(){val old=h.sheetHeightAnimator;h.sheetHeightAnimator=null;old?.cancel();h.characterFitGeneration++;h.dismissAddStrip();h.clearBackLayers();dismissOnly();h.activePage=null;while(h.sheetHistory.isNotEmpty())discardRetained(h.sheetHistory.pop());h.dockTool=null;h.pendingPullKey=null;positionDock(0,false);h.refreshFolders();h.updateBackRegistration()}
     fun dismissUserSheet(){
-        if(h.adaptiveGrim()&&h.dockSurface!=null&&h.dockSurface.parent===h.grimInspectorBody){if(h.sheetHistory.isNotEmpty())restoreParentSheet()else{val back=h.sheetBack;closeGrimTool();back?.run()};return}
+        if(h.adaptiveGrim()&&h.dockSurface!=null&&h.dockSurface?.parent===h.grimInspectorBody){if(h.sheetHistory.isNotEmpty())restoreParentSheet()else{val back=h.sheetBack;closeGrimTool();back?.run()};return}
         if(h.sheetHistory.isNotEmpty()){val leaving=h.sheetSurface;if(leaving==null||h.data.reduceMotion){restoreParentSheet();return};leaving.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;leaving.animate().cancel();leaving.animate().translationY(maxOf(dp(80),leaving.height).toFloat()).setDuration(150).withEndAction{if(h.sheetSurface===leaving)restoreParentSheet()}.start();return}
         val back=h.sheetBack;if(back!=null){closeSheet();back.run();return};val leaving=h.sheetSurface
         if(leaving!=null&&!h.data.reduceMotion){leaving.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;leaving.animate().cancel();val key=h.activePage?.edgePullKey;val x=if(key!=null&&h.edgeVertical(key))h.edgeSign(key)*h.folderTravel(key,leaving)else 0f;val y=if(key!=null){if(h.edgeVertical(key))0f else h.edgeSign(key)*h.folderTravel(key,leaving)}else maxOf(dp(80),leaving.height).toFloat();leaving.animate().translationX(x).translationY(y).setDuration(165).withEndAction{if(h.sheetSurface===leaving)closeSheet()}.start()}else closeSheet()

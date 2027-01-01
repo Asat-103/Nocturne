@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import zipfile
 
 HERE = Path(__file__).resolve().parent
@@ -154,6 +155,7 @@ def main():
     java_sources = sorted(f for base in [HERE/"src",gen] for f in base.rglob("*.java"))
     argfile(work/"javac.args", ["-source","17","-target","17","-classpath",cp+os.pathsep+str(classes),"-d",classes,*java_sources])
     run([javac,"@"+str(work/"javac.args")])
+    run([sys.executable,HERE/"qa"/"check-simplex-jni.py",classes,"--javap",a.jdk/"bin"/"javap.exe"])
     jarfile = work/"classes.jar"
     run([jar,"cf",jarfile,"-C",classes,"."])
     print("Generating Android DEX", flush=True)

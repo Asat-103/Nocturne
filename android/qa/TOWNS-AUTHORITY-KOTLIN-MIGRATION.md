@@ -35,3 +35,15 @@ for either private authority map in final javap. No Android radio/browser claims
 
 Codec digest:
 897f3718593c02b09998b0cd8faae43394a447075e900788e6b5d973ceabf9fb
+
+## Alpha19 protocol completion
+
+The current production contracts are now Kotlin (`TownProtocol.kt`, `TownClient.kt` and
+`TownNetworkPort.kt`); the historical Alpha04/05 Java descriptions above remain historical.
+Record-style JVM accessor signatures, constructors, sealed command/event families,
+nullable invalid-command inputs, defensive copies and redacted private string forms
+remain available. Current protocol compilation uses the Kotlin toolchain; historical
+baseline compilation still uses javac. `TownContract19Spec` checks collection immutability,
+value equality, redaction and one-shot reveal closure independently of Android rendering.
+Current codec fixture: 80 checks, identical digest above. Current authority fixture: 69
+checks. Gardener fixture: 111 checks. These are local JVM checks, not RF validation.

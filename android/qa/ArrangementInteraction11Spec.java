@@ -7,6 +7,7 @@ import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -23,7 +24,7 @@ import org.robolectric.annotation.*;
 public class ArrangementInteraction11Spec {
     private void idle(){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(160));}
     private MainActivity start(){
-        for(String p:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))
+        for(String p:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","nocturne_interactions"))
             RuntimeEnvironment.getApplication().getSharedPreferences(p,0).edit().clear().commit();
         new GrimoireData(RuntimeEnvironment.getApplication());
         RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
@@ -53,7 +54,7 @@ public class ArrangementInteraction11Spec {
     }
     @Test public void rotateStretchAndReset(){
         MainActivity a=start();a.moreMenu();View root=surface(a);
-        tap(desc(root,"Expand arrangement editor"));root=surface(a);
+        tap(desc(root,"Expand Arrange & display"));root=surface(a);tap(desc(root,"Expand arrangement editor"));root=surface(a);
         View preview=desc(root,"Visual arrangement editor");Assert.assertNotNull(preview);Assert.assertTrue(preview.getHeight()>=a.dp(280));draw(preview);
         View back=desc(root,"Move first seat back");Assert.assertNotNull(back);Assert.assertTrue(((TextView)back).getText().toString().contains("\uFFFC"));tap(back);root=surface(a);Assert.assertEquals(10,a.data.arrangeFirst);
         tap(desc(root,"Move first seat forward"));root=surface(a);Assert.assertEquals(0,a.data.arrangeFirst);
@@ -73,7 +74,7 @@ public class ArrangementInteraction11Spec {
         MainActivity a=start();a.data.uiScale=125;
         for(int round=0;round<3;round++){
             a.moreMenu();View root=surface(a);
-            tap(desc(root,"Expand arrangement editor")); root=surface(a);
+            tap(desc(root,"Expand Arrange & display"));root=surface(a);tap(desc(root,"Expand arrangement editor")); root=surface(a);
             for(String method:List.of("Arrange horseshoe","Arrange columns","Arrange circle")){
                 tap(desc(root,method));root=surface(a);
                 View preview=desc(root,"Visual arrangement editor");
@@ -108,17 +109,40 @@ public class ArrangementInteraction11Spec {
     }
     @Test public void scalePeekRestoresOnReleaseAndCancel(){
         MainActivity a=start();a.moreMenu();View root=surface(a);
+        tap(desc(root,"Expand Arrange & display"));root=surface(a);
         SeekBar slider=(SeekBar)root.findViewWithTag("grim-token-scale");Assert.assertNotNull(slider);
         View target=a.sheet!=null&&a.sheet.isShowing()?a.sheet.getWindow().getDecorView():a.dockSurface;
-        Assert.assertNotNull(target);float before=target.getAlpha();
+        Assert.assertNotNull(target);float before=target.getAlpha(); View label=root.findViewWithTag("grim-token-scale-label");Assert.assertNotNull(label);float labelBefore=label.getAlpha();
         float x=slider.getWidth()*.5f,y=slider.getHeight()*.5f;
         gesture(slider,MotionEvent.ACTION_DOWN,x,y);
-        Assert.assertTrue("Scale hold reveals grimoire",target.getAlpha()<=.25f);
+        Assert.assertEquals("Slider stays opaque",1f,slider.getAlpha(),.01f); Assert.assertEquals("Parent remains opaque",before,target.getAlpha(),.01f);
+        Assert.assertEquals("Non-slider header fades",0f,((View)label.getParent()).getAlpha(),.01f);
         gesture(slider,MotionEvent.ACTION_MOVE,x+slider.getWidth()*.2f,y);
         gesture(slider,MotionEvent.ACTION_UP,x+slider.getWidth()*.2f,y);
         Assert.assertEquals(before,target.getAlpha(),.01f);
-        gesture(slider,MotionEvent.ACTION_DOWN,x,y);Assert.assertTrue(target.getAlpha()<=.25f);
-        gesture(slider,MotionEvent.ACTION_CANCEL,x,y);Assert.assertEquals(before,target.getAlpha(),.01f);
+        gesture(slider,MotionEvent.ACTION_DOWN,x,y);Assert.assertEquals(0f,((View)label.getParent()).getAlpha(),.01f);
+        gesture(slider,MotionEvent.ACTION_CANCEL,x,y);Assert.assertEquals(before,target.getAlpha(),.01f);Assert.assertEquals(1f,((View)label.getParent()).getAlpha(),.01f);Assert.assertEquals(labelBefore,label.getAlpha(),.01f);
+        a.closeSheet();
+    }
+    @Test public void interactionDefaultsAndRotationSlider(){
+        MainActivity a=start();
+        Assert.assertFalse(InteractionPreferences.arrangeExpanded(a));
+        Assert.assertEquals(ViewConfiguration.getDoubleTapTimeout(),InteractionPreferences.doubleTapTimeout(a));
+        InteractionPreferences.setDoubleTapOverride(a,900);Assert.assertEquals(900,InteractionPreferences.doubleTapTimeout(a));
+        InteractionPreferences.setDoubleTapOverride(a,0);Assert.assertEquals(ViewConfiguration.getDoubleTapTimeout(),InteractionPreferences.doubleTapTimeout(a));
+        a.moreMenu();View root=surface(a);
+        View detail=root.findViewWithTag("grim-more-arrangement-content");Assert.assertNotNull(detail);Assert.assertEquals(View.GONE,detail.getVisibility());
+        tap(desc(root,"Expand Arrange & display"));root=surface(a);tap(desc(root,"Expand arrangement editor"));root=surface(a);
+        SeekBar rotation=root.findViewWithTag("grim-seat-rotation");Assert.assertNotNull(rotation);Assert.assertEquals(10,rotation.getMax());
+        SeekBar.OnSeekBarChangeListener listener=Shadows.shadowOf(rotation).getOnSeekBarChangeListener();
+        listener.onStartTrackingTouch(rotation);listener.onProgressChanged(rotation,4,true);listener.onStopTrackingTouch(rotation);
+        Assert.assertEquals(4,a.data.arrangeFirst);Assert.assertFalse(a.isFinishing());
+        Assert.assertFalse(BluffScopeChooser.eligible(a.data,"chef",List.of(),false));
+        Assert.assertTrue(BluffScopeChooser.eligible(a.data,"chef",List.of(),true));
+        Assert.assertFalse(BluffScopeChooser.eligible(a.data,"imp",List.of(),true));
+        Assert.assertFalse(BluffScopeChooser.eligible(a.data,"chef",List.of("chef"),true));
+        a.closeSheet();InteractionPreferences.setArrangeExpanded(a,true);a.moreMenu();root=surface(a);
+        Assert.assertEquals(View.VISIBLE,root.findViewWithTag("grim-more-arrangement-content").getVisibility());
         a.closeSheet();
     }
 }

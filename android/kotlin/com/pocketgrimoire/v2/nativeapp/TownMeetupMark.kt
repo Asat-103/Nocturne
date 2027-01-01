@@ -21,6 +21,7 @@ class TownMeetupMark(context: Context, color: Int) : View(context) {
     private val target = RectF()
 
     init {
+        tag = "town-engraving"
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         setWillNotDraw(false)
         ink.colorFilter = PorterDuffColorFilter(color or 0xff000000.toInt(), PorterDuff.Mode.SRC_IN)

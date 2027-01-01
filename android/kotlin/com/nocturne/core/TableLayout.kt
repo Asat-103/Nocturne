@@ -72,8 +72,9 @@ class TableLayout {
     private fun measureInternal(w: Int, h: Int, edge: Int, scale: Float, n: Int, arrangement: String?, percent: Int, physical: Boolean, names: Boolean,absolute:Boolean,auto:Boolean,first:Int=0,stretchX:Int=100,stretchY:Int=100,spacing:Int=100,customized:Boolean=false) {
         val start=if(n==0)0 else Math.floorMod(first,n)
         val sx=stretchX.coerceIn(60,100);val sy=stretchY.coerceIn(60,100);val space=spacing.coerceIn(70,100)
-        val changed = !initialized || width != w || height != h || inset != edge ||
-            density != scale || count != n || bounds.arrangement != arrangement || bounds.physical != physical || bounds.names != names || bounds.absolute != absolute || bounds.first != start || bounds.stretchX != sx || bounds.stretchY != sy || bounds.spacing != space || bounds.customized != customized
+        val geometryChanged = !initialized || width != w || height != h || inset != edge ||
+            density != scale || count != n || bounds.arrangement != arrangement || bounds.physical != physical || bounds.names != names || bounds.absolute != absolute || bounds.stretchX != sx || bounds.stretchY != sy || bounds.spacing != space || bounds.customized != customized
+        val changed=geometryChanged || bounds.first!=start
         if (changed) {
             if (points.size != n * 2) {
                 points = FloatArray(n * 2)
@@ -83,6 +84,8 @@ class TableLayout {
             }
             bounds = Bounds(w, h, edge, scale, n, arrangement, physical, names,absolute,start,sx,sy,space,customized)
             initialized = true
+            // Pure rotation only permutes numbered seats; their baseline fit is identical.
+            if(geometryChanged){
             // Trig depends on seat order, not the candidate token size.
             if (n > 1) for (i in 0 until n) {
                 val angle = if (arrangement == "horseshoe")
@@ -93,6 +96,7 @@ class TableLayout {
             }
             chooseBaseline()
             recommended=if(absolute) ((baseline*100f / max(1,dp(88)) / 10f).toInt()*10).coerceIn(20,160) else 100
+            }
         }
         val p=if(absolute){if(auto)recommended else percent.coerceIn(20,160)}else percent.coerceIn(60,140)
         effective=p

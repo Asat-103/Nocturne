@@ -10,6 +10,11 @@ import android.view.View
 import android.view.animation.PathInterpolator
 import android.widget.*
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RAISED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
 import java.util.Collections
 import java.util.Locale
 
@@ -22,14 +27,14 @@ internal class SetupFlowController(private val h:MainActivity) {
     private fun dp(n:Int)=h.dp(n.toFloat())
     private var pageAnimator:ValueAnimator?=null
     fun setupTabs(l:LinearLayout,n:Int) {
-        if(h.townsUi?.linked()==true) {
+        if(h.townUi?.linked()==true) {
             val locked=h.text("Town game · "+h.data.count+" locked players",13,GOLD,false)
             locked.gravity=Gravity.CENTER; h.add(l,locked,-1,38,4); h.setupSegment=null; return
         }
-        h.setupSegment=AnimatedSegments(h,arrayOf("Editions","Characters ("+h.data.bag.size+")"),null,n,h::showSetup)
-        h.setupAction(l,h.setupSegment,48,4)
+        val segment=AnimatedSegments(h,arrayOf("Editions","Characters ("+h.data.bag.size+")"),null,n,h::showSetup)
+        h.setupSegment=segment;h.setupAction(l,segment,48,4)
     }
-    fun mountedSetup()=h.activePage?.caption=="Setup" && h.setupSwitcher!=null && h.setupOwner===h.sheetSurface && h.setupSwitcher.isAttachedToWindow
+    fun mountedSetup()=h.activePage?.caption=="Setup" && h.setupOwner===h.sheetSurface && h.setupSwitcher?.isAttachedToWindow==true
     fun swapSetup(n:Int,motion:Boolean) {
         val switcher=h.setupSwitcher ?: return
         pageAnimator?.let { pageAnimator=null;it.cancel() }
@@ -48,13 +53,13 @@ internal class SetupFlowController(private val h:MainActivity) {
             page.importantForAccessibility=if(page===incoming) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         }
         incoming.bringToFront();if(n==1) refreshBag()
-        val mounted=mountedSetup();val dock=mounted && h.docked();val surface=if(mounted) h.sheetSurface else null;val window=if(mounted) h.sheet else null
-        val target=if(mounted) {
-            val page=h.activePage;page.height=if(n==0) SetupEditions.height(h) else 836
+        val page=h.activePage;val surface=h.sheetSurface;val mounted=mountedSetup()&&page!=null&&surface!=null;val dock=mounted && h.docked();val window=if(mounted) h.sheet else null
+        val target=if(mounted && page!=null) {
+            page.height=if(n==0) SetupEditions.height(h) else 836
             minOf(h.maxSheetHeight(dock),dp(page.height)).also { page.fitHeight=it }
         } else 0
         val start=surface?.height ?: 0
-        if(old!=null && old!==incoming && mounted && motion && !h.data.reduceMotion && ValueAnimator.areAnimatorsEnabled() && switcher.height>0 && start>0) {
+        if(old!=null && old!==incoming && mounted && motion && !h.data.reduceMotion && ValueAnimator.areAnimatorsEnabled() && switcher.height>0 && start>0 && surface!=null) {
             val travel=dp(36)*(if(n==1) 1f else -1f);incoming.translationY=travel; incoming.alpha=0f
             val animation=ValueAnimator.ofFloat(0f,1f);pageAnimator=animation
             animation.duration=260;animation.interpolator=PathInterpolator(.2f,0f,0f,1f)
@@ -75,13 +80,13 @@ internal class SetupFlowController(private val h:MainActivity) {
             }); animation.start()
         } else {
             if(old!=null && old!==incoming) old.visibility=View.GONE
-            if(mounted) h.setSheetHeight(surface,window,target,dock)
+            if(mounted && surface!=null) h.setSheetHeight(surface,window,target,dock)
         }
         FirstRunHelp.setupStep(h,n)
     }
     fun showSetup(requested:Int) {
         var requestedStep=requested
-        val towns=h.townsUi
+        val towns=h.townUi
         if(towns?.linked()==true) { if(!towns.linkedPreparing()) { towns.openLinkedTown();return };requestedStep=1 }
         if(h.data.drawActive) { if(h.data.manualDraw) h.manualSheet() else h.showDrawHandover();return }
         val n=if(requestedStep==0) 0 else 1
@@ -94,16 +99,19 @@ internal class SetupFlowController(private val h:MainActivity) {
         }
     }
     fun refreshSetupSelection():Boolean {
-        while(h.activePage!=null && h.activePage.caption!="Setup" && !h.sheetHistory.isEmpty() && h.inEditionSetup()) h.restoreParentSheet()
-        if(!mountedSetup() || h.setupStep!=0 || h.setupEditionPage==null) return false
-        h.setupCharacterPage?.let { h.setupSwitcher.removeView(it);h.setupCharacterPage=null }
+        while(h.activePage?.caption?.let{it!="Setup"}==true && !h.sheetHistory.isEmpty() && h.inEditionSetup()) h.restoreParentSheet()
+        val editionPage=h.setupEditionPage?:return false
+        val switcher=h.setupSwitcher?:return false
+        if(!mountedSetup() || h.setupStep!=0) return false
+        h.setupCharacterPage?.let { switcher.removeView(it);h.setupCharacterPage=null }
         h.setupSegment?.setLabel(1,"Characters ("+h.data.bag.size+")")
-        SetupEditions.refresh(h,h.setupEditionPage,h::selectSetupEdition)
-        h.root.findViewWithTag<LinearLayout>("grim-script-header-holder")?.let { holder -> holder.removeAllViews();val mark=ScriptIdentity.header(h,h.data.scriptName);mark.contentDescription=h.data.scriptName+", script options";h.add(holder,mark,-1,46,0) }
+        SetupEditions.refresh(h,editionPage,h::selectSetupEdition)
+        h.root?.findViewWithTag<LinearLayout>("grim-script-header-holder")?.let { holder -> holder.removeAllViews();val mark=ScriptIdentity.header(h,h.data.scriptName);mark.contentDescription=h.data.scriptName+", script options";h.add(holder,mark,-1,46,0) }
         h.board?.reload()
         if(h.data.players.isEmpty() && h.emptyBoardAction==null && h.boardFrame!=null) h.mountEmptyBoardAction()
         h.statusChanged();h.refreshGameNotification(true)
-        val active=h.activePage;active.height=SetupEditions.height(h);active.fitHeight=minOf(h.maxSheetHeight(h.docked()),dp(active.height));h.snapHeight(h.sheetSurface,h.sheet,active.fitHeight,h.docked())
+        val active=h.activePage;val surface=h.sheetSurface
+        if(active!=null&&surface!=null){active.height=SetupEditions.height(h);active.fitHeight=minOf(h.maxSheetHeight(h.docked()),dp(active.height));h.snapHeight(surface,h.sheet,active.fitHeight,h.docked())}
         return true
     }
     fun refreshBag() {

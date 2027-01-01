@@ -583,15 +583,15 @@ internal object TokenStudio {
         }
     }
 
-    @JvmStatic fun eligibleBluff(d:GrimoireData,id:String,excluded:Collection<String>):Boolean {
-        val r=d.role(id)?:return false
-        if(id !in d.scriptIds||(r.team!="townsfolk"&&r.team!="outsider")||id in excluded)return false
-        return d.players.none{id==it.roleId}
-    }
+    @JvmStatic fun eligibleBluff(d:GrimoireData,id:String,excluded:Collection<String>):Boolean =
+        eligibleBluff(d,id,excluded,false)
+    @JvmStatic fun eligibleBluff(d:GrimoireData,id:String,excluded:Collection<String>,all:Boolean):Boolean =
+        BluffScopeChooser.eligible(d,id,excluded,all)
+
     private fun bluffRow(h:MainActivity,d:GrimoireData,key:String?,current:List<String>,changed:Runnable,resume:Runnable,width:Int):LinearLayout {
         val box=h.card();box.setPadding(px(h,8),px(h,8),px(h,8),px(h,8))
         val row=h.row();val visible=ArrayList<String>()
-        for(id in current)if(visible.size<3&&eligibleBluff(d,id,visible))visible.add(id)
+        for(id in current)if(visible.size<3&&eligibleBluff(d,id,visible,true))visible.add(id)
         for(slot in 0..2){
             val id=visible.getOrElse(slot){""}
             val role=d.role(id)
@@ -602,7 +602,7 @@ internal object TokenStudio {
                 quickPicker(h,d,LinkedHashSet(),true,Consumer{ids->
                     val updated=ArrayList(visible);val selected=ids.firstOrNull()
                     if(selected==null){if(slot<updated.size)updated.removeAt(slot)}
-                    else if(!eligibleBluff(d,selected,excluded))return@Consumer
+                    else if(!eligibleBluff(d,selected,excluded,true))return@Consumer
                     else if(slot<updated.size)updated[slot]=selected else updated.add(selected)
                     d.checkpoint();d.bluffGroups[key?:"Set "+UUID.randomUUID()]=updated
                     d.save();h.dismissUserSheet();changed.run()
@@ -612,7 +612,7 @@ internal object TokenStudio {
         }
         h.add(box,row,-1,max(58,min(110,(width-32)/3)),4)
         val actions=h.row()
-        val show=h.pill("Show",true,Runnable{direct(h,d,"These characters are not in play","",ArrayList(visible),resume)})
+        val show=h.pill("Show",true,Runnable{direct(h,d,if(visible.any{bluff->d.players.any{it.roleId==bluff}})"These are your bluffs" else "These characters are not in play","",ArrayList(visible),resume)})
         show.isEnabled=visible.isNotEmpty();show.alpha=if(visible.isEmpty()).48f else 1f;h.weighted(actions,show,3)
         if(key!=null)actions.addView(h.icon("×","Remove set",Runnable{d.checkpoint();d.deleteBluffGroup(key);d.save();changed.run()}),h.lp(48,48))
         h.add(box,actions,-1,48,0)
@@ -751,11 +751,10 @@ internal object TokenStudio {
             else h.add(root,search,-1,SettingsHub.touchDp(h),6)
             var all=false
             val opts=h.row();opts.gravity=Gravity.CENTER_VERTICAL
-            val scope=h.pill("Script only",false,Runnable{})
+            val scope=h.pill(if(excluded==null)"Script only" else "Not in play",false,Runnable{})
             scope.setPadding(px(h,5),0,px(h,5),0);h.fitLine(scope,10f,14f)
-            scope.contentDescription="Character scope: Script only. Switch to All characters"
-            if(excluded==null)opts.addView(scope,LinearLayout.LayoutParams(0,height,1f))
-            else opts.addView(View(h),LinearLayout.LayoutParams(0,1,1f))
+            scope.contentDescription=if(excluded==null)"Character scope: Script only. Switch to All characters" else "Bluff scope: Not in play. Switch to All"
+            opts.addView(scope,LinearLayout.LayoutParams(0,height,1f))
             if(single&&allowClear){
                 val clear=h.vectorButton("trash-2","Clear slot",Runnable{done.accept(emptyList())})
                 opts.addView(clear,LinearLayout.LayoutParams(height,height).apply{leftMargin=px(h,4)})
@@ -764,8 +763,8 @@ internal object TokenStudio {
             val draw=Runnable{
                 body.removeAllViews();val q=get(search,80).lowercase(Locale.ROOT)
                 val roles=ArrayList<GrimoireData.Role>()
-                for(r in if(all)d.roles.values else d.scriptRoles()){
-                    if(r.team!="fabled"&&r.team!="loric"&&r.name.lowercase(Locale.ROOT).contains(q)&&(excluded==null||eligibleBluff(d,r.id,excluded)))roles.add(r)
+                for(r in if(all&&excluded==null)d.roles.values else d.scriptRoles()){
+                    if(r.team!="fabled"&&r.team!="loric"&&r.name.lowercase(Locale.ROOT).contains(q)&&(excluded==null||eligibleBluff(d,r.id,excluded,all)))roles.add(r)
                 }
                 val active=HashMap<String,View>()
                 viewer.rows(body,roles,false,viewer.abilities,Consumer{r->
@@ -787,8 +786,10 @@ internal object TokenStudio {
             }else h.add(root,opts,-1,-2,5)
             scrollBody(h,root,body)
             scope.setOnClickListener{
-                all=!all;val current=if(all)"All characters" else "Script only"
-                scope.text=current;scope.contentDescription="Character scope: $current. Switch to "+if(all)"Script only" else "All characters"
+                all=!all
+                val current=if(excluded==null)if(all)"All characters" else "Script only" else if(all)"All" else "Not in play"
+                val other=if(excluded==null)if(all)"Script only" else "All characters" else if(all)"Not in play" else "All"
+                scope.text=current;scope.contentDescription=(if(excluded==null)"Character" else "Bluff")+" scope: $current. Switch to $other"
                 scope.isSelected=all;scope.background=h.bg(if(all)MainActivity.RAISED else MainActivity.PANEL,if(all)MainActivity.GOLD else MainActivity.LINE,10f);draw.run()
             }
             scope.background=h.bg(MainActivity.PANEL,MainActivity.LINE,10f)

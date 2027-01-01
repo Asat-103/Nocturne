@@ -9,7 +9,7 @@ import android.widget.LinearLayout
 /** The sole Grimoire cover: the same authentic PocketGrimoire leaf-pattern
  * asset included since V8. Only the original bitmap's tone is adapted to the
  * current theme so its subtle pattern reads without masking the wordmark. */
-object GrimCoverArtwork {
+internal object GrimCoverArtwork {
     const val DEFAULT = "original"
     private val legacyKeys = setOf(DEFAULT,"gothic","kintsugi","ritual","smoke")
     // Preserve validation compatibility with existing games and appearance backups;
@@ -17,7 +17,7 @@ object GrimCoverArtwork {
     @JvmStatic fun valid(value: String?) = value in legacyKeys
     @JvmStatic fun normalized(@Suppress("UNUSED_PARAMETER") value: String?) = DEFAULT
 
-    class Face(host: MainActivity) : LinearLayout(host) {
+    internal class Face(host: MainActivity) : LinearLayout(host) {
         private val artwork = Renderer(host)
         init { orientation = VERTICAL; setWillNotDraw(false) }
         override fun onDraw(canvas: Canvas) {
@@ -26,7 +26,7 @@ object GrimCoverArtwork {
         }
     }
 
-    class Layer(host: MainActivity) : View(host) {
+    internal class Layer(host: MainActivity) : View(host) {
         private val artwork = Renderer(host)
         init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
         override fun onDraw(canvas: Canvas) {

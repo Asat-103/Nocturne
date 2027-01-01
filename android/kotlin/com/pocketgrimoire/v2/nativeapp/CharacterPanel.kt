@@ -14,6 +14,14 @@ import android.widget.*
 import java.util.Locale
 import java.util.function.BiConsumer
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RAISED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.ON_ACCENT
 
 /** Shared public role reference. Only explicit contextual actions can change game/draft state. */
 internal object CharacterPanel {

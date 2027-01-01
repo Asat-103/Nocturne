@@ -10,6 +10,14 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.function.IntConsumer
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD2
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.ON_ACCENT
 
 /** Single native Home grid and its transactional tile-edit session. Auto uses
  * the same visible script count (plus the Manage tile) in both modes. */
@@ -109,7 +117,7 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
             editLeft=centered+dp(20);editRight=centered+dp(20)
         }
         floating.setMargins(editLeft,0,editRight,if(w.rail())dp(14) else dp(101))
-        h.root.addView(overlay,floating)
+        (h.root ?: return).addView(overlay,floating)
         h.add(base,spacer,-1,64,0);spacer.visibility=View.GONE
         draw()
     }

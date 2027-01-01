@@ -26,7 +26,7 @@ internal class SimplexCore {
     fun diagnosticCode()=detailCode
     fun onStage(cb:Consumer<String>){stages=cb}
     @Throws(Exception::class) fun open(c:Context,display:String):JSONObject {
-        step("abi");if(!android.os.Process.is64Bit()||"arm64-v8a" !in android.os.Build.SUPPORTED_ABIS)throw UnsupportedOperationException("Towns needs an ARM64 Android device")
+        step("abi");if(!android.os.Process.is64Bit()||"arm64-v8a" !in android.os.Build.SUPPORTED_ABIS)throw UnsupportedOperationException("Town needs an ARM64 Android device")
         step("native");if(!STORE_LEASE.tryAcquire(10,TimeUnit.SECONDS))throw TimeoutException("Previous private messaging session is still closing")
         leased=true;initHs();if(ctrl!=0L)throw IllegalStateException("Already open")
         step("key");val key=EncryptedKey.get(c)

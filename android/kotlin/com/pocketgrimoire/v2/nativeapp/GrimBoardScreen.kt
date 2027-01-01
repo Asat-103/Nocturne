@@ -4,6 +4,14 @@ import android.graphics.*
 import android.view.*
 import android.widget.*
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.BG
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RAISED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.ON_ACCENT
 
 /** Assembles the board chrome and navigation without owning game state. */
 internal class GrimBoardScreen(private val h:MainActivity) {
@@ -34,7 +42,7 @@ internal class GrimBoardScreen(private val h:MainActivity) {
         h.playerManagerSeat=-1;h.closeSheet();h.data.covered=false;h.data.save();h.resetRoot("board")
         val chrome=h.vertical();h.chrome=chrome
         val initialWindow=AdaptiveWindow.of(h);val plan=AdaptiveGrimLayout.plan(initialWindow);h.grimLayoutPlan=plan
-        val chromeRegion=FrameLayout.LayoutParams(-1,-1);chromeRegion.leftMargin=plan.railWidth;chromeRegion.bottomMargin=plan.bottomReserve;h.root.addView(chrome,chromeRegion)
+        val chromeRegion=FrameLayout.LayoutParams(-1,-1);chromeRegion.leftMargin=plan.railWidth;chromeRegion.bottomMargin=plan.bottomReserve;h.root!!.addView(chrome,chromeRegion)
         val top=h.row();top.setPadding(dp(11),dp(5),dp(11),dp(5));top.background=h.gradient(PANEL,BG,0f,LINE)
         val name=h.vertical();name.tag="grim-script-header-holder";val mark=ScriptIdentity.header(h,h.data.scriptName);mark.contentDescription=h.data.scriptName+", script options";h.add(name,mark,-1,46,0)
         val headerWindow=AdaptiveWindow.of(h);val hinge=if(headerWindow.horizontalHinge()) null else headerWindow.separatingHinge()
@@ -59,7 +67,7 @@ internal class GrimBoardScreen(private val h:MainActivity) {
         val graySize=h.lp(48,48);graySize.leftMargin=dp(6);top.addView(h.grayscaleButton { h.board?.reload() },graySize)
         val settingsSize=h.lp(48,48);settingsSize.leftMargin=dp(6)
         top.addView(h.vectorButton("settings","Settings") { h.closeSheet();h.settingsReturnTab=8;h.settingsReturnCovered=h.data.covered;h.currentHomeTab=4;h.resetSettingsRoute();h.showHome() },settingsSize)
-        if(h.townsUi?.linked()==true) { val townSize=h.lp(48,48);townSize.leftMargin=dp(6);top.addView(h.vectorButton("users","Return to Town") { h.townsUi.openLinkedTown() },townSize) }
+        if(h.townUi?.linked()==true) { val townSize=h.lp(48,48);townSize.leftMargin=dp(6);top.addView(h.vectorButton("users","Return to Town") { h.townUi?.openLinkedTown() },townSize) }
         chrome.addView(top,LinearLayout.LayoutParams(-1,maxOf(dp(60),h.touchSize()+dp(12))))
         val frame=object:FrameLayout(h) {
             val sealedRim=Paint(Paint.ANTI_ALIAS_FLAG);val interior=Path();val pullClip=Path()
@@ -72,7 +80,7 @@ internal class GrimBoardScreen(private val h:MainActivity) {
             override fun dispatchDraw(c:Canvas) {
                 val board=h.board;val sealed=h.data!=null && h.data.covered && board!=null && board.parent===this && board.visibility!=View.VISIBLE
                 val density=resources.displayMetrics.density;val radius=GrimoireBoard.outlineRadius(h.data,density)
-                val gold=if(sealed) GrimoireBoard.outlineRect(board.left.toFloat(),board.top.toFloat(),board.right.toFloat(),board.bottom.toFloat(),density) else null
+                val gold=if(sealed && board!=null) GrimoireBoard.outlineRect(board.left.toFloat(),board.top.toFloat(),board.right.toFloat(),board.bottom.toFloat(),density) else null
                 if(gold!=null && gold.width()>0 && gold.height()>0) {
                     val save=c.save();GrimoireBoard.outlinePath(interior,gold,radius);c.clipPath(interior);sealedRim.color=PANEL;sealedRim.style=Paint.Style.FILL;c.drawRect(gold,sealedRim);c.restoreToCount(save)
                 }
@@ -82,8 +90,9 @@ internal class GrimBoardScreen(private val h:MainActivity) {
         }
         h.boardFrame=frame;h.mountGrimWorkspace();h.updateGrimFocusControl()
         frame.addOnLayoutChangeListener { _,l,t,r,b,ol,ot,or,ob ->
-            if(h.dockSurface!=null && b-t!=ob-ot && h.activePage!=null) {
-                val page=h.activePage;h.setSheetHeight(h.dockSurface,null,minOf(if(page.fitHeight>0) page.fitHeight else dp(page.height),h.maxSheetHeight(true)),true)
+            val surface=h.dockSurface;val page=h.activePage
+            if(surface!=null && b-t!=ob-ot && page!=null) {
+                h.setSheetHeight(surface,null,minOf(if(page.fitHeight>0) page.fitHeight else dp(page.height),h.maxSheetHeight(true)),true)
             }
             if(r-l!=or-ol) {
                 h.townControls?.let { if(it.parent===chrome && h.adaptiveGrim()) { val size=it.layoutParams;size.width=r-l;it.layoutParams=size } }
@@ -94,15 +103,15 @@ internal class GrimBoardScreen(private val h:MainActivity) {
         h.board=GrimoireBoard(h,h.data,h);val bp=FrameLayout.LayoutParams(-1,-1);bp.setMargins(dp(5),dp(5),h.boardRightMargin(),h.folderPanelBottomMargin());frame.addView(h.board,bp)
         mountDock(wide)
         mountRail()
-        h.boardStatus=h.text("",13,MUTED,false);h.boardStatus.gravity=Gravity.CENTER
-        val status=FrameLayout.LayoutParams(-1,dp(31),Gravity.BOTTOM);status.leftMargin=dp(8);status.rightMargin=if(wide) h.boardRightMargin() else dp(8);status.bottomMargin=if(h.grimExternalDock() || wide) dp(1) else dp(82);frame.addView(h.boardStatus,status)
+        val boardStatus=h.text("",13,MUTED,false);h.boardStatus=boardStatus;boardStatus.gravity=Gravity.CENTER
+        val status=FrameLayout.LayoutParams(-1,dp(31),Gravity.BOTTOM);status.leftMargin=dp(8);status.rightMargin=if(wide) h.boardRightMargin() else dp(8);status.bottomMargin=if(h.grimExternalDock() || wide) dp(1) else dp(82);frame.addView(boardStatus,status)
         h.mountTownControls();h.statusChanged()
         if(h.data.players.isEmpty()) h.mountEmptyBoardAction()
         if(preserveCover) h.showCoverDrawer(false)
         h.refreshGrimDockSelection();h.updateBackRegistration();h.refreshGameNotification(true)
     }
     private fun mountDock(wide:Boolean) {
-        val plan=h.grimLayoutPlan
+        val plan=h.grimLayoutPlan?:return
         val dock=if(wide) h.vertical() else h.row();h.dockTabs=dock;dock.elevation=dp(9).toFloat()
         val outerCount=outerHomeCount();val density=h.resources.displayMetrics.density
         val physicalWidth=if(h.grimExternalDock()) Math.round(plan.dockWidth/density) else h.resources.configuration.screenWidthDp
@@ -132,7 +141,7 @@ internal class GrimBoardScreen(private val h:MainActivity) {
                 "Script"->Runnable { h.openDock("Script",h::reference) }
                 "Undo"->Runnable { if(h.data.undoBoard()) h.showBoard() else h.toast("Nothing to undo") }
                 "More"->Runnable { h.openDock("More",h::moreMenu) }
-                "Home"->Runnable(h::returnFromGrimHome)
+                "Home"->Runnable { h.closeSheet();h.currentHomeTab=0;h.showHome() }
                 else->continue
             }
             val info=label=="Show" || label=="Info";val home=label=="Home";val highlighted=info && !h.adaptiveGrim()
@@ -159,13 +168,14 @@ internal class GrimBoardScreen(private val h:MainActivity) {
                 val lower=maxOf(inner,window.heightPx-anchor-railHeight/2-side);dock.setPadding(inner,inner,inner,lower)
                 FrameLayout.LayoutParams(plan.railWidth-2*side,-1,Gravity.LEFT or Gravity.TOP).also { it.setMargins(side,side,0,side) }
             } else FrameLayout.LayoutParams(maxOf(dp(180),dockWidth-2*side),dp(70),Gravity.BOTTOM or Gravity.RIGHT).also { it.setMargins(0,0,side,plan.dockBottomOffset+dp(9)) }
-            h.root.addView(dock,dd)
+            h.root?.addView(dock,dd)
         } else {
             val dd=FrameLayout.LayoutParams(if(wide) dp(82) else -1,if(wide) -1 else dp(70),if(wide) Gravity.RIGHT else Gravity.BOTTOM)
-            dd.setMargins(side,dp(6),side,if(wide) dp(6) else dp(9));h.boardFrame.addView(dock,dd)
+            dd.setMargins(side,dp(6),side,if(wide) dp(6) else dp(9));h.boardFrame?.addView(dock,dd)
         }
     }
     private fun mountRail() {
+        val frame=h.boardFrame?:return
         val rail=object:FrameLayout(h) {
             val clip=Path()
             override fun dispatchDraw(c:Canvas) {
@@ -173,11 +183,11 @@ internal class GrimBoardScreen(private val h:MainActivity) {
                 val saved=c.save();c.clipPath(clip);super.dispatchDraw(c);c.restoreToCount(saved)
             }
         }
-        h.folderRail=rail;rail.clipChildren=true;rail.clipToPadding=true;h.boardFrame.clipChildren=false;h.boardFrame.clipToPadding=false
-        val railP=FrameLayout.LayoutParams(-1,-1,Gravity.TOP or Gravity.LEFT);railP.setMargins(h.canvasLeft(),h.canvasTop(),h.canvasRight(),h.canvasBottom());h.clipCanvasCorners(rail);h.boardFrame.addView(rail,railP)
+        h.folderRail=rail;rail.clipChildren=true;rail.clipToPadding=true;frame.clipChildren=false;frame.clipToPadding=false
+        val railP=FrameLayout.LayoutParams(-1,-1,Gravity.TOP or Gravity.LEFT);railP.setMargins(h.canvasLeft(),h.canvasTop(),h.canvasRight(),h.canvasBottom());h.clipCanvasCorners(rail);frame.addView(rail,railP)
         h.extraPullTabs.clear();h.extraPullCloses.clear();h.edgeSlots.clear();h.coverTab=null;h.nightTab=null;h.notesTab=null;h.coverClose=null;h.nightClose=null;h.notesClose=null
         for(id in h.visiblePullOrder()) {
-            val tab=h.folderTab(id) { h.launchPullFolder(id) };if(h.grimLayoutPlan.sliding && (id=="Night" || id=="Notes")) tab.tag="grim-panel-"+id
+            val tab=h.folderTab(id) { h.launchPullFolder(id) };if(h.grimLayoutPlan?.sliding==true && (id=="Night" || id=="Notes")) tab.tag="grim-panel-"+id
             when(id) { "Cover"->h.coverTab=tab;"Night"->h.nightTab=tab;"Notes"->h.notesTab=tab;else->h.extraPullTabs[id]=tab }
             val close=h.vectorButton(h.edgeArrow(id,true),"Close "+h.quickToolLabel(id)) { h.launchPullFolder(id) }
             close.setPadding(0,0,0,0);close.background=h.folderCloseSurface();close.visibility=View.INVISIBLE;close.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS

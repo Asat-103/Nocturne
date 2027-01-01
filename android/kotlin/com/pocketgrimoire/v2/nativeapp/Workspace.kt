@@ -31,10 +31,10 @@ internal class Workspace(private val host: MainActivity, private val geometry: A
             else -> 12f
         }), inset, dp(18f))
         val shell = if (page.ownsScroll) base else vertical()
-        root.addView(shell, bounds)
+        (root ?: return@with).addView(shell, bounds)
         if (page == Page.TOWNS) {
-            ensureTownsUi()
-            townsUi.mount(base)
+            ensureTownUi()
+            townUi?.mount(base)
             homeTabs()
             return@with
         }

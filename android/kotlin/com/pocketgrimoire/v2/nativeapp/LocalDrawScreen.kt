@@ -7,6 +7,13 @@ import android.graphics.drawable.GradientDrawable
 import android.view.*
 import android.widget.*
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.BG
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.ON_ACCENT
 import java.util.function.IntPredicate
 import java.util.function.BiConsumer
 
@@ -56,9 +63,9 @@ internal class LocalDrawScreen(private val h:MainActivity) {
     }
     fun handover() {
         val d=h.data;d.drawRevealed=false;d.covered=true;d.save();h.resetRoot("draw")
-        val c=scene(h.root)
+        val root=h.root?:return;val c=scene(root)
         if(d.drawIndex>=d.hiddenDrawCount()) { completion(c);return }
-        c.setPadding(dp(8),dp(14),dp(8),dp(72));mountBW(h.root){}
+        c.setPadding(dp(8),dp(14),dp(8),dp(72));mountBW(root){}
         val seat=if(d.seats.size>d.drawIndex) d.seats[d.drawIndex] else "Player "+(d.drawIndex+1)
         h.add(c,h.text("Pass to "+seat,24,0xfff5e8ce.toInt(),true),-2,-2,14)
         val subtitle=h.text(d.drawIndex.toString()+" / "+d.hiddenDrawCount()+" drawn",13,0xffcfc7ba.toInt(),false);subtitle.gravity=Gravity.CENTER;h.add(c,subtitle,-1,-2,22)
@@ -75,7 +82,7 @@ internal class LocalDrawScreen(private val h:MainActivity) {
         } },-1,48,0)
     }
     fun completion(scene:LinearLayout) {
-        h.root.background=h.gradFelt();scene.setPadding(dp(16),dp(12),dp(16),dp(12))
+        h.root?.background=h.gradFelt();scene.setPadding(dp(16),dp(12),dp(16),dp(12))
         val card=h.vertical();card.tag="draw-complete-card";card.gravity=Gravity.CENTER_HORIZONTAL;card.setPadding(dp(20),dp(18),dp(20),dp(18));card.background=h.bg(PANEL,LINE,20f)
         val width=maxOf(h.touchSize(),minOf(width()-dp(32),Math.round(372*h.resources.displayMetrics.density)));scene.addView(card,LinearLayout.LayoutParams(width,-2))
         val mark=ImageView(h);mark.setImageDrawable(IconGlyph.drawable(h,"grimoire-book",GOLD,46));mark.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;h.add(card,mark,52,52,8)

@@ -132,7 +132,7 @@ class PublicTownReplica private constructor(privateFolder:File,private val townI
         if(input.readBoolean())host=AuthenticatedHost(TownCodec.id(input),TownCodec.stamp(input));if(input.readBoolean())projection=TownCodec.town(input)
         var n=TownCodec.count(input);repeat(n){k->val e=TownCodec.event(input);TownCodec.check(e.townId()==townId&&e.sequence()==floor+k&&history.put(e.sequence(),e)==null,"Invalid history")}
         n=TownCodec.count(input);TownCodec.check(n<=MAX_GAPS,"Too many buffered gaps");repeat(n){val e=TownCodec.event(input);TownCodec.check(e.townId()==townId&&e.sequence()>cursor+1&&pending.put(e.sequence(),e)==null,"Invalid pending event")}
-        n=TownCodec.count(input);TownCodec.check(n<=1000,"Too many outbox messages");repeat(n){val r=TownCodec.outgoingChat(input);TownCodec.check(r.townId()==townId&&outbox.put(r.requestId(),r)==null,"Invalid outbox")}
+        n=TownCodec.count(input);TownCodec.check(n<=1000,"Too many outbox messages");repeat(n){val r=TownCodec.outgoingChat(input);TownCodec.check(r.townId()==townId&&outbox.put(r.requestId() ?: throw IOException("Invalid request ID"),r)==null,"Invalid outbox")}
         if(revoked)TownCodec.check(projection==null&&history.isEmpty()&&pending.isEmpty()&&outbox.isEmpty(),"Revoked replica contains data")
         else{
             val view=projection;TownCodec.check(view!=null&&host!=null&&view.townId()==townId&&cursor==floor+history.size-1L,"Invalid bound replica")

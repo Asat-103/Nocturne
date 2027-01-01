@@ -10,7 +10,6 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.TextView;
 import java.io.*;
-import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.file.*;
 import java.security.MessageDigest;
@@ -68,12 +67,12 @@ public class TokenRevealParity {
         var disguised=new GrimoireData.Player("South","drunk","fortuneteller",false);
         disguised.dead=true;disguised.ghost=true;disguised.reminders.add(new GrimoireData.Reminder("Red Herring","fortuneteller",0xffd9c89b));
         disguised.reminders.add(new GrimoireData.Reminder("Custom warning","",0xff674189));
-        a.data.players.add(disguised);
+        a.ensureDisguiseMarker(disguised);a.data.players.add(disguised);
         for(String id:new String[]{"chef","washerwoman","imp","spy","monk","mayor"})a.data.players.add(new GrimoireData.Player(id,id,id,a.data.role(id).evil()));
         a.data.showSeats=true;a.data.showFirst=true;a.data.showOther=true;
         a.showBoard();layout(a,null);View view=layout(a,null);
-        GrimoireBoard.TokenView board=token(a.board,true);Assert.assertNotNull("ST board actual+perceived marker",board);
-        Assert.assertTrue(board.hasPrivateDualRole());capture("actual-grimoire",view);
+        GrimoireBoard.TokenView board=token(a.board,false);Assert.assertNotNull("ST board perceived role",board);
+        Assert.assertNull("No dual role on ST board",token(a.board,true));Assert.assertTrue(disguised.reminders.stream().anyMatch(r->r.autoDisguise&&r.roleId.equals("drunk")&&r.text.equals("Is the Drunk")));capture("actual-grimoire",view);
         TokenStudio.showPlayer(a,a.data,disguised);idle();
         Dialog d=ShadowDialog.getLatestDialog();Assert.assertNotNull(d);View reveal=layout(a,d);layout(a,d);
         GrimoireBoard.TokenView role=token(reveal,false);
@@ -100,17 +99,16 @@ public class TokenRevealParity {
         layout(a,d);View view=layout(a,d);capture(name,view);return view;
     }
     private void direct(MainActivity a,String front,String back,List<String> ids,int pigment)throws Exception{
-        Method m=TokenStudio.class.getDeclaredMethod("direct",MainActivity.class,GrimoireData.class,String.class,String.class,List.class,Runnable.class,int.class);
-        m.setAccessible(true);m.invoke(null,a,a.data,front,back,ids,null,pigment);idle();
+        TokenReveal.present(a,a.data,front,back,ids,pigment);idle();
     }
     @Test public void exactRevealInteractions()throws Exception{
         MainActivity a=app();
         a.data.players.clear();
         var player=new GrimoireData.Player("South","drunk","fortuneteller",false);
-        a.data.players.add(player);
+        a.ensureDisguiseMarker(player);a.data.players.add(player);
         for(String id:new String[]{"chef","washerwoman","imp","spy","monk","mayor"})a.data.players.add(new GrimoireData.Player(id,id,id,a.data.role(id).evil()));
         a.showBoard();layout(a,null);
-        Assert.assertNotNull(token(a.board,true));
+        Assert.assertNull(token(a.board,true));Assert.assertTrue(player.reminders.stream().anyMatch(r->r.autoDisguise&&r.roleId.equals("drunk")));
         TokenStudio.showPlayer(a,a.data,player);idle();
         View reveal=captureDialog(a,"role");
         Assert.assertNull(token(reveal,true));

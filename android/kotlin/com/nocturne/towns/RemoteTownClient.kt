@@ -13,7 +13,7 @@ class RemoteTownClient private constructor(private val folder:File,displayName:S
     private val name=displayName?.trim{it<=' '}.orEmpty().ifEmpty{"Player"}
     private class HostAuth:AuthVerifier{
         private val sessions=HashMap<UUID,Peer>();private val byMember=HashMap<String,Session>()
-        @Synchronized fun bind(member:String,name:String?):Session{val s=byMember.getOrPut(member){Session(UUID.randomUUID())};sessions[s.handle()]=Peer(peer(member),if(name.isNullOrEmpty()||name.trim{it<=' '}.isEmpty())"Member" else name);return s}
+        @Synchronized fun bind(member:String,name:String?):Session{val s=byMember.getOrPut(member){Session(UUID.randomUUID())};sessions[s.handle()!!]=Peer(peer(member),if(name.isNullOrEmpty()||name.trim{it<=' '}.isEmpty())"Member" else name);return s}
         @Synchronized fun retain(members:Set<String>){val it=byMember.entries.iterator();while(it.hasNext()){val e=it.next();if(e.key !in members){sessions.remove(e.value.handle());it.remove()}}}
         @Synchronized override fun require(s:Session?):Peer=s?.let{sessions[it.handle()]}?:throw Failure(Code.NOT_AUTHENTICATED)
     }
@@ -67,7 +67,7 @@ class RemoteTownClient private constructor(private val folder:File,displayName:S
     }
     private fun commandGame(c:Command?):UUID?=when(c){is JoinGame->c.gameId();is LeaveGame->c.gameId();is LockGame->c.gameId();is SetBag->c.gameId();is SetPrivateBag->c.gameId();is UpdatePrivateRole->c.gameId();is PublishBag->c.gameId();is ClaimToken->c.gameId();is StartGame->c.gameId();is ReorderSeats->c.gameId();is AdvancePhase->c.gameId();is SetPublicPhase->c.gameId();is SetPublicSeatName->c.gameId();is SetSeatStatus->c.gameId();is FinishGame->c.gameId();is CancelGame->c.gameId();else->null}
     private fun <T> task(work:()->T?)=task(1,work)
-    private fun <T> task(priority:Int,work:()->T?):CompletableFuture<T>{val f=CompletableFuture<T>();if(closed){f.completeExceptionally(IllegalStateException("Towns closed"));return f};worker.execute(Job(priority){try{f.complete(work())}catch(e:Exception){f.completeExceptionally(e)}});return f}
+    private fun <T> task(priority:Int,work:()->T?):CompletableFuture<T>{val f=CompletableFuture<T>();if(closed){f.completeExceptionally(IllegalStateException("Town connection closed"));return f};worker.execute(Job(priority){try{f.complete(work())}catch(e:Exception){f.completeExceptionally(e)}});return f}
     private fun enqueue(priority:Int=1,work:()->Unit){if(!closed)worker.execute(Job(priority){try{work()}catch(_:Exception){state="Connected · game sync pending";notifyChanged()}})}
     private fun notifyChanged(){try{changed.run()}catch(_:RuntimeException){}}
     override fun onChanged(callback:Runnable?){changed=callback?:Runnable{}}
@@ -75,7 +75,7 @@ class RemoteTownClient private constructor(private val folder:File,displayName:S
     fun refreshAsync():CompletableFuture<Void> = task{if(connected)await(port.resume());refreshGroups(true);null}
     fun diagnostics():String=port.diagnostics()
     private fun binding(alias:UUID?):Binding=alias?.let{bindings[it]}?:throw Failure(Code.NOT_AUTHORIZED)
-    private fun requireOnline(){if(!connected||closed)throw IllegalStateException("Connect Towns first")}
+    private fun requireOnline(){if(!connected||closed)throw IllegalStateException("Connect to Town first")}
     private fun observe(group:TownNetworkPort.Group):Binding{
         if(group.ownMemberId().isNullOrEmpty())throw IOException("Missing trusted group identity")
         val b=groups[group.id()]?:Binding(UUID.randomUUID(),group.id(),group.name(),group.ownMemberId(),group.owner()).also{groups[it.group]=it;bindings[it.alias]=it;persist()}
@@ -211,7 +211,7 @@ class RemoteTownClient private constructor(private val folder:File,displayName:S
         }
     }
     private fun validHostView(b:Binding,view:TownView):Boolean{val host=peer(b.ownerMember!!);return view.members().any{it.owner()&&it.peerId()==host}&&view.pinnedGame().map{it.storytellerId()==host}.orElse(true)&&view.archivedGames().all{it.storytellerId()==host}}
-    private fun validHostEvent(b:Binding,frame:EventFrame):Boolean{val host=peer(b.ownerMember!!);return when(val e=frame.payload()){is GameChanged->e.game().storytellerId()==host;is GameArchived->e.archive.storytellerId()==host;is GameCancelled->e.storytellerId()==host;else->true}}
+    private fun validHostEvent(b:Binding,frame:EventFrame):Boolean{val host=peer(b.ownerMember!!);return when(val e=frame.payload()){is GameChanged->e.game().storytellerId()==host;is GameArchived->e.archive().storytellerId()==host;is GameCancelled->e.storytellerId()==host;else->true}}
     private fun dispatch(b:Binding,sender:TownNetworkPort.Member,m:RemoteWire.Message,direct:Boolean){
         if(!m.target.isNullOrEmpty()&&b.own!=m.target)return;if(b.town!=null&&m.town!=null&&b.town!=m.town)return
         if(b.owner){
@@ -221,11 +221,11 @@ class RemoteTownClient private constructor(private val folder:File,displayName:S
                 var page=8;var bytes:ByteArray?=null;while(page>=1){val c=authority.catchUp(s,b.town,cursor,page);try{bytes=RemoteWire.snapshot(view,c);break}catch(_:IOException){page/=2}};if(bytes==null)throw IOException("Public sync exceeds beta bound");send(b,message(RemoteWire.Kind.SNAPSHOT,b,sender.memberId(),bytes),sender.memberId());return
             }
             if(!direct||b.town!=m.town)return
-            if(m.kind==RemoteWire.Kind.COMMAND){val r=RemoteWire.command(m.body!!);if(b.town!=r.townId())return;val before=authority.snapshot(b.ownSession,b.town).sequence();try{val reply=authority.submitStamped(s,m.stamp,r);try{respond(b,sender.memberId(),r.requestId(),reply,null,null)}finally{broadcastNew(b,before)}}catch(f:Failure){respond(b,sender.memberId(),r.requestId(),null,f.code(),null)};return}
+            if(m.kind==RemoteWire.Kind.COMMAND){val r=RemoteWire.command(m.body!!);if(b.town!=r.townId())return;val before=authority.snapshot(b.ownSession,b.town).sequence();try{val reply=authority.submitStamped(s,m.stamp,r);try{respond(b,sender.memberId(),r.requestId() ?: return,reply,null,null)}finally{broadcastNew(b,before)}}catch(f:Failure){respond(b,sender.memberId(),r.requestId() ?: return,null,f.code(),null)};return}
             if(m.kind==RemoteWire.Kind.CLAIM){
                 val claim=RemoteWire.claim(m.body!!);val r=claim.request;if(b.town!=r.townId())return
-                val key=try{if(!crypto)throw IOException("Provider unavailable");val key=RoleSeal.validateRecipient(claim.recipientKey);val grim=authority.storytellerSnapshot(b.ownSession,b.town,r.gameId());for(shown in grim.shownBag())if(!RoleSeal.supportedRole(shown))throw IOException("Role not sealable");key}catch(_:Exception){respond(b,sender.memberId(),r.requestId(),null,Code.INVALID_INPUT,null);return}
-                val before=authority.snapshot(b.ownSession,b.town).sequence();try{val result=authority.claimStamped(s,m.stamp,r);var sealed:ByteArray?=null;if(result.reveal().isPresent)try{sealed=RoleSeal.seal(key,result.reveal().get(),context(b,r,sender.memberId(),m.stamp))}catch(_:Exception){result.reveal().get().close()};try{respond(b,sender.memberId(),r.requestId(),result.receipt(),null,sealed)}finally{broadcastNew(b,before)}}catch(f:Failure){respond(b,sender.memberId(),r.requestId(),null,f.code(),null)};return
+                val key=try{if(!crypto)throw IOException("Provider unavailable");val key=RoleSeal.validateRecipient(claim.recipientKey);val grim=authority.storytellerSnapshot(b.ownSession,b.town,r.gameId());for(shown in grim.shownBag())if(!RoleSeal.supportedRole(shown))throw IOException("Role not sealable");key}catch(_:Exception){respond(b,sender.memberId(),r.requestId() ?: return,null,Code.INVALID_INPUT,null);return}
+                val before=authority.snapshot(b.ownSession,b.town).sequence();try{val result=authority.claimStamped(s,m.stamp,r);var sealed:ByteArray?=null;if(result.reveal().isPresent)try{sealed=RoleSeal.seal(key,result.reveal().get(),context(b,r,sender.memberId(),m.stamp))}catch(_:Exception){result.reveal().get().close()};try{respond(b,sender.memberId(),r.requestId() ?: return,result.receipt(),null,sealed)}finally{broadcastNew(b,before)}}catch(f:Failure){respond(b,sender.memberId(),r.requestId() ?: return,null,f.code(),null)};return
             };return
         }
         val stamp=m.stamp?:return;val town=m.town?:return;if(sender.memberId()!=b.ownerMember)return
@@ -331,7 +331,7 @@ class RemoteTownClient private constructor(private val folder:File,displayName:S
     private fun timeout(p:Pending){if(pending.remove(p.request,p)){p.clear();p.future.completeExceptionally(TimeoutException(if(p.claim==null)"Storyteller not responding; refresh" else "Reveal window closed. If slot was chosen, ask Storyteller."))}}
     @Synchronized private fun clearActiveReveal(){activeReveal?.close();activeReveal=null}
     @Synchronized override fun clearVolatileReveal(){revealGeneration.incrementAndGet();prepared?.close();prepared=null;inflightWarm?.close();inflightWarm=null;clearActiveReveal();for(p in pending.values)if(p.claim!=null&&pending.remove(p.request,p)){p.clear();p.future.completeExceptionally(IllegalStateException("Reveal hidden; ask Storyteller if issued"))}}
-    @Throws(IOException::class) override fun close(){if(closed)return;closed=true;clearVolatileReveal();for(p in pending.values){p.clear();p.future.completeExceptionally(IllegalStateException("Towns closed"))};pending.clear();worker.shutdownNow();timers.shutdownNow();publicUpdates.shutdownNow();revealKeys.shutdownNow();for(b in bindings.values){b.authority?.close();b.replica?.close()};port.close();lease.close()}
+    @Throws(IOException::class) override fun close(){if(closed)return;closed=true;clearVolatileReveal();for(p in pending.values){p.clear();p.future.completeExceptionally(IllegalStateException("Town connection closed"))};pending.clear();worker.shutdownNow();timers.shutdownNow();publicUpdates.shutdownNow();revealKeys.shutdownNow();for(b in bindings.values){b.authority?.close();b.replica?.close()};port.close();lease.close()}
     companion object {
         private const val IO_TIMEOUT=20L
         private fun peer(memberId:String)=UUID.nameUUIDFromBytes(("Nocturne verified SimpleX member v1:"+memberId).toByteArray(Charsets.UTF_8))

@@ -57,6 +57,17 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     private val grain=makeGrain()
     private var currentTokenSize=0
     private val table=TableLayout()
+    private val gutterPrefs= (c as? MainActivity)?.uiPersonalization
+    private var gutter=ReminderGutterLayout.resolve(0,0,1f,"off","auto",false)
+    private var gutterPage=0
+    private var gutterChipSize=0
+    private var gutterCapacity=1
+    private var gutterGrip:TextView?=null
+    private var gutterNext:TextView?=null
+    private var gutterGripGlyph=""
+    private var gutterNextGlyph=""
+    private val gutterMotionPaint=Paint(Paint.ANTI_ALIAS_FLAG)
+    private val gutterStart=LinkedHashMap<View,FloatArray>()
 
     init {
         setWillNotDraw(false);clipChildren=false;clipToPadding=false
@@ -145,6 +156,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         clearAttachmentHover();attachmentPulse?.cancel();particleMotion?.cancel()
         particleSeat=-1;settledParent=-1;settlementPulse=0f
         removeAllViews();nodes.clear();reminderNodes.clear();supports.clear()
+        gutterGrip=null;gutterNext=null;gutterGripGlyph="";gutterNextGlyph=""
         val firstRanks=NightChecklist.badgeRanks(data,true);val otherRanks=NightChecklist.badgeRanks(data,false)
         for((seat,p) in data.players.withIndex()) {
             val node=object:LinearLayout(context){
@@ -155,7 +167,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             }
             node.gravity=Gravity.CENTER_HORIZONTAL;node.orientation=LinearLayout.VERTICAL;node.clipChildren=false
             val token=TokenView(context,data,data.displayRole(p),p.alignment,p.dead,p.ghost,if(data.showSeats)seat+1 else -(seat+1))
-            token.setBoardActualRole(data.role(p.roleId));token.setNightRanks(firstRanks,otherRanks);token.rotation=p.rotation.toFloat()
+            token.setNightRanks(firstRanks,otherRanks);token.rotation=p.rotation.toFloat()
             node.addView(token,LinearLayout.LayoutParams(dp(70f),dp(70f)))
             node.addView(makeSeatLabel(p,seat),LinearLayout.LayoutParams(-2,dp(19f)))
             val title=data.role(p.roleId)?.name?:"Unassigned"
@@ -176,7 +188,146 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         }
         for(i in nodes.indices.sortedBy{data.players[it].z})nodes[i].bringToFront()
         reminderNodes.forEach{it.bringToFront()}
+        mountGutterControls()
         requestLayout();invalidate();host.statusChanged()
+    }
+
+    fun goToLatestGutterPage(){gutterPage=Int.MAX_VALUE;requestLayout()}
+    private fun mountGutterControls(){
+        if(gutterPrefs?.reminderGutterMode()=="off"||gutterPrefs==null)return
+        fun control():TextView=TextView(context).apply{
+            gravity=Gravity.CENTER;includeFontPadding=false
+            setPadding(dp(4f),dp(4f),dp(4f),dp(4f))
+            background=GradientDrawable().apply{cornerRadius=dp(9f).toFloat();setColor(MainActivity.PANEL);setStroke(max(1,dp(.7f)),MainActivity.LINE)}
+            isClickable=true;isFocusable=true
+        }
+        gutterGrip=control().apply{
+            tag="reminder-gutter-grip"
+            setOnClickListener{
+                val prefs=gutterPrefs?:return@setOnClickListener
+                if(!data.reduceMotion){
+                    gutterStart.clear()
+                    for(v in nodes+supports+reminderNodes)if(v.visibility==VISIBLE){v.animate().cancel();gutterStart[v]=floatArrayOf(v.left+v.translationX,v.top+v.translationY)}
+                }
+                prefs.setReminderGutterOpen(!prefs.reminderGutterOpen());host.haptic();requestLayout();invalidate()
+            }
+        }.also{addView(it)}
+        gutterNext=control().apply{
+            tag="reminder-gutter-next"
+            setOnClickListener{
+                val pages=max(1,(data.orphan.count{it.inGutter}+gutterCapacity-1)/gutterCapacity)
+                gutterPage=(gutterPage+1)%pages;host.haptic();requestLayout();invalidate()
+            }
+        }.also{addView(it)}
+    }
+    private fun setGutterGlyph(button:TextView,icon:String){
+        if(button===gutterGrip){if(gutterGripGlyph==icon)return;gutterGripGlyph=icon}
+        else{if(gutterNextGlyph==icon)return;gutterNextGlyph=icon}
+        IconGlyph.apply(button,icon,MainActivity.GOLD,19,false)
+    }
+    private fun refreshGutterControls(stored:Int){
+        val grip=gutterGrip?:return
+        val next=gutterNext?:return
+        grip.visibility=if(gutter.enabled)VISIBLE else GONE
+        next.visibility=if(gutter.enabled&&gutter.open&&stored>gutterCapacity)VISIBLE else GONE
+        if(!gutter.enabled)return
+        val outward=when(gutter.side){"top"->"up";"left"->"left";"right"->"right";else->"down"}
+        val inward=when(gutter.side){"top"->"down";"left"->"right";"right"->"left";else->"up"}
+        setGutterGlyph(grip,"chevron-"+if(gutter.open)outward else inward)
+        val name=(if(gutter.open)"Hide" else "Show")+" reminder gutter, $stored stored"
+        if(grip.contentDescription!=name)grip.contentDescription=name
+        grip.measure(MeasureSpec.makeMeasureSpec(max(1,gutter.grip.width().toInt()),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(max(1,gutter.grip.height().toInt()),MeasureSpec.EXACTLY))
+        if(next.visibility==VISIBLE){
+            setGutterGlyph(next,if(gutter.horizontal)"chevron-right" else "chevron-down")
+            val pages=(stored+gutterCapacity-1)/gutterCapacity
+            val description="Next reminder gutter page, page "+(gutterPage+1)+" of "+pages
+            if(next.contentDescription!=description)next.contentDescription=description
+            next.measure(MeasureSpec.makeMeasureSpec(grip.measuredWidth,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(grip.measuredHeight,MeasureSpec.EXACTLY))
+        }
+    }
+    private fun layoutGutterControls(){
+        if(!gutter.enabled)return
+        gutterGrip?.let{v->v.layout(gutter.grip.left.toInt(),gutter.grip.top.toInt(),gutter.grip.left.toInt()+v.measuredWidth,gutter.grip.top.toInt()+v.measuredHeight);v.bringToFront()}
+        gutterNext?.takeIf{it.visibility==VISIBLE}?.let{v->
+            val x=if(gutter.horizontal)gutter.strip.right.toInt()-v.measuredWidth else gutter.strip.left.toInt()
+            val y=if(gutter.horizontal)gutter.strip.top.toInt() else gutter.strip.bottom.toInt()-v.measuredHeight
+            v.layout(x,y,x+v.measuredWidth,y+v.measuredHeight);v.bringToFront()
+        }
+    }
+    private fun drawGutter(canvas:Canvas){
+        if(!gutter.enabled)return
+        val p=gutterMotionPaint
+        p.shader=null;p.style=Paint.Style.FILL;p.color=(MainActivity.PANEL and 0xffffff) or 0xa8000000.toInt()
+        val r=dp(9f).toFloat()
+        canvas.drawRoundRect(gutter.strip,r,r,p)
+        p.style=Paint.Style.STROKE;p.strokeWidth=max(1,dp(.7f)).toFloat();p.color=(MainActivity.GOLD and 0xffffff) or 0x70000000
+        canvas.drawRoundRect(gutter.strip,r,r,p)
+        val stored=data.orphan.count{it.inGutter}
+        if(!gutter.open||stored==0){
+            p.style=Paint.Style.FILL;p.textAlign=Paint.Align.CENTER;p.color=MainActivity.MUTED
+            p.typeface=AppTypography.body(context,data.bodyFont);p.textSize=dp(12f).toFloat()
+            val label=if(gutter.open)"Drop reminders here" else "Reminders · $stored"
+            val box=RectF(gutter.inner)
+            if(!gutter.horizontal){
+                canvas.save();canvas.rotate(-90f,box.centerX(),box.centerY())
+            }
+            val room=if(gutter.horizontal)box.width() else box.height()
+            if(p.measureText(label)>room&&room>0)p.textSize=max(dp(8f).toFloat(),p.textSize*room/p.measureText(label))
+            if(room>dp(20f))canvas.drawText(label,box.centerX(),box.centerY()-(p.ascent()+p.descent())/2,p)
+            if(!gutter.horizontal)canvas.restore()
+        }
+        p.style=Paint.Style.FILL
+    }
+
+    /** Detach next to the current parent. Keep it clear of the pull attraction
+     * radius rather than reusing its former, still-attached position. */
+    fun detachReminder(owner:Int,reminder:GrimoireData.Reminder){
+        val player=data.players.getOrNull(owner)?:return
+        if(reminder !in player.reminders)return
+        data.checkpoint();persistCenters()
+        val chip=reminderNodes.firstOrNull{it.reminder===reminder}
+        if(width>0&&height>0&&owner in nodes.indices&&chip!=null){
+            val center=parentCenter(owner);val startX=reminderX(chip);val startY=reminderY(chip)
+            val radius=attachmentRadius(chip)+dp(8f)
+            val baseAngle=Math.atan2((startY-center[1]).toDouble(),(startX-center[0]).toDouble())
+            val increment=max(1,dp(9f));val rings=max(1,(max(width,height)-radius).toInt()/increment)
+            var best:FloatArray?=null;var bestScore=Float.POSITIVE_INFINITY
+            var fallback:FloatArray?=null;var fallbackScore=-Float.MAX_VALUE
+            for(ring in 0..min(14,rings)){
+                val dist=radius+ring*increment
+                for(i in 0 until 24){
+                    val turn=if(i==0)0 else ((i+1)/2)*(if(i%2==0)-1 else 1)
+                    val angle=baseAngle+turn*Math.PI/12
+                    val candidate=playCenter(center[0]+dist*Math.cos(angle).toFloat(),center[1]+dist*Math.sin(angle).toFloat(),chip.width,chip.height)
+                    val px=candidate[0];val py=candidate[1]
+                    val parentGap=Math.hypot((px-center[0]).toDouble(),(py-center[1]).toDouble()).toFloat()
+                    val overlap=reminderNodes.filter{it!==chip&&it.visibility==VISIBLE}.sumOf{
+                        val d=Math.hypot((px-reminderX(it)).toDouble(),(py-reminderY(it)).toDouble())
+                        max(0.0,(it.boardVisualSize+chip.boardVisualSize)*.44-d)
+                    }.toFloat()
+                    val distance=Math.hypot((px-startX).toDouble(),(py-startY).toDouble()).toFloat()
+                    val score=distance+overlap*3
+                    val fallbackValue=parentGap-overlap-distance*.12f
+                    if(fallbackValue>fallbackScore){fallbackScore=fallbackValue;fallback=candidate}
+                    if(parentGap>=radius-dp(1f)&&attachmentTarget(chip,px,py)<0&&score<bestScore){bestScore=score;best=candidate}
+                }
+                if(best!=null&&bestScore<=radius*.9f)break
+            }
+            val point=best?:fallback?:playCenter(startX,startY,chip.width,chip.height)
+            reminder.x=GrimoireData.clamp(point[0]/width);reminder.y=GrimoireData.clamp(point[1]/height)
+            player.reminders.remove(reminder);reminder.inGutter=false;data.orphan.add(reminder);data.save();reload()
+            if(!data.reduceMotion)post{reminderNodes.firstOrNull{it.reminder===reminder}?.let{v->
+                v.translationX=startX-v.left-v.width/2f;v.translationY=startY-v.top-v.height/2f
+                v.animate().translationX(0f).translationY(0f).setDuration(220).setInterpolator(DecelerateInterpolator()).start()
+            }}
+            return
+        }
+        // A detached board can lack measured geometry during restore; use a
+        // deterministic displacement instead of inventing an unrelated spot.
+        val x=if(player.x.isFinite())player.x else .5f
+        val y=if(player.y.isFinite())player.y else .5f
+        reminder.x=GrimoireData.clamp(x+if(x>.5f)-.22f else .22f);reminder.y=y
+        reminder.inGutter=false;player.reminders.remove(reminder);data.orphan.add(reminder);data.save();reload()
     }
 
     private fun makeSeatLabel(p:GrimoireData.Player,seat:Int):TextView {
@@ -253,7 +404,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             val p=data.players[i];val v=nodes[i]
             if(!p.x.isFinite()){p.x=GrimoireData.clamp((v.left+v.width/2f)/w);p.y=GrimoireData.clamp((v.top+v.height/2f)/h)}
         }
-        for(ch in reminderNodes)if(!ch.reminder.x.isFinite()){
+        for(ch in reminderNodes)if(!ch.reminder.x.isFinite()&&ch.visibility==VISIBLE&&!(ch.owner<0&&ch.reminder.inGutter&&gutter.enabled)){
             ch.reminder.x=GrimoireData.clamp((ch.left+ch.width/2f)/w)
             ch.reminder.y=GrimoireData.clamp((ch.top+ch.height/2f)/h)
         }
@@ -263,9 +414,14 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         val edge=size/2f+goldClearance()
         return if(edge*2>=extent)extent*.5f else max(edge,min(extent-edge,c))
     }
-    private fun fitDrag(v:View,dx:Float,dy:Float){
-        v.translationX=fitCenter(v.left+v.width/2f+dx,width,v.width)-(v.left+v.width/2f)
-        v.translationY=fitCenter(v.top+v.height/2f+dy,height,v.height)-(v.top+v.height/2f)
+    private fun playCenter(x:Float,y:Float,w:Int,h:Int):FloatArray{
+        val box=gutter.play
+        return floatArrayOf(box.left+fitCenter(x-box.left,box.width().toInt(),w),box.top+fitCenter(y-box.top,box.height().toInt(),h))
+    }
+    private fun fitDrag(v:View,dx:Float,dy:Float,full:Boolean=false){
+        val x=v.left+v.width/2f;val y=v.top+v.height/2f
+        val center=if(full)floatArrayOf(fitCenter(x+dx,width,v.width),fitCenter(y+dy,height,v.height))else playCenter(x+dx,y+dy,v.width,v.height)
+        v.translationX=center[0]-x;v.translationY=center[1]-y
     }
     private fun resetDrag(v:View){
         v.animate().cancel();v.translationX=0f;v.translationY=0f
@@ -338,8 +494,8 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     private fun reminderX(v:View)=v.left+v.width/2f+v.translationX
     private fun reminderY(v:View)=v.top+v.height/2f+v.translationY
     private fun positionDraggedReminder(c:Chip,v:View,dx:Float,dy:Float){
-        fitDrag(v,dx,dy);hoverRadius=attachmentRadius(c)
-        hoverParent=attachmentTarget(c,reminderX(v),reminderY(v));invalidate()
+        fitDrag(v,dx,dy,true);hoverRadius=attachmentRadius(c)
+        hoverParent=if(gutter.contains(reminderX(v),reminderY(v))) -1 else attachmentTarget(c,reminderX(v),reminderY(v));invalidate()
     }
     private fun clearAttachmentHover(){hoverParent=-1;hoverRadius=0f;invalidate()}
     private fun attachmentFeedback(rem:GrimoireData.Reminder,dest:Int,radius:Float){
@@ -372,14 +528,22 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         override fun drop(v:View,dx:Float,dy:Float){
             positionDraggedReminder(c,v,dx,dy)
             val dest=hoverParent;val radius=hoverRadius;val dropX=reminderX(v);val dropY=reminderY(v)
+            val stored=gutter.contains(dropX,dropY)
             clearAttachmentHover();data.checkpoint();persistCenters();val rem=c.reminder
-            rem.x=GrimoireData.clamp(dropX/max(1,width));rem.y=GrimoireData.clamp(dropY/max(1,height))
+            val center=if(stored)floatArrayOf(dropX,dropY) else playCenter(dropX,dropY,v.width,v.height)
+            rem.x=GrimoireData.clamp(center[0]/max(1,width));rem.y=GrimoireData.clamp(center[1]/max(1,height));rem.inGutter=stored
             if(dest!=c.owner){
                 val from=if(c.owner<0)data.orphan else data.players[c.owner].reminders
                 val to=if(dest<0)data.orphan else data.players[dest].reminders
                 from.remove(rem);to.add(rem)
             }
-            data.save();reload()
+            data.save()
+            if(stored)gutterPage=max(0,(data.orphan.count{it.inGutter}-1)/max(1,gutterCapacity))
+            reload()
+            if(stored&&!data.reduceMotion)post{reminderNodes.firstOrNull{it.reminder===rem&&it.visibility==VISIBLE}?.let{chip->
+                chip.translationX=dropX-chip.left-chip.width/2f;chip.translationY=dropY-chip.top-chip.height/2f
+                chip.elevation=dp(8f).toFloat();chip.animate().translationX(0f).translationY(0f).setDuration(220).setInterpolator(DecelerateInterpolator()).withEndAction{chip.elevation=0f}.start()
+            }}
             if(dest>=0){attachmentFeedback(rem,dest,radius);if(dest!=c.owner)burstForPlayer(dest)}
             host.haptic()
         }
@@ -403,6 +567,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         if(e.actionMasked==MotionEvent.ACTION_DOWN){
             val x=e.x;val y=e.y;var closest:Chip?=null;var best=Float.MAX_VALUE
             for(ch in reminderNodes){
+                if(ch.visibility!=VISIBLE)continue
                 val distance=Math.hypot((x-(ch.left+ch.width/2f)).toDouble(),(y-(ch.top+ch.height/2f)).toDouble()).toFloat()
                 val radius=ch.boardVisualSize*.44f
                 if(distance<=radius&&distance<best){best=distance;closest=ch}
@@ -415,7 +580,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         val cx=candidate.left+candidate.width/2f;val cy=candidate.top+candidate.height/2f
         val distance=Math.hypot((x-cx).toDouble(),(y-cy).toDouble()).toFloat()
         if(distance<=candidate.boardVisualSize*.44f)return true
-        for(ch in reminderNodes)if(ch!==candidate){
+        for(ch in reminderNodes)if(ch!==candidate&&ch.visibility==VISIBLE){
             val other=Math.hypot((x-(ch.left+ch.width/2f)).toDouble(),(y-(ch.top+ch.height/2f)).toDouble()).toFloat()
             if(other<=ch.boardVisualSize*.44f||other<distance&&x>=ch.left&&x<=ch.right&&y>=ch.top&&y<=ch.bottom)return false
         }
@@ -432,8 +597,10 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         setMeasuredDimension(w,h)
         val host=context as? MainActivity
         val auto=host?.uiPersonalization?.automaticTokenScale()?:false
+        gutter=ReminderGutterLayout.resolve(w,h,density,gutterPrefs?.reminderGutterMode()?:"off",gutterPrefs?.reminderGutterSide()?:"auto",gutterPrefs?.reminderGutterOpen()==true)
+        val playW=max(1,gutter.play.width().toInt());val playH=max(1,gutter.play.height().toInt())
         val oldSuggested=table.suggestedPercent();val oldEffective=table.effectivePercent()
-        table.measureBoardCustomized(w,h,goldClearance(),density,nodes.size,data.arrangeMode,data.tokenSize,data.showNames,auto,
+        table.measureBoardCustomized(playW,playH,goldClearance(),density,nodes.size,data.arrangeMode,data.tokenSize,data.showNames,auto,
             data.arrangeFirst,data.arrangeStretchX,data.arrangeStretchY,data.arrangeSpacing)
         if(auto&&nodes.isNotEmpty())data.tokenSize=table.effectivePercent()
         if(oldSuggested!=table.suggestedPercent()||oldEffective!=table.effectivePercent()){
@@ -442,7 +609,10 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         }
         val size=table.face();currentTokenSize=size
         for(i in nodes.indices){
-            val player=data.players[i];table.pin(i,player.x,player.y)
+            val player=data.players[i]
+            val px=if(player.x.isFinite())GrimoireData.clamp((player.x*w-gutter.play.left)/playW) else Float.NaN
+            val py=if(player.y.isFinite())GrimoireData.clamp((player.y*h-gutter.play.top)/playH) else Float.NaN
+            table.pin(i,px,py)
             val node=nodes[i];val params=node.getChildAt(0).layoutParams
             params.width=size;params.height=size
             node.measure(MeasureSpec.makeMeasureSpec(table.seatWidth(),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(table.seatHeight(),MeasureSpec.EXACTLY))
@@ -451,16 +621,24 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             val z=max(dp(44f),min(dp(70f),size))
             support.measure(MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY))
         }
+        val stored=reminderNodes.filter{it.owner<0&&it.reminder.inGutter}
+        val visual=max(1,Math.round(size*(.89f/.88f)*(25.5f/44.5f)))
+        gutterChipSize=if(gutter.enabled&&gutter.open)max(1,min(max(dp(48f),visual),min(gutter.cross(),gutter.length()).toInt()))else 1
+        gutterCapacity=gutter.capacity(gutterChipSize,dp(4f))
+        gutterPage=gutterPage.coerceIn(0,max(0,(stored.size-1)/gutterCapacity))
         for(ch in reminderNodes){
             // Physical diameter ratio: 25.5 mm / 44.5 mm at every zoom.
-            val visual=max(1,Math.round(size*(.89f/.88f)*(25.5f/44.5f)))
-            val z=min(max(1,min(w,h)-dp(8f)),max(dp(48f),visual))
+            val inStrip=gutter.enabled&&ch.owner<0&&ch.reminder.inGutter
+            val inPage=inStrip&&gutter.open&&stored.indexOf(ch) in gutterPage*gutterCapacity until (gutterPage+1)*gutterCapacity
+            ch.visibility=if(inStrip&&!inPage)GONE else VISIBLE
+            val z=if(inStrip)gutterChipSize else min(max(1,min(playW,playH)-dp(8f)),max(dp(48f),visual))
             ch.boardVisualSize=min(z,visual);ch.measure(MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(z,MeasureSpec.EXACTLY))
         }
+        refreshGutterControls(stored.size)
     }
     override fun onLayout(changed:Boolean,l:Int,t:Int,r:Int,b:Int){
         for(i in nodes.indices){
-            val v=nodes[i];val x=table.x(i).toInt()-v.measuredWidth/2;val y=table.y(i).toInt()-v.measuredHeight/2
+            val v=nodes[i];val x=(table.x(i)+gutter.play.left).toInt()-v.measuredWidth/2;val y=(table.y(i)+gutter.play.top).toInt()-v.measuredHeight/2
             v.layout(x,y,x+v.measuredWidth,y+v.measuredHeight)
         }
         for(i in supports.indices){
@@ -469,8 +647,16 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             val y=pos?.get(1)?.times(height)?: (height/2f+(i/4)*(z+dp(4f)))
             layoutCentered(v,z,x,y)
         }
+        var gutterIndex=0
         for(ch in reminderNodes){
             val z=ch.measuredWidth;val x:Float;val y:Float
+            if(gutter.enabled&&ch.owner<0&&ch.reminder.inGutter){
+                val index=gutterIndex++
+                if(ch.visibility!=VISIBLE)continue
+                val center=gutter.itemCenter(index-gutterPage*gutterCapacity,z,dp(4f))
+                ch.layout((center[0]-z/2f).toInt(),(center[1]-z/2f).toInt(),(center[0]+z/2f).toInt(),(center[1]+z/2f).toInt())
+                continue
+            }
             if(ch.reminder.x.isFinite()&&ch.reminder.y.isFinite()){
                 x=ch.reminder.x*width;y=ch.reminder.y*height
             } else if(ch.owner>=0){
@@ -481,9 +667,18 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             }
             layoutCentered(ch,z,x,y)
         }
+        layoutGutterControls()
+        if(gutterStart.isNotEmpty()){
+            for((view,old) in gutterStart){
+                if(view.parent===this&&view.visibility==VISIBLE){
+                    view.translationX=old[0]-view.left;view.translationY=old[1]-view.top
+                    view.animate().translationX(0f).translationY(0f).setDuration(200).setInterpolator(DecelerateInterpolator()).start()
+                }
+            };gutterStart.clear()
+        }
     }
     private fun layoutCentered(view:View,size:Int,x:Float,y:Float){
-        val left=(fitCenter(x,width,size)-size/2f).toInt();val top=(fitCenter(y,height,size)-size/2f).toInt()
+        val center=playCenter(x,y,size,size);val left=(center[0]-size/2f).toInt();val top=(center[1]-size/2f).toInt()
         view.layout(left,top,left+size,top+size)
     }
     override fun onDraw(c:Canvas){
@@ -501,6 +696,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             paint.color=if(light)0x1cd8caba else 0x241c0f2a;c.drawRoundRect(gold,radius,radius,paint)
         }
         if(!midnight)(context as? MainActivity)?.textureRound(c,gold,radius,if(light)0xffeee8da.toInt() else 0xff201727.toInt())
+        drawGutter(c)
         c.restoreToCount(saved);drawOutline(c,paint,gold,radius,density,MainActivity.GOLD)
         if(settledParent>=0)drawAttachmentHalo(c,settledParent,settledRadius,settlementPulse*.8f)
         if(hoverParent>=0)drawAttachmentHalo(c,hoverParent,hoverRadius,1f)
@@ -542,7 +738,6 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         c:Context,private val data:GrimoireData,private val role:GrimoireData.Role?,
         private val alignment:String,private val dead:Boolean,private val ghost:Boolean,private val seat:Int
     ):View(c){
-        private var boardActualRole:GrimoireData.Role?=null
         private var firstRanks:Map<String,Int>?=null
         private var otherRanks:Map<String,Int>?=null
         internal fun setNightRanks(first:Map<String,Int>,other:Map<String,Int>){firstRanks=first;otherRanks=other}
@@ -563,23 +758,8 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             contentDescription=role?.name?:"Unassigned token"
             importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        /** Private dual-role marker belongs only on the Storyteller board. */
-        internal fun setBoardActualRole(actual:GrimoireData.Role?){
-            boardActualRole=if(actual!=null&&role!=null&&actual.id!=role.id)actual else null
-            RoleArtwork.watch(this,data,boardActualRole);invalidate()
-        }
-        fun hasPrivateDualRole()=boardActualRole!=null
-        private fun drawBoardRolePair(c:Canvas,x:Float,y:Float,r:Float){
-            val a=r*.49f;val cy=y-r*.06f;val dx=r*.34f;val dy=r*.20f
-            val size=max(1,Math.ceil((a*2).toDouble()).toInt())
-            val actual=data.roleArtAt(boardActualRole,alignment,size);val shown=data.roleArtAt(role,alignment,size)
-            p.shader=null;p.style=Paint.Style.STROKE;p.color=0x73584731;p.strokeWidth=max(.6f,r*.022f)
-            c.drawLine(x+r*.15f,cy-r*.27f,x-r*.15f,cy+r*.27f,p);p.style=Paint.Style.FILL;p.alpha=255
-            if(data.grayscaleIcons)p.colorFilter=MONO
-            actual?.let{c.drawBitmap(it,null,RectF(x-dx-a,cy-dy-a,x-dx+a,cy-dy+a),p)}
-            shown?.let{c.drawBitmap(it,null,RectF(x+dx-a,cy+dy-a,x+dx+a,cy+dy+a),p)}
-            p.colorFilter=null
-        }
+        /** Kept for renderer parity callers; the board always shows the perceived face. */
+        fun hasPrivateDualRole()=false
         fun setAbilityExpanded(expanded:Boolean){
             abilityMotion?.cancel();val target=if(expanded)1f else 0f
             contentDescription=if(role==null)"Unassigned token" else role.name+(if(expanded)", "+role.ability else "")
@@ -665,8 +845,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
                 if(role.first.isNotEmpty())skinLeaf(c,"first","token/left-1.webp",x,y,r)
             }
             val artExpansion=min(1f,abilityExpansion/.70f);val ar=r*(.90f-.55f*artExpansion);val ay=y-r*.57f*artExpansion
-            if(boardActualRole!=null)drawBoardRolePair(c,x,y,r)
-            else data.roleArtAt(role,alignment,Math.ceil((ar*2).toDouble()).toInt())?.let{art->
+            data.roleArtAt(role,alignment,Math.ceil((ar*2).toDouble()).toInt())?.let{art->
                 if(data.grayscaleIcons)p.colorFilter=MONO
                 c.drawBitmap(art,null,RectF(x-ar,ay-ar,x+ar,ay+ar),p);p.colorFilter=null
             }
@@ -678,11 +857,11 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
             c.restore();drawPhysicalShroud(c,x,y,r)
             if(seat!=0){
                 if(dead)drawGhostVoteBadge(c,x,y,r,d)
-                if(role!=null&&data.showFirst&&role.first.isNotEmpty())badge(c,x-r*.78f,y-r*.74f,rank(role.id,true),0xff2868b3.toInt(),d)
-                if(role!=null&&data.showOther&&role.other.isNotEmpty())badge(c,x+r*.78f,y-r*.74f,rank(role.id,false),0xffbf3747.toInt(),d)
+                if(!dead&&role!=null&&data.showFirst&&role.first.isNotEmpty())badge(c,x-r*.78f,y-r*.74f,rank(role.id,true),0xff2868b3.toInt(),d)
+                if(!dead&&role!=null&&data.showOther&&role.other.isNotEmpty())badge(c,x+r*.78f,y-r*.74f,rank(role.id,false),0xffbf3747.toInt(),d)
                 if(seat>0){
                     p.color=0xff1b0f29.toInt();c.drawCircle(x-r*.72f,y+r*.73f,max(5f,d*.12f),p)
-                    p.color=0xffe5c17b.toInt();p.textSize=max(8f,d*.13f);p.typeface=Typeface.DEFAULT_BOLD;p.textAlign=Paint.Align.CENTER
+                    p.color=0xffe5c17b.toInt();p.textSize=max(8f,d*.13f);p.typeface=AppTypography.bold(context,data.bodyFont);p.textAlign=Paint.Align.CENTER
                     c.drawText(seat.toString(),x-r*.72f,y+r*.73f-(p.ascent()+p.descent())/2,p);p.textAlign=Paint.Align.LEFT
                 }
             }
@@ -716,7 +895,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         private fun badge(c:Canvas,x:Float,y:Float,number:Int,color:Int,size:Float){
             if(number<1)return
             val rad=max(6f,size*.125f);p.colorFilter=null;p.color=color;c.drawCircle(x,y,rad,p)
-            p.color=Color.WHITE;p.textSize=max(8f,size*.14f);p.typeface=Typeface.DEFAULT_BOLD;p.textAlign=Paint.Align.CENTER
+            p.color=Color.WHITE;p.textSize=max(8f,size*.14f);p.typeface=AppTypography.bold(context,data.bodyFont);p.textAlign=Paint.Align.CENTER
             c.drawText(number.toString(),x,y-(p.ascent()+p.descent())/2,p);p.textAlign=Paint.Align.LEFT
         }
     }

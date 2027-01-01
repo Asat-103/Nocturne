@@ -16,7 +16,7 @@ import java.util.function.BooleanSupplier
 
 /** One native character-picker page for normal and Town setup; unchanged bag commands and contextual actions. */
 internal object SetupCharacterPage {
-    private fun linked(h:MainActivity)=h.townsUi?.linked()==true
+    private fun linked(h:MainActivity)=h.townUi?.linked()==true
     @JvmStatic fun count(h:MainActivity,value:Int){
         if(linked(h))return
         h.data.count=value.coerceIn(5,h.data.maxSetupPlayers())
@@ -118,7 +118,7 @@ internal object SetupCharacterPage {
         val warnings=h.vertical();h.setupWarnings=warnings
         val searchRow=h.row();val search=h.edit("Characters",h.filter);searchRow.addView(search,LinearLayout.LayoutParams(0,h.setupTouch(48),1f))
         searchRow.addView(NativePicker.viewButton(h){
-            val y=h.roleScroll?.scrollY?:0;rows(h);h.roleScroll?.post{h.roleScroll?.scrollTo(0,y)};NativePicker.animate(h,h.roleRows)
+            val y=h.roleScroll?.scrollY?:0;rows(h);h.roleScroll?.post{h.roleScroll?.scrollTo(0,y)};h.roleRows?.let{NativePicker.animate(h,it)}
         },LinearLayout.LayoutParams(h.dp(if(short)85f else 144f),h.setupTouch(48)).apply{leftMargin=h.dp(8f)})
         h.watch(search){v->h.filter=v;rows(h)}
         if(short){
@@ -135,7 +135,7 @@ internal object SetupCharacterPage {
         }
         if(!wide)h.setupAction(all,searchRow,48,3)
         val controls=h.row();controls.addView(duplicates(h),LinearLayout.LayoutParams(0,h.setupTouch(48),1f));if(!short)h.setupAction(details,controls,48,4)
-        h.roleRows=h.vertical().apply{if(wide)tag="setup-split-picker"};h.add(all,h.roleRows,-1,-2,0);h.roleScroll=h.scroll(all)
+        val roleRows=h.vertical().apply{if(wide)tag="setup-split-picker"};h.roleRows=roleRows;h.add(all,roleRows,-1,-2,0);h.roleScroll=h.scroll(all)
         if(wide){
             val workspace=h.row()
             val splitScroll=h.scroll(details);splitScroll.isFillViewport=false
@@ -215,6 +215,7 @@ internal object SetupCharacterPage {
         };h.refreshBag()
     }
     @JvmStatic fun compactRows(h:MainActivity,roles:List<GrimoireData.Role>){
+        val parent=h.roleRows?:return
         val viewer=NativePicker.viewer(h);val columns=if(viewer.mode==CharacterViewer.SINGLE)1 else 2;viewer.mode=CharacterViewer.SINGLE
         val target=h.touchSize()+h.dp(4f)
         for(i in roles.indices step columns){
@@ -230,7 +231,7 @@ internal object SetupCharacterPage {
                 tile.view.setOnLongClickListener{v->v.startDragAndDrop(ClipData.newPlainText("Role",r.id),View.DragShadowBuilder(tile.art),r.id,0);h.haptic();true}
                 rr.addView(tile.view,LinearLayout.LayoutParams(0,target,1f).apply{if(j>0)leftMargin=h.dp(4f)})
             }
-            h.add(h.roleRows,rr,-1,-2,3)
+            h.add(parent,rr,-1,-2,3)
         }
     }
 }

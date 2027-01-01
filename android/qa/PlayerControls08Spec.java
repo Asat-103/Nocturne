@@ -98,6 +98,7 @@ public class PlayerControls08Spec {
         Assert.assertNotEquals(MainActivity.GOLD,((TextView)archive.getChildAt(1)).getCurrentTextColor());
         Assert.assertEquals(MainActivity.SURFACE,((GradientDrawable)archive.getBackground()).getColor().getDefaultColor());
         Assert.assertEquals(MainActivity.RED,((TextView)end.getChildAt(1)).getCurrentTextColor());
+        View disclosure=tools.findViewWithTag("grim-more-arrangement-disclosure");Assert.assertNotNull(disclosure);if(!disclosure.isSelected())tap(disclosure);tools=page(a,true);
         View small=tools.findViewWithTag("grim-token-size-smaller"),large=tools.findViewWithTag("grim-token-size-larger"),slider=tools.findViewWithTag("grim-token-scale");
         Assert.assertNotNull(small);Assert.assertNotNull(large);Assert.assertNotNull(slider);
         Assert.assertTrue(small.getMeasuredWidth()<large.getMeasuredWidth());Assert.assertEquals(0,((ViewGroup)slider.getParent()).indexOfChild(small));Assert.assertEquals(2,((ViewGroup)slider.getParent()).indexOfChild(large));

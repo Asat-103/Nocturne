@@ -10,7 +10,7 @@ import kotlin.math.abs
 /** Resize the tabletop/reference split, retaining the mounted board, tokens
  * and active panel. Physical hinges remain fixed. Tapping also moves to a
  * reading-focused height for keyboard or accessibility users. */
-class GrimPaneDivider(
+internal class GrimPaneDivider(
     private val host:MainActivity,
     private val upper:View,
     private val lower:View,

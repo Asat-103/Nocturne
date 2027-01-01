@@ -15,11 +15,11 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 /** Shared resume card, including the reversible swipe affordance. */
-object HomeResumeCard {
+internal object HomeResumeCard {
     @JvmStatic fun create(h:MainActivity):View = with(h){
         val card=FrameLayout(h).apply{clipChildren=true;background=h.bg(MainActivity.RED,0,16f);clipToOutline=true}
         val delete=pill("Delete",false){
-            if(townsUi!=null&&townsUi.linked())townsUi.endLinkedGame()
+            val town=townUi;if(town?.linked()==true)town.endLinkedGame()
             else confirm("End this game without saving? Current game state will be cleared. Existing saved games will remain."){finishEndGame(false)}
         }
         delete.setTextColor(-1);delete.setBackgroundColor(Color.TRANSPARENT);delete.setPadding(h.dp(6f),0,h.dp(10f),0)

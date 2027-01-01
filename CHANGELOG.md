@@ -4,6 +4,15 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 19: Storyteller controls
+
+- All handwritten Android production code is now Kotlin, including the main Activity and Town transport contracts.
+- Pull tabs stack in opening order; notes have explicit save and cancel controls. The shown role appears on the token, with an identity reminder for the actual role.
+- Night Order keeps its controls visible, supports compact views and visibility preferences, and excludes shrouded players from board numbering.
+- Add gestures respect system double-tap timing with an optional override. The arrangement editor and token scale preview are smoother; an optional reminder gutter keeps loose tokens within reach.
+- Draw layout adapts to the keyboard, bluffs can include in-play roles, and the Storyteller can arrange seats before a simultaneous Town draw. Town replaces Towns throughout the app.
+- A skippable, replayable animated app tour explains interaction gestures.
+
 ## 9.0.0 Alpha 18: Kotlin migration
 
 - Native production source passes 95% Kotlin by bytes, including after generated logo data is excluded. No duplicate Java implementations are retained.

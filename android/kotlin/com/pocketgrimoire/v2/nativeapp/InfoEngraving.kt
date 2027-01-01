@@ -10,7 +10,7 @@ import kotlin.math.min
 
 /** Historical print impressions and letterpress-inspired symbols, shaded by the
  * card ink rather than the artwork. Source rights: historical-ink/SOURCES.txt. */
-object InfoEngraving {
+internal object InfoEngraving {
     private const val INK=0xffeed9ae.toInt()
     data class Choice(val id:String,val label:String)
     // Curated transparent historical plates only. Retired designs remain valid

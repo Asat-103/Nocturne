@@ -17,6 +17,12 @@ import java.util.Locale
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
 
 /** Native selected Homebrew reference. Public read only, source-aware save, bounded image page. */
 internal class HomebrewArticleUi(@JvmField val ui:CharactersUi,@JvmField val loader:Loader){

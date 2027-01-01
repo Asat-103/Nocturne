@@ -22,7 +22,7 @@ public class TownsAdaptiveAlpha15Spec {
   Context c=RuntimeEnvironment.getApplication();
   for(String k:new String[]{"pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","towns-grim-link","towns-friend-connection"})c.getSharedPreferences(k,0).edit().clear().commit();
   new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
-  MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.uiScale=scale;a.data.reduceMotion=true;a.currentHomeTab=TownsUi.TAB;a.showHome();idle();return a;
+  MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.uiScale=scale;a.data.reduceMotion=true;a.currentHomeTab=TownUi.TAB;a.showHome();idle();return a;
  }
  private void idle(){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250));}
  private View layout(MainActivity a){
@@ -40,6 +40,7 @@ public class TownsAdaptiveAlpha15Spec {
  }
  private void landing(MainActivity a,View root,String name)throws Exception{
   for(String s:new String[]{"Start town","Start using hotspot"}){View control=desc(root,s);Assert.assertNotNull(s,control);Assert.assertTrue(s,control.getHeight()>=a.touchSize());}
+  View engraving=root.findViewWithTag("town-engraving");Assert.assertNotNull(engraving);Assert.assertTrue("Engraving uses a meaningful visual area",engraving.getHeight()>=a.dp(125));
   Bitmap art=a.data.image("historical-ink/town.webp");Assert.assertNotNull(art);Assert.assertTrue(art.hasAlpha());Assert.assertTrue(art.getWidth()>art.getHeight());
   snap(root,name);
  }
@@ -47,7 +48,7 @@ public class TownsAdaptiveAlpha15Spec {
   MainActivity a=launch(85);View root=layout(a);landing(a,root,"alpha15-towns-tablet");
   TownGameDrawControllerSpec.FakeClient f=new TownGameDrawControllerSpec.FakeClient(){@Override public UUID peerId(){return TownGameDrawControllerSpec.ST;}};
   f.stage=com.nocturne.towns.TownProtocol.Stage.PLAYING;
-  TownsUi c=a.townsUi;c.client=f;c.townId=TownGameDrawControllerSpec.T;c.selectedGame=TownGameDrawControllerSpec.G;c.showSquare();layout(a);
+  TownUi c=a.townUi;c.client=f;c.townId=TownGameDrawControllerSpec.T;c.selectedGame=TownGameDrawControllerSpec.G;c.showSquare();layout(a);
   View action=root.findViewWithTag("town-stage-actions"),seats=root.findViewWithTag("town-participants");
   Assert.assertNotNull(action);Assert.assertNotNull(seats);
   Assert.assertSame(action.getParent(),seats.getParent());

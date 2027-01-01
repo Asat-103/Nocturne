@@ -345,8 +345,9 @@ internal object ScriptExportController {
         data.covered = true
         data.save()
         host.resetRoot("private")
-        host.root.setBackgroundColor(MainActivity.BG)
-        renderQrPage(host, host.root, image, plan.metadata, plan.ids.size, Runnable(host::returnToGrimoire), false)
+        val privateRoot=host.root ?: return
+        privateRoot.setBackgroundColor(MainActivity.BG)
+        renderQrPage(host, privateRoot, image, plan.metadata, plan.ids.size, Runnable(host::returnToGrimoire), false)
     }
 
     private fun renderQrPage(host: MainActivity, frame: FrameLayout, qr: ImageView, metadata: JSONObject, count: Int, done: Runnable, fromSetup: Boolean) {

@@ -1,3 +1,5 @@
+@file:Suppress("EXPOSED_PARAMETER_TYPE")
+
 package com.pocketgrimoire.v2.nativeapp
 
 import android.content.ClipData

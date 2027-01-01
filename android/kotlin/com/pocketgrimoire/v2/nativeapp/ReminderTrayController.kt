@@ -11,6 +11,13 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.function.Consumer
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RAISED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.ON_ACCENT
 
 /** One native reminder tray with current-game groups, recents, search and custom entry. */
 internal class ReminderTrayController(private val h:MainActivity) {
@@ -60,8 +67,9 @@ internal class ReminderTrayController(private val h:MainActivity) {
             val place=Consumer<GrimoireData.Reminder>{preview->
                 data.checkpoint()
                 val actual=GrimoireData.Reminder(preview.text,preview.roleId,preview.color)
+                actual.inGutter=index<0&&uiPersonalization.reminderGutterMode()!="off"&&uiPersonalization.reminderGutterOpen()
                 target.add(actual);ReminderCatalog.remember(data,preview);data.save()
-                board?.let{it.reload();if(index>=0)it.burstForPlayer(index)}
+                board?.let{it.reload();if(actual.inGutter)it.goToLatestGutterPage();if(index>=0)it.burstForPlayer(index)}
                 updateCount.run();changed?.run();renderRecent.run()
                 toast("Reminder added · "+preview.text);haptic()
             }

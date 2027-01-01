@@ -25,7 +25,7 @@ public class GrimMore15Spec {
   return null;
  }
  @Before public void begin(){
-  for(String pref:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization"))RuntimeEnvironment.getApplication().getSharedPreferences(pref,0).edit().clear().commit();
+  for(String pref:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","nocturne_interactions"))RuntimeEnvironment.getApplication().getSharedPreferences(pref,0).edit().clear().commit();
   RuntimeEnvironment.getApplication().getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
   a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;a.data.resetGame();
   for(String role:List.of("chef","imp","empath","washerwoman","monk","spy","mayor"))a.data.players.add(new GrimoireData.Player("Guest "+(a.data.players.size()+1),role,role,false));
@@ -57,7 +57,7 @@ public class GrimMore15Spec {
   for(int pass=0;pass<3;pass++){
    View more=exact(a.root,"More");Assert.assertNotNull("More tab",more);Assert.assertTrue(more.performClick());layout();
    Assert.assertTrue(a.hasActiveSheet());Assert.assertNotNull(label(a.sheetBody,"Customize More panel"));android.os.Bundle saved=new android.os.Bundle();a.captureGrimWorkspaceState(saved);Assert.assertEquals("More",saved.getString("nocturne-grim-pane"));
-   if(pass==1){SeekBar scale=(SeekBar)a.sheetBody.findViewWithTag("grim-token-scale");Assert.assertNotNull(scale);Shadows.shadowOf(scale).getOnSeekBarChangeListener().onStartTrackingTouch(scale);}
+   if(pass==1){View disclosure=exact(a.root,"Expand Arrange & display");Assert.assertNotNull(disclosure);disclosure.performClick();layout();SeekBar scale=(SeekBar)a.sheetBody.findViewWithTag("grim-token-scale");Assert.assertNotNull(scale);Shadows.shadowOf(scale).getOnSeekBarChangeListener().onStartTrackingTouch(scale);}
    View close=exact(a.root,"Hide Grimoire tools");if(close==null)close=exact(a.root,"Close Grimoire tools");Assert.assertNotNull("Close More X",close);Assert.assertTrue(close.performClick());layout();
    Assert.assertFalse("X closes the sheet",a.hasActiveSheet());Assert.assertFalse("Closing More must not finish the Activity",a.isFinishing());
    more=exact(a.root,"More");Assert.assertNotNull(more);Assert.assertTrue(more.performClick());layout();
@@ -72,6 +72,7 @@ public class GrimMore15Spec {
  @Test @Config(qualifiers="w411dp-h891dp-port-mdpi") public void phoneCloseMoreBothWays(){closeRoundTrips();}
  @Test @Config(qualifiers="w411dp-h891dp-port-mdpi") public void arrangementGesturesDoNotFinishActivity(){
   exact(a.root,"More").performClick();layout();
+  View disclosure=exact(a.root,"Expand Arrange & display");Assert.assertNotNull(disclosure);disclosure.performClick();layout();
   View expand=exact(a.root,"Expand arrangement editor");Assert.assertNotNull(expand);expand.performClick();layout();
   View reset=exact(a.root,"Reset");Assert.assertNotNull(reset);reset.performClick();layout();Assert.assertFalse("Reset must not finish Activity",a.isFinishing());
   View spacing=exact(a.root,"Seat spacing, 70 to 100 percent");Assert.assertTrue(spacing instanceof SeekBar);

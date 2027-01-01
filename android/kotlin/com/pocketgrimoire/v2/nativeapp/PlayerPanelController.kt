@@ -15,27 +15,28 @@ import android.widget.*
 import java.util.Locale
 import java.util.function.Consumer
 import java.util.function.IntConsumer
-import com.pocketgrimoire.v2.nativeapp.MainActivity.GOLD
-import com.pocketgrimoire.v2.nativeapp.MainActivity.TEXT
-import com.pocketgrimoire.v2.nativeapp.MainActivity.SURFACE
-import com.pocketgrimoire.v2.nativeapp.MainActivity.RAISED
-import com.pocketgrimoire.v2.nativeapp.MainActivity.LINE
-import com.pocketgrimoire.v2.nativeapp.MainActivity.ON_ACCENT
-import com.pocketgrimoire.v2.nativeapp.MainActivity.MUTED
-import com.pocketgrimoire.v2.nativeapp.MainActivity.RED
-import com.pocketgrimoire.v2.nativeapp.MainActivity.BLUE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RAISED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.ON_ACCENT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.BLUE
 
 /**
  * Actual player management and individualized control layout.
  * Activity's generic sheet stack retains/parks previews via narrow bindings;
  * player UI, actions, mutations, animation and row ownership live here.
  */
-class PlayerPanelController(private val h:MainActivity){
+internal class PlayerPanelController(private val h:MainActivity){
     fun openPlayers()=with(h){
         openBottom("Players • clockwise",700,Consumer{l->
             val list=vertical()
             for((index,p) in data.players.withIndex()){
-                val item=seatRoleRow(data.displayRole(p),"${index+1}. "+p.name.ifEmpty{"Player ${index+1}"}+(if(p.dead)" • Dead" else ""),Runnable{open(index)})
+                val role=data.displayRole(p);val label="${index+1}. "+p.name.ifEmpty{"Player ${index+1}"}+(if(p.dead)" • Dead" else "")
+                val item=if(role!=null)seatRoleRow(role,label,Runnable{open(index)}) else pill(label,false,Runnable{open(index)})
                 add(list,item,-1,60,5)
             }
             l.addView(scroll(list),LinearLayout.LayoutParams(-1,0,1f));add(l,pill("Add player / Traveller",true,Runnable{addPlayerMenu()}),-1,48,0)
@@ -81,7 +82,7 @@ class PlayerPanelController(private val h:MainActivity){
         }
         val peek=ScalePanelPeek(h,scale)
         scale.setOnTouchListener{_,event-> when(event.actionMasked){MotionEvent.ACTION_DOWN->peek.begin();MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->peek.finish()};false}
-        scale.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{override fun onViewAttachedToWindow(v:View){};override fun onViewDetachedFromWindow(v:View){peek.finish()}})
+        scale.addOnAttachStateChangeListener(object:View.OnAttachStateChangeListener{override fun onViewAttachedToWindow(v:View){};override fun onViewDetachedFromWindow(v:View){peek.finish(immediate=true)}})
         scale.setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{
             override fun onStartTrackingTouch(b:SeekBar){peek.begin();if(uiPersonalization.automaticTokenScale()){uiPersonalization.setAutomaticTokenScale(false);syncScale.run()}}
             override fun onProgressChanged(b:SeekBar,n:Int,u:Boolean){
@@ -111,33 +112,76 @@ class PlayerPanelController(private val h:MainActivity){
         add(arrange,displayToggles(arrayOf("First night numbers","Other night numbers"),intArrayOf(2,3)),-1,48,0)
         arrange
     }
-    /** Only the arrangement sheet owning this slider is faded; on a modal
-     * release the window's normal dim amount is restored even on cancellation. */
+    /** Fade the owning panel's surfaces and every branch except the active
+     * slider. Fading an ancestor's alpha would dim the slider too. Preserve
+     * exact drawable and view alpha values on release, cancel or detach. */
     private class ScalePanelPeek(private val h:MainActivity,private val scale:View){
+        private val views=LinkedHashMap<View,Float>()
+        private val backgrounds=LinkedHashMap<android.graphics.drawable.Drawable,Int>()
         private var surface:View?=null
         private var window:Window?=null
-        private var originalAlpha=1f
         private var originalDim=0f
-        fun begin(){
-            if(surface!=null)return
-            fun contains(parent:View?):Boolean{
-                if(parent==null)return false
-                var node:View?=scale
-                while(node!=null){if(node===parent)return true;node=node.parent as? View}
-                return false
+        private var fraction=1f
+        private var animation:android.animation.ValueAnimator?=null
+        private var peeking=false
+        private fun animateTo(target:Float,done:()->Unit){
+            val old=animation;animation=null;old?.cancel()
+            if(h.data.reduceMotion || !scale.isAttachedToWindow){paint(target);done();return}
+            val next=android.animation.ValueAnimator.ofFloat(fraction,target).apply{
+                duration=150
+                interpolator=android.view.animation.DecelerateInterpolator()
+                addUpdateListener{paint(it.animatedValue as Float)}
             }
-            val modal=h.sheet?.window?.takeIf{contains(it.decorView)}
-            val dock=h.dockSurface?.takeIf{contains(it)}
-            val target=modal?.decorView?:dock?:return
-            surface=target;window=modal;originalAlpha=target.alpha
-            originalDim=modal?.attributes?.dimAmount?:0f
-            modal?.setDimAmount(0f)
-            target.alpha=.20f
+            animation=next
+            next.addListener(object:android.animation.AnimatorListenerAdapter(){
+                override fun onAnimationEnd(animator:android.animation.Animator){
+                    if(animation===next){animation=null;done()}
+                }
+            })
+            next.start()
         }
-        fun finish(){
-            val target=surface?:return
-            target.alpha=originalAlpha
-            window?.setDimAmount(originalDim)
+        private fun paint(f:Float){
+            fraction=f
+            views.forEach{(v,alpha)->v.alpha=alpha*f}
+            backgrounds.forEach{(d,alpha)->d.alpha=(alpha*f).toInt()}
+        }
+        fun begin(){
+            if(peeking)return
+            if(surface==null){
+                fun contains(parent:View?):Boolean{
+                    if(parent==null)return false
+                    var node:View?=scale
+                    while(node!=null){if(node===parent)return true;node=node.parent as? View}
+                    return false
+                }
+                val modal=h.sheet?.window?.takeIf{contains(it.decorView)}
+                val dock=h.dockSurface?.takeIf{contains(it)}
+                val target=modal?.decorView?:dock?:return
+                surface=target;window=modal;originalDim=modal?.attributes?.dimAmount?:0f
+                var branch:View=scale
+                while(branch!==target){
+                    val parent=branch.parent as? ViewGroup?:break
+                    parent.background?.let{backgrounds.putIfAbsent(it,it.alpha)}
+                    parent.foreground?.let{backgrounds.putIfAbsent(it,it.alpha)}
+                    for(i in 0 until parent.childCount){
+                        val sibling=parent.getChildAt(i)
+                        if(sibling!==branch)views.putIfAbsent(sibling,sibling.alpha)
+                    }
+                    branch=parent
+                }
+            }
+            peeking=true
+            window?.setDimAmount(0f)
+            animateTo(0f){}
+        }
+        fun finish(immediate:Boolean=false){
+            if(surface==null)return
+            peeking=false
+            if(immediate){val old=animation;animation=null;old?.cancel();restore();return}
+            animateTo(1f){if(!peeking)restore()}
+        }
+        private fun restore(){
+            paint(1f);window?.setDimAmount(originalDim);views.clear();backgrounds.clear()
             surface=null;window=null
         }
     }
@@ -386,7 +430,7 @@ class PlayerPanelController(private val h:MainActivity){
             }
             sectionLine(list,"Character actions","user-round",5);val roleLine=list.getChildAt(list.childCount-1);val roleActions=row()
             managerWeight(roleActions,managerAction("refresh-cw","Change role","Change role",Runnable{
-                picker("Change character",townsUi?.linkedRoleOptions(p)?:data.scriptRoles(),Consumer{role->
+                picker("Change character",townUi?.linkedRoleOptions(p)?:data.scriptRoles(),Consumer{role->
                     data.checkpoint();p.history.add(p.roleId);p.roleId=role.id;p.perceived=role.id;ensureDisguise(p)
                     data.save();board?.reload();refreshAll.run();dismissUserSheet()
                 })
@@ -426,7 +470,7 @@ class PlayerPanelController(private val h:MainActivity){
             add(list,notesField,-1,72,4);groups["notes"]=listOf(notesLine,notesField)
             val divider=View(this);divider.setBackgroundColor(LINE);add(list,divider,-1,1,12)
             val removePlayer=pill("Remove player",false,Runnable{
-                val town=townsUi
+                val town=townUi
                 if(town!=null&&town.linked()){town.removeLinkedTraveller(p);return@Runnable}
                 confirm("Remove ${p.name}?",Runnable{data.checkpoint();data.orphan.addAll(p.reminders);data.players.removeAt(index);data.save();closeSheet();showBoard()})
             })
@@ -442,7 +486,7 @@ class PlayerPanelController(private val h:MainActivity){
 
     fun swap(index:Int,changed:Runnable?):Unit=with(h){
         val indices=ArrayList<Int>();val choices=ArrayList<String>()
-        for(i in data.players.indices)if(i!=index&&(townsUi==null||townsUi.maySwapLinked(data.players[index],data.players[i]))){
+        for(i in data.players.indices)if(i!=index&&(townUi?.maySwapLinked(data.players[index],data.players[i])!=false)){
             indices.add(i);choices.add(data.players[i].name+" • "+data.role(data.players[i].roleId)!!.name)
         }
         if(indices.isEmpty())return@with

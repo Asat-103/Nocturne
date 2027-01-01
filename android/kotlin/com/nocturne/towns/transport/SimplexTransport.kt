@@ -41,7 +41,7 @@ class SimplexTransport(ctx:Context):AutoCloseable {
         actionKind=when{actionStage=="relay-ready-retry"->"retry_prepared";e is IllegalArgumentException->"validation";else->failureKind(e)}
         val tag=if(actionStage in listOf("core","relay-probe","relay-select"))core.diagnosticCode()else "";actionCode="A-$actionName-$actionStage"+if(tag.isEmpty())"" else "-$tag"
     }
-    fun diagnostics()="Towns startup: $startupStage\nCode: ${startupCode.ifEmpty{"none"}}\nCategory: ${startupKind.ifEmpty{"none"}}\nElapsed: $startupDuration ms\nABI: ${if(android.os.Process.is64Bit())"64-bit" else "32-bit"}\nAndroid API: ${android.os.Build.VERSION.SDK_INT}"+(if(actionName.isEmpty())"" else "\nTown action: $actionName\nAction stage: $actionStage\nAction code: ${actionCode.ifEmpty{"none"}}\nAction category: ${actionKind.ifEmpty{"none"}}\nAction elapsed: $actionDuration ms")+(if(relayHealth.isEmpty())"" else "\nRelay check: $relayHealth")
+    fun diagnostics()="Town startup: $startupStage\nCode: ${startupCode.ifEmpty{"none"}}\nCategory: ${startupKind.ifEmpty{"none"}}\nElapsed: $startupDuration ms\nABI: ${if(android.os.Process.is64Bit())"64-bit" else "32-bit"}\nAndroid API: ${android.os.Build.VERSION.SDK_INT}"+(if(actionName.isEmpty())"" else "\nTown action: $actionName\nAction stage: $actionStage\nAction code: ${actionCode.ifEmpty{"none"}}\nAction category: ${actionKind.ifEmpty{"none"}}\nAction elapsed: $actionDuration ms")+(if(relayHealth.isEmpty())"" else "\nRelay check: $relayHealth")
     private fun stage(value:String){startupStage=value;startupDuration=maxOf(0,(System.nanoTime()-startupBegan)/1_000_000L);emit("connecting",stageText(value))}
     private var statusListener=Consumer<Status>{};private var listener=Consumer<Inbound>{};private var change=Runnable{}
     private val known=HashMap<Long,Group>();private val roster=HashMap<Long,Map<String,Member>>()
@@ -76,7 +76,7 @@ class SimplexTransport(ctx:Context):AutoCloseable {
             stage("history");refreshGroups();reconcilePending();startupStage="ready";startupDuration=(System.nanoTime()-startupBegan)/1_000_000L;emit("ready","Private messaging ready; invitations require relay access");changed();null
         }catch(e:Throwable){
             startupDuration=maxOf(0,(System.nanoTime()-startupBegan)/1_000_000L);startupKind=failureKind(e);val tag=core.diagnosticCode();startupCode="T-$startupStage"+if(tag.isEmpty())"" else "-$tag"
-            try{core.close()}catch(_:Throwable){};opened=false;emit("error",if(startupKind=="unsupported_device")"Private Towns needs ARM64 Android" else "Could not finish: ${stageText(startupStage)} ($startupCode)");throw IllegalStateException("Private messaging startup failed ($startupCode)")
+            try{core.close()}catch(_:Throwable){};opened=false;emit("error",if(startupKind=="unsupported_device")"Private Town needs ARM64 Android" else "Could not finish: ${stageText(startupStage)} ($startupCode)");throw IllegalStateException("Private messaging startup failed ($startupCode)")
         }
     }
     fun resume():CompletableFuture<Void> = if(!core.running())connect("Storyteller",false)else call{checkReady();refreshGroups();reconcilePending();changed();null}
@@ -141,7 +141,7 @@ class SimplexTransport(ctx:Context):AutoCloseable {
         try{
             checkReady();val town=requireTown(gid);if(stable==null||stable==town.ownMemberId)throw IllegalArgumentException("Private connection needs another member")
             refreshMembers(gid);refreshContacts();val m=roster[gid]?.get(stable);if(m==null||!active(m.status))throw IllegalStateException("Member is no longer active")
-            if(m.contactId>0&&readyContacts.contains(m.contactId)){out.complete(null);changed();return};if(System.nanoTime()>=until)throw TimeoutException("Private connection not ready; ask this player to open Towns and retry")
+            if(m.contactId>0&&readyContacts.contains(m.contactId)){out.complete(null);changed();return};if(System.nanoTime()>=until)throw TimeoutException("Private connection not ready; ask this player to open Town and retry")
             if(initiate){
                 var cid=m.contactId
                 if(cid<=0){try{

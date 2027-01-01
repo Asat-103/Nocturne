@@ -9,6 +9,13 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.nocturne.session.Session
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.BG
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.ON_ACCENT
 
 /**
  * The Android native Home page. Geometry is intentionally the V8.5.17 reference:
@@ -18,7 +25,7 @@ import com.pocketgrimoire.v2.nativeapp.MainActivity.*
 internal class GameDesk(private val h: MainActivity,private val geometry: AdaptiveWindow) {
     private val session=with(h.data) {
         Session(hasActiveSession(),drawActive,players.size,alive(),day,phase=="night",
-            archives.length(),canArchiveCurrent(),recoveryBlocked(),h.townsUi?.linked()==true)
+            archives.length(),canArchiveCurrent(),recoveryBlocked(),h.townUi?.linked()==true)
     }
 
     fun mount(bounds:FrameLayout.LayoutParams) {
@@ -35,7 +42,7 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         val shell=vertical().apply {
             setPadding(0,0,0,0);clipChildren=false;clipToPadding=false
         }
-        root.addView(shell,bounds)
+        (root ?: return@with).addView(shell,bounds)
         val shortScreen=resources.configuration.screenHeightDp<500
         val heroHeight=dp(if(shortScreen)104f else 142f)
         val header=FrameLayout(h).apply {
@@ -106,7 +113,7 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
      * and no wasted full-height stationary card. */
     private fun portraitTablet(bounds:FrameLayout.LayoutParams)=with(h) {
         val shell=vertical().apply{tag="portrait-home-workspace"}
-        root.addView(shell,bounds)
+        (root ?: return@with).addView(shell,bounds)
         val header=row().apply{
             setPadding(dp(18f),dp(6f),dp(18f),dp(6f));gravity=Gravity.CENTER_VERTICAL
         }
@@ -123,7 +130,7 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         val station=vertical().apply{tag="portrait-home-game-actions";setPadding(dp(10f),dp(10f),dp(10f),dp(10f));background=bg(PANEL,LINE,18f)}
         if(session.active)addAction(station,homeResumeCard(),-1,84,7,false)
         val operations=row()
-        val saved=pill("Saved games"+if(data.archives.length()>0)" · ${data.archives.length()}" else "",false){navigateHomeTab(3)}
+        val saved=pill("Saved games"+if(data.archives.length()>0)" Â· ${data.archives.length()}" else "",false){navigateHomeTab(3)}
         IconGlyph.apply(saved,"folder-open",TEXT,18,true)
         val primary=pill(if(session.active)"Archive & start new" else "New game",true){startSetup()}
         IconGlyph.apply(primary,if(session.active)"folder-open" else "plus",ON_ACCENT,18,true)
@@ -140,7 +147,7 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         val tiny=w.heightDp<480
         val quietDesk=!tiny && data.archives.length()==0 && homeScriptKeys().size<=3
         val desk=row().apply{tag="adaptive-home-workspace";gravity=Gravity.TOP}
-        root.addView(desk,bounds)
+        (root ?: return@with).addView(desk,bounds)
         val stationShell=vertical().apply {
             tag="adaptive-home-station"
             setPadding(dp(12f),dp(12f),dp(4f),dp(12f))
@@ -178,7 +185,7 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
         IconGlyph.apply(primary,if(session.active)"folder-open" else "plus",ON_ACCENT,18,true)
         fitMeasuredHeading(primary,13f);primary.setHorizontallyScrolling(false)
         addAction(operations,primary,-1,52,8,tiny)
-        val games=pill("Saved games"+if(data.archives.length()>0)" � ${data.archives.length()}" else "",false){navigateHomeTab(3)}
+        val games=pill("Saved games"+if(data.archives.length()>0)" · ${data.archives.length()}" else "",false){navigateHomeTab(3)}
         IconGlyph.apply(games,"folder-open",TEXT,18,true)
         fitMeasuredHeading(games,13f);games.setHorizontallyScrolling(false)
         addAction(operations,games,-1,48,0,tiny)
@@ -192,7 +199,7 @@ internal class GameDesk(private val h: MainActivity,private val geometry: Adapti
                 val entry=card().apply{setPadding(dp(10f),dp(8f),dp(10f),dp(8f))}
                 val name=text(script,15f,GOLD,true)
                 fitLine(name,11f,15f);add(entry,name,-1,-2,3)
-                val meta=text("$seats"+(if(seats==1)" player � " else " players � ")+(if(GrimoireData.savedGameEnded(recent))"Ended" else "Snapshot"),12f,MUTED,false)
+                val meta=text("$seats"+(if(seats==1)" player · " else " players · ")+(if(GrimoireData.savedGameEnded(recent))"Ended" else "Snapshot"),12f,MUTED,false)
                 add(entry,meta,-1,-2,0)
                 entry.minimumHeight=maxOf(touchSize(),dp(48f));entry.isFocusable=true
                 entry.contentDescription="Saved game $script, open archive"

@@ -19,7 +19,7 @@ import java.util.function.Consumer
  * ephemeral reveal/UI memory and disposed on timeout, close, route change,
  * background or invalid generation. No saved-state or public event path.
  */
-abstract class TownDrawController(h:MainActivity):LinkedTownController(h) {
+internal abstract class TownDrawController(h:MainActivity):LinkedTownController(h) {
     @JvmField protected var squareBody:LinearLayout?=null
     private var claimedGame:UUID?=null
     private var preparedForGame:UUID?=null
@@ -48,6 +48,7 @@ abstract class TownDrawController(h:MainActivity):LinkedTownController(h) {
     protected abstract fun selected():Optional<GameView>
     protected abstract fun send(cmd:Command,then:Runnable)
     protected abstract fun showSeats(g:GameView,state:Boolean)
+    protected abstract fun editSeatOrder(g:GameView)
     protected abstract fun refreshChat(bottom:Boolean)
     protected fun resetDrawDismissal(){drawDismissedGame=null}
     protected fun acknowledgedFingerprint():Int=acknowledgedSlots.hashCode()
@@ -70,11 +71,12 @@ abstract class TownDrawController(h:MainActivity):LinkedTownController(h) {
         if((st||own!=null)&&g.gameId()!=drawDismissedGame)openRemoteDraw(g)
     }
     private fun openRemoteDraw(g:GameView){
+        val root=h.root?:return
         if(townId!=remoteDrawTown||g.gameId()!=remoteDrawGame||remoteDrawOverlay==null){
             closeRemoteDraw(false);remoteDrawTown=townId;remoteDrawGame=g.gameId()
             val overlay=FrameLayout(h);remoteDrawOverlay=overlay;overlay.elevation=h.dp(24f).toFloat();overlay.isClickable=true;remoteDrawAccessibility.clear()
-            for(i in 0 until h.root.childCount){val child=h.root.getChildAt(i);remoteDrawAccessibility[child]=child.importantForAccessibility;child.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS}
-            h.root.addView(overlay,FrameLayout.LayoutParams(-1,-1))
+            for(i in 0 until root.childCount){val child=root.getChildAt(i);remoteDrawAccessibility[child]=child.importantForAccessibility;child.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS}
+            root.addView(overlay,FrameLayout.LayoutParams(-1,-1))
             val body=h.drawScene(overlay);val top=h.row();top.gravity=Gravity.END;top.addView(h.grayscaleButton{},h.lp(48,48));add(body,top,48,3)
             val title=h.text("Draw your token",24f,0xfff5e8ce.toInt(),true);remoteDrawTitle=title;title.gravity=Gravity.CENTER;add(body,title,-2,14)
             val sub=h.text("",13f,0xffcfc7ba.toInt(),false);remoteDrawSubtitle=sub;sub.gravity=Gravity.CENTER;add(body,sub,-2,22)
@@ -92,14 +94,14 @@ abstract class TownDrawController(h:MainActivity):LinkedTownController(h) {
     }
     protected fun updateRemoteDraw(g:GameView){
         if(remoteDrawOverlay==null||remoteDrawGame!=g.gameId())return
-        val current=client?:return;val title=remoteDrawTitle?:return;val sub=remoteDrawSubtitle?:return;val footer=remoteDrawFooter?:return
+        val current=client?:return;val target=townId?:return;val title=remoteDrawTitle?:return;val sub=remoteDrawSubtitle?:return;val footer=remoteDrawFooter?:return
         val st=isST(g);val own=ownSeat(g)
         if(g.gameId()!=claimedGame){claimedGame=g.gameId();acknowledgedSlots.clear()}
         val mineComplete=own!=null&&(own.claimed()||acknowledgedSlots.isNotEmpty())
-        val synced=currentLinkReady()&&current.isGameSynchronized(townId,g.gameId());val secure=current.digitalRevealAvailable(townId,g.gameId())
+        val synced=currentLinkReady()&&current.isGameSynchronized(target,g.gameId());val secure=current.digitalRevealAvailable(target,g.gameId())
         val eligible=!st&&own!=null&&!mineComplete&&!commandPending&&synced&&secure&&foreground
-        if(eligible&&!current.isVolatileRevealPrepared&&g.gameId()!=preparedForGame){preparedForGame=g.gameId();current.prepareVolatileReveal()}
-        val prepared=current.isVolatileRevealPrepared;val canPick=eligible&&prepared;val drawn=g.lockedCount()-g.availableTokens().size
+        if(eligible&&!current.isVolatileRevealPrepared()&&g.gameId()!=preparedForGame){preparedForGame=g.gameId();current.prepareVolatileReveal()}
+        val prepared=current.isVolatileRevealPrepared();val canPick=eligible&&prepared;val drawn=g.lockedCount()-g.availableTokens().size
         title.text=if(st){if(drawn==g.lockedCount())"Draw complete" else "Draw tokens"}else if(mineComplete)"Draw complete" else "Draw your token"
         sub.text="$drawn / ${g.lockedCount()} drawn"+if(synced)"" else " · waiting for Storyteller"
         for(slot in g.slots()){
@@ -113,6 +115,8 @@ abstract class TownDrawController(h:MainActivity):LinkedTownController(h) {
         when{
             !synced->note(footer,"Waiting for the Storyteller. The last synchronized tokens are shown.")
             st->{
+                val order=action("Arrange seating","users",false){editSeatOrder(game())}
+                order.isEnabled=!commandPending;order.alpha=if(order.isEnabled)1f else .45f;primary(footer,order);add(footer,View(h),7,0)
                 val all=g.availableTokens().isEmpty()
                 val start=action("Start night one","moon-star",true){val fresh=game();send(StartGame(fresh.gameId(),fresh.revision())){closeRemoteDraw(false);openNormalGrim(game())}}
                 start.isEnabled=all&&!commandPending;start.alpha=if(all&&!commandPending)1f else .45f;primary(footer,start);add(footer,View(h),7,0)
@@ -123,7 +127,7 @@ abstract class TownDrawController(h:MainActivity):LinkedTownController(h) {
             eligible&&!prepared->{
                 note(footer,"Preparing private draw…")
                 footer.postDelayed({
-                    if(footer!==remoteDrawFooter||footerKey!=remoteFooterSignature||remoteDrawOverlay==null||client==null||client!!.isVolatileRevealPrepared||!foreground||footer.findViewWithTag<View>("prepare-retry")!=null)return@postDelayed
+                    if(footer!==remoteDrawFooter||footerKey!=remoteFooterSignature||remoteDrawOverlay==null||client==null||client!!.isVolatileRevealPrepared()||!foreground||footer.findViewWithTag<View>("prepare-retry")!=null)return@postDelayed
                     val retry=action("Retry preparation","rotate-cw",false){preparedForGame=null;remoteFooterSignature="";updateRemoteDraw(game())};retry.tag="prepare-retry";primary(footer,retry)
                 },3000)
             }
@@ -132,17 +136,17 @@ abstract class TownDrawController(h:MainActivity):LinkedTownController(h) {
     }
     private fun pickRemoteToken(source:View,number:Int){
         if(remoteDrawOverlay==null||commandPending||!foreground||!currentLinkReady())return
-        val current=client?:return;val g=game()
-        if(!current.isVolatileRevealPrepared||!current.digitalRevealAvailable(townId,g.gameId())||!current.isGameSynchronized(townId,g.gameId())){updateRemoteDraw(g);return}
+        val current=client?:return;val target=townId?:return;val g=game()
+        if(!current.isVolatileRevealPrepared()||!current.digitalRevealAvailable(target,g.gameId())||!current.isGameSynchronized(target,g.gameId())){updateRemoteDraw(g);return}
         for(slot in g.slots())if(slot.number()==number&&!slot.claimed()){source.isEnabled=false;source.alpha=.72f;claim(g,slot.tokenId(),number,source);return}
     }
     private fun claim(g:GameView,id:UUID,number:Int,source:View){
-        val sender=client?:return
-        if(commandPending||!foreground||!currentLinkReady()||!sender.isVolatileRevealPrepared||!sender.digitalRevealAvailable(townId,g.gameId())||!sender.isGameSynchronized(townId,g.gameId())){updateRemoteDraw(g);return}
+        val sender=client?:return;val requestedTown=townId?:return
+        if(commandPending||!foreground||!currentLinkReady()||!sender.isVolatileRevealPrepared()||!sender.digitalRevealAvailable(requestedTown,g.gameId())||!sender.isGameSynchronized(requestedTown,g.gameId())){updateRemoteDraw(g);return}
         preparedForGame=null;val tapped=SystemClock.elapsedRealtime();val epoch=revealEpoch
-        val p=IntArray(2);val origin=IntArray(2);source.getLocationOnScreen(p);h.root.getLocationOnScreen(origin)
+        val root=h.root?:return;val p=IntArray(2);val origin=IntArray(2);source.getLocationOnScreen(p);root.getLocationOnScreen(origin)
         val startX=p[0]-origin[0]+source.width/2f;val startY=p[1]-origin[1]+source.height/2f;val startSize=minOf(source.width,source.height).toFloat()
-        val requestedTown=townId?:return;val requestedGame=g.gameId();commandPending=true;receivingPrivate=true
+        val requestedGame=g.gameId();commandPending=true;receivingPrivate=true
         val request=sender.claimAsync(requestedTown,requestedGame,id);updateRemoteDraw(g)
         complete(request,Consumer{result->
             commandPending=false;val reveal=result.reveal().orElse(null);var idChars:CharArray?=null;var labelChars:CharArray?=null
@@ -163,9 +167,10 @@ abstract class TownDrawController(h:MainActivity):LinkedTownController(h) {
             }
         },Runnable{commandPending=false;receivingPrivate=false;if(requestedTown==townId&&requestedGame==selectedGame&&route==2){squareSignature="";refreshSquare()}})
     }
-    private fun secureBase(title:String,oneShot:Boolean):LinearLayout{
+    private fun secureBase(title:String,oneShot:Boolean):LinearLayout?{
+        val root=h.root?:return null
         if(secureOverlay!=null)closeSecure();securedBefore=h.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE!=0;h.applyPrivacyProtection()
-        val root=h.root;protectedAccessibility.clear()
+        protectedAccessibility.clear()
         for(i in 0 until root.childCount){val v=root.getChildAt(i);protectedAccessibility[v]=v.importantForAccessibility;v.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS}
         val overlay=FrameLayout(h);overlay.background=if(oneShot)h.velvet()else h.gradFelt();overlay.isClickable=true;overlay.elevation=h.dp(32f).toFloat();root.addView(overlay,FrameLayout.LayoutParams(-1,-1));secureOverlay=overlay
         val p=col();p.setPadding(h.dp(12f),h.dp(8f),h.dp(12f),h.dp(12f));overlay.addView(p,FrameLayout.LayoutParams(-1,-1))
@@ -179,14 +184,14 @@ abstract class TownDrawController(h:MainActivity):LinkedTownController(h) {
         return GrimoireData.Role(raw)
     }
     private fun showOneShot(id:String,name:String,t:Team,script:ScriptRef,number:Int,startX:Float,startY:Float,startSize:Float,deadline:Long){
-        val p=secureBase("One-time character reveal",true);revealDeadline=deadline;val role=revealRole(id,name,t,script);val stage=secureOverlay as FrameLayout
+        val p=secureBase("One-time character reveal",true)?:return;revealDeadline=deadline;val role=revealRole(id,name,t,script);val stage=secureOverlay as FrameLayout
         val flip=DrawFlipSurface(h,number,role,startX,startY,startSize);privateFlip=flip;stage.addView(flip,0,FrameLayout.LayoutParams(-1,-1))
         p.addView(View(h),LinearLayout.LayoutParams(-1,0,1f))
         val details=col();details.gravity=Gravity.CENTER_HORIZONTAL;details.setPadding(h.dp(12f),0,h.dp(12f),h.dp(6f))
         val title=h.title(role.name,24f);title.setTextColor(0xfff5e8ce.toInt());title.gravity=Gravity.CENTER;add(details,title,-2,5)
         val ability=h.text(role.ability,15f,0xfff5e8ce.toInt(),false);ability.gravity=Gravity.CENTER;add(details,ability,-2,6)
         val below=h.scroll(details);below.isFillViewport=false;below.visibility=View.INVISIBLE;below.alpha=0f;below.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        p.addView(below,LinearLayout.LayoutParams(-1,maxOf(h.dp(96f),(h.root.height*.24f).toInt())))
+        p.addView(below,LinearLayout.LayoutParams(-1,maxOf(h.dp(96f),((h.root?.height?:0)*.24f).toInt())))
         val done=action("Hide now","check",true,::closeSecure);primary(p,done)
         val tick=object:Runnable{override fun run(){
             if(secureOverlay!==stage)return

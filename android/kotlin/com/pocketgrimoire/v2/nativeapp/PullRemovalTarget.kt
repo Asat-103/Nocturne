@@ -7,7 +7,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 
 /** Drop target only exists during an explicit long-press reorder, clipped to Gold. */
-class PullRemovalTarget(private val h:MainActivity){
+internal class PullRemovalTarget(private val h:MainActivity){
     private var target:TextView?=null
     private var parent:FrameLayout?=null
     private var active=false

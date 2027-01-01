@@ -22,6 +22,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.function.Consumer
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RAISED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
 import kotlin.math.abs
 
 /** Shared navigation order policy; Home and Grimoire are physical anchors. */
@@ -217,7 +223,7 @@ internal object HomeNavigationUi {
             cell.setOnClickListener{h.haptic();h.navigateHomeTab(n)};h.pressFeedback(cell)
             column.addView(cell,LinearLayout.LayoutParams(-1,cellHeight).apply{topMargin=if(n==routes.first())0 else gap})
         }
-        h.root.addView(plate,FrameLayout.LayoutParams(width,-1,Gravity.LEFT or Gravity.TOP).apply{setMargins(side,side,0,side)})
+        (h.root ?: return).addView(plate,FrameLayout.LayoutParams(width,-1,Gravity.LEFT or Gravity.TOP).apply{setMargins(side,side,0,side)})
         HomeNavigationDrag.bind(h,plate,routes)
         plate.post{val selected=plate.findViewWithTag<View>("route-${h.currentHomeTab}");if(selected!=null&&selected.bottom>sc.scrollY+sc.height-sc.paddingTop-sc.paddingBottom)sc.scrollTo(0,selected.bottom-sc.height+sc.paddingTop+sc.paddingBottom)}
     }
@@ -248,7 +254,7 @@ internal object HomeNavigationUi {
             }
             nav.addView(plate,LinearLayout.LayoutParams(if(group==0)leftW else rightW,h.dp(70f)))
         }
-        h.root.addView(nav,FrameLayout.LayoutParams(-1,h.dp(70f),Gravity.BOTTOM).apply{bottomMargin=h.dp(9f)})
+        (h.root ?: return).addView(nav,FrameLayout.LayoutParams(-1,h.dp(70f),Gravity.BOTTOM).apply{bottomMargin=h.dp(9f)})
         HomeNavigationDrag.bind(h,nav,routes)
     }
     @JvmStatic fun mountPhone(h:MainActivity,routes:ArrayList<Int>,inGame:Boolean,window:AdaptiveWindow){
@@ -334,7 +340,7 @@ internal object HomeNavigationUi {
             strip.addOnLayoutChangeListener{_,_,_,_,_,_,_,_,_->reveal.run()};strip.post(reveal);strip
         }else frame
         navigation.tag="home-nav-tabs"
-        h.root.addView(navigation,FrameLayout.LayoutParams(-1,dp(70)+chipSpace,Gravity.BOTTOM).apply{setMargins(side,0,side,dp(9))})
+        (h.root ?: return).addView(navigation,FrameLayout.LayoutParams(-1,dp(70)+chipSpace,Gravity.BOTTOM).apply{setMargins(side,0,side,dp(9))})
         HomeNavigationDrag.bind(h,navigation,routes)
     }
 }

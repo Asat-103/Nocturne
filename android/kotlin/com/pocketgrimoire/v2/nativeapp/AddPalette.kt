@@ -7,6 +7,11 @@ import android.view.*
 import android.view.animation.DecelerateInterpolator
 import android.widget.*
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RAISED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.ON_ACCENT
 
 /** The anchored Add palette supports taps, double taps, and hold-to-select. */
 internal class AddPalette(private val h:MainActivity) {
@@ -21,7 +26,7 @@ internal class AddPalette(private val h:MainActivity) {
         if(anchor==null) return
         val now=SystemClock.uptimeMillis()
         if(h.addStrip!=null) {
-            val quick=anchor===h.addAnchor && lastTap>=0 && now-lastTap<=ViewConfiguration.getDoubleTapTimeout()
+            val quick=anchor===h.addAnchor && lastTap>=0 && now-lastTap<=InteractionPreferences.doubleTapTimeout(h)
             val fromPull=h.addStripPull;dismiss()
             if(quick) { h.pendingPullKey=if(fromPull) "Add" else null;h.openDock("Add") { h.reminderPicker(-1) };h.haptic() }
             return
@@ -41,9 +46,9 @@ internal class AddPalette(private val h:MainActivity) {
     private fun show(anchor:TextView,pull:Boolean) {
         if(h.addPanelActive() || h.boardFrame==null || anchor.width==0) return
         h.closeSheet();h.addAnchor=anchor;h.addStripPull=pull;val a=IntArray(2);val b=IntArray(2);anchor.getLocationOnScreen(a)
-        val popupHost=if(!pull && h.grimExternalDock()) h.root else h.boardFrame;popupHost.getLocationOnScreen(b)
+        val popupHost=(if(!pull && h.grimExternalDock()) h.root else h.boardFrame) ?: return;popupHost.getLocationOnScreen(b)
         val ax=a[0]-b[0];val ay=a[1]-b[1];val aw=anchor.width;val ah=anchor.height
-        val edge=when { pull->h.edgeFor("Add");h.grimExternalDock() && h.grimLayoutPlan.railWidth>0->FourEdgePacking.LEFT;h.grimBoardSideDock()->FourEdgePacking.RIGHT;else->FourEdgePacking.BOTTOM }
+        val edge=when { pull->h.edgeFor("Add");h.grimExternalDock() && (h.grimLayoutPlan?.railWidth ?: 0)>0->FourEdgePacking.LEFT;h.grimBoardSideDock()->FourEdgePacking.RIGHT;else->FourEdgePacking.BOTTOM }
         val horizontal=FourEdgePacking.vertical(edge)
         val cell=maxOf(dp(48),h.touchSize());val gap=dp(2);val pad=dp(3);val overlap=if(pull) 0 else dp(8)
         val w=if(horizontal) cell*3+gap*2+pad*2+overlap else aw
@@ -80,7 +85,12 @@ internal class AddPalette(private val h:MainActivity) {
                 val save=c.save();c.clipRect(0,0,width,this.height);h.clipToGrimCanvas(c,this,canvasMask);super.dispatchDraw(c);c.restoreToCount(save)
             }
         }
-        clip.tag="grimoire-add-strip";clip.clipChildren=true;clip.clipToPadding=true;clip.elevation=dp(if(pull) 20 else 8).toFloat();clip.addView(strip,FrameLayout.LayoutParams(-1,-1));popupHost.addView(clip,f);h.addStrip=clip
+        clip.tag="grimoire-add-strip";clip.clipChildren=true;clip.clipToPadding=true
+        // Pull stacking may lower/raise the navigation after closeSheet(). Use
+        // the actual current layer, not a hard-coded elevation from the old stack.
+        val navZ=(if(pull) h.folderRail?.z else h.dockTabs?.z) ?: dp(if(pull) 5 else 6).toFloat()
+        clip.elevation=(navZ-maxOf(.5f,dp(1)*.5f)).coerceAtLeast(0f)
+        clip.addView(strip,FrameLayout.LayoutParams(-1,-1));popupHost.addView(clip,f);h.addStrip=clip
         anchor.contentDescription="Cancel Add"
         if(pull) { anchor.text="";IconGlyph.apply(anchor,"x",TEXT,20,false);anchor.background=h.bg(RAISED,0,10) }
         else { anchor.text="Cancel";anchor.setCompoundDrawablesWithIntrinsicBounds(null,IconGlyph.drawable(h,"x",ON_ACCENT,20),null,null);anchor.background=h.bg(GOLD,0,11);anchor.setTextColor(ON_ACCENT) }

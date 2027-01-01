@@ -4,15 +4,15 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.function.Consumer
-import com.pocketgrimoire.v2.nativeapp.MainActivity.SURFACE
-import com.pocketgrimoire.v2.nativeapp.MainActivity.RED
-import com.pocketgrimoire.v2.nativeapp.MainActivity.LINE
-import com.pocketgrimoire.v2.nativeapp.MainActivity.MUTED
-import com.pocketgrimoire.v2.nativeapp.MainActivity.PANEL
-import com.pocketgrimoire.v2.nativeapp.MainActivity.BLUE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.BLUE
 
 /** Storyteller's playable reference and game controls, without opening secondary sheets. */
-class GrimToolsController(private val h:MainActivity){
+internal class GrimToolsController(private val h:MainActivity){
     fun open()=with(h){
         openBottom("Grimoire tools",740,Consumer{outer->
             val body=vertical();val sections=LinkedHashMap<String,LinearLayout>()
@@ -24,7 +24,25 @@ class GrimToolsController(private val h:MainActivity){
             undo.isEnabled=data.canUndoBoard();undo.alpha=if(undo.isEnabled)1f else .45f
             redo.isEnabled=data.canRedoBoard();redo.alpha=if(redo.isEnabled)1f else .45f
             weighted(actions,undo,2);weighted(actions,redo,2);add(history,actions,-1,48,8)
-            add(section("arrangement"),arrangementCard(),-1,-2,8)
+            val arrangementSection=section("arrangement")
+            val expanded=vertical();expanded.tag="grim-more-arrangement-content"
+            val disclosure=pill("Arrange & display",false,Runnable{});disclosure.tag="grim-more-arrangement-disclosure"
+            var arrangementExpanded=InteractionPreferences.arrangeExpanded(h)
+            fun refreshArrangement(){
+                expanded.visibility=if(arrangementExpanded)android.view.View.VISIBLE else android.view.View.GONE
+                disclosure.isSelected=arrangementExpanded
+                disclosure.contentDescription=if(arrangementExpanded)"Collapse Arrange & display" else "Expand Arrange & display"
+                IconGlyph.apply(disclosure,if(arrangementExpanded)"chevron-up" else "chevron-down",MainActivity.TEXT,18,true)
+            }
+            disclosure.setOnClickListener{
+                arrangementExpanded=!arrangementExpanded
+                if(!data.reduceMotion)android.transition.TransitionManager.beginDelayedTransition(arrangementSection,android.transition.AutoTransition().setDuration(170))
+                refreshArrangement()
+            }
+            add(arrangementSection,disclosure,-1,48,4)
+            add(expanded,arrangementCard(),-1,-2,0)
+            add(arrangementSection,expanded,-1,-2,4)
+            refreshArrangement()
             add(section("reference"),referenceCard(),-1,-2,8)
             val gameSection=section("game")
             sectionLine(gameSection,"Game","file-text",6)

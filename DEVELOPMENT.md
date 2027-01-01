@@ -33,17 +33,16 @@ developer's edits. Source checkpoints and APKs belong in release archives, not c
 ## Architecture
 
 `android/kotlin/com/pocketgrimoire/v2/nativeapp` contains the active Kotlin
-models, renderers, controllers and shared design primitives. The remaining
-native Java files are under `android/src/com/pocketgrimoire/v2/nativeapp`.
-`MainActivity` remains the Android framework host, with retained navigation,
-lifecycle, sheet and Grimoire controllers now in Kotlin. Some native UI glue
-and Town interfaces remain in Java, including the pinned SimpleX JNI declaration.
-Changes to these boundaries need cross-screen regression coverage. Do not
+models, renderers, controllers and shared design primitives. All handwritten
+Android production source is now Kotlin under `android/kotlin`, including
+the Activity host, Town protocol/contracts and pinned SimpleX JNI declaration.
+Android resource generation and historical/QA fixtures are not production
+implementation source. Changes to these boundaries need cross-screen regression coverage. Do not
 create a second version of shared buttons, tokens, logos or character views.
 Extract a real feature with equivalent behavior when migrating Java to Kotlin;
 measure production source **bytes**, excluding generated logo profile data and
-QA fixtures, not filename counts. Run `python android/qa/kotlin-source-share.py --require-95`
-to check the Alpha 18 threshold with normalized line endings.
+QA fixtures, not filename counts. Run `python android/qa/kotlin-source-share.py --require-100`
+to check the source ratio with normalized line endings; Alpha19 is 100% Kotlin.
 
 `GrimoireData` and its persistence helpers own saved games, roles and user
 preferences. `RoleRepository` shares artwork. `OfficialReleaseCatalog` and

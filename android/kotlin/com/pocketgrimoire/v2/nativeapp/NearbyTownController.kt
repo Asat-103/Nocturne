@@ -28,7 +28,7 @@ import java.util.regex.Pattern
  * role payloads are rendered/serialized here; the legacy UI retains those
  * private paths and social routes until their own separately verified port.
  */
-abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
+internal abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
     @JvmField protected val friendPrefs=h.getSharedPreferences("towns-friend-connection",Context.MODE_PRIVATE)
 
     // Shared routing state is kept as JVM fields for the existing Java subclass.
@@ -79,7 +79,7 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
     private var meetupName="Nearby town"
 
     abstract fun linked():Boolean
-    protected abstract fun onGrimSaved()
+    abstract fun onGrimSaved()
     protected abstract fun saveNearbyArchives(sender:TownClient?,localTown:UUID?):Boolean
     protected abstract fun closeSecure()
     protected abstract fun closeRemoteDraw(user:Boolean)
@@ -145,7 +145,7 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
         val inset=if(short)8f else 20f
         room.setPadding(h.dp(inset),h.dp(inset),h.dp(inset),h.dp(inset))
         val story=col();story.gravity=Gravity.CENTER
-        val markHeight=if(short){if(w.heightDp<400)48 else 78} else if(landscape)minOf(212,maxOf(154,w.heightDp/3)) else 220
+        val markHeight=if(short){if(w.heightDp<400)90 else 125} else if(landscape)minOf(300,maxOf(214,w.heightDp*45/100)) else 286
         add(story,TownMeetupMark(h,MainActivity.GOLD),markHeight,if(short)4 else 16)
         add(story,townsFeatures(short),-2,0)
         val controls=nearbyActions();controls.tag="adaptive-towns-controls"
@@ -225,7 +225,7 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
                 display.filters=arrayOf(InputFilter.LengthFilter(48));add(body,display,54,10)
                 primary(body,action(if(hostGame)"Start game" else "Continue","check",true){val n=display.text.toString().trim{it.code<=32};if(!validName(n))h.toast("Enter a player name (up to 48 characters)")else{friendPrefs.edit().putString("name",n).apply();proceed.run()}})
             }else if(hostGame){
-                val town=h.edit("Town name",friendPrefs.getString("meetupName",""));town.filters=arrayOf(InputFilter.LengthFilter(80));add(body,town,54,10)
+                val town=h.edit("Town name",friendPrefs.getString("meetupName","").orEmpty());town.filters=arrayOf(InputFilter.LengthFilter(80));add(body,town,54,10)
                 primary(body,action(if(forceTemporaryNetwork)"Start using hotspot" else "Start town","check",true){val nameValue=town.text.toString().trim{it.code<=32};if(nameValue.isEmpty())h.toast("Enter a town name")else{meetupName=nameValue;friendPrefs.edit().putString("meetupName",nameValue).apply();proceed.run()}});h.refitActiveSheet(body)
             }else{note(body,"Scan the Storyteller’s nearby game QR.");primary(body,action("Scan game QR","scan-qr",true,proceed));body.post{if(body.isAttachedToWindow)proceed.run()}}
         }
@@ -378,10 +378,10 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
         if(candidate is BrowserGameHost&&!candidate.localConnectionReady())nearbyRadioLost=true
         nearbyTown?.let{saveNearbyArchives(candidate,it)}
         if(nearbyJoining){
-            val groups=candidate.listTowns();if(groups.isEmpty())return;nearbyTown=groups[0].townId()
-            val games=candidate.liveGames(nearbyTown);if(games.isEmpty())return;val discovered=games[0].gameId()
-            if(nearbyGame!=discovered){nearbyGame=discovered;candidate.selectGame(nearbyTown,nearbyGame)}
-            val found=candidate.game(nearbyTown,nearbyGame);if(found.isEmpty||!candidate.isGameSynchronized(nearbyTown,nearbyGame))return
+            val groups=candidate.listTowns();if(groups.isEmpty())return;val target=groups[0].townId();nearbyTown=target
+            val games=candidate.liveGames(target);if(games.isEmpty())return;val discovered=games[0].gameId()
+            if(nearbyGame!=discovered){nearbyGame=discovered;candidate.selectGame(target,discovered)}
+            val found=candidate.game(target,discovered);if(found.isEmpty||!candidate.isGameSynchronized(target,discovered))return
             val g=found.get();nearbyJoining=false;stopNearbyWatchdog();client=candidate;townId=nearbyTown;selectedGame=nearbyGame;h.closeSheet();showSquare()
             if(g.stage()==Stage.JOINING&&ownSeat(g)==null)send(JoinGame(g.gameId()));return
         }
@@ -395,12 +395,12 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
         val current=nearby
         if(current==null){h.toast("No nearby game is open.");return}
         client=current;townId=nearbyTown;selectedGame=nearbyGame
-        if(townId==null){h.toast("Getting the nearby table ready…");return}
-        if(selectedGame==null){val games=current.liveGames(townId);if(games.isNotEmpty()){nearbyGame=games[0].gameId();selectedGame=nearbyGame}}
+        val target=townId?:run{h.toast("Getting the nearby table ready…");return}
+        if(selectedGame==null){val games=current.liveGames(target);if(games.isNotEmpty()){nearbyGame=games[0].gameId();selectedGame=nearbyGame}}
         if(selectedGame==null){
             if(nearbyHost){if(route!=2||pages.peekLast()!==squarePage)showSquare()else refreshSquare()}else h.toast("Waiting for the Storyteller’s game.");return
         }
-        if(current.liveGames(townId).any{it.gameId()==selectedGame})current.selectGame(townId,selectedGame)
+        val game=selectedGame?:return;if(current.liveGames(target).any{it.gameId()==game})current.selectGame(target,game)
         if(route==2&&squarePage!=null&&pages.peekLast()===squarePage)refreshSquare()else showSquare()
     }
     protected fun closeNearbySession(returnToSocial:Boolean){
@@ -454,7 +454,7 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
     protected fun showNearbyQr(){
         val current=nearby?:return;if(client!==current||!nearbyHost||townId==null||commandPending)return
         if(current is BrowserGameHost){showBrowserQr(current);return}
-        val target=townId
+        val target=townId?:return
         h.openBottom("Join nearby game",530){l->
             val body=col();scroll(l,body);body.post{
                 if(!body.isAttachedToWindow||current!==nearby||commandPending)return@post
@@ -472,7 +472,7 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
     protected fun scanInvite(anchor:View,accepted:Consumer<String>){
         if(commandPending)return
         // Remains social-only, not an activation of the disabled release route.
-        if(remote==null||!friendPrefs.getBoolean("consent",false)){h.toast("Connect to Towns first.");return}
+        if(remote==null||!friendPrefs.getBoolean("consent",false)){h.toast("Connect to Town first.");return}
         if(!h.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)){h.toast("No camera available. Paste an invitation instead.");return}
         pendingScan=accepted;pendingScanAnchor=anchor;pendingScanNearby=false
         if(h.checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){h.requestPermissions(arrayOf(Manifest.permission.CAMERA),SCAN_PERMISSION);return};openScanner()

@@ -5,6 +5,14 @@ import android.graphics.RectF
 import android.view.*
 import android.widget.*
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RAISED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.ON_ACCENT
 
 /** Expanded board workspace and its independent Storyteller inspector. */
 internal class GrimWorkspaceController(private val h:MainActivity) {
@@ -13,7 +21,7 @@ internal class GrimWorkspaceController(private val h:MainActivity) {
     private fun MainActivity.bg(fill:Int,stroke:Int,corner:Int)=bg(fill,stroke,corner.toFloat())
 
     private fun dp(n:Int)=h.dp(n.toFloat())
-    fun adaptiveGrim()=h.screen=="board" && h.grimWorkspace!=null && h.grimWorkspaceStage!=null && h.grimWorkspace.parent===h.grimWorkspaceStage && h.grimWorkspaceStage.parent===h.chrome && h.grimInspectorBody!=null
+    fun adaptiveGrim()=h.screen=="board" && h.grimWorkspace!=null && h.grimWorkspaceStage!=null && h.grimWorkspace?.parent===h.grimWorkspaceStage && h.grimWorkspaceStage?.parent===h.chrome && h.grimInspectorBody!=null
     fun adaptiveSeatObstacles(width:Int,height:Int):List<RectF> {
         val inset=h.canvasStrokeInset();val w=maxOf(1,width-2*inset);val heightPx=maxOf(1,height-2*inset)
         val slots=FourEdgePacking.layout(h.visiblePullOrder(),h.uiPersonalization.pullPositions(),w,heightPx,h.pullExtent(),dp(4),null,null)
@@ -24,24 +32,25 @@ internal class GrimWorkspaceController(private val h:MainActivity) {
         h.grimInspectorEmpty=null;h.grimAuxEmpty=null;h.grimStackedPortrait=false;h.grimRoster=null;h.grimRosterTitle=null;h.grimRosterToggle=null;h.grimRosterVisible=false;h.grimRosterSignature=""
         h.grimInspectorTools.clear();h.grimDockTools.clear();h.grimBoardPlannedWidth=0;h.grimPanePlannedWidth=0
         val window=AdaptiveWindow.of(h)
-        if(!window.workspace()) { h.chrome.addView(h.boardFrame,LinearLayout.LayoutParams(-1,0,1f));return }
-        val plan=h.grimLayoutPlan;h.grimStackedPortrait=plan.stacked;h.grimBoardPlannedWidth=plan.boardWidth;h.grimPanePlannedWidth=plan.inspectorWidth
+        val chrome=h.chrome ?: return;val boardFrame=h.boardFrame ?: return
+        if(!window.workspace()) { chrome.addView(boardFrame,LinearLayout.LayoutParams(-1,0,1f));return }
+        val plan=h.grimLayoutPlan ?: return;h.grimStackedPortrait=plan.stacked;h.grimBoardPlannedWidth=plan.boardWidth;h.grimPanePlannedWidth=plan.inspectorWidth
         val workspace=if(h.grimStackedPortrait) h.vertical() else if(plan.sliding) GrimFocusWorkspace(h) else h.row()
         h.grimWorkspace=workspace;workspace.tag="grim-expanded-workspace";workspace.clipChildren=true
         if(plan.horizontalFold) {
             val header=maxOf(dp(60),h.touchSize()+dp(12));val topHeight=maxOf(dp(140),window.topPanePx()-header-plan.topDockReserve)
-            workspace.addView(h.boardFrame,LinearLayout.LayoutParams(-1,topHeight))
+            workspace.addView(boardFrame,LinearLayout.LayoutParams(-1,topHeight))
             if(plan.topDockReserve>0) workspace.addView(View(h),LinearLayout.LayoutParams(-1,plan.topDockReserve))
             val hingeSpacer=View(h);hingeSpacer.tag="grim-horizontal-hinge-gap";workspace.addView(hingeSpacer,LinearLayout.LayoutParams(-1,window.hingeGapPx()))
-        } else if(h.grimStackedPortrait) workspace.addView(h.boardFrame,LinearLayout.LayoutParams(-1,0,plan.boardWeight))
-        else workspace.addView(h.boardFrame,LinearLayout.LayoutParams(h.grimBoardPlannedWidth,-1))
+        } else if(h.grimStackedPortrait) workspace.addView(boardFrame,LinearLayout.LayoutParams(-1,0,plan.boardWeight))
+        else workspace.addView(boardFrame,LinearLayout.LayoutParams(h.grimBoardPlannedWidth,-1))
         val inspector=h.vertical();h.grimInspector=inspector;inspector.tag="grim-inspector";inspector.background=h.bg(PANEL,LINE,18);inspector.setPadding(dp(4),dp(4),dp(4),dp(4));inspector.clipToOutline=true
         val pane=if(h.grimStackedPortrait) LinearLayout.LayoutParams(-1,0,1f) else LinearLayout.LayoutParams(0,-1,1f)
         pane.leftMargin=if(h.grimStackedPortrait) dp(5) else plan.gap;pane.rightMargin=dp(5);pane.topMargin=if(h.grimStackedPortrait) 0 else dp(5);pane.bottomMargin=dp(5)
-        if(h.grimStackedPortrait && !plan.horizontalFold) workspace.addView(GrimPaneDivider(h,h.boardFrame,inspector,plan.boardWeight),LinearLayout.LayoutParams(-1,dp(21)))
+        if(h.grimStackedPortrait && !plan.horizontalFold) workspace.addView(GrimPaneDivider(h,boardFrame,inspector,plan.boardWeight),LinearLayout.LayoutParams(-1,dp(21)))
         workspace.addView(inspector,pane)
-        if(workspace is GrimFocusWorkspace) workspace.bind(h.boardFrame,inspector,h.grimInspectorFocused) { h.grimInspectorFocused=workspace.isInspectorPrimary();refreshInspector();updateFocusControl() }
-        val stage=FrameLayout(h);h.grimWorkspaceStage=stage;stage.tag="grim-workspace-stage";stage.addView(workspace,FrameLayout.LayoutParams(-1,-1));h.chrome.addView(stage,LinearLayout.LayoutParams(-1,0,1f))
+        if(workspace is GrimFocusWorkspace) workspace.bind(boardFrame,inspector,h.grimInspectorFocused) { h.grimInspectorFocused=workspace.isInspectorPrimary();refreshInspector();updateFocusControl() }
+        val stage=FrameLayout(h);h.grimWorkspaceStage=stage;stage.tag="grim-workspace-stage";stage.addView(workspace,FrameLayout.LayoutParams(-1,-1));chrome.addView(stage,LinearLayout.LayoutParams(-1,0,1f))
         val tools=h.row();tools.gravity=Gravity.CENTER_VERTICAL
         val relocated=AdaptiveGrimNavigation.relocated(h.uiPersonalization.pullOrder(),h.visiblePullOrder(),h.data.quickTools)
         val keys=if(plan.railWidth>0 || plan.sliding) emptyList() else relocated
@@ -84,8 +93,8 @@ internal class GrimWorkspaceController(private val h:MainActivity) {
         h.grimRosterTitle=h.title("Players · "+h.data.players.size,16);head.addView(h.grimRosterTitle,LinearLayout.LayoutParams(0,dp(48),1f))
         if(inlineQuick) { val q=LinearLayout.LayoutParams(dp(292),maxOf(dp(48),h.touchSize()));q.rightMargin=dp(8);head.addView(quick,q) }
         h.grimRosterToggle=h.vectorButton("eye","Reveal character roles") { h.grimRosterVisible=!h.grimRosterVisible;refreshRosterVisibility() }
-        h.grimRosterToggle.tag="grim-roster-toggle";head.addView(h.grimRosterToggle,h.lp(48,48));h.add(column,head,-1,48,6)
-        h.grimRoster=h.vertical();h.add(column,h.grimRoster,-1,-2,0);h.grimRosterVisible=false;refreshRosterVisibility()
+        h.grimRosterToggle?.tag="grim-roster-toggle";head.addView(h.grimRosterToggle,h.lp(48,48));h.add(column,head,-1,48,6)
+        h.grimRoster=h.vertical();h.grimRoster?.let { h.add(column,it,-1,-2,0) };h.grimRosterVisible=false;refreshRosterVisibility()
         return h.scroll(column).also { it.isFillViewport=false }
     }
     fun refreshRosterVisibility() {
@@ -129,15 +138,15 @@ internal class GrimWorkspaceController(private val h:MainActivity) {
     }
     fun refreshInspector() {
         if(!adaptiveGrim()) return
-        val sheetActive=h.dockSurface!=null && h.dockSurface.parent===h.grimInspectorBody
-        val physical=h.nightDrawer ?: h.notesDrawer
-        val physicalActive=physical!=null && physical.parent===h.grimInspectorBody
-        h.grimInspectorBody.visibility=View.VISIBLE;h.grimInspectorBody.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-        val dashboard=!sheetActive && !physicalActive
-        h.grimInspectorEmpty?.let { it.visibility=if(dashboard) View.VISIBLE else View.GONE;if(dashboard) refreshRosterVisibility() }
-        if(physicalActive) { physical!!.visibility=if(sheetActive) View.INVISIBLE else View.VISIBLE;physical.importantForAccessibility=if(sheetActive) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO }
+        val sheet=h.dockSurface?.takeIf{it.parent===h.grimInspectorBody}
+        val physical=listOfNotNull(h.nightDrawer,h.notesDrawer).filter{it.parent===h.grimInspectorBody}
+        val contenders=physical+listOfNotNull(sheet)
+        val top=contenders.maxByOrNull(PullStackOrder::of)
+        h.grimInspectorBody?.visibility=View.VISIBLE;h.grimInspectorBody?.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        h.grimInspectorEmpty?.let { it.visibility=if(top==null) View.VISIBLE else View.GONE;if(top==null) refreshRosterVisibility() }
+        for(surface in contenders){surface.visibility=if(surface===top) View.VISIBLE else View.INVISIBLE;surface.importantForAccessibility=if(surface===top) View.IMPORTANT_FOR_ACCESSIBILITY_AUTO else View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS}
         for((key,b) in h.grimInspectorTools) {
-            val active=if(key=="Show") sheetActive && h.activePage?.caption=="Info" else physicalActive && !sheetActive && (if(key=="Night") physical===h.nightDrawer else physical===h.notesDrawer)
+            val active=if(key=="Show") top===sheet && sheet!=null && h.activePage?.caption=="Info" else top!=null && top===(if(key=="Night") h.nightDrawer else h.notesDrawer)
             b.isEnabled=true;b.alpha=1f;b.isSelected=active;b.contentDescription=(if(active) "Hide " else "Open ")+toolDescription(key)
             b.background=h.bg(if(active) GOLD else RAISED,if(active) 0 else LINE,10)
             val icon=when(key) { "Night"->"moon-star";"Notes"->"notebook-pen";else->"info" };b.setGlyph(icon,h.quickToolLabel(key),if(active) ON_ACCENT else TEXT)
@@ -146,7 +155,7 @@ internal class GrimWorkspaceController(private val h:MainActivity) {
     fun resizeNotes() {
         val drawer=h.notesDrawer ?: return
         if(!adaptiveGrim() || drawer.parent!==h.grimInspectorBody) return
-        val height=h.grimInspectorBody.height
+        val height=h.grimInspectorBody?.height ?: return
         drawer.findViewWithTag<View>("notes-drawer-header")?.visibility=View.VISIBLE
         drawer.findViewWithTag<View>("notes-phase-label")?.visibility=if(height>=dp(220)) View.VISIBLE else View.GONE
         val edit=drawer.findViewWithTag<View>("storyteller-note-editor")
@@ -159,6 +168,12 @@ internal class GrimWorkspaceController(private val h:MainActivity) {
         out.putBoolean("nocturne-grim-inspector-focused",(h.grimWorkspace as? GrimFocusWorkspace)?.isInspectorPrimary() ?: h.grimInspectorFocused)
         if(h.nightDrawer!=null) { out.putString("nocturne-grim-base","Night");out.putBoolean("nocturne-grim-first",h.nightReferenceFirst);out.putInt("nocturne-grim-night-scroll",h.nightScroll?.scrollY ?: 0) }
         else if(h.notesDrawer!=null) out.putString("nocturne-grim-base","Notes")
+        val stack=linkedMapOf<String,View>()
+        h.nightDrawer?.let{stack["Night"]=it};h.notesDrawer?.let{stack["Notes"]=it}
+        for(page in h.sheetHistory)page.edgePullKey?.let{key->page.retainedSurface?.let{stack[key]=it}}
+        h.activePage?.edgePullKey?.let{key->h.dockSurface?.let{stack[key]=it}}
+        out.putStringArrayList("nocturne-grim-stack",ArrayList(stack.entries.sortedBy{PullStackOrder.of(it.value)}.map{it.key}))
+        if(h.nightDrawer!=null){out.putBoolean("nocturne-grim-first",h.nightReferenceFirst);out.putInt("nocturne-grim-night-scroll",h.nightScroll?.scrollY ?: 0)}
         var route=h.activePage?.caption ?: ""
         if(route=="Grimoire tools") route="More"
         if(h.playerManagerSeat>=0 && route.startsWith("Seat ")) { out.putString("nocturne-grim-pane","Player");out.putInt("nocturne-grim-seat",h.playerManagerSeat) }
@@ -169,15 +184,25 @@ internal class GrimWorkspaceController(private val h:MainActivity) {
         h.grimInspectorFocused=state.getBoolean("nocturne-grim-inspector-focused",false);h.showBoard()
         if(state.getBoolean("nocturne-grim-covered") && h.coverDrawer==null) h.showCoverDrawer(false)
         val base=state.getString("nocturne-grim-base","");val route=state.getString("nocturne-grim-pane","")
-        if(base=="Night") {
-            if(h.nightDrawer==null) h.openNight();h.nightReferenceFirst=state.getBoolean("nocturne-grim-first",h.data.day==1);h.renderNightDrawer(false)
-            h.nightScroll?.post { h.nightScroll?.scrollTo(0,state.getInt("nocturne-grim-night-scroll",0)) }
-        } else if(base=="Notes") h.openNotes() else if(h.grimPortraitWorkspace() && h.nightDrawer!=null) h.openNight()
+        val stack=state.getStringArrayList("nocturne-grim-stack")
+        if(stack!=null){
+            for(key in stack){
+                when(key){
+                    "Night"->if(h.nightDrawer==null)h.openNight()
+                    "Notes"->if(h.notesDrawer==null)h.openNotes()
+                    else->if(h.activePage?.edgePullKey!=key)h.launchPullFolder(key)
+                }
+            }
+        }else if(base=="Night"){
+            if(h.nightDrawer==null)h.openNight()
+        }else if(base=="Notes")h.openNotes()
+        else if(h.grimPortraitWorkspace()&&h.nightDrawer!=null)h.openNight()
+        if(h.nightDrawer!=null){h.nightReferenceFirst=state.getBoolean("nocturne-grim-first",h.data.day==1);h.renderNightDrawer(false);h.nightScroll?.post{h.nightScroll?.scrollTo(0,state.getInt("nocturne-grim-night-scroll",0))}}
         when(route) {
             "Player"->{val seat=state.getInt("nocturne-grim-seat",-1);if(seat>=0 && seat<h.data.players.size) h.openPlayer(seat)}
-            "Script reference"->h.reference()
+            "Script reference"->if(h.activePage?.caption!="Script reference")h.reference()
             "Players • clockwise"->h.openPlayers()
-            "Info","Script","More"->h.launchGrimoireTool(if(route=="Info") "Show" else route)
+            "Info","Script","More"->if(h.activePage?.caption!=route && h.activePage?.edgePullKey!=route)h.launchGrimoireTool(if(route=="Info") "Show" else route)
         }
         focus(state.getBoolean("nocturne-grim-inspector-focused",false));return true
     }

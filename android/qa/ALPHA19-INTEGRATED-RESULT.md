@@ -1,0 +1,8 @@
+# Alpha19 integrated verification
+
+- Handwritten Android production source is 100% Kotlin (2,759,367 normalized source bytes, zero Java source bytes); also 100% excluding generated logo data. Generated resource classes and historical/QA Java fixtures are not production implementations.
+- Original installation certificate retained. Kotlin JNI declaration verified against all six expected static native descriptors. Actual ARM64 SimpleX startup still requires hardware verification.
+- Integrated build3: 39 UI/adaptive/screenshot checks, 25 network/security/QR checks, 17 pull/cover/clipping checks, 17 local draw/Town checks, 8 board checks, 21 Night/settings checks, and 16 controls checks passed. Four Add palette layering regressions and two obsolete test probes were identified. The Add palette now derives elevation from current navigation; the token reveal probe uses the current native entry point; portrait settings QA verifies scroll reachability when the expanded settings content exceeds the viewport.
+- Token rendering: 86 exact fixtures. Town codec: 80 checks and unchanged digest; Town authority: 69 checks, gardener: 111 checks, contract: 3 tests, persistence write/resume: 7,968 checks. Five-client real loopback TLS Town game and 504 theme/palette/size QR decodes passed.
+- Android API 37 phone emulator: upgraded in place from Alpha15, retained existing game, passed six actual More open/close interactions. Native host renderer exercised phone, tablet and simulated fold geometry. Physical Lenovo/foldable hardware, RF/networking, camera and native ARM64 startup are not independently certified.
+- Ten README screenshots freshly rendered from integrated native source.

@@ -21,7 +21,7 @@ public class TownsAdaptiveAlpha12Spec {
     Context c=RuntimeEnvironment.getApplication();
     for(String k:new String[]{"pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","towns-grim-link","towns-friend-connection"}) c.getSharedPreferences(k,0).edit().clear().commit();
     new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
-    MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;a.currentHomeTab=TownsUi.TAB;a.showHome();idle();return a;
+    MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;a.currentHomeTab=TownUi.TAB;a.showHome();idle();return a;
   }
   private View layout(MainActivity a){
     View v=a.getWindow().getDecorView();int w=a.getResources().getDisplayMetrics().widthPixels,ht=a.getResources().getDisplayMetrics().heightPixels;
@@ -36,7 +36,7 @@ public class TownsAdaptiveAlpha12Spec {
     // Existing fake client: local isolated public seat only; no connection made.
     TownGameDrawControllerSpec.FakeClient f=new TownGameDrawControllerSpec.FakeClient();
     f.stage=com.nocturne.towns.TownProtocol.Stage.PLAYING;
-    TownsUi c=a.townsUi;c.client=f;c.townId=TownGameDrawControllerSpec.T;c.selectedGame=TownGameDrawControllerSpec.G;c.showSquare();layout(a);
+    TownUi c=a.townUi;c.client=f;c.townId=TownGameDrawControllerSpec.T;c.selectedGame=TownGameDrawControllerSpec.G;c.showSquare();layout(a);
     View hero=root.findViewWithTag("town-stage-hero"),seats=root.findViewWithTag("town-participants");
     Assert.assertNotNull(hero);Assert.assertNotNull(seats);
     Assert.assertTrue(hero.getWidth()>0 && seats.getWidth()>0);

@@ -15,3 +15,6 @@ print(f"Kotlin: {kt:,} B; Java: {java:,} B; generated Kotlin profile: {generated
 print(f"Production Kotlin: {raw:.3f}% (excluding generated profile: {human:.3f}%)")
 if "--require-95" in sys.argv and min(raw, human) < 95:
     raise SystemExit("Production Kotlin ratio below 95%")
+
+if "--require-100" in sys.argv and java:
+    raise SystemExit("Handwritten Java remains in Android production source")

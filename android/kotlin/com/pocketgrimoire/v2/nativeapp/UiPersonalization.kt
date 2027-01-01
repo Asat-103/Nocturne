@@ -40,6 +40,16 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
         c.reminderAddRight=reminderAddRight;commit(c,true)
     }
     fun reminderAddRight()=config.reminderAddRight
+    fun reminderGutterMode()=config.reminderGutterMode
+    fun reminderGutterSide()=config.reminderGutterSide
+    fun reminderGutterOpen()=config.reminderGutterOpen
+    fun setReminderGutter(mode:String,side:String){
+        require(mode in GUTTER_MODES&&side in GUTTER_SIDES){"Invalid reminder gutter"}
+        val c=current()
+        if(mode!=c.reminderGutterMode)c.reminderGutterOpen=mode=="fixed"
+        c.reminderGutterMode=mode;c.reminderGutterSide=side;commit(c,true)
+    }
+    fun setReminderGutterOpen(open:Boolean){val c=current();c.reminderGutterOpen=open;commit(c,true)}
     fun automaticTokenScale()=config.automaticTokenScale
     fun setAutomaticTokenScale(enabled:Boolean){val c=current();c.automaticTokenScale=enabled;commit(c,true)}
     fun playerOrder():List<String> = immutable(config.player)
@@ -117,12 +127,17 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
         var automaticTokenScale:Boolean=true,
         var homeColumns:Int=0,
         var infoAttachRight:Boolean=false,
-        var moreOrder:MutableList<String> = ArrayList(MORE)
+        var moreOrder:MutableList<String> = ArrayList(MORE),
+        var reminderGutterMode:String="off",
+        var reminderGutterSide:String="auto",
+        var reminderGutterOpen:Boolean=false
     ){
-        fun detached()=Config(ArrayList(controls),LinkedHashMap(controlSizes),ArrayList(infoOrder),LinkedHashMap(infoSizes),ArrayList(player),ArrayList(pull),LinkedHashMap(scale),LinkedHashMap(scriptSizes),LinkedHashMap(pullPositions),pullExplicit,reminderAddRight,automaticTokenScale,homeColumns,infoAttachRight,ArrayList(moreOrder))
+        fun detached()=Config(ArrayList(controls),LinkedHashMap(controlSizes),ArrayList(infoOrder),LinkedHashMap(infoSizes),ArrayList(player),ArrayList(pull),LinkedHashMap(scale),LinkedHashMap(scriptSizes),LinkedHashMap(pullPositions),pullExplicit,reminderAddRight,automaticTokenScale,homeColumns,infoAttachRight,ArrayList(moreOrder),reminderGutterMode,reminderGutterSide,reminderGutterOpen)
     }
 
     companion object {
+        private val GUTTER_MODES=listOf("off","fixed","pull")
+        private val GUTTER_SIDES=listOf("auto","bottom","right","left","top")
         private val MORE=immutable(listOf("history","arrangement","reference","game","script","layout"))
         private val PLAYER=immutable(listOf("hero","name","status","show","reminders","role_actions","placement","notes","remove"))
         private val PULL=immutable(listOf("Cover","Night","Notes"))
@@ -242,7 +257,7 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
                 val t=JSONTokener(src);val raw=t.nextValue()
                 if(raw !is JSONObject||t.nextClean().code!=0)throw JSONException("Invalid layout file")
                 val o=raw;if(o.get("format")!=FORMAT||o.get("version") !is Int)throw JSONException("Unsupported layout format")
-                val version=o.getInt("version");if(version !in 1..10||o.length()!=when(version){1->5;2->6;3->8;in 4..6->10;7->12;8->15;9->16;else->17})throw JSONException("Unsupported layout format")
+                val version=o.getInt("version");if(version !in 1..11||o.length()!=when(version){1->5;2->6;3->8;in 4..6->10;7->12;8->15;9->16;10->17;else->20})throw JSONException("Unsupported layout format")
                 val c=Config()
                 c.player=validated(strings(o.getJSONArray("playerOrder")),PLAYER,true)
                 c.pull=if(version<3)validated(strings(o.getJSONArray("pullOrder")),PULL,false)else validatedPull(strings(o.getJSONArray("pullOrder")))
@@ -288,13 +303,19 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
                     c.infoAttachRight=o.getBoolean("infoAttachRight")
                 }
                 if(version>=10)c.moreOrder=validated(strings(o.getJSONArray("moreOrder")),MORE,false)
+                if(version>=11){
+                    val mode=o.get("reminderGutterMode");val side=o.get("reminderGutterSide");val opened=o.get("reminderGutterOpen")
+                    if(mode !is String||mode !in GUTTER_MODES||side !is String||side !in GUTTER_SIDES||opened !is Boolean)throw JSONException("Invalid reminder gutter")
+                    c.reminderGutterMode=mode;c.reminderGutterSide=side;c.reminderGutterOpen=opened
+                }
                 return c
             }catch(e:Exception){throw IllegalArgumentException("Invalid Nocturne UI layout",e)}
         }
         private fun encode(c:Config):String=try{
-            val more=c.moreOrder!=MORE
+            val gutter=c.reminderGutterMode!="off"||c.reminderGutterSide!="auto"||c.reminderGutterOpen
+            val more=gutter||c.moreOrder!=MORE
             val extended=more||c.infoAttachRight||c.homeColumns!=0||c.reminderAddRight||!c.automaticTokenScale||c.controls.any(::verticalDivider)||c.controlSizes.keys.any(::divider)
-            val o=JSONObject().put("format",FORMAT).put("version",if(more)10 else if(c.infoAttachRight)9 else if(extended)8 else 7).put("playerOrder",JSONArray(c.player)).put("pullOrder",JSONArray(c.pull))
+            val o=JSONObject().put("format",FORMAT).put("version",if(gutter)11 else if(more)10 else if(c.infoAttachRight)9 else if(extended)8 else 7).put("playerOrder",JSONArray(c.player)).put("pullOrder",JSONArray(c.pull))
             val s=JSONObject();for(id in SCALABLE)s.put(id,c.scale[id]);o.put("playerScale",s)
             val scripts=JSONObject();for(key in c.scriptSizes.keys.sorted())scripts.put(key,c.scriptSizes[key]);o.put("scriptSizes",scripts)
             val positions=JSONObject();for(id in PULL_ALLOWED)if(c.pullPositions.containsKey(id))positions.put(id,c.pullPositions[id]);o.put("pullPositions",positions);o.put("pullExplicit",c.pullExplicit)
@@ -303,6 +324,7 @@ class UiPersonalization private constructor(private val prefs:SharedPreferences)
             if(extended){o.put("reminderAddRight",c.reminderAddRight);o.put("automaticTokenScale",c.automaticTokenScale);o.put("homeColumns",c.homeColumns)}
             if(c.infoAttachRight||more)o.put("infoAttachRight",c.infoAttachRight)
             if(more)o.put("moreOrder",JSONArray(c.moreOrder))
+            if(gutter)o.put("reminderGutterMode",c.reminderGutterMode).put("reminderGutterSide",c.reminderGutterSide).put("reminderGutterOpen",c.reminderGutterOpen)
             o.toString()
         }catch(e:JSONException){throw AssertionError(e)}
     }

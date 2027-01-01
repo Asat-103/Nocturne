@@ -19,7 +19,7 @@ import java.util.function.Consumer
  * uses the role-free projection; only explicit private synchronization and
  * normal bag publication access authority-only role material.
  */
-abstract class LinkedTownController(h:MainActivity):NearbyTownController(h) {
+internal abstract class LinkedTownController(h:MainActivity):NearbyTownController(h) {
     private val linkPrefs=h.getSharedPreferences("towns-grim-link",Context.MODE_PRIVATE)
     @JvmField protected var linkedTown:UUID?=null
     @JvmField protected var linkedGame:UUID?=null
@@ -91,7 +91,7 @@ abstract class LinkedTownController(h:MainActivity):NearbyTownController(h) {
         if(!phasePending||phaseSending||syncing)return
         if(!linkedControlReady()||requestedPhaseGame!=linkedGame){finishPhaseRequest(false);return}
         if(commandPending){finishPhaseRequest(false);h.toast("Wait for Town synchronization");return}
-        val game=requestedPhaseGame;val targetTown=linkedTown;val c=linkedClient()
+        val game=requestedPhaseGame ?: run { finishPhaseRequest(false); return };val targetTown=linkedTown ?: run { finishPhaseRequest(false); return };val c=linkedClient()
         try{
             val g=c.game(targetTown,game).orElseThrow()
             if(g.stage()!=Stage.PLAYING||g.storytellerId()!=c.peerId(targetTown)){finishPhaseRequest(false);return}
@@ -125,7 +125,8 @@ abstract class LinkedTownController(h:MainActivity):NearbyTownController(h) {
             if(linkedStage==Stage.DRAWING){h.confirm("The live table ended when Nocturne closed. The old QR cannot resume a partly completed draw. End it and start a fresh game together?"){clearLink();h.data.resetGame();h.data.save();h.closeSheet();h.showHome()};return}
             h.confirm("The live table ended when Nocturne closed. The old QR is no longer valid. Keep the current Grimoire and continue in person?"){clearLink();h.closeSheet();h.showBoard();if(h.data.players.isEmpty())h.showSetup(1)};return
         }
-        h.closeSheet();client=nearby;townId=linkedTown;selectedGame=linkedGame;client!!.selectGame(townId,selectedGame);nearbyTown=townId;nearbyGame=selectedGame;route=2;h.currentHomeTab=TAB;h.showHome()
+        val target=linkedTown ?: return;val game=linkedGame ?: return;val connection=nearby ?: return
+        h.closeSheet();client=connection;townId=target;selectedGame=game;connection.selectGame(target,game);nearbyTown=target;nearbyGame=game;route=2;h.currentHomeTab=TAB;h.showHome()
     }
     private fun grimScript(ref:ScriptRef):JSONArray {
         script(ref)?.let{return it}
@@ -150,18 +151,22 @@ abstract class LinkedTownController(h:MainActivity):NearbyTownController(h) {
                     h.data.count=g.lockedCount();h.data.seats.clear();for(seat in g.seats())h.data.seats.add(seat.displayName());h.data.save()
                 }
                 linkedStage=g.stage();persistLink()
+                // The Storyteller may have reordered locked seats while the setup was parked.
+                if(g.stage()==Stage.LOCKED){h.data.seats.clear();for(seat in g.seats())h.data.seats.add(seat.displayName());h.data.save()}
                 if(g.stage()==Stage.PLAYING){
                     if(h.data.players.isEmpty()){
                         // Only authority-authorized Storyteller can open this snapshot. No public rendering.
-                        val privateGrim=client!!.storytellerSnapshot(townId,g.gameId());val known=privateGrim.assigned().associateBy{it.peerId()}
+                        val target=townId ?: throw IllegalStateException("Town unavailable");val privateGrim=client!!.storytellerSnapshot(target,g.gameId());val known=privateGrim.assigned().associateBy{it.peerId()}
+                        val players=ArrayList<GrimoireData.Player>()
                         for(seat in g.seats()){
                             val assigned=known[seat.peerId()]?:throw IllegalStateException("Missing private assignment")
-                            val actual=assigned.role().id();val shown=assigned.shownRole().id();val r=h.data.role(actual);var evil=r!=null&&r.evil()
+                            val actual=assigned.role().id() ?: throw IllegalStateException("Missing role assignment");val shown=assigned.shownRole().id() ?: throw IllegalStateException("Missing shown assignment");val r=h.data.role(actual);var evil=r!=null&&r.evil()
                             val browser=client as? BrowserGameHost;if(browser!=null)for(info in browser.travellerInfo(g.gameId()))if(info.peerId()==seat.peerId())evil=info.evil()
                             val player=GrimoireData.Player(seat.displayName(),actual,shown,evil);player.uid=seat.peerId().toString();player.dead=!seat.alive();player.ghost=seat.deadVoteAvailable()
                             if(r!=null&&actual!=shown){val marker=GrimoireData.Reminder("Is the ${r.name}",actual,0xffd9c89b.toInt());marker.autoDisguise=true;player.reminders.add(marker)}
-                            h.data.players.add(player)
+                            players.add(player)
                         }
+                        h.data.players.addAll(players)
                         h.data.phase=if(g.phase()==Phase.DAY)"day" else "night";h.data.day=g.cycle();h.data.bag.clear();h.data.drawActive=false;h.data.save()
                     };applyAuthorityPhase(g)
                 }
@@ -179,12 +184,12 @@ abstract class LinkedTownController(h:MainActivity):NearbyTownController(h) {
         safely(Runnable action@{
             if(!linkedPreparing()||commandPending)return@action
             if(!linkedClientAvailable()){openLinkedTown();return@action}
-            val c=linkedClient();val g=c.game(linkedTown,linkedGame).orElseThrow()
-            if(!c.digitalRevealAvailable(linkedTown,linkedGame)){
+            val target=linkedTown ?: return@action;val game=linkedGame ?: return@action;val c=linkedClient();val g=c.game(target,game).orElseThrow()
+            if(!c.digitalRevealAvailable(target,game)){
                 h.confirm("Not everyone’s nearby token route is ready. Continue with an ordinary in-person draw? This cancels the nearby game but keeps your selected bag.") cancel@{
-                    if(commandPending)return@cancel
-                    commandPending=true;val fresh=c.game(linkedTown,linkedGame).orElseThrow()
-                    complete(c.submitAsync(linkedTown,CancelGame(fresh.gameId(),fresh.revision())),Consumer{commandPending=false;clearLink();closeNearbySession(false);h.closeSheet();h.showSetup(1)},Runnable{commandPending=false})
+                    if(commandPending||target!=linkedTown||game!=linkedGame)return@cancel
+                    commandPending=true;val fresh=c.game(target,game).orElseThrow()
+                    complete(c.submitAsync(target,CancelGame(fresh.gameId(),fresh.revision())),Consumer{commandPending=false;clearLink();closeNearbySession(false);h.closeSheet();h.showSetup(1)},Runnable{commandPending=false})
                 };return@action
             }
             val selected=h.data.bag.map{id->BagEntry(roleSpec(id),roleSpec(h.data.disguises.getOrDefault(id,id)))}
@@ -199,22 +204,23 @@ abstract class LinkedTownController(h:MainActivity):NearbyTownController(h) {
     /** Assign the already validated bag to the locked seat IDs. The guest UI is
      * unchanged; a concealed slot delivers that guest's assigned role. */
     private fun gardenSeats(c:TownClient,g:GameView,entries:MutableList<BagEntry>,reason:String){
+        if(entries.any{it.actual()?.id()==null||it.actual()?.label()==null||it.actual()?.team()==null||it.shown()?.id()==null||it.shown()?.label()==null||it.shown()?.team()==null}){h.toast("Review the role assignments before publishing.");return}
         val seats=g.seats().map{it.peerId()};val names=g.seats().map{it.displayName()}
         h.openBottom("Assign roles",740){panel->
             val rows=h.vertical()
             // A single shared row renderer and the existing native choice panel.
             fun show(){rows.removeAllViews();for(i in entries.indices){
-                val role=h.data.role(entries[i].actual().id())?:continue
+                val role=h.data.role(entries[i].actual()?.id() ?: continue)?:continue
                 val row=h.seatRoleRow(role,names[i]){
-                    h.chooseSheet("Swap role with",names.mapIndexed{j,name->"$name · ${entries[j].actual().label()}"}.toTypedArray(),{j->
+                    h.chooseSheet("Swap role with",names.mapIndexed{j,name->"$name · ${requireNotNull(entries[j].actual()?.label())}"}.toTypedArray(),{j->
                         Collections.swap(entries,i,j);h.dismissUserSheet();show()
                     },{h.dismissUserSheet()})
                 };h.add(rows,row,-1,60,5)
             }}
             show();panel.addView(h.scroll(rows),LinearLayout.LayoutParams(-1,0,1f))
             h.add(panel,h.pill("Publish assigned roles",true){
-                val marionette=entries.indexOfFirst{it.actual().id()=="marionette"}
-                if(marionette>=0&&listOf(entries[(marionette+entries.size-1)%entries.size],entries[(marionette+1)%entries.size]).none{it.actual().team()==Team.DEMON}){h.toast("Marionette must neighbour the Demon. Swap assignments.");return@pill}
+                val marionette=entries.indexOfFirst{it.actual()?.id()=="marionette"}
+                if(marionette>=0&&listOf(entries[(marionette+entries.size-1)%entries.size],entries[(marionette+1)%entries.size]).none{it.actual()?.team()==Team.DEMON}){h.toast("Marionette must neighbour the Demon. Swap assignments.");return@pill}
                 publishSelected(c,g,entries.toList(),reason,seats)
             },-1,52,0)
         }
@@ -222,12 +228,12 @@ abstract class LinkedTownController(h:MainActivity):NearbyTownController(h) {
     private fun publishSelected(c:TownClient,original:GameView,selected:List<BagEntry>,reason:String,seats:List<UUID>?){
         if(commandPending||!linkedPreparing())return
         if(!linkedClientAvailable()||linkedClient()!==c){h.toast("Reconnect to the town before publishing.");return}
-        val fresh=c.game(linkedTown,linkedGame).orElse(null)
+        val target=linkedTown ?: return;val game=linkedGame ?: return;val fresh=c.game(target,game).orElse(null)
         if(fresh==null||fresh.gameId()!=original.gameId()||fresh.revision()!=original.revision()||fresh.stage()!=Stage.LOCKED){h.toast("The town changed. Return to setup and review the bag.");return}
         commandPending=true
-        val request=if(seats!=null)c.submitAsync(linkedTown,PublishGardenedBag(fresh.gameId(),fresh.revision(),seats,selected,reason))else
-            c.submitAsync(linkedTown,SetPrivateBag(fresh.gameId(),fresh.revision(),selected,reason)).thenCompose{
-                val next=c.game(linkedTown,linkedGame).orElseThrow();c.submitAsync(linkedTown,PublishBag(next.gameId(),next.revision()))
+        val request=if(seats!=null)c.submitAsync(target,PublishGardenedBag(fresh.gameId(),fresh.revision(),seats,selected,reason))else
+            c.submitAsync(target,SetPrivateBag(fresh.gameId(),fresh.revision(),selected,reason)).thenCompose{
+                val next=c.game(target,game).orElseThrow();c.submitAsync(target,PublishBag(next.gameId(),next.revision()))
             }
         complete(request,Consumer{commandPending=false;linkedStage=Stage.DRAWING;persistLink();openLinkedTown()},Runnable{commandPending=false})
     }
@@ -260,7 +266,7 @@ abstract class LinkedTownController(h:MainActivity):NearbyTownController(h) {
             val evil=p.alignment=="evil";val role=PublicCharacter(r.id,r.name,r.team,r.ability)
             if(role!=info.character()||evil!=info.evil())return UpdateTraveller(g.gameId(),g.revision(),info.peerId(),role,evil)
         }
-        return TownGrimProjection.nextPublic(g,projectionSeats(false,g),g.phase(),g.cycle())
+        val phase=g.phase() ?: return null;return TownGrimProjection.nextPublic(g,projectionSeats(false,g),phase,g.cycle())
     }
     fun isLinkedTraveller(p:GrimoireData.Player):Boolean{
         if(!linked())return false
@@ -292,18 +298,18 @@ abstract class LinkedTownController(h:MainActivity):NearbyTownController(h) {
     protected fun syncNext(includePrivate:Boolean,finished:Runnable,failed:Runnable,count:Int){
         if(count>100||!linked()||!linkedClientAvailable()){failed.run();return}
         try{
-            val c=linkedClient();val g=c.game(linkedTown,linkedGame).orElseThrow()
-            if(g.gameId()!=linkedGame||g.storytellerId()!=c.peerId(linkedTown)){failed.run();return}
+            val target=linkedTown ?: run { failed.run(); return };val game=linkedGame ?: run { failed.run(); return };val c=linkedClient();val g=c.game(target,game).orElseThrow()
+            if(g.gameId()!=game||g.storytellerId()!=c.peerId(target)){failed.run();return}
             var cmd=nextPublic(g)
-            if(cmd==null&&includePrivate){val grim=c.storytellerSnapshot(linkedTown,g.gameId());cmd=TownGrimProjection.nextPrivate(g,grim,projectionSeats(true,g))}
+            if(cmd==null&&includePrivate){val grim=c.storytellerSnapshot(target,g.gameId());cmd=TownGrimProjection.nextPrivate(g,grim,projectionSeats(true,g))}
             if(cmd==null){finished.run();return}
-            complete(c.submitAsync(linkedTown,cmd),Consumer{syncNext(includePrivate,finished,failed,count+1)},failed)
+            complete(c.submitAsync(target,cmd),Consumer{syncNext(includePrivate,finished,failed,count+1)},failed)
         }catch(_:Exception){failed.run();h.toast("Town state could not be synchronized.")}
     }
     fun endLinkedGame(){
         if(!linked())return
         if(!linkedClientAvailable()){openLinkedTown();return}
-        client=linkedClient();townId=linkedTown;selectedGame=linkedGame;client!!.selectGame(townId,selectedGame)
+        val target=linkedTown ?: return;val gameId=linkedGame ?: return;val connection=linkedClient();client=connection;townId=target;selectedGame=gameId;connection.selectGame(target,gameId)
         val g=game();if(g.stage()!=Stage.PLAYING){h.toast("Return to Town to cancel this setup.");openLinkedTown();return};endGame(g)
     }
     protected fun <T> complete(future:CompletableFuture<T>,success:Consumer<T>,failure:Runnable?){

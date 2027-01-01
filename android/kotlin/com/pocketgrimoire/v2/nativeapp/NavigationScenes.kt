@@ -6,6 +6,8 @@ import android.os.Build
 import android.view.*
 import android.widget.*
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.BG
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
 import java.util.function.BiConsumer
 
 /** Secure private surfaces and retained navigation scenes. Never previews player-facing secrets. */
@@ -24,7 +26,7 @@ internal class NavigationScenes(private val h:MainActivity) {
     fun showPrivate(content:BiConsumer<FrameLayout,Runnable>) {
         if(h.isFinishing || h.root==null) return
         val activity=h.window;val parent=h.privateLayers.peek()
-        val ownerWindow=if(parent!=null) parent.dialog.window else if(h.sheet?.isShowing==true) h.sheet.window else activity
+        val ownerWindow=if(parent!=null) parent.dialog.window else h.sheet?.takeIf{it.isShowing}?.window ?: activity
         val owner=if(parent!=null) parent.frame else if(h.sheet?.isShowing==true) h.sheetSurface else h.root
         val access=owner?.importantForAccessibility ?: View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         val activitySecure=activity.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE!=0
@@ -60,7 +62,7 @@ internal class NavigationScenes(private val h:MainActivity) {
         }
     }
     fun resetRoot(which:String) {
-        clearPrivate();val previous=h.screen;var old=h.root;h.townsUi?.beforeRootReset();clearBackLayers();h.closeSheet()
+        clearPrivate();val previous=h.screen;var old=h.root;h.townUi?.beforeRootReset();clearBackLayers();h.closeSheet()
         if(previous=="home" && old!=null && h.renderedHomeTab>=0) {
             val style=h.homeLayerStyle()
             if(h.layerStyle!=style) { h.homeLayers.clear();h.layerStyle=style }
@@ -75,14 +77,14 @@ internal class NavigationScenes(private val h:MainActivity) {
             val host=FrameLayout(h);h.navigationHost=host;host.setBackgroundColor(BG)
             host.addOnLayoutChangeListener { _,l,t,r,b,ol,ot,or,ob->h.observeAdaptiveWindow(r-l,b-t,or-ol,ob-ot) }
             h.setContentView(host)
-            ImeMotion.install(host,h) { arrayOf(liveHomeNav(h.root),if(!h.landscape() && !h.adaptiveGrim()) h.dockTabs else null,if(!h.landscape() && !h.adaptiveGrim() && h.activePage!=null && h.activePage.edgePullKey==null) h.dockSurface else null,if(!h.adaptiveGrim() && h.edgeFor("Notes")==FourEdgePacking.BOTTOM) h.notesDrawer else null) }
+            ImeMotion.install(host,h) { arrayOf(liveHomeNav(h.root),if(!h.landscape() && !h.adaptiveGrim()) h.dockTabs else null,if(!h.landscape() && !h.adaptiveGrim() && h.activePage?.let{it.edgePullKey==null}==true) h.dockSurface else null,if(!h.adaptiveGrim() && h.edgeFor("Notes")==FourEdgePacking.BOTTOM) h.notesDrawer else null) }
         }
-        h.navigationHost.removeAllViews();h.navigationHost.setBackgroundColor(BG)
+        val host=h.navigationHost ?: return;host.removeAllViews();host.setBackgroundColor(BG)
         h.closingFolders.clear();h.privateOverlayView=null;h.privateOverlayBack=null;h.drawStage=null;h.nightDrawer=null;h.coverDrawer=null;h.notesDrawer=null;h.emptyBoardAction=null;h.boardStatus=null;h.folderRail=null;h.townControls=null;h.townPhaseState=null;h.townPhaseAction=null;h.townPromptAction=null;h.screen=which
-        applyPrivacyProtection();h.root=FrameLayout(h);h.root.background=h.gradient(BG,PANEL,0f,0);h.dockTabs=null;h.dockSurface=null;h.dockTool=null
+        applyPrivacyProtection();val freshRoot=FrameLayout(h).apply{background=h.gradient(BG,PANEL,0f,0)};h.root=freshRoot;h.dockTabs=null;h.dockSurface=null;h.dockTool=null
         if(which=="home") { h.renderedHomeTab=h.currentHomeTab;h.layerStyle=h.homeLayerStyle() }
         val window=AdaptiveWindow.forScene(h,which);h.adaptiveRenderedTopology=window.topology();val safe=window.safeBounds();val whole=window.fullBounds();val params=FrameLayout.LayoutParams(-1,-1)
-        params.setMargins(safe.left,safe.top,whole.right-safe.right,whole.bottom-safe.bottom);h.navigationHost.addView(h.root,params);h.updateBackRegistration()
+        params.setMargins(safe.left,safe.top,whole.right-safe.right,whole.bottom-safe.bottom);host.addView(freshRoot,params);h.updateBackRegistration()
     }
     fun closeSettings(animate:Boolean) {
         if(h.screen!="home" || h.currentHomeTab!=4) return
@@ -106,7 +108,7 @@ internal class NavigationScenes(private val h:MainActivity) {
     private fun previewFrame():FrameLayout=object:FrameLayout(h) { override fun onInterceptTouchEvent(event:MotionEvent)=true }.also { it.isClickable=true;it.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
     private fun preparePreview(view:View) { detach(view);view.animate().cancel();view.translationX=0f;view.translationY=0f;view.alpha=1f;view.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
     fun prepareRootBackLayer() {
-        if(h.navigationHost==null || h.rootBackPreview!=null) return
+        val host=h.navigationHost ?: return;val scene=h.root ?: return;if(h.rootBackPreview!=null) return
         var prior=when { h.screen=="board"->h.homeLayers[h.currentHomeTab];h.screen=="home" && h.currentHomeTab!=0->h.homeLayers[h.homeBackTab()];h.screen=="private"->h.safePrivateLayer;else->null }
         if(prior==null && h.screen=="home" && h.currentHomeTab==4 && h.homeBackTab()==8) return
         if(prior==null && (h.screen=="board" || h.screen=="home")) prior=makeSafeHomeLayer(if(h.screen=="board") h.currentHomeTab else h.homeBackTab())
@@ -114,10 +116,10 @@ internal class NavigationScenes(private val h:MainActivity) {
         preparePreview(prior);val preview=previewFrame();h.rootBackPreview=preview;preview.addView(prior,FrameLayout.LayoutParams(-1,-1))
         if(h.screen=="home" && h.currentHomeTab!=0) {
             val live=liveHomeNav(h.root);h.slideNavHidden=liveHomeNav(prior);h.slideNavHidden?.visibility=View.INVISIBLE;h.slideContent=mainContent(h.root)
-            h.root.addView(preview,0,FrameLayout.LayoutParams(-1,-1));h.layoutBackLayer(preview,h.root)
+            scene.addView(preview,0,FrameLayout.LayoutParams(-1,-1));h.layoutBackLayer(preview,scene)
             val indicator=live?.findViewWithTag<View>("home-nav-indicator");h.slideIndicator=indicator;val target=live?.findViewWithTag<View>("route-"+h.homeBackTab())
             if(indicator!=null) { h.slideIndicatorX=indicator.x;h.slideIndicatorTarget=target?.left?.toFloat() ?: h.slideIndicatorX }
-        } else { h.navigationHost.addView(preview,0,FrameLayout.LayoutParams(-1,-1));h.layoutBackLayer(preview,h.navigationHost) }
+        } else { host.addView(preview,0,FrameLayout.LayoutParams(-1,-1));h.layoutBackLayer(preview,host) }
     }
     fun prepareSheetBackLayer() {
         if(h.sheetBackPreview!=null || h.sheetHistory.isEmpty()) return
@@ -145,8 +147,8 @@ internal class NavigationScenes(private val h:MainActivity) {
         h.currentHomeTab=route;h.showHome()
         if(h.data.reduceMotion || prior==null || h.root==null || h.screen!="home" || prior===h.root) return
         val incoming=mainContent(h.root) ?: return
-        val scene=h.root;val nav=liveHomeNav(prior);val live=liveHomeNav(scene);nav?.visibility=View.INVISIBLE;detach(prior)
-        val leaving=FrameLayout(h);leaving.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;leaving.addView(prior,FrameLayout.LayoutParams(-1,-1));h.root.addView(leaving,0,FrameLayout.LayoutParams(-1,-1))
+        val scene=h.root ?: return;val nav=liveHomeNav(prior);val live=liveHomeNav(scene);nav?.visibility=View.INVISIBLE;detach(prior)
+        val leaving=FrameLayout(h);leaving.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;leaving.addView(prior,FrameLayout.LayoutParams(-1,-1));scene.addView(leaving,0,FrameLayout.LayoutParams(-1,-1))
         val w=maxOf(dp(220),AdaptiveWindow.of(h).contentWidthPx()).toFloat();val dir=h.homeSlideDirection(old,route).toFloat()
         incoming.translationX=dir*w;leaving.animate().translationX(-dir*w).setDuration(240).start()
         incoming.animate().translationX(0f).setDuration(240).withEndAction { nav?.visibility=View.VISIBLE;leaving.removeAllViews();if(leaving.parent===scene) scene.removeView(leaving) }.start()

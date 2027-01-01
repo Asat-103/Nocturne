@@ -104,7 +104,7 @@ object RoleSeal {
         return key
     }
     private val identifier=Regex("[A-Za-z0-9_.:-]{1,120}")
-    @JvmStatic fun supportedRole(role:RoleSpec?):Boolean=role!=null&&role.id()!=null&&role.team()!=null&&identifier.matches(role.id())
+    @JvmStatic fun supportedRole(role:RoleSpec?):Boolean=role!=null&&role.id()!=null&&role.team()!=null&&identifier.matches(role.id()!!)
     @JvmStatic @Throws(Exception::class) fun seal(key:PublicKey,role:EphemeralReveal,context:Context?):ByteArray {
         val chars=role.copyRoleId();var id:ByteArray?=null;var plain:ByteArray?=null
         try{

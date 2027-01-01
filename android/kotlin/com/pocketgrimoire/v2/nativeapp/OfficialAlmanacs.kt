@@ -22,6 +22,10 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.zip.GZIPInputStream
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.ON_ACCENT
 
 /** Verified official character pages: private bundled assets with atomic monotonic updates. */
 internal object OfficialAlmanacs {

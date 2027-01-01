@@ -195,14 +195,14 @@ internal object TownCodec {
             is SetSeatStatus->{o.writeByte(16);uuid(o,c.gameId());o.writeLong(c.expectedRevision());uuid(o,c.peerId());o.writeBoolean(c.alive());o.writeBoolean(c.deadVoteAvailable())}
             is FinishGame->{o.writeByte(17);uuid(o,c.gameId());o.writeLong(c.expectedRevision());en(o,c.winner());o.writeBoolean(c.publishGrim())}
             is CancelGame->{o.writeByte(18);uuid(o,c.gameId());o.writeLong(c.expectedRevision())}
-            is SetPrivateBag->{o.writeByte(19);uuid(o,c.gameId());o.writeLong(c.expectedRevision());val entries=c.entries();if(entries==null)o.writeInt(-1)else{rows(o,entries.size);entries.forEach {role(o,it.actual());role(o,it.shown())}};str(o,c.adjustmentReason())}
-            is UpdatePrivateRole->{o.writeByte(20);uuid(o,c.gameId());o.writeLong(c.expectedRevision());uuid(o,c.peerId());role(o,c.actual())}
+            is SetPrivateBag->{o.writeByte(19);uuid(o,c.gameId());o.writeLong(c.expectedRevision());val entries=c.entries();if(entries==null)o.writeInt(-1)else{rows(o,entries.size);entries.forEach {role(o,it.actual() ?: throw IOException("Missing role"));role(o,it.shown() ?: throw IOException("Missing shown role"))}};str(o,c.adjustmentReason())}
+            is UpdatePrivateRole->{o.writeByte(20);uuid(o,c.gameId());o.writeLong(c.expectedRevision());uuid(o,c.peerId());role(o,c.actual() ?: throw IOException("Missing role"))}
             is SetPublicPhase->{o.writeByte(21);uuid(o,c.gameId());o.writeLong(c.expectedRevision());en(o,c.phase());o.writeInt(c.cycle())}
             is SetPublicSeatName->{o.writeByte(22);uuid(o,c.gameId());o.writeLong(c.expectedRevision());uuid(o,c.peerId());str(o,c.name())}
             is AddTraveller->{o.writeByte(23);uuid(o,c.gameId());o.writeLong(c.expectedRevision());uuid(o,c.peerId());o.writeBoolean(c.character()!=null);c.character()?.let {character(o,it)};o.writeBoolean(c.evil())}
             is RemoveTraveller->{o.writeByte(24);uuid(o,c.gameId());o.writeLong(c.expectedRevision());uuid(o,c.peerId())}
             is UpdateTraveller->{o.writeByte(25);uuid(o,c.gameId());o.writeLong(c.expectedRevision());uuid(o,c.peerId());o.writeBoolean(c.character()!=null);c.character()?.let {character(o,it)};o.writeBoolean(c.evil())}
-            is PublishGardenedBag->{o.writeByte(26);uuid(o,c.gameId());o.writeLong(c.expectedRevision());val seats=c.seats();if(seats==null)o.writeInt(-1)else uuids(o,seats);val entries=c.entries();if(entries==null)o.writeInt(-1)else{rows(o,entries.size);entries.forEach{role(o,it.actual());role(o,it.shown())}};str(o,c.adjustmentReason())}
+            is PublishGardenedBag->{o.writeByte(26);uuid(o,c.gameId());o.writeLong(c.expectedRevision());val seats=c.seats();if(seats==null)o.writeInt(-1)else uuids(o,seats);val entries=c.entries();if(entries==null)o.writeInt(-1)else{rows(o,entries.size);entries.forEach{role(o,it.actual() ?: throw IOException("Missing role"));role(o,it.shown() ?: throw IOException("Missing shown role"))}};str(o,c.adjustmentReason())}
             else->throw IOException("Unknown command")
         }
     }

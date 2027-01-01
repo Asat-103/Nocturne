@@ -9,7 +9,7 @@ import java.util.function.Consumer
 
 /** Same drag/resize grid as player controls, with an attachment-side preview.
  * Draft preference and dimensions are committed together, or not at all. */
-class InfoLayoutEditor private constructor(private val h:MainActivity,private val done:Runnable?){
+internal class InfoLayoutEditor private constructor(private val h:MainActivity,private val done:Runnable?){
     private val model=h.uiPersonalization
     private val sizes=LinkedHashMap<String,Int>().apply{for(id in model.infoOrder())put(id,model.infoSize(id))}
     private val cards=LinkedHashMap<String,FrameLayout>()

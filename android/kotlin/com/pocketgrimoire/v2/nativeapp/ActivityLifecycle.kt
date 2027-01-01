@@ -12,6 +12,8 @@ import android.os.Looper
 import android.view.*
 import android.widget.*
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.BG
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.NOTIFICATION_PERMISSION
 
 /** Android lifecycle and insets; the Java host retains only framework super calls. */
 internal class ActivityLifecycle(private val h:MainActivity) {
@@ -25,7 +27,7 @@ internal class ActivityLifecycle(private val h:MainActivity) {
         val priorSave=h.getSharedPreferences("pg_native_v2",Context.MODE_PRIVATE).contains("state")
         h.data=GrimoireData(h);h.applyPrivacyProtection();h.uiPersonalization=UiPersonalization.open(h)
         if(h.getSharedPreferences("towns-grim-link",Context.MODE_PRIVATE).contains("town")) {
-            h.ensureTownsUi();if(h.townsUi.linked() && !h.data.townsEnabled) { h.data.townsEnabled=true;h.data.save() }
+            h.ensureTownUi();if(h.townUi?.linked()==true && !h.data.townsEnabled) { h.data.townsEnabled=true;h.data.save() }
         }
         h.applyTheme();h.titleFont=AppTypography.secondary(h,h.data.secondaryFont)
         if(state!=null) {
@@ -36,14 +38,14 @@ internal class ActivityLifecycle(private val h:MainActivity) {
         }
         if(h.data.drawActive) { if(h.data.manualDraw) { h.showBoard();h.manualSheet() } else h.showDrawHandover() }
         else if(!h.restoreGrimWorkspaceState(state)) { if(h.data.covered && h.data.players.isNotEmpty()) h.showCover() else h.showInitialHome() }
-        h.townsUi?.receiveInvite(h.intent);h.handleNotificationIntent(h.intent);h.refreshGameNotification(false)
+        h.townUi?.receiveInvite(h.intent);h.handleNotificationIntent(h.intent);h.refreshGameNotification(false)
         if(state==null && !h.data.reduceMotion) launchWordmark()
         FirstRunHelp.onLaunch(h,priorSave)
         if(h.data.needsRecoveryNotice()) Handler(Looper.getMainLooper()).postDelayed({ if(!h.isFinishing && !h.isDestroyed && h.data.needsRecoveryNotice()) { h.toast("Saved game couldn't be restored. See Settings > Data & backups.");h.data.markRecoveryNoticeSeen() } },750)
     }
     fun launchWordmark() {
         if(h.root==null || h.isFinishing) return
-        val scene=h.root
+        val scene=h.root ?: return
         val launch=object:FrameLayout(h) {
             var started=false
             override fun dispatchDraw(c:Canvas) {
@@ -63,9 +65,9 @@ internal class ActivityLifecycle(private val h:MainActivity) {
         state.putInt("nocturne-settings-return",h.settingsReturnTab);state.putBoolean("nocturne-settings-covered",h.settingsReturnCovered);state.putInt("nocturne-games-return",h.gamesReturnTab)
         h.saveSettingsRouteState(state);h.captureGrimWorkspaceState(state);AdaptiveCataloguePane.saveState(h,state)
     }
-    fun newIntent(intent:Intent) { h.intent=intent;h.townsUi?.receiveInvite(intent);h.handleNotificationIntent(intent) }
-    fun start() { if(h.hingeTracker==null) h.hingeTracker=AdaptiveHingeTracker(h);h.hingeTracker.start() }
-    fun resume() { h.applyPrivacyProtection();h.townsUi?.onResume();h.refreshGameNotification(false);OfficialContentUpdates.maybeCheck(h) }
+    fun newIntent(intent:Intent) { h.intent=intent;h.townUi?.receiveInvite(intent);h.handleNotificationIntent(intent) }
+    fun start() { if(h.hingeTracker==null) h.hingeTracker=AdaptiveHingeTracker(h);h.hingeTracker?.start() }
+    fun resume() { h.applyPrivacyProtection();h.townUi?.onResume();h.refreshGameNotification(false);OfficialContentUpdates.maybeCheck(h) }
     fun configuration(c:Configuration) {
         h.adaptiveMeasuredWidthPx=0;h.adaptiveMeasuredHeightPx=0;h.adaptiveAwaitingMetrics=true
         val density=h.resources.displayMetrics.density;h.adaptiveConfigWidthPx=Math.round(c.screenWidthDp*density);h.adaptiveConfigHeightPx=Math.round(c.screenHeightDp*density)
@@ -93,13 +95,13 @@ internal class ActivityLifecycle(private val h:MainActivity) {
     fun receiveHinge(bounds:Rect?) { h.adaptiveWindowHinge=bounds?.let { Rect(it) };refreshHinge() }
     fun refreshHinge() {
         val local=h.adaptiveWindowHinge?.let { Rect(it) }
-        if(local!=null && h.navigationHost!=null) { val offset=IntArray(2);h.navigationHost.getLocationInWindow(offset);local.offset(-offset[0],-offset[1]) }
+        if(local!=null && h.navigationHost!=null) { val offset=IntArray(2);h.navigationHost?.getLocationInWindow(offset);local.offset(-offset[0],-offset[1]) }
         updateHinge(local)
     }
     fun queueReflow() { val host=h.navigationHost ?: return;h.adaptiveRefreshQueued=true;host.removeCallbacks(reflow);host.postDelayed(reflow,115) }
     fun reflowScene() {
         val d=h.data ?: return
-        val onboarding=if(h.screen=="home" && h.activePage?.caption=="Make Nocturne yours") h.activePage else null
+        val onboarding=if(h.screen=="home" && h.activePage?.caption in setOf("Make Nocturne yours",GestureTour.CAPTION)) h.activePage else null
         if(h.screen=="home") { if(h.currentHomeTab==4) h.settingsHub?.remember();AdaptiveCataloguePane.beginReflow(h);ScriptTools.dismissWindowsForNavigation(h) }
         h.homeLayers.clear();h.clearBackLayers();h.clearPrivateOverlays()
         if(d.drawActive) { if(d.manualDraw) { h.showBoard();h.manualSheet() } else h.showDrawHandover() }
@@ -108,17 +110,17 @@ internal class ActivityLifecycle(private val h:MainActivity) {
         else { h.showHome();if(onboarding!=null) h.openBottom(onboarding.caption,onboarding.height,onboarding.fill) }
     }
     fun pause() {
-        h.clearPrivateOverlays();h.townsUi?.onPause()
+        h.clearPrivateOverlays();h.townUi?.onPause()
         val d=h.data
         if(d!=null && !h.externalPending) {
             if(d.drawActive && !d.manualDraw) { d.drawRevealed=false;d.covered=true;d.save();if(h.screen=="draw") h.showDrawHandover() }
             else if(h.screen=="private" || d.privacyProtection && h.screen=="board" && (d.players.isNotEmpty() || d.drawActive && d.manualDraw)) { d.covered=true;d.save();h.showCover() }
         };h.refreshGameNotification(false)
     }
-    fun stop() { h.hingeTracker?.stop();h.townsUi?.onPause() }
-    fun destroy() { h.navigationHost?.removeCallbacks(reflow);h.hingeTracker?.stop();h.clearPrivateOverlays();h.townsUi?.close() }
+    fun stop() { h.hingeTracker?.stop();h.townUi?.onPause() }
+    fun destroy() { h.navigationHost?.removeCallbacks(reflow);h.hingeTracker?.stop();h.clearPrivateOverlays();h.townUi?.close() }
     fun permission(request:Int,results:IntArray) {
         if(request==NOTIFICATION_PERMISSION) { h.lastGameNotification=0;h.refreshGameNotification(false);return }
-        h.townsUi?.permissionResult(request,results)
+        h.townUi?.permissionResult(request,results)
     }
 }

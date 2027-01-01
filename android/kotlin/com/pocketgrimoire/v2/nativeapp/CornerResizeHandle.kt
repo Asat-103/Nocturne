@@ -6,7 +6,7 @@ import android.graphics.Path
 import android.widget.TextView
 
 /** Invisible 48dp touch surface for the actual thick corner resize affordance. */
-class CornerResizeHandle(private val host:MainActivity):TextView(host){
+internal class CornerResizeHandle(private val host:MainActivity):TextView(host){
     private val cornerPaint=Paint(Paint.ANTI_ALIAS_FLAG)
     private val corner=Path()
     init{

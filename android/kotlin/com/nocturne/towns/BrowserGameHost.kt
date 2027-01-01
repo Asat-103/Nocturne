@@ -23,7 +23,7 @@ class BrowserGameHost private constructor(dir:File,name:String?,socket:ServerSoc
 
     private class Auth:AuthVerifier {
         private val peers=HashMap<UUID,Peer>()
-        @Synchronized fun add(p:Peer):Session=Session(UUID.randomUUID()).also{peers[it.handle()]=p}
+        @Synchronized fun add(p:Peer):Session=Session(UUID.randomUUID()).also{peers[it.handle()!!]=p}
         @Synchronized fun remove(s:Session?){peers.remove(s!!.handle())}
         @Synchronized override fun require(s:Session?):Peer=peers[s?.handle()]?:throw Failure(Code.NOT_AUTHENTICATED)
     }
@@ -137,9 +137,9 @@ class BrowserGameHost private constructor(dir:File,name:String?,socket:ServerSoc
     override fun peerId():UUID=storyteller.id()
     override fun displayName():String=storyteller.displayName()
     @Synchronized override fun listTowns():List<TownSummary> = service.listTowns(st)
-    @Synchronized override fun snapshot(t:UUID?):TownView=service.snapshot(st,t)
-    @Synchronized override fun catchUp(t:UUID?,after:Long,max:Int):CatchUp=service.catchUp(st,t,after,max)
-    @Synchronized override fun storytellerSnapshot(t:UUID?,game:UUID?):PrivateGrim=service.storytellerSnapshot(st,t,game)
+    @Synchronized override fun snapshot(t:UUID):TownView=service.snapshot(st,t)
+    @Synchronized override fun catchUp(t:UUID,after:Long,max:Int):CatchUp=service.catchUp(st,t,after,max)
+    @Synchronized override fun storytellerSnapshot(t:UUID,game:UUID):PrivateGrim=service.storytellerSnapshot(st,t,game)
     @Synchronized fun pendingGuests():List<GuestRequest>{
         pruneGuests();return Collections.unmodifiableList(requests.values.filter{it.state==Admission.PENDING}.map{GuestRequest(it.id,it.name,it.pair)})
     }
@@ -161,7 +161,7 @@ class BrowserGameHost private constructor(dir:File,name:String?,socket:ServerSoc
         if(town!=null)throw Failure(Code.GAME_PINNED);val made=command(st,null,CreateTown(name),UUID.randomUUID()) as TownCreated
         town=made.townId();notifyChanged();made
     }}
-    override fun submitAsync(t:UUID?,c:Command?):CompletableFuture<Reply> = task{synchronized(this){
+    override fun submitAsync(t:UUID,c:Command):CompletableFuture<Reply> = task{synchronized(this){
         if(c is SendChat||c is InviteMember||c is AcceptInvite)throw Failure(Code.NOT_AUTHORIZED)
         var alignments:Map<UUID,Boolean> = emptyMap()
         if(c is FinishGame&&c.publishGrim())alignments=service.storytellerTravellers(st,t,c.gameId()).associateTo(LinkedHashMap()){it.peerId() to it.evil()}
@@ -180,9 +180,9 @@ class BrowserGameHost private constructor(dir:File,name:String?,socket:ServerSoc
         syncControls(service.snapshot(st,t).pinnedGame().orElse(null));notifyChanged();r
     }}
     // Storyteller cannot claim browser guest roles on this UI's client path.
-    override fun claimAsync(t:UUID?,game:UUID?,slot:UUID?):CompletableFuture<ClaimOutcome> = task{throw Failure(Code.NOT_AUTHORIZED)}
+    override fun claimAsync(t:UUID,game:UUID,slot:UUID):CompletableFuture<ClaimOutcome> = task{throw Failure(Code.NOT_AUTHORIZED)}
     override fun clearVolatileReveal(){}
-    override fun inviteAsync(t:UUID?):CompletableFuture<String> = task{url()}
+    override fun inviteAsync(t:UUID):CompletableFuture<String> = task{url()}
     private fun pending(id:UUID?):Guest{
         val g=requests[id];if(g==null||g.state!=Admission.PENDING||town==null)throw Failure(Code.INVALID_INPUT);return g
     }
@@ -393,7 +393,7 @@ class BrowserGameHost private constructor(dir:File,name:String?,socket:ServerSoc
         val roster=JSONArray();for(c in s.roster()){
             val role=obj("id",c.id(),"name",c.name(),"team",c.team(),"ability",c.ability())
             if(game==publicArtGame&&publicRoleArt.containsKey(c.id()))role.put("localArt",true);roster.put(role)
-        };return obj("id",s.id(),"title",s.title(),"kind",s.kind().name,"roster",roster)
+        };return obj("id",s.id(),"title",s.title(),"kind",s.kind()!!.name,"roster",roster)
     }
     private fun publicGame(g:GameView):JSONObject{
         val slots=JSONArray();for(s in g.slots())slots.put(obj("number",s.number(),"id",s.tokenId().toString(),"claimed",s.claimed()))

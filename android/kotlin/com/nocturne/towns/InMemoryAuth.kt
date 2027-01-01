@@ -15,7 +15,7 @@ class InMemoryAuth:AuthVerifier {
     }
     @Synchronized fun connect(device:Device?):Session{
         if(device==null||devices[device.peerId()]!==device)throw Failure(Code.NOT_AUTHENTICATED)
-        return Session(UUID.randomUUID()).also{sessions[it.handle()]=device.peer}
+        return Session(UUID.randomUUID()).also{sessions[it.handle()!!]=device.peer}
     }
     @Synchronized fun disconnect(session:Session?){if(session!=null)sessions.remove(session.handle())}
     @Synchronized override fun require(session:Session?):Peer=if(session==null)throw Failure(Code.NOT_AUTHENTICATED) else sessions[session.handle()]?:throw Failure(Code.NOT_AUTHENTICATED)

@@ -13,7 +13,7 @@ class LocalTownClient private constructor(folder:File,initialName:String?,privat
     private data class Identity(val demo:Boolean,val peers:List<Peer>)
     private class LocalAuth:AuthVerifier {
         private val sessions=HashMap<UUID,Peer>()
-        @Synchronized fun attach(peer:Peer)=Session(UUID.randomUUID()).also{sessions[it.handle()]=peer}
+        @Synchronized fun attach(peer:Peer)=Session(UUID.randomUUID()).also{sessions[it.handle()!!]=peer}
         @Synchronized override fun require(session:Session?):Peer=if(session==null)throw Failure(Code.NOT_AUTHENTICATED) else sessions[session.handle()]?:throw Failure(Code.NOT_AUTHENTICATED)
     }
     private val auth=LocalAuth()

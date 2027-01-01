@@ -12,7 +12,7 @@ import kotlin.math.abs
  * adjustResize still owns the actual measured geometry, focus and caret;
  * this is only a transient visual compensation for the pre/post-layout jump.
  */
-object ImeMotion {
+internal object ImeMotion {
     @JvmStatic fun install(host:View,h:MainActivity,targets:Supplier<Array<View?>>){
         if(Build.VERSION.SDK_INT>=30) Api30.install(host,h,targets)
     }

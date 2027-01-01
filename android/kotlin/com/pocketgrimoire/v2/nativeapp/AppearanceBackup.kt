@@ -126,8 +126,8 @@ internal object AppearanceBackup {
         val prior=preferences(h.data);val layoutPrior=h.uiPersonalization.toJson()
         try{
             d.prefs?.let{
-                if(h.townsUi!=null&&h.townsUi.linked()&&(!it.optBoolean("townsEnabled")||GrimoireData.strings(it.optJSONArray("hiddenHomeTabs")).contains("5")))
-                    throw IllegalStateException("End the town game before hiding Towns")
+                if(h.townUi?.linked()==true&&(!it.optBoolean("townsEnabled")||GrimoireData.strings(it.optJSONArray("hiddenHomeTabs")).contains("5")))
+                    throw IllegalStateException("End the town game before hiding Town")
                 assign(h.data,it)
             }
             h.uiPersonalization.importJson(d.layout)

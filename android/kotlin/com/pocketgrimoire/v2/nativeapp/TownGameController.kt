@@ -9,7 +9,7 @@ import android.view.*
 import android.widget.*
 import com.nocturne.towns.*
 import com.nocturne.towns.TownProtocol.*
-import com.nocturne.towns.TownProtocol.standardSplit
+import com.nocturne.towns.TownProtocol.Companion.standardSplit
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -20,7 +20,7 @@ import java.util.function.Consumer
 /** Local game pages, public script and seating, host admission and round
  * lifecycle. Draw secrets stay isolated in TownDrawController, and legacy
  * messaging remains an unmodified Java shell through explicit hooks. */
-abstract class TownGameController(h:MainActivity):TownDrawController(h) {
+internal abstract class TownGameController(h:MainActivity):TownDrawController(h) {
     private val scriptCache=LinkedHashMap<String,JSONArray>()
     private var squareScroll:ScrollView?=null
 
@@ -73,29 +73,29 @@ abstract class TownGameController(h:MainActivity):TownDrawController(h) {
     protected abstract fun push(page:View)
     protected abstract fun section(p:LinearLayout,title:String)
     protected abstract fun archiveCard(archive:ArchiveView):LinearLayout
-    protected abstract fun goBack()
+    abstract fun goBack()
     protected abstract fun connectionCard()
     protected abstract fun savedSelection(town:UUID?):UUID?
     protected abstract fun rememberSelection(town:UUID?,game:UUID?)
 
-    protected fun me():UUID=client!!.peerId(townId)
+    protected fun me():UUID=checkNotNull(client).peerId(checkNotNull(townId))
     final override fun isST(g:GameView):Boolean=g.storytellerId()==me()
-    protected fun town():TownView=client!!.snapshot(townId)
+    protected fun town():TownView=checkNotNull(client).snapshot(checkNotNull(townId))
     final override fun selected():Optional<GameView> {
         val current=client?:return Optional.empty();val target=townId?:return Optional.empty()
-        return if(selectedGame==null)town().pinnedGame()else current.game(target,selectedGame)
+        val game=selectedGame;return if(game==null)current.snapshot(target).pinnedGame()else current.game(target,game)
     }
     final override fun game():GameView=selected().orElseThrow{IllegalStateException("No selected game")}
     protected fun selectGame(gameId:UUID?){
-        if(gameId==null)return
+        if(gameId==null)return;val target=townId?:return;val sender=client?:return
         if(remoteDrawOverlay!=null)closeRemoteDraw(false);cancelDrawSecrets();resetDrawDismissal();selectedGame=gameId
         if(client===nearby)nearbyGame=gameId else rememberSelection(townId,gameId)
-        client!!.selectGame(townId,gameId);squareSignature=""
+        sender.selectGame(target,gameId);squareSignature=""
     }
     protected fun restoreSelection(){
-        val saved=savedSelection(townId);val current=client!!;val games=current.liveGames(townId)
+        val target=townId?:return;val saved=savedSelection(target);val current=client?:return;val games=current.liveGames(target)
         selectedGame=if(saved!=null&&games.any{saved==it.gameId()})saved else games.firstOrNull()?.gameId()
-        if(selectedGame!=null)current.selectGame(townId,selectedGame)
+        selectedGame?.let{current.selectGame(target,it)}
     }
     private fun scripts():List<ScriptRef>{
         scriptCache.clear();val list=ArrayList<ScriptRef>()
@@ -121,26 +121,29 @@ abstract class TownGameController(h:MainActivity):TownDrawController(h) {
             }
             val seen=HashSet<String>()
             for(c in ref.roster()){
-                if(c==null||c.id()==null||!PUBLIC_ID.matches(c.id())||!seen.add(c.id())||c.name()==null||c.name().isBlank()||c.name().length>160||c.ability()==null||c.ability().length>2000||c.team() !in PUBLIC_TEAMS)return false
-                val r=h.data.official[c.id()]?:custom[c.id()]?.let{GrimoireData.Role(it)}?:return false
-                if(r.name!=c.name()||r.team!=c.team()||r.ability!=c.ability())return false
+                if(c==null)return false
+                val id=c.id()?:return false;val name=c.name()?:return false;val ability=c.ability()?:return false
+                if(!PUBLIC_ID.matches(id)||!seen.add(id)||name.isBlank()||name.length>160||ability.length>2000||c.team() !in PUBLIC_TEAMS)return false
+                val r=h.data.official[id]?:custom[id]?.let{GrimoireData.Role(it)}?:return false
+                if(r.name!=name||r.team!=c.team()||r.ability!=ability)return false
             };return true
         }catch(_:RuntimeException){return false}
     }
     final override fun script(ref:ScriptRef):JSONArray?{if(!scriptCache.containsKey(ref.id()))scripts();return scriptCache[ref.id()]}
     // Retained original catalogue role-spec helper for the legacy local setup path.
     private fun roleSpecs(ref:ScriptRef):List<RoleSpec>{
-        val list=ArrayList<RoleSpec>();ref.roster().forEach{r->team(r.team())?.let{list.add(RoleSpec(r.id(),r.name(),it))}}
+        val list=ArrayList<RoleSpec>();ref.roster().forEach{r->val id=r.id()?:return@forEach;val name=r.name()?:return@forEach;val kind=r.team()?.let(::team)?:return@forEach;list.add(RoleSpec(id,name,kind))}
         if(list.isEmpty())script(ref)?.let{json->ScriptTools.roleLines(h.data,json).forEach{r->team(r.team)?.let{list.add(RoleSpec(r.id,r.name,it))}}}
         if(ref.kind()==ScriptKind.FULL)for(r in h.data.official.values)if(r.team=="traveller"&&list.none{it.id()==r.id})list.add(RoleSpec(r.id,r.name,Team.TRAVELLER))
         return list
     }
     protected fun showPublicScript(ref:ScriptRef){
-        h.openBottom(ref.title(),760){l->
+        h.openBottom(ref.title()?:"Script reference",760){l->
             val body=col()
             for(r in ref.roster()){
-                val line=h.row();line.addView(roleArtForScript(ref,r.id(),r.name(),team(r.team()),45),h.lp(45,45));val copy=col()
-                add(copy,label(r.name(),14,MainActivity.GOLD),-2,3);add(copy,label(r.ability(),12,MainActivity.TEXT),-2,4)
+                val id=r.id()?:continue;val name=r.name()?:continue;val ability=r.ability()?:continue
+                val line=h.row();line.addView(roleArtForScript(ref,id,name,r.team()?.let(::team),45),h.lp(45,45));val copy=col()
+                add(copy,label(name,14,MainActivity.GOLD),-2,3);add(copy,label(ability,12,MainActivity.TEXT),-2,4)
                 line.addView(copy,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=h.dp(8f)});add(body,line,-2,8)
             }
             if(ref.roster().isEmpty())note(body,"Public script reference unavailable for this older local game.")
@@ -180,7 +183,7 @@ abstract class TownGameController(h:MainActivity):TownDrawController(h) {
                 if(!supported){item.alpha=.62f;item.isEnabled=false}
                 else item.setOnClickListener{safely(Runnable choose@{
                     if(!supportsTownScript(ref)){h.toast("This script is available in the local Grimoire only");return@choose}
-                    var name=title.text.toString().trim{it.code<=32};if(name.isEmpty())name=ref.title()
+                    var name=title.text.toString().trim{it.code<=32};if(name.isEmpty())name=ref.title()?:return@choose
                     if(commandPending||target!=townId)return@choose;prepareAndCreateTownGame(sender,target,name,ref)
                 })}
                 h.pressFeedback(item);add(body,item,59,7)
@@ -205,9 +208,9 @@ abstract class TownGameController(h:MainActivity):TownDrawController(h) {
     final override fun refreshSquare(){
         val body=squareBody?:return;val scroll=squareScroll?:return;val target=townId?:return;val current=client?:return
         if(closingDraw)return
-        val pinned=selected();val synchronizedGame=selectedGame!=null&&currentLinkReady()&&current.isGameSynchronized(target,selectedGame)
+        val pinned=selected();val selectedId=selectedGame;val synchronizedGame=selectedId!=null&&currentLinkReady()&&current.isGameSynchronized(target,selectedId)
         val host=nearby as? BrowserGameHost;val guestHash=if(host!=null)Objects.hash(host.pendingGuests(),host.meetupMembers())else 0
-        val w=AdaptiveWindow.of(h);val signature="${w.contentWidthDp()}:${w.heightDp}:$target:$selectedGame:$guestHash:${pinned.hashCode()}:$synchronizedGame:${currentLinkReady()}:$commandPending:${acknowledgedFingerprint()}:${selectedGame!=null&&current.digitalRevealAvailable(target,selectedGame)}"
+        val w=AdaptiveWindow.of(h);val signature="${w.contentWidthDp()}:${w.heightDp}:$target:$selectedGame:$guestHash:${pinned.hashCode()}:$synchronizedGame:${currentLinkReady()}:$commandPending:${acknowledgedFingerprint()}:${selectedId!=null&&current.digitalRevealAvailable(target,selectedId)}"
         if(signature==squareSignature){if(remoteDrawOverlay!=null&&pinned.isPresent)updateRemoteDraw(pinned.get());return}
         squareSignature=signature;val y=scroll.scrollY;body.removeAllViews()
         try {
@@ -267,9 +270,47 @@ abstract class TownGameController(h:MainActivity):TownDrawController(h) {
     }
     private fun preparing(g:GameView,st:Boolean){
         val split=standardSplit(g.lockedCount(),g.script().kind());val c=sectionCard();add(c,heading("Locked · ${g.lockedCount()} players",17),-2,5);add(c,distribution(split),58,7)
-        if(st){val grim=client!!.storytellerSnapshot(townId,g.gameId());primary(c,action(if(grim.selectedBag().isEmpty())"Prepare bag" else "Edit selected bag","book-open",true){openNormalGrim(g)});add(c,View(h),7,0);add(c,action("Cancel game","x",false){cancelGame(g)},48,0)}
+        if(st){val target=townId?:return;val grim=client!!.storytellerSnapshot(target,g.gameId());primary(c,action(if(grim.selectedBag().isEmpty())"Prepare bag" else "Edit selected bag","book-open",true){openNormalGrim(g)});add(c,View(h),7,0);add(c,action("Arrange seating","users",false){editSeatOrder(game())},48,7);add(c,action("Cancel game","x",false){cancelGame(g)},48,0)}
         else note(c,"The Storyteller is preparing the concealed tokens.")
         add(squareBody!!,c,-2,10);showSeats(g,false)
+    }
+    /** The draft contains public peer IDs only. Submit one revision-checked
+     * permutation; changing order must never redistribute roles or claims. */
+    final override fun editSeatOrder(g:GameView){
+        if(!isST(g)||g.stage() !in listOf(Stage.LOCKED,Stage.DRAWING)||!currentLinkReady()||commandPending)return
+        val target=townId?:return;val gameId=g.gameId();val prior=g.seats().map{it.peerId()}
+        val publicSeats=g.seats().associateBy{it.peerId()}
+        var draft=prior.toList()
+        h.openBottom("Arrange seating",760){panel->
+            note(panel,"Drag players into clockwise order, beginning with seat 1 at the top. Token claims and roles stay with their players.")
+            val numbers=HashMap<String,TextView>();val rows=HashMap<String,LinearLayout>()
+            fun refreshNumbers(){for((i,id) in draft.withIndex()){
+                val key=id.toString();numbers[key]?.text=(i+1).toString()
+                rows[key]?.contentDescription="Seat ${i+1}, ${publicSeats.getValue(id).displayName()}"
+            }}
+            val reorder=ReorderLayout(h,1,56,true,Consumer{ids->draft=ids.map(UUID::fromString);refreshNumbers()})
+            reorder.tag="town-seat-order-list"
+            for((i,id) in prior.withIndex()){
+                val member=publicSeats.getValue(id);val key=id.toString()
+                val row=h.row();row.gravity=Gravity.CENTER_VERTICAL;row.setPadding(h.dp(9f),0,h.dp(5f),0);row.background=h.bg(MainActivity.SURFACE,MainActivity.LINE,10f)
+                val index=heading((i+1).toString(),17);index.gravity=Gravity.CENTER;index.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;index.background=h.bg(MainActivity.RAISED,MainActivity.LINE,99f);row.addView(index,h.lp(35,35));numbers[key]=index
+                val name=label(member.displayName(),14,MainActivity.TEXT);name.maxLines=2;name.ellipsize=android.text.TextUtils.TruncateAt.END;row.addView(name,LinearLayout.LayoutParams(0,-2,1f).apply{leftMargin=h.dp(10f)})
+                val handle=h.vectorButton("grip-vertical","Hold to reorder ${member.displayName()}"){};row.addView(handle,h.lp(48,48));rows[key]=row
+                reorder.addTile(key,row,handle,true)
+            }
+            refreshNumbers();panel.addView(h.scroll(col().apply{addView(reorder,LinearLayout.LayoutParams(-1,-2))}),LinearLayout.LayoutParams(-1,0,1f))
+            val buttons=h.row();h.weighted(buttons,action("Cancel","x",false,h::dismissUserSheet),3)
+            h.weighted(buttons,action("Save order","check",true) save@{
+                if(target!=townId||gameId!=selectedGame||commandPending||!currentLinkReady()){h.toast("Wait for Town synchronization");return@save}
+                val fresh=selected().orElse(null)
+                if(fresh==null||!isST(fresh)||fresh.stage() !in listOf(Stage.LOCKED,Stage.DRAWING)||fresh.seats().map{it.peerId()}.toSet()!=prior.toSet()){
+                    h.toast("Players or game changed. Reopen seating to review.");return@save
+                }
+                val current=fresh.seats().map{it.peerId()}
+                if(draft==current){h.dismissUserSheet();return@save}
+                send(ReorderSeats(gameId,fresh.revision(),draft.toList())){h.dismissUserSheet();h.toast("Seat order saved")}
+            },3);add(panel,buttons,52,0)
+        }
     }
     private fun distribution(d:Distribution):LinearLayout{
         val r=h.row();val n=intArrayOf(d.townsfolk(),d.outsiders(),d.minions(),d.demons());val labels=arrayOf("Townsfolk","Outsiders","Minions","Demons")
@@ -313,7 +354,7 @@ abstract class TownGameController(h:MainActivity):TownDrawController(h) {
         val placeholder=heading(label.substring(0,minOf(1,label.length)),22);placeholder.gravity=Gravity.CENTER;placeholder.background=h.bg(MainActivity.RAISED,MainActivity.LINE,12f);return placeholder
     }
     private fun cancelGame(g:GameView){
-        val target=townId;val gameId=g.gameId()
+        val target=townId?:return;val gameId=g.gameId()
         h.confirm("Cancel this game? Earlier saved games are retained."){
             if(target==townId&&gameId==selectedGame){
                 val fresh=client!!.game(target,gameId).orElseThrow()
@@ -373,10 +414,10 @@ abstract class TownGameController(h:MainActivity):TownDrawController(h) {
                         browser.approveTraveller(req.id,game.gameId(),publicRole,alignment).whenComplete{_,e->h.runOnUiThread{
                             commandPending=false
                             if(e==null&&linked()&&linkedGame==game.gameId()){
-                                val now=browser.game(townId,game.gameId()).orElse(null)
+                                val now=townId?.let{browser.game(it,game.gameId()).orElse(null)}
                                 if(now!=null){val existing=h.data.players.mapTo(HashSet()){it.uid}
                                     for(info in browser.travellerInfo(game.gameId()))if(!existing.contains(info.peerId().toString())){
-                                        val player=GrimoireData.Player(seatName(now,info.peerId()),info.character().id(),info.character().id(),info.evil());player.uid=info.peerId().toString();h.data.players.add(player)
+                                        val roleId=info.character().id()?:continue;val player=GrimoireData.Player(seatName(now,info.peerId()),roleId,roleId,info.evil());player.uid=info.peerId().toString();h.data.players.add(player)
                                     };h.data.clearBoardHistory();h.data.save()}
                             }
                             suppressGrimSync=false;if(e==null){h.closeSheet();h.toast("Traveller approved");onGrimSaved()}else h.toast("Traveller approval unavailable");refreshMeetup()
@@ -404,7 +445,7 @@ abstract class TownGameController(h:MainActivity):TownDrawController(h) {
         val c=sectionCard();c.tag="town-participants";section(c,"Clockwise seats");for(s in g.seats())add(c,seatLine(s,state),-2,4);add(squareBody!!,c,-2,10)
     }
     final override fun endGame(g:GameView){
-        val target=townId;val gameId=g.gameId();val sender=client?:return
+        val target=townId?:return;val gameId=g.gameId();val sender=client?:return
         h.openBottom("End this game",390){l->
             note(l,if(LOCAL_ONLY)"Choose the outcome. Your Grimoire is saved on this phone. Reveal roles only if you want players to see them." else "Choose the outcome. The game is saved on this phone and shared to the selected Town when messaging is available.")
             var publish=false;h.switchRow(l,"Reveal finished Grimoire",false){publish=it}

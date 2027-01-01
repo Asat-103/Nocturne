@@ -23,20 +23,20 @@ public class NearbyTownControllerSpec {
     private MainActivity launch(){
         Context c=RuntimeEnvironment.getApplication();for(String p:new String[]{"pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","towns-grim-link","towns-friend-connection"})c.getSharedPreferences(p,0).edit().clear().commit();
         new GrimoireData(c);c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("known_install",true).commit();
-        MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;a.currentHomeTab=TownsUi.TAB;a.showHome();idle();return a;
+        MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;a.currentHomeTab=TownUi.TAB;a.showHome();idle();return a;
     }
     @Test public void browserInviteExactBoundary(){
         String key="a".repeat(43);
         for(String host:List.of("10.0.0.1","172.16.0.1","172.31.255.255","192.168.1.2","169.254.1.1","100.64.0.1","100.127.255.255")){
-            for(int port:List.of(1,80,8080,65535)){String url="http://"+host+":"+port+"/#join="+key;Assert.assertEquals(url,TownsUi.canonicalBrowserInvite(url));}
+            for(int port:List.of(1,80,8080,65535)){String url="http://"+host+":"+port+"/#join="+key;Assert.assertEquals(url,TownUi.canonicalBrowserInvite(url));}
         }
         for(String host:List.of("127.0.0.1","8.8.8.8","172.15.1.1","172.32.1.1","100.63.1.1","100.128.1.1","192.168.001.1","192.168.0.256","localhost","[::1]","192.168.0.1.evil.test","0.0.0.0")){
-            Assert.assertEquals("",TownsUi.canonicalBrowserInvite("http://"+host+":80/#join="+key));
+            Assert.assertEquals("",TownUi.canonicalBrowserInvite("http://"+host+":80/#join="+key));
         }
-        for(String url:Arrays.asList(null,"","https://192.168.0.1:80/#join="+key,"http://192.168.0.1:0/#join="+key,"http://192.168.0.1:65536/#join="+key,"http://192.168.0.1:080/#join="+key,"http://192.168.0.1:80/#join="+key+"=","http://192.168.0.1:80/path/#join="+key,"http://192.168.0.1:80/?x=1#join="+key)){Assert.assertEquals("",TownsUi.canonicalBrowserInvite(url));}
+        for(String url:Arrays.asList(null,"","https://192.168.0.1:80/#join="+key,"http://192.168.0.1:0/#join="+key,"http://192.168.0.1:65536/#join="+key,"http://192.168.0.1:080/#join="+key,"http://192.168.0.1:80/#join="+key+"=","http://192.168.0.1:80/path/#join="+key,"http://192.168.0.1:80/?x=1#join="+key)){Assert.assertEquals("",TownUi.canonicalBrowserInvite(url));}
     }
     @Test public void exactAssetAllowlistAndLogoClone()throws Exception{
-        MainActivity a=launch();TownsUi controller=a.townsUi;Method asset=NearbyTownController.class.getDeclaredMethod("browserAsset",String.class);asset.setAccessible(true);
+        MainActivity a=launch();TownUi controller=a.townUi;Method asset=NearbyTownController.class.getDeclaredMethod("browserAsset",String.class);asset.setAccessible(true);
         for(String path:List.of("index.html","app.js","night-audio.js","style.css","assets/characters/imp_e.webp","assets/token/background-img.webp","assets/editions/tb_logo.webp")){
             byte[] bytes=(byte[])asset.invoke(controller,path);Assert.assertNotNull(path,bytes);Assert.assertTrue(path,bytes.length>0&&bytes.length<=2_000_000);
         }
@@ -46,7 +46,7 @@ public class NearbyTownControllerSpec {
         byte[] logo={1,2,3};controller.publicScriptLogo=logo;byte[] copy=(byte[])asset.invoke(controller,"assets/script-logo.png");Assert.assertArrayEquals(logo,copy);copy[0]=99;Assert.assertEquals(1,controller.publicScriptLogo[0]);
     }
     @Test public void localOnlyAndPermissionCallbacksStayOneShot(){
-        MainActivity a=launch();TownsUi c=a.townsUi;Assert.assertTrue(TownsUi.LOCAL_ONLY);Assert.assertNull(c.remote);Assert.assertFalse(c.hasLiveSession());
+        MainActivity a=launch();TownUi c=a.townUi;Assert.assertTrue(TownUi.LOCAL_ONLY);Assert.assertNull(c.remote);Assert.assertFalse(c.hasLiveSession());
         AtomicInteger granted=new AtomicInteger(),denied=new AtomicInteger();c.pendingRadioAction=granted::incrementAndGet;c.pendingRadioDenied=denied::incrementAndGet;
         Assert.assertTrue(c.permissionResult(8075,new int[]{0,0}));Assert.assertEquals(1,granted.get());Assert.assertEquals(0,denied.get());Assert.assertNull(c.pendingRadioAction);Assert.assertNull(c.pendingRadioDenied);
         c.permissionResult(8075,new int[]{0});Assert.assertEquals(1,granted.get());
@@ -55,8 +55,8 @@ public class NearbyTownControllerSpec {
         long generation=c.nearbyGeneration;c.closeNearbySession(false);Assert.assertTrue(c.nearbyGeneration>generation);Assert.assertNull(c.nearby);Assert.assertNull(c.publicScriptLogo);
     }
     @Test public void durableLinkedMetadataDoesNotContainRoles(){
-        MainActivity a=launch();TownsUi controller=a.townsUi;UUID town=UUID.randomUUID(),game=UUID.randomUUID();controller.linkedTown=town;controller.linkedGame=game;controller.linkedStage=Stage.DRAWING;controller.linkedNearby=true;controller.persistLink();
+        MainActivity a=launch();TownUi controller=a.townUi;UUID town=UUID.randomUUID(),game=UUID.randomUUID();controller.linkedTown=town;controller.linkedGame=game;controller.linkedStage=Stage.DRAWING;controller.linkedNearby=true;controller.persistLink();
         Map<String,?> stored=a.getSharedPreferences("towns-grim-link",0).getAll();Assert.assertEquals(Set.of("town","game","stage","nearby","practice"),stored.keySet());Assert.assertEquals(town.toString(),stored.get("town"));Assert.assertEquals(game.toString(),stored.get("game"));Assert.assertEquals("DRAWING",stored.get("stage"));
-        TownsUi restored=new TownsUi(a);try{Assert.assertTrue(restored.linked());Assert.assertEquals(town,restored.linkedTown);Assert.assertEquals(game,restored.linkedGame);Assert.assertFalse(restored.linkedControlReady());restored.clearLink();Assert.assertTrue(a.getSharedPreferences("towns-grim-link",0).getAll().isEmpty());}finally{restored.close();}
+        TownUi restored=new TownUi(a);try{Assert.assertTrue(restored.linked());Assert.assertEquals(town,restored.linkedTown);Assert.assertEquals(game,restored.linkedGame);Assert.assertFalse(restored.linkedControlReady());restored.clearLink();Assert.assertTrue(a.getSharedPreferences("towns-grim-link",0).getAll().isEmpty());}finally{restored.close();}
     }
 }

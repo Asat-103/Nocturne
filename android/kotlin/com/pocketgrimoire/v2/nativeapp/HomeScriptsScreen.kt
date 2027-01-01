@@ -7,7 +7,7 @@ import android.widget.TextView
 import kotlin.math.abs
 
 /** Native Scripts screen, owning its measured subtab header and collapse state. */
-class HomeScriptsScreen(private val h:MainActivity) {
+internal class HomeScriptsScreen(private val h:MainActivity) {
     private var headerRow:LinearLayout?=null
     private var headerTitle:TextView?=null
     private var slot:FrameLayout?=null

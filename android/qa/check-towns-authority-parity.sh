@@ -11,12 +11,12 @@ mkdir -p "$OUT"; OUT="$(mktemp -d "$OUT/run.XXXXXXXX")"; mkdir -p "$OUT"/{protoc
 # The old runtime must retain its historical Java ABI; the current runtime
 # must compile against its own protocol (including Alpha08 gardener commands).
 "$JAVAC" --release 17 -d "$OUT/protocol" "$S/TownProtocol.java"
-"$JAVAC" --release 17 -d "$OUT/new-protocol" "$NS/TownProtocol.java"
+"$KOTLINC" -jvm-target 17 -api-version 1.8 -classpath "$STDLIB" -d "$OUT/new-protocol" "$N/TownProtocol.kt"
 "$JAVAC" --release 17 -cp "$OUT/protocol" -d "$OUT/java-authority" "$S/"{TownAuthority,TownCodec}.java
 PERSISTENCE=("$K/"{AtomicTownFile,DurableTownService,CompletedGameStore,SocialArchiveStore,TownSeatOrder}.kt)
 NEW_PERSISTENCE=("$N/"{AtomicTownFile,DurableTownService,CompletedGameStore,SocialArchiveStore,TownSeatOrder}.kt)
 "$KOTLINC" -jvm-target 17 -api-version 1.8 -classpath "$OUT/protocol:$OUT/java-authority" -d "$OUT/old" "${PERSISTENCE[@]}"
-"$KOTLINC" -jvm-target 17 -api-version 1.8 -classpath "$OUT/new-protocol" -d "$OUT/new" "${NEW_PERSISTENCE[@]}" "$N/"{TownAuthority,TownCodec}.kt
+"$KOTLINC" -jvm-target 17 -api-version 1.8 -classpath "$OUT/new-protocol" -Xfriend-paths="$OUT/new-protocol" -d "$OUT/new" "${NEW_PERSISTENCE[@]}" "$N/"{TownAuthority,TownCodec}.kt
 OLD="$OUT/protocol:$OUT/java-authority:$OUT/old:$STDLIB"; NEW_CP="$OUT/new-protocol:$OUT/new:$STDLIB"
 for mode in old new;do
   if [[ "$mode" == old ]];then CP="$OLD";else CP="$NEW_CP";fi

@@ -409,7 +409,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     fun typography(){add(body,fontsCard(),gap=10);add(body,scaleCard(),gap=10)}
     fun personalization(){
         val home=card();headingText(home,"Home");rowTile(home,"layout-grid","Home navigation","Choose visible tabs and their order",Runnable(h::customizeHomeTabs),true)
-        if(!h.data.homeTabVisible(7)&&!h.getSharedPreferences("nocturne_ui_hints",MainActivity.MODE_PRIVATE).getBoolean("wiki_pin_seen",false))add(home,h.text("Wiki is available in Home navigation.",12f,MainActivity.MUTED,false),gap=5)
+        if(!h.data.homeTabVisible(7)&&!h.getSharedPreferences("nocturne_ui_hints",android.content.Context.MODE_PRIVATE).getBoolean("wiki_pin_seen",false))add(home,h.text("Wiki is available in Home navigation.",12f,MainActivity.MUTED,false),gap=5)
         h.actionDivider(home)
         rowTile(home,"columns-2","Home script columns",HomeGridEditor.columnsLabel(h.uiPersonalization.homeColumns()),Runnable{HomeGridEditor.chooseColumns(h,h.uiPersonalization.homeColumns()){n->h.uiPersonalization.setHomeColumns(n);h.refreshSettingsContent()}},true)
         h.actionDivider(home)
@@ -421,7 +421,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         actions.addView(h.pill("Cancel",false,expand),size(0,target,1f));actions.addView(h.pill("Reset",true){h.uiPersonalization.resetScriptSizes();expand.run();h.toast("Home script sizes reset")},size(0,target,1f).apply{leftMargin=dp(8)})
         add(confirm,actions,touchDp(h),6);add(home,confirm)
         val grim=card();headingText(grim,"Grimoire")
-        rowTile(grim,"sliders-horizontal","Player controls","Arrange and resize the controls",Runnable{h.editPlayerLayout(null)},true);h.actionDivider(grim)
+        rowTile(grim,"sliders-horizontal","Player controls","Arrange and resize the controls",Runnable{PersonalizationEditor.show(h,null)},true);h.actionDivider(grim)
         rowTile(grim,"sliders-horizontal","Information controls","Arrange sections and actions",Runnable{InfoLayoutEditor.show(h,null)},true);h.actionDivider(grim)
         rowTile(grim,"grip-vertical","Grimoire tabs","Choose pull and bottom shortcuts",Runnable(h::editPullTabs),true)
         pairCards(home,grim)
@@ -474,6 +474,11 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
             toggle(display,"First-night markers",h.data.showFirst){h.data.showFirst=it};h.actionDivider(display)
             toggle(display,"Other-night markers",h.data.showOther){h.data.showOther=it};add(body,display,gap=10)
         }
+        val nightPreferences=card();headingText(nightPreferences,"Night order panel")
+        NightOrderPreferences.mount(h,nightPreferences,Runnable{})
+        add(body,nightPreferences,gap=10)
+        add(body,ReminderGutterSettings.card(h),gap=10)
+        InteractionPreferences.mount(h,body)
     }
     fun data(){
         if(h.data.recoveryPending()||h.data.damagedSave()!=null){
@@ -491,10 +496,11 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     }
     fun about(){
         val help=card();headingText(help,"Help");rowTile(help,"book-open","Personalize Nocturne","Mode, colour, community and tabs",Runnable{FirstRunHelp.replay(h)},true);h.actionDivider(help)
+        rowTile(help,"book-open","App tour","Learn gestures and shortcuts",Runnable{FirstRunHelp.replayTour(h)},true);h.actionDivider(help)
         rowTile(help,"rotate-cw","Reset hints","Show first-use hints again",Runnable{FirstRunHelp.reset(h)},true);add(body,help,gap=10)
         add(body,h.title(h.appVersionLabel(),17f).apply{h.fitTwoLines(this,12f,17f)},50,10)
         readableActionGroup(body,"Acknowledgements",Array(5){"external-link"},arrayOf("Pocket Grimoire","BotC Scripts","The Pandemonium Institute","Logo artwork · Micaela Dawn","Texture · John Forster (MIT)"),arrayOf(
             Runnable{h.openSite("https://www.pocketgrimoire.co.uk/")},Runnable{h.openSite("https://www.botcscripts.com/")},Runnable{h.openSite("https://bloodontheclocktower.com/")},Runnable{h.openSite("https://www.micaeladawn.com/")},Runnable{h.openSite("https://github.com/JohnForster/botc-icon-generator")}))
-        rowTile("file-text","Towns · source & licenses","Read the corresponding source notice",Runnable(h::townsLicenses))
+        rowTile("file-text","Town · source & licenses","Read the corresponding source notice",Runnable(h::townLicenses))
     }
 }

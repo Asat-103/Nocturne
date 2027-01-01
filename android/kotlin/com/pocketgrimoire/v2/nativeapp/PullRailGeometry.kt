@@ -11,18 +11,18 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
-import com.pocketgrimoire.v2.nativeapp.MainActivity.GOLD
-import com.pocketgrimoire.v2.nativeapp.MainActivity.LINE
-import com.pocketgrimoire.v2.nativeapp.MainActivity.PANEL
-import com.pocketgrimoire.v2.nativeapp.MainActivity.RED
-import com.pocketgrimoire.v2.nativeapp.MainActivity.SURFACE
-import com.pocketgrimoire.v2.nativeapp.MainActivity.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
 import kotlin.math.abs
 import kotlin.math.hypot
 
 /** Owns the four-edge rail layout, gold clipping geometry and long-press reorder state.
  * A pane's content and privacy lifecycle remain in the activity. */
-class PullRailGeometry(private val h:MainActivity){
+internal class PullRailGeometry(private val h:MainActivity){
     private val removal=PullRemovalTarget(h)
     fun railHeight():Int=with(h){
         folderRail?.height?.takeIf{it>0}?:maxOf(folderTouchHeight(),(boardFrame?.height?.takeIf{it>0}?:resources.displayMetrics.heightPixels-dp(68f))-canvasTop()-canvasBottom())
@@ -96,7 +96,7 @@ class PullRailGeometry(private val h:MainActivity){
             val q=slots[id]
             if(q==null){tab.visibility=View.GONE;continue}
             val ox=tab.x;val oy=tab.y
-            tab.visibility=if(id=="Cover"&&coverDrawer!=null&&board!=null&&board.visibility!=View.VISIBLE)View.INVISIBLE else View.VISIBLE
+            tab.visibility=if(id=="Cover"&&coverDrawer!=null&&board!=null&&board?.visibility!=View.VISIBLE)View.INVISIBLE else View.VISIBLE
             tab.elevation=0f;tab.animate().cancel()
             val f=FrameLayout.LayoutParams(q.size,q.size,Gravity.TOP or Gravity.LEFT).apply{leftMargin=q.x;topMargin=q.y}
             tab.layoutParams=f;closeFor(id)?.let{it.layoutParams=FrameLayout.LayoutParams(f);it.translationX=0f;it.translationY=0f}
@@ -109,7 +109,7 @@ class PullRailGeometry(private val h:MainActivity){
         }
     }
     private fun draggedAnchor(id:String,x:Float,y:Float):Int{
-        val at=IntArray(2);h.folderRail.getLocationOnScreen(at)
+        val at=IntArray(2);h.folderRail?.getLocationOnScreen(at) ?: return 0
         return FourEdgePacking.point(x-at[0],y-at[1],railWidth(),railHeight(),extent(),h.dp(4f),edgeFor(id))
     }
     fun preview(id:String,rawX:Float,rawY:Float)=with(h){

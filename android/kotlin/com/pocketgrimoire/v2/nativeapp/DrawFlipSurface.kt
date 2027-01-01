@@ -10,6 +10,8 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.view.Gravity
+import android.view.inputmethod.InputMethodManager
+import android.content.Context
 import android.view.View
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
@@ -18,7 +20,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 
 /** One stable, padded physical token pivot shared by local and Town role draws. */
-class DrawFlipSurface(private val h:MainActivity,slot:Int,role:GrimoireData.Role,
+internal class DrawFlipSurface(private val h:MainActivity,slot:Int,role:GrimoireData.Role,
     private val startX:Float,private val startY:Float,private val startSize:Float):View(h){
     private val rear=h.ConcealedToken(h,slot,true).apply{ownShadow=false}
     private val face=GrimoireBoard.TokenView(h,h.data,role,if(role.evil())"evil" else "good",false,false,0).apply{setExternalShadow(true)}
@@ -31,9 +33,14 @@ class DrawFlipSurface(private val h:MainActivity,slot:Int,role:GrimoireData.Role
     init{importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_YES;contentDescription="Concealed token $slot"}
     fun disposeRasters(){rearImage?.recycle();rearImage=null;frontImage?.recycle();frontImage=null;raster=0}
     fun prepare(w:Int,ht:Int,details:Int)=prepareRegion(RectF(0f,0f,w.toFloat(),maxOf(1,ht-details).toFloat()))
+    /** Update the final pivot without regenerating the artwork on every IME frame. */
+    fun retargetRegion(region:RectF){
+        size=maxOf(1f,minOf(minOf(region.width(),region.height())-h.dp(16f),h.dp(290f).toFloat()))
+        cx=region.centerX();cy=region.centerY();invalidate()
+    }
+    fun tokenBounds():RectF=RectF(cx-size/2,cy-size/2,cx+size/2,cy+size/2)
     fun prepareRegion(region:RectF){
-        disposeRasters();size=maxOf(1f,minOf(minOf(region.width(),region.height())-h.dp(16f),h.dp(290f).toFloat()))
-        cx=region.centerX();cy=region.centerY();raster=maxOf(1,Math.round(size))
+        disposeRasters();retargetRegion(region);raster=maxOf(1,Math.round(size))
         for(renderer in arrayOf(rear,face)){renderer.measure(MeasureSpec.makeMeasureSpec(raster,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(raster,MeasureSpec.EXACTLY));renderer.layout(0,0,raster,raster)}
         rearImage=Bitmap.createBitmap(raster,raster,Bitmap.Config.ARGB_8888).also{rear.draw(Canvas(it))}
         frontImage=Bitmap.createBitmap(raster,raster,Bitmap.Config.ARGB_8888).also{face.draw(Canvas(it))}
@@ -52,40 +59,66 @@ class DrawFlipSurface(private val h:MainActivity,slot:Int,role:GrimoireData.Role
 }
 
 /** Local draw's one-time reveal; the same physical flip renderer is also used by Town. */
-object LocalDrawReveal {
+internal object LocalDrawReveal {
     @JvmStatic fun begin(h:MainActivity,startX:Float,startY:Float,startSize:Float,slot:Int){
         val data=h.data
         if(!data.drawActive||!data.drawChosen||data.drawIndex>=data.hiddenDrawCount())return
         val actual=data.drawOrder[data.drawIndex];val shown=data.disguises.getOrDefault(actual,actual)
         val role=data.role(shown)?:run{h.showDrawHandover();return}
-        val frame=h.root;val stage=FrameLayout(h);h.drawStage=stage;stage.background=h.velvet();stage.isClickable=true
+        val frame=h.root?:return
+        // Keep portrait/landscape intent stable while the IME resizes the scene.
+        val sideReveal=frame.width>frame.height*1.25f
+        val wideReveal=sideReveal&&AdaptiveWindow.forScene(h,"draw").widthDp>=720
+        var measureStage:((Int,Int)->Unit)?=null
+        val region=RectF()
+        val stage=object:FrameLayout(h){
+            override fun onMeasure(widthMeasureSpec:Int,heightMeasureSpec:Int){
+                measureStage?.invoke(MeasureSpec.getSize(widthMeasureSpec),MeasureSpec.getSize(heightMeasureSpec))
+                super.onMeasure(widthMeasureSpec,heightMeasureSpec)
+            }
+        };stage.tag="local-draw-reveal";h.drawStage=stage;stage.background=h.velvet();stage.isClickable=true
         frame.addView(stage,FrameLayout.LayoutParams(-1,-1))
         for(i in 0 until frame.childCount-1)frame.getChildAt(i).importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        val flip=DrawFlipSurface(h,slot,role,startX,startY,startSize);stage.addView(flip,FrameLayout.LayoutParams(-1,-1))
-        val details=h.vertical();details.gravity=Gravity.CENTER_HORIZONTAL;details.setPadding(h.dp(18f),h.dp(8f),h.dp(18f),h.dp(12f))
-        val title=h.title(role.name,24f);title.setTextColor(0xfff5e8ce.toInt());h.add(details,title,-2,-2,8)
-        val ability=h.text(role.ability,15f,0xfff5e8ce.toInt(),false);ability.gravity=Gravity.CENTER;h.add(details,ability,-1,-2,10)
-        val name=h.edit("Player name",data.seats[data.drawIndex]);details.addView(name,LinearLayout.LayoutParams(-1,h.setupTouch(48)).apply{bottomMargin=h.dp(8f)})
-        val confirm=h.pill("Confirm & hide",true){if(h.data.drawRevealed&&h.drawStage===stage){data.seats[data.drawIndex]=name.text.toString().trim{it<=' '};data.drawIndex++;data.drawChosen=false;data.drawRevealed=false;data.save();h.showDrawHandover()}}
-        val below=h.scroll(details);below.isFillViewport=false;below.visibility=View.INVISIBLE;below.alpha=0f;below.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        val sideReveal=frame.width>frame.height*1.25f;val wideReveal=sideReveal&&AdaptiveWindow.forScene(h,"draw").widthDp>=720
-        if(wideReveal){below.isFillViewport=true;details.gravity=Gravity.CENTER}
-        val reserve=h.setupTouch(52)+h.dp(16f)
-        val panelW=if(sideReveal){if(wideReveal)minOf(h.dp(520f),Math.round(frame.width*.48f)) else Math.round(frame.width*.54f)}else minOf(frame.width,h.dp(620f))
-        val panelH=if(sideReveal)maxOf(1,frame.height-reserve-h.dp(8f))else minOf(maxOf(h.dp(140f),(frame.height*.39f).toInt()),maxOf(1,frame.height-reserve-h.dp(100f)))
-        val detailP=FrameLayout.LayoutParams(panelW,panelH,if(sideReveal)Gravity.RIGHT or Gravity.TOP else Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-        if(sideReveal)detailP.topMargin=h.dp(4f)else detailP.bottomMargin=reserve
+        val flip=DrawFlipSurface(h,slot,role,startX,startY,startSize);flip.tag="local-draw-token";stage.addView(flip,FrameLayout.LayoutParams(-1,-1))
+        val details=h.vertical();details.gravity=Gravity.CENTER_HORIZONTAL;details.setPadding(h.dp(18f),h.dp(8f),h.dp(18f),h.dp(8f))
+        val title=h.title(role.name,24f);title.setTextColor(0xfff5e8ce.toInt());h.add(details,title,-2,-2,6)
+        val ability=h.text(role.ability,15f,0xfff5e8ce.toInt(),false);ability.tag="local-draw-ability";ability.gravity=Gravity.CENTER;h.add(details,ability,-1,-2,10)
+        val name=h.edit("Player name",data.seats[data.drawIndex]);name.tag="local-draw-name";details.addView(name,LinearLayout.LayoutParams(-1,h.setupTouch(48)).apply{bottomMargin=h.dp(8f)})
+        name.setSingleLine(true);name.imeOptions=android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+        val confirm=h.pill("Confirm & hide",true){if(h.data.drawRevealed&&h.drawStage===stage){
+            (h.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.hideSoftInputFromWindow(name.windowToken,0)
+            data.seats[data.drawIndex]=name.text.toString().trim{it<=' '};data.drawIndex++;data.drawChosen=false;data.drawRevealed=false;data.save();h.showDrawHandover()
+        }};confirm.tag="local-draw-confirm";confirm.visibility=View.INVISIBLE
+        val controls=h.row();controls.gravity=Gravity.CENTER_VERTICAL;controls.addView(confirm,LinearLayout.LayoutParams(0,h.setupTouch(52),1f))
+        val below=h.scroll(details);below.tag="local-draw-details";below.isFillViewport=false;below.visibility=View.INVISIBLE;below.alpha=0f;below.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        val detailP=FrameLayout.LayoutParams(-1,-2,if(sideReveal)Gravity.RIGHT or Gravity.CENTER_VERTICAL else Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
         stage.addView(below,detailP)
-        val confirmP=FrameLayout.LayoutParams(maxOf(1,panelW-h.dp(36f)),h.setupTouch(52),Gravity.BOTTOM or (if(sideReveal)Gravity.RIGHT else Gravity.CENTER_HORIZONTAL))
-        confirmP.bottomMargin=if(sideReveal)h.dp(12f)else reserve;confirmP.rightMargin=if(sideReveal)h.dp(18f)else 0;confirm.visibility=View.INVISIBLE;stage.addView(confirm,confirmP)
-        if(!sideReveal){detailP.bottomMargin=reserve+h.setupTouch(52)+h.dp(4f);detailP.height=minOf(detailP.height,maxOf(1,frame.height-detailP.bottomMargin-h.dp(100f)));below.layoutParams=detailP}
-        fun region()=if(sideReveal)RectF(0f,0f,(stage.width-panelW).toFloat(),(stage.height-reserve).toFloat())else RectF(0f,0f,stage.width.toFloat(),(stage.height-detailP.height-detailP.bottomMargin).toFloat())
-        val privacy=h.mountDrawBw(stage){if(h.drawStage===stage&&data.drawRevealed){flip.prepareRegion(region());flip.invalidate()}}
-        if(sideReveal){val bwP=privacy.layoutParams as FrameLayout.LayoutParams;bwP.gravity=Gravity.BOTTOM or Gravity.LEFT;bwP.leftMargin=h.dp(12f);bwP.rightMargin=0;privacy.layoutParams=bwP}
-        privacy.isEnabled=false
+        val privacy=h.mountDrawBw(stage){if(h.drawStage===stage&&data.drawRevealed){flip.prepareRegion(region);flip.invalidate()}}
+        // On portrait the same lower-right control belongs to the confirm row,
+        // so the name and confirm remain adjacent even with a short viewport.
+        if(!sideReveal){stage.removeView(privacy);controls.addView(privacy,LinearLayout.LayoutParams(h.setupTouch(48),h.setupTouch(48)).apply{leftMargin=h.dp(8f)})}
+        else {val bwP=privacy.layoutParams as FrameLayout.LayoutParams;bwP.gravity=Gravity.BOTTOM or Gravity.LEFT;bwP.leftMargin=h.dp(12f);bwP.rightMargin=0;privacy.layoutParams=bwP}
+        details.addView(controls,LinearLayout.LayoutParams(-1,-2));privacy.isEnabled=false
+        name.setOnEditorActionListener{_,action,_ -> if(action==android.view.inputmethod.EditorInfo.IME_ACTION_DONE){(h.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.hideSoftInputFromWindow(name.windowToken,0);name.clearFocus();true}else false}
+        var lastViewportHeight=-1
+        measureStage={width,height->
+            val reserve=if(sideReveal)h.setupTouch(52)+h.dp(14f) else 0
+            val panelW=if(sideReveal){if(wideReveal)minOf(h.dp(520f),Math.round(width*.48f)) else Math.round(width*.54f)}else minOf(width,h.dp(620f))
+            val safePanelW=maxOf(1,panelW)
+            details.measure(View.MeasureSpec.makeMeasureSpec(safePanelW,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
+            val maxPanel=if(sideReveal)maxOf(1,height-h.dp(12f))else maxOf(h.dp(44f),height-minOf(h.dp(126f),height/3))
+            val panelH=minOf(maxPanel,details.measuredHeight).coerceIn(1,maxOf(1,height))
+            detailP.width=safePanelW;detailP.height=panelH
+            if(sideReveal)region.set(0f,0f,maxOf(1,width-safePanelW).toFloat(),maxOf(1,height-reserve).toFloat())
+            else region.set(0f,0f,width.toFloat(),maxOf(1,height-panelH).toFloat())
+            flip.retargetRegion(region)
+            if(height!=lastViewportHeight){lastViewportHeight=height
+                if(name.hasFocus())below.post{if(name.hasFocus())below.scrollTo(0,maxOf(0,details.height-below.height))}
+            }
+        }
         stage.post{
             if(h.root!==frame||h.drawStage!==stage)return@post
-            flip.prepareRegion(region())
+            flip.prepareRegion(region)
             val finish=Runnable{
                 if(h.root===frame&&h.drawStage===stage&&data.drawChosen){
                     data.drawRevealed=true;privacy.isEnabled=true;confirm.visibility=View.VISIBLE;flip.contentDescription="Revealed token ${role.name}";below.visibility=View.VISIBLE;below.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO

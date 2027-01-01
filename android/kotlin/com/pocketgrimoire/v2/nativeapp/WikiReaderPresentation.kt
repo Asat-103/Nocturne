@@ -15,6 +15,16 @@ import android.view.View
 import android.view.ViewTreeObserver
 import android.widget.*
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.BLUE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEAL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.DEMON
 import com.pocketgrimoire.v2.nativeapp.WikiClient.*
 import com.pocketgrimoire.v2.nativeapp.WikiClient.Companion.ATTRIBUTION
 import com.pocketgrimoire.v2.nativeapp.WikiUi.Reader

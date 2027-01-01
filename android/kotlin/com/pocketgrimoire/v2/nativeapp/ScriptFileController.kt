@@ -26,7 +26,7 @@ internal class ScriptFileController(private val h: MainActivity) {
         h.openBottom("Reset options",520) { l ->
             h.add(l,SettingsHub.readablePill(h,"Archive & clear current game",true) {
                 h.confirm("Archive and clear the current game?") {
-                    if(h.townsUi?.linked()==true) h.toast("End the town game before clearing the Grimoire")
+                    if(h.townUi?.linked()==true) h.toast("End the town game before clearing the Grimoire")
                     else if(h.tryArchiveCurrent()) { h.data.resetGame(); h.data.save(); h.showHome() }
                 }
             },-1,-2,7)
@@ -55,7 +55,7 @@ internal class ScriptFileController(private val h: MainActivity) {
                     d.resetMaterials(); d.privacyProtection=false; d.verticalInfoTokens=true; d.infoLayoutChosen=false; d.homebrewDiscovery=false
                     d.pdfTheme="light"; d.pdfStyle="simple"; d.pdfOutput="digital"; d.cornerStyle="rounded"; d.secondaryFont="Metamorphous"; d.bodyFont="Lora"
                     d.expressiveLogo=true; d.scriptLogoShimmer=true; d.skullArtwork=true; d.grayscaleIcons=false; d.reminderGridSize=1
-                    d.save(); h.applyTheme(); h.applyPrivacyProtection(); h.showHome()
+                    NightOrderPreferences.reset(h); InteractionPreferences.reset(h); d.save(); h.applyTheme(); h.applyPrivacyProtection(); h.showHome()
                 }
             },-1,-2,0)
         }
@@ -138,7 +138,7 @@ internal class ScriptFileController(private val h: MainActivity) {
         h.sheetBack=Runnable { importMenu(back) }
     }
     fun useOfficialEdition(id:String,remainInEditions:Boolean) {
-        if(h.townsUi?.linked()==true) { h.toast("End the town game before changing script"); return }
+        if(h.townUi?.linked()==true) { h.toast("End the town game before changing script"); return }
         if(id !in listOf("tb","bmr","snv")) return
         val setup=Runnable {
             if(!h.data.canArchiveCurrent()) { h.toast("Saved games full. Delete a snapshot first."); return@Runnable }
@@ -150,7 +150,7 @@ internal class ScriptFileController(private val h: MainActivity) {
         else h.confirm("Archive the current game and start "+GrimoireData.EDITIONS[id]+"?",setup)
     }
     fun applyPublicScript(script:JSONArray,autoSave:Boolean,remainInEditions:Boolean) {
-        if(h.townsUi?.linked()==true) { h.toast("End the town game before changing script"); return }
+        if(h.townUi?.linked()==true) { h.toast("End the town game before changing script"); return }
         val checked=try { h.data.normalizePublic(script) } catch(e:Exception) { h.toast("Invalid script: "+e.message); return }
         val official=ScriptTools.officialEdition(GrimoireData.meta(checked).optString("name"))
         if(ScriptTools.sameOfficial(h.data,checked,official)) { useOfficialEdition(official!!,remainInEditions); return }
@@ -227,8 +227,8 @@ internal class ScriptFileController(private val h: MainActivity) {
             }
             when(request) {
                 MainActivity.EXPORT_DAMAGED -> { write(h.data.damagedSave() ?: throw IOException("No damaged data")); h.toast("Damaged data exported"); return }
-                MainActivity.EXPORT_LAYOUT -> { write(h.layoutExportText); h.uiPersonalization.markExported(); h.toast("UI layout exported"); return }
-                MainActivity.EXPORT_BACKUP -> { write(h.exportText); h.uiPersonalization.markExported(); h.exportText=null; h.toast("Backup saved"); return }
+                MainActivity.EXPORT_LAYOUT -> { write(h.layoutExportText ?: throw IOException("No appearance layout prepared")); h.uiPersonalization.markExported(); h.toast("UI layout exported"); return }
+                MainActivity.EXPORT_BACKUP -> { write(h.exportText ?: throw IOException("No backup prepared")); h.uiPersonalization.markExported(); h.exportText=null; h.toast("Backup saved"); return }
             }
             val limit=when(request) { MainActivity.IMPORT_LAYOUT -> AppearanceBackup.MAX_BYTES; MainActivity.IMPORT_SCRIPT -> 2_000_000; else -> 10_000_000 }
             val json=(h.contentResolver.openInputStream(uri) ?: throw IOException("No input")).use { readBounded(it,limit) }
@@ -242,7 +242,7 @@ internal class ScriptFileController(private val h: MainActivity) {
                 }
                 MainActivity.IMPORT_SCRIPT -> h.usePublicScript(JSONArray(json))
                 MainActivity.IMPORT_BACKUP -> {
-                    if(h.townsUi?.linked()==true) { h.toast("End the town game before restoring a backup"); return }
+                    if(h.townUi?.linked()==true) { h.toast("End the town game before restoring a backup"); return }
                     val o=AppearanceBackup.strictObject(json,10_000_000)
                     h.data.validateBackup(o)
                     val layout=o.optJSONObject("uiLayout")?.toString()

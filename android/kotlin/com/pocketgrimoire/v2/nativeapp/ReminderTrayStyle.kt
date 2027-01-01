@@ -5,7 +5,7 @@ import android.widget.HorizontalScrollView
 import kotlin.math.roundToInt
 
 /** A single native, outlined reminder tray surface for attached and recent tokens. */
-object ReminderTrayStyle {
+internal object ReminderTrayStyle {
     data class Grid(@JvmField val columns:Int,@JvmField val chipPx:Int)
     /** Cell width and token diameter are independent. If two view modes fit the
      * same column count their physical token sizes still remain distinct. */

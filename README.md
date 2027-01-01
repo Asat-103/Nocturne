@@ -55,14 +55,14 @@ Automatically illustrated script logos with adaptive lettering, artwork and colo
 - **Grimoire:** tactile tokens, night order, reminders, private reveals and customizable controls.
 - **Personalization:** resizable script tiles, movable pull tabs, themes, textures and typography.
 - **Script library:** discover, create, import and share scripts, with offline saves and almanacs.
-- **Towns:** simultaneous private role draws and a live town square in players' browsers over local Wi-Fi or hotspot.
+- **Town:** simultaneous private role draws and a live town square in players' browsers over local Wi-Fi or hotspot.
 - **Adaptive layouts:** native interfaces for phones, tablets and foldables.
 
 <details>
 <summary>More screenshots &amp; renderer details</summary>
 <p align="center"><img src="android/screens/token-icon-showcase.png" alt="Native character tokens and interface icons" width="100%"></p>
 <p align="center"><img src="android/screens/tablet-scripts.jpg" alt="Adaptive script reference" width="100%"></p>
-<p align="center"><img src="android/screens/towns.jpg" alt="Towns" width="100%"></p>
+<p align="center"><img src="android/screens/towns.jpg" alt="Town" width="100%"></p>
 <p align="center">
 <img src="android/screens/phone-appearance.png" alt="Appearance controls" width="30%">
 <img src="android/screens/token-reference.jpg" alt="Interactive token reference" width="30%">

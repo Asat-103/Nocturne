@@ -6,15 +6,15 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.function.Consumer
-import com.pocketgrimoire.v2.nativeapp.MainActivity.MUTED
-import com.pocketgrimoire.v2.nativeapp.MainActivity.GOLD
-import com.pocketgrimoire.v2.nativeapp.MainActivity.TEXT
-import com.pocketgrimoire.v2.nativeapp.MainActivity.SURFACE
-import com.pocketgrimoire.v2.nativeapp.MainActivity.LINE
-import com.pocketgrimoire.v2.nativeapp.MainActivity.RAISED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RAISED
 
 /** Portable player layout editor. All draft mutations remain isolated until Done. */
-class PersonalizationEditor private constructor(private val h:MainActivity,private val changed:Runnable?){
+internal class PersonalizationEditor private constructor(private val h:MainActivity,private val changed:Runnable?){
     private val model=h.uiPersonalization
     private val order=ArrayList(model.controlOrder().filterNot(UiPersonalization::verticalDivider))
     private val sizes=LinkedHashMap<String,Int>().apply{for(id in order)put(id,model.controlSize(id))}

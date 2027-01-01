@@ -68,12 +68,12 @@ public class TokenRendererParity {
         var disguised=new GrimoireData.Player("South","drunk","fortuneteller",false);
         disguised.dead=true;disguised.ghost=true;disguised.reminders.add(new GrimoireData.Reminder("Red Herring","fortuneteller",0xffd9c89b));
         disguised.reminders.add(new GrimoireData.Reminder("Custom warning","",0xff674189));
-        a.data.players.add(disguised);
+        a.ensureDisguiseMarker(disguised);a.data.players.add(disguised);
         for(String id:new String[]{"chef","washerwoman","imp","spy","monk","mayor"})a.data.players.add(new GrimoireData.Player(id,id,id,a.data.role(id).evil()));
         a.data.showSeats=true;a.data.showFirst=true;a.data.showOther=true;
         a.showBoard();layout(a,null);View view=layout(a,null);
-        GrimoireBoard.TokenView board=token(a.board,true);Assert.assertNotNull("ST board actual+perceived marker",board);
-        Assert.assertTrue(board.hasPrivateDualRole());capture("actual-grimoire",view);
+        GrimoireBoard.TokenView board=token(a.board,false);Assert.assertNotNull("ST board perceived role",board);
+        Assert.assertNull("No dual role on ST board",token(a.board,true));Assert.assertTrue(disguised.reminders.stream().anyMatch(r->r.autoDisguise&&r.roleId.equals("drunk")&&r.text.equals("Is the Drunk")));capture("actual-grimoire",view);
         TokenStudio.showPlayer(a,a.data,disguised);idle();
         Dialog d=ShadowDialog.getLatestDialog();Assert.assertNotNull(d);View reveal=layout(a,d);layout(a,d);
         GrimoireBoard.TokenView role=token(reveal,false);

@@ -25,7 +25,7 @@ import java.util.function.Function
 /** Ephemeral native Town invitation scanner. Preview and QR payload are never saved,
  * uploaded or logged. Camera operations remain on a dedicated Looper. */
 @Suppress("DEPRECATION")
-class TownQrScanner(private val host:MainActivity,private val onInvite:Consumer<String>?,
+internal class TownQrScanner(private val host:MainActivity,private val onInvite:Consumer<String>?,
                     private val validator:Function<String,String?>,private val nearby:Boolean){
     constructor(host:MainActivity,onInvite:Consumer<String>?):this(host,onInvite,Function{canonicalInvite(it)},false)
     private val ui=Handler(Looper.getMainLooper())

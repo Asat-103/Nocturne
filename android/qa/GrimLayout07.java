@@ -51,6 +51,7 @@ public class GrimLayout07 {
   Assert.assertEquals(4,GrimToolsController.voteThreshold(7));Assert.assertEquals(3,GrimToolsController.voteThreshold(6));
   View archive=desc(panel,"Archive & start new"),export=desc(panel,"Export game (The Grim)"),end=desc(panel,"End game");
   Assert.assertEquals(0,((ViewGroup)export.getParent()).indexOfChild(export));Assert.assertEquals(1,((ViewGroup)archive.getParent()).indexOfChild(archive));Assert.assertEquals(2,((ViewGroup)end.getParent()).indexOfChild(end));
+  View disclosure=panel.findViewWithTag("grim-more-arrangement-disclosure");Assert.assertNotNull(disclosure);if(!disclosure.isSelected())disclosure.performClick();panel=layout(a,true);
   SeekBar slider=panel.findViewWithTag("grim-token-scale");Assert.assertNotNull(slider);Assert.assertEquals(14,slider.getMax());
   slider.setProgress(7);slider.setProgress(8);Assert.assertFalse(a.uiPersonalization.automaticTokenScale());Assert.assertEquals(100,a.data.tokenSize);layout(a,false);
   int before=a.board.actualTokenDiameterPx();a.data.arrangeMode="columns";a.board.reload();layout(a,false);Assert.assertEquals(before,a.board.actualTokenDiameterPx());

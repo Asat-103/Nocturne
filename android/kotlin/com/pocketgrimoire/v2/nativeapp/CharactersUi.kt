@@ -205,7 +205,7 @@ internal class CharactersUi(@JvmField val a:MainActivity){
     }
     fun paintPageCaption(){
         if(a.currentHomeTab!=6||a.root==null)return
-        val title=headerTitle?:a.root.findViewWithTag<View>("catalogue-page-title") as? TextView?:return
+        val title=headerTitle?:a.root?.findViewWithTag<View>("catalogue-page-title") as? TextView?:return
         val caption=headerCaption(a);title.text=caption;title.contentDescription=caption;fitHeaderCaption(a,title)
     }
     fun creating()=state.mode==1&&body?.isAttachedToWindow==true

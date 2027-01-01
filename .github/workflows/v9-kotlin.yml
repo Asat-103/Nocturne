@@ -25,6 +25,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Verify all handwritten Android production source is Kotlin
+        run: python3 android/qa/kotlin-source-share.py --require-100
       - name: Verify Kotlin compiler and test the session and geometry models
         shell: bash
         run: |

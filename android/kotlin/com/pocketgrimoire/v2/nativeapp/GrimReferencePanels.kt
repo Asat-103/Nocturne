@@ -1,10 +1,17 @@
 package com.pocketgrimoire.v2.nativeapp
 
+import android.content.Context
+import android.graphics.Color
+import android.os.Build
 import android.text.InputType
+import android.view.inputmethod.InputMethodManager
 import android.view.*
 import android.view.inputmethod.EditorInfo
 import android.widget.*
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
 import java.util.Locale
 
 /** Private note editing and public script reference use existing shared character surfaces. */
@@ -41,7 +48,7 @@ internal class GrimReferencePanels(private val h:MainActivity) {
             viewport.layoutParams=h.canvasPanelFrame(edge,width,height);if(offset>.5f) h.setMovingOffset("Notes",face,maxOf(0,(if(side) width else height)-reserve)*minOf(1f,fraction))
         }
         viewport.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY))
-        val x=if(edge==FourEdgePacking.RIGHT) h.boardFrame.width-h.canvasRight()-width else h.canvasLeft();val y=if(edge==FourEdgePacking.BOTTOM) h.boardFrame.height-h.canvasBottom()-height else h.canvasTop()
+        val x=if(edge==FourEdgePacking.RIGHT) (h.boardFrame?.width ?: 0)-h.canvasRight()-width else h.canvasLeft();val y=if(edge==FourEdgePacking.BOTTOM) (h.boardFrame?.height ?: 0)-h.canvasBottom()-height else h.canvasTop()
         viewport.layout(x,y,x+width,y+height);viewport.invalidate()
         val input=drawer.findViewWithTag<View>("storyteller-note-editor");if(input is EditText) input.post { keepCaret(input) }
     }
@@ -57,26 +64,48 @@ internal class GrimReferencePanels(private val h:MainActivity) {
     fun openNotes() {
         if(h.screen!="board") h.showBoard()
         h.notesDrawer?.let { old -> h.notesDrawer=null;h.closeFolder(old,true);h.refreshFolders();return }
-        h.nightDrawer?.let { h.closeFolder(it,false);h.nightDrawer=null }
         val drawer=h.vertical();drawer.setPadding(dp(12),dp(8),h.folderContentRightInset(),dp(10))
         val viewport=h.mountFolder("Notes",drawer,Runnable { openNotes() });h.notesDrawer=viewport;val moving=h.movingFolder(viewport);val width=h.folderTravel("Notes",viewport)
         val header=h.row();header.tag="notes-drawer-header";val title=h.title("Storyteller notes",18f);header.addView(title,LinearLayout.LayoutParams(0,-2,1f));h.bindFolderHandle(title,"Notes",Runnable { openNotes() })
         if(h.adaptiveGrim() || !h.edgeSlots.containsKey("Notes")) h.appendControl(header,h.vectorButton(if(h.adaptiveGrim()) "x" else h.edgeArrow("Notes",true),"Close Storyteller notes",Runnable { openNotes() }),48,48,0)
         h.add(drawer,header,-1,48,6)
-        val phase=h.text((if(h.data.phase=="day") "Day " else "Night ")+h.data.day,14,MUTED,false);phase.gravity=Gravity.START or Gravity.CENTER_VERTICAL;phase.tag="notes-phase-label";h.add(drawer,phase,-1,32,4)
         val e=h.edit("Private notes",h.data.notes);e.tag="storyteller-note-editor";e.contentDescription="Private notes";e.setSingleLine(false);e.gravity=Gravity.TOP;e.inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE;e.imeOptions=EditorInfo.IME_FLAG_NO_EXTRACT_UI;e.setHorizontallyScrolling(false);e.isVerticalScrollBarEnabled=false
+        val editor=h.vertical();editor.isFocusableInTouchMode=true
+        val toolbar=h.row();toolbar.tag="notes-edit-actions";toolbar.gravity=Gravity.CENTER_VERTICAL
+        val target=maxOf(dp(48),h.touchSize())
+        val phase=h.text((if(h.data.phase=="day") "Day " else "Night ")+h.data.day,14,MUTED,false);phase.gravity=Gravity.START or Gravity.CENTER_VERTICAL;phase.tag="notes-phase-label"
+        val phaseSpace=h.row();phaseSpace.addView(phase,LinearLayout.LayoutParams(-1,-1));toolbar.addView(phaseSpace,LinearLayout.LayoutParams(0,target,1f))
+        var editStart=e.text.toString()
+        fun finish(cancel:Boolean){
+            if(cancel){e.setText(editStart);e.setSelection(e.length())}
+            val keyboard=h.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            keyboard?.hideSoftInputFromWindow(e.windowToken,0);e.clearFocus();editor.requestFocus()
+        }
+        val cancel=h.vectorButton("x","Cancel editing Storyteller notes",Runnable{finish(true)});cancel.tag="keyboard-cancel-tick"
+        val tick=h.vectorButton("check","Finish editing Storyteller notes",Runnable{finish(false)});tick.tag="keyboard-done-tick"
+        for(button in listOf(cancel,tick)){button.setBackgroundColor(Color.TRANSPARENT);button.setPadding(dp(4),dp(4),dp(4),dp(4));toolbar.addView(button,LinearLayout.LayoutParams(target,target))}
+        IconGlyph.apply(tick,"check",GOLD,22,false)
+        fun showActions(active:Boolean){cancel.visibility=if(active)View.VISIBLE else View.INVISIBLE;tick.visibility=cancel.visibility}
+        var seenKeyboard=false
+        val previous=e.onFocusChangeListener
+        e.setOnFocusChangeListener{v,focused->previous?.onFocusChange(v,focused);if(focused){editStart=e.text.toString();seenKeyboard=false};showActions(focused)}
+        if(Build.VERSION.SDK_INT>=30) editor.setOnApplyWindowInsetsListener{_,insets->if(e.hasFocus()){
+            if(insets.isVisible(WindowInsets.Type.ime())){seenKeyboard=true;showActions(true)}
+            else if(seenKeyboard)showActions(false)
+        };insets}
         h.watch(e) { text->h.data.notes=text;h.data.save();e.post { keepCaret(e) } }
-        drawer.addView(KeyboardDoneField.wrap(h,e,"Finish editing Storyteller notes",true),LinearLayout.LayoutParams(-1,0,1f))
+        editor.addView(toolbar,LinearLayout.LayoutParams(-1,target));editor.addView(e,LinearLayout.LayoutParams(-1,0,1f));showActions(e.hasFocus())
+        drawer.addView(editor,LinearLayout.LayoutParams(-1,0,1f))
         if(h.adaptiveGrim()) h.resizeInspectorNotes() else resizeNotes()
         h.setMovingOffset("Notes",moving,width)
         if(h.folderDragActive) h.setMovingOffset("Notes",moving,width)
         else if(h.data.reduceMotion) h.setMovingOffset("Notes",moving,0f)
-        else moving.animate().translationX(0f).translationY(0f).setDuration(220).setUpdateListener { h.updatePullOcclusion() }.withEndAction(h::updatePullOcclusion).start()
+        else (moving ?: viewport).animate().translationX(0f).translationY(0f).setDuration(220).setUpdateListener { h.updatePullOcclusion() }.withEndAction(h::updatePullOcclusion).start()
         h.refreshFolders()
     }
     fun reference() {
         h.openBottom("Script reference",780) { l ->
-            val compact=h.activePage!=null && h.compactHorizontalSheet(h.activePage.edgePullKey)
+            val compact=h.activePage?.let { h.compactHorizontalSheet(it.edgePullKey) }==true
             val searchHeight=if(compact) h.touchSize() else dp(48);val controls=h.row();val search=h.edit(if(h.sheetWidthEstimateDp()<340) "Find role" else "Find character","");search.contentDescription="Find character"
             controls.addView(search,LinearLayout.LayoutParams(0,searchHeight,1f));val list=h.vertical();val viewer=CharacterViewer(h,"reference",CharacterViewer.SINGLE,false)
             val publicRoles=LinkedHashMap<String,GrimoireData.Role>()

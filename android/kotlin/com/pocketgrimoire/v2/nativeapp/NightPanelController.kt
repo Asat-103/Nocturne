@@ -13,23 +13,24 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.*
 import org.json.JSONObject
 import java.util.function.IntConsumer
-import com.pocketgrimoire.v2.nativeapp.MainActivity.GOLD
-import com.pocketgrimoire.v2.nativeapp.MainActivity.TEXT
-import com.pocketgrimoire.v2.nativeapp.MainActivity.TEAL
-import com.pocketgrimoire.v2.nativeapp.MainActivity.SURFACE
-import com.pocketgrimoire.v2.nativeapp.MainActivity.RAISED
-import com.pocketgrimoire.v2.nativeapp.MainActivity.LINE
-import com.pocketgrimoire.v2.nativeapp.MainActivity.ON_ACCENT
-import com.pocketgrimoire.v2.nativeapp.MainActivity.PANEL
-import com.pocketgrimoire.v2.nativeapp.MainActivity.MUTED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.GOLD
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEXT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.TEAL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.SURFACE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RAISED
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.LINE
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.ON_ACCENT
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
+import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.MUTED
 
 /** Native Night order UI. Pull rail and activity lifecycle remain host-owned;
  * row planning, completion, filter UI, layout and in-place mark changes are here. */
-class NightPanelController(private val h:MainActivity){
+internal class NightPanelController(private val h:MainActivity){
+    private var openedDay=-1
     fun open():Unit=with(h){
         if(nightDrawer!=null){val old=nightDrawer;nightDrawer=null;closeFolder(old,true);refreshFolders();return@with}
-        if(notesDrawer!=null){closeFolder(notesDrawer,false);notesDrawer=null}
-        nightOnlyCurrent=true;nightReferenceFirst=data.day==1;render(true)
+        if(openedDay!=data.day){nightReferenceFirst=data.day==1;openedDay=data.day}
+        nightOnlyCurrent=true;showNotInPlay=NightOrderPreferences.read(this).notInPlay;render(true)
     }
     fun decorateMark(mark:TextView,complete:Boolean,label:String,animate:Boolean)=with(h){
         mark.isSelected=complete;mark.contentDescription=(if(complete)"Undo " else "Complete ")+label
@@ -113,7 +114,7 @@ class NightPanelController(private val h:MainActivity){
         }
         previousNight?.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         val drawer=vertical();drawer.setPadding(dp(12f),dp(8f),folderContentRightInset(),dp(8f))
-        val viewport=mountFolder("Night",drawer,Runnable{open()});nightDrawer=viewport
+        val viewport=mountFolder("Night",drawer,Runnable{open()});previousNight?.let{PullStackOrder.inherit(viewport,it)};nightDrawer=viewport
         val moving=movingFolder(viewport);val travel=folderTravel("Night",viewport)
         val landscapeSplit=!adaptiveGrim()&&landscape()&&!edgeVertical("Night")&&edgeSlots.containsKey("Night")
         var split:LinearLayout?=null;var compactReverse=false;var headerHost=drawer
@@ -139,19 +140,25 @@ class NightPanelController(private val h:MainActivity){
         val head=row();val title=title(if(landscapeSplit)"Night" else "Night order",18f)
         if(landscapeSplit){title.contentDescription="Night order";fitLine(title,10f,18f)}
         head.addView(title,LinearLayout.LayoutParams(0,-2,1f));bindFolderHandle(title,"Night",Runnable{open()})
+        val settings=vectorButton("settings","Night order settings",Runnable{NightOrderPreferences.open(this,Runnable{if(nightDrawer!=null)render(false)})})
+        settings.tag="night-order-settings"
+        appendControl(head,settings,48,48,4)
         if(adaptiveGrim()||!visiblePullTab("Night"))
-            appendControl(head,vectorButton(if(adaptiveGrim())"x" else edgeArrow("Night",true),"Close Night order",Runnable{open()}),48,48,0)
+            appendControl(head,vectorButton(if(adaptiveGrim())"x" else edgeArrow("Night",true),"Close Night order",Runnable{open()}),48,48,4)
         val compactNight=resources.configuration.screenHeightDp<500
         val tightSide=if(adaptiveGrim())grimPhysicalWidthDp()<360 else compactHorizontalNight("Night")||
             edgeVertical("Night")&&edgeSlots.containsKey("Night")&&pullRailWidth()<dp(430f)
         val narrowNight=tightSide||(if(adaptiveGrim())grimPhysicalWidthDp().toFloat() else resources.configuration.screenWidthDp/layoutScale())<=390
         val sideCompact=compactNight&&!landscapeSplit&&!adaptiveGrim()
-        if(!landscapeSplit)add(headerHost,head,-1,if(sideCompact&&visiblePullTab("Night"))40 else 48,5)
-        else{title.contentDescription="Night order";viewport.contentDescription="Night order"}
-        val tabs=AnimatedSegments(this,if(tightSide||landscapeSplit||sideCompact)arrayOf("First","Other") else arrayOf("First night","Other nights"),
+        add(headerHost,head,-1,48,5)
+        if(landscapeSplit){title.contentDescription="Night order";viewport.contentDescription="Night order"}
+        val tabs=AnimatedSegments(this,if(tightSide||landscapeSplit||sideCompact)arrayOf("First\nnight","Other\nnights") else arrayOf("First night","Other nights"),
             null,if(nightReferenceFirst)0 else 1,IntConsumer{i->nightReferenceFirst=i==0;render(false)})
             .setContentDescriptions(arrayOf("First night","Other nights")).setSelectionActionAfterAnimation(true)
         tabs.tag="night-phase-toggle"
+        if(tightSide||landscapeSplit||sideCompact)for(i in 0 until tabs.childCount){
+            (tabs.getChildAt(i) as? TextView)?.let{it.setSingleLine(false);it.maxLines=2}
+        }
         val filters=filterRow(true);filters.tag="night-filter-toggle"
         val controls=bottomControls(tabs,filters,sideCompact,landscapeSplit)
         val list=vertical();val first=nightReferenceFirst;val meta=GrimoireData.meta(data.publicScript)
@@ -161,8 +168,21 @@ class NightPanelController(private val h:MainActivity){
         if(boot!=null&&boot.length()>0){
             val b=text("Bootlegger rules · Script",12f,GOLD,false);b.setOnClickListener{reference()};add(list,b,-1,36,5)
         }
+        val options=NightOrderPreferences.read(this)
         val plan=NightChecklist.plan(data,first,showNotInPlay)
-        for(step in plan.steps)addStep(list,step,checked,checkNight,tightSide,narrowNight)
+        val steps=plan.steps.filter{options.includes(it.id)}
+        val widthDp=if(adaptiveGrim())grimPhysicalWidthDp().toFloat() else resources.configuration.screenWidthDp/layoutScale()
+        // Reading columns in fitted mode keep the wake order top-to-bottom, not a tile grid.
+        val columns=options.mode==NightOrderPreferences.FIT&&widthDp>=640&&!landscapeSplit&&steps.size>=6
+        if(columns){
+            val reading=row();val firstColumn=vertical();val secondColumn=vertical()
+            reading.addView(firstColumn,LinearLayout.LayoutParams(0,-2,1f))
+            val secondParams=LinearLayout.LayoutParams(0,-2,1f);secondParams.leftMargin=dp(8f);reading.addView(secondColumn,secondParams)
+            val splitAt=(steps.size+1)/2
+            for((i,step) in steps.withIndex())addStep(if(i<splitAt)firstColumn else secondColumn,step,checked,checkNight,false,true,options.mode,i+1)
+            add(list,reading,-1,-2,0)
+        }else for((i,step) in steps.withIndex())addStep(list,step,checked,checkNight,tightSide,narrowNight,options.mode,i+1)
+        if(steps.isEmpty()&&plan.discretion.isEmpty())add(list,text("No wake steps match these filters.",13f,MUTED,false),-1,-2,8)
         for(discretion in plan.discretion)
             add(list,text(discretion.role.name+" · Storyteller discretion\n"+NightChecklist.instruction(discretion.note,discretion.role),12f,MUTED,false),-1,-2,8)
         val newScroll=scroll(list);nightScroll=newScroll
@@ -186,35 +206,64 @@ class NightPanelController(private val h:MainActivity){
         refreshFolders()
     }
 
-    private fun seatName(p:GrimoireData.Player)="#"+(h.data.players.indexOf(p)+1)+" "+p.name+(if(p.dead)" • Dead" else "")
-    private fun addStep(list:LinearLayout,step:NightChecklist.Step,checked:JSONObject,checkNight:Int,tightSide:Boolean,narrowNight:Boolean)=with(h){
-        val id=step.id;val role=step.role;val label=step.label;val reminder=step.instruction
+    private fun seatName(p:GrimoireData.Player)="#"+(h.data.players.indexOf(p)+1)+" "+p.name+(if(p.dead)" \u2022 Dead" else "")
+
+    private fun seatControl(p:GrimoireData.Player,label:String):TextView=with(h){
+        val ink=if(p.dead)MUTED else GOLD
+        val seat=text(seatName(p),11f,ink,false)
+        seat.setCompoundDrawables(null,null,NightOrderPreferences.door(this,ink),null)
+        seat.compoundDrawablePadding=dp(7f);seat.setPadding(dp(5f),0,dp(5f),0)
+        seat.gravity=Gravity.CENTER_VERTICAL;seat.maxLines=2;seat.ellipsize=TextUtils.TruncateAt.END
+        seat.minHeight=maxOf(dp(44f),touchSize());seat.isFocusable=true;seat.isClickable=true
+        seat.contentDescription="$label \u2022 ${seatName(p)}, open player"
+        seat.setOnClickListener{val index=data.players.indexOf(p);if(index>=0)openPlayer(index)}
+        if(p.dead){seat.background=bg(MainActivity.blend(PANEL,SURFACE,.55f),0,8f);seat.tag="night-dead-seat"}
+        seat
+    }
+
+    /** Same completion logic in all views; compact views change layout only, never wake semantics. */
+    private fun addStep(list:LinearLayout,step:NightChecklist.Step,checked:JSONObject,checkNight:Int,tightSide:Boolean,narrowNight:Boolean,mode:Int,rank:Int)=with(h){
+        val id=step.id;val role=step.role;val label=step.label
         val players=step.visible;val allMatching=step.all
-        val card=card();card.background=bg(PANEL,if(NightChecklist.groupComplete(checked,id,players))0x6692a774 else LINE,14f)
-        val line=row()
+        val compact=mode!=NightOrderPreferences.CARDS
+        val dead=players.isNotEmpty()&&players.all{it.dead}
+        val headingInk=if(dead)MUTED else GOLD
+        val bodyInk=if(dead)MUTED else TEXT
+        val fill=if(dead)MainActivity.blend(PANEL,SURFACE,.75f) else if(compact)SURFACE else PANEL
+        val radius=if(compact)7f else 14f
+        val complete=NightChecklist.groupComplete(checked,id,players)
+        val card=card();card.background=bg(fill,if(complete)0x6692a774 else LINE,radius)
+        card.tag=if(dead)"night-dead-step" else "night-step-$id"
+        if(compact)card.setPadding(dp(6f),dp(4f),dp(6f),dp(3f))
+        val line=row();line.gravity=Gravity.CENTER_VERTICAL
+        val artSize=if(compact)36 else 48
+        if(compact){
+            val sequence=text(rank.toString(),11f,MUTED,false);sequence.gravity=Gravity.CENTER;sequence.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            line.addView(sequence,lp(19,artSize))
+        }
         if(role!=null){
             val art=ImageView(this)
-            art.setImageBitmap(data.roleArtAt(role,if(role.evil())"evil" else "good",dp(40f)))
+            art.setImageBitmap(data.roleArtAt(role,if(role.evil())"evil" else "good",dp(if(compact)32f else 40f)))
             if(art.drawable==null)RoleArtwork.watch(art,data,role)
             (art.drawable as? BitmapDrawable)?.apply{isFilterBitmap=true;setAntiAlias(true)}
             art.scaleType=ImageView.ScaleType.FIT_CENTER;art.tag="v8-role-art"
-            if(data.grayscaleIcons)art.colorFilter=GrimoireBoard.MONO
+            if(data.grayscaleIcons||dead)art.colorFilter=GrimoireBoard.MONO
+            if(dead)art.alpha=.65f
             art.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES
             art.contentDescription="Read ${role.name} character";art.isFocusable=true;art.isClickable=true
-            art.setOnClickListener{showPanelCharacter(role)};line.addView(art,lp(48,48))
+            art.setOnClickListener{showPanelCharacter(role)};line.addView(art,lp(artSize,artSize))
         }else{
             val glyph=when(id){"dusk"->"moon";"dawn"->"sun";"minioninfo"->"users";else->"shield"}
-            val icon=text("",18f,GOLD,false);IconGlyph.apply(icon,glyph,GOLD,24,false);line.addView(icon,lp(40,48))
+            val icon=text("",18f,GOLD,false);IconGlyph.apply(icon,glyph,GOLD,if(compact)20 else 24,false);line.addView(icon,lp(artSize,artSize))
         }
-        val tx=vertical();val heading=title(label,14f)
         val mark=pill("",false,Runnable{});mark.setPadding(0,0,0,0)
-        decorateMark(mark,NightChecklist.groupComplete(checked,id,players),label,false)
+        decorateMark(mark,complete,label,false)
         val seatMarks=LinkedHashMap<GrimoireData.Player,TextView>()
         val refreshMarks=Runnable{
-            val complete=NightChecklist.groupComplete(checked,id,players)
-            decorateMark(mark,complete,label,true)
-            for((p,button) in seatMarks)decorateMark(button,NightChecklist.seatComplete(checked,id,p),label+" · "+p.name,true)
-            transitionSurface(card,bg(PANEL,if(complete)0x6692a774 else LINE,14f))
+            val done=NightChecklist.groupComplete(checked,id,players)
+            decorateMark(mark,done,label,true)
+            for((p,button) in seatMarks)decorateMark(button,NightChecklist.seatComplete(checked,id,p),label+" \u2022 "+p.name,true)
+            transitionSurface(card,bg(fill,if(done)0x6692a774 else LINE,radius))
         }
         fun commit(changed:List<GrimoireData.Player>,done:Boolean,control:View){
             haptic();NightChecklist.setSeats(checked,id,allMatching,changed,done)
@@ -222,56 +271,58 @@ class NightPanelController(private val h:MainActivity){
             control.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
         }
         mark.setOnClickListener{commit(players,!NightChecklist.groupComplete(checked,id,players),mark)}
-        val compactSeat=narrowNight&&players.size==1&&allMatching.size==1
-        if(tightSide&&(role!=null||compactHorizontalNight("Night"))){
-            heading.setSingleLine(false);heading.maxLines=2;fitTwoLines(heading,10f,14f);heading.ellipsize=null;heading.contentDescription=label
-            add(card,heading,-1,-2,2)
-            if(compactSeat){
-                val only=players[0];val name=seatName(only);val sub=text(name,11f,GOLD,false)
-                sub.setSingleLine(false);sub.maxLines=2;fitTwoLines(sub,9f,11f);sub.gravity=Gravity.CENTER_VERTICAL
-                sub.contentDescription="$label · $name, open player";sub.setOnClickListener{openPlayer(data.players.indexOf(only))}
-                val seatP=LinearLayout.LayoutParams(0,dp(48f),1f);seatP.leftMargin=dp(4f);line.addView(sub,seatP)
-            }else line.addView(View(this),LinearLayout.LayoutParams(0,dp(48f),1f))
-            appendControl(line,mark,48,48,4);add(card,line,-1,48,3);insetDivider(card,4)
-            add(card,text(NightChecklist.instruction(reminder,role),12f,TEXT,false),-1,-2,4)
-        }else if(narrowNight){
-            heading.setTextSize(TypedValue.COMPLEX_UNIT_PX,13*resources.displayMetrics.density)
-            heading.maxLines=2;heading.gravity=Gravity.CENTER_VERTICAL
-            val nameP=LinearLayout.LayoutParams(0,dp(if(compactSeat)56f else 48f),1f);nameP.leftMargin=dp(5f)
-            if(compactSeat){
-                val only=players[0];heading.setSingleLine(true);fitLine(heading,10f,13f)
-                val seatHeading=vertical();seatHeading.gravity=Gravity.CENTER_VERTICAL;add(seatHeading,heading,-1,-2,0)
-                val name=seatName(only);val sub=text(name,11f,GOLD,false)
-                sub.setSingleLine(false);sub.maxLines=2;sub.ellipsize=TextUtils.TruncateAt.END;add(seatHeading,sub,-1,-2,0)
-                seatHeading.contentDescription="$label · $name, open player";seatHeading.setOnClickListener{openPlayer(data.players.indexOf(only))}
-                line.addView(seatHeading,nameP)
-            }else line.addView(heading,nameP)
-            appendControl(line,mark,48,48,4);add(card,line,-1,if(compactSeat)56 else 48,3)
-            insetDivider(card,4);add(card,text(NightChecklist.instruction(reminder,role),12f,TEXT,false),-1,-2,4)
+        val heading=title(label,if(compact)13f else 14f);heading.setTextColor(headingInk)
+        heading.setSingleLine(false);heading.maxLines=2;heading.gravity=Gravity.CENTER_VERTICAL
+        heading.ellipsize=TextUtils.TruncateAt.END
+        val single=players.singleOrNull()?.takeIf{allMatching.size==1}
+        val textBlock=vertical();textBlock.gravity=Gravity.CENTER_VERTICAL
+        // Keep the role and its lone seat adjacent on roomy rows; compact rails stack them to avoid clipping.
+        if(single!=null&&(!narrowNight&&!tightSide||mode==NightOrderPreferences.FIT&&!tightSide)){
+            val identification=row();identification.gravity=Gravity.CENTER_VERTICAL
+            identification.addView(heading,LinearLayout.LayoutParams(0,-2,1f))
+            val seat=seatControl(single,label);val params=LinearLayout.LayoutParams(0,-2,1f);params.leftMargin=dp(8f)
+            identification.addView(seat,params);add(textBlock,identification,-1,-2,0)
         }else{
-            add(tx,heading,-1,-2,4);add(tx,text(NightChecklist.instruction(reminder,role),12f,TEXT,false),-1,-2,4)
+            add(textBlock,heading,-1,-2,0)
+            if(single!=null)add(textBlock,seatControl(single,label),-1,-2,0)
         }
-        for(p in players){
-            if(compactSeat)continue
-            val seatLabel=text(seatName(p),11f,GOLD,false)
-            seatLabel.minHeight=maxOf(dp(44f),touchSize());seatLabel.gravity=Gravity.CENTER_VERTICAL
-            seatLabel.setOnClickListener{openPlayer(data.players.indexOf(p))}
-            val container=if(narrowNight)card else tx
+        val nameParams=LinearLayout.LayoutParams(0,-2,1f);nameParams.leftMargin=dp(if(compact)3f else 5f)
+        if(tightSide&&!compact){
+            add(card,textBlock,-1,-2,3)
+            line.addView(View(this),LinearLayout.LayoutParams(0,1,1f))
+        }else line.addView(textBlock,nameParams)
+        appendControl(line,mark,48,48,4);add(card,line,-1,-2,if(compact)1 else 3)
+        if(!compact)insetDivider(card,4)
+        val instruction=text(NightChecklist.instruction(step.instruction,role),if(mode==NightOrderPreferences.FIT)11f else if(compact)11.5f else 12f,bodyInk,false)
+        instruction.tag="night-instruction-$id"
+        if(mode==NightOrderPreferences.FIT){
+            // Condense reading rows rather than shrinking interactive controls. Each instruction expands on its own role heading.
+            instruction.visibility=View.GONE
+            heading.isClickable=true;heading.isFocusable=true
+            fun disclosure(){
+                val expanded=instruction.visibility==View.VISIBLE
+                heading.contentDescription="$label, ${if(expanded)"hide" else "show"} night instruction"
+                heading.setCompoundDrawables(null,null,IconGlyph.drawable(this,if(expanded)"chevron-up" else "chevron-down",headingInk,12),null)
+                heading.compoundDrawablePadding=dp(2f)
+            }
+            disclosure()
+            heading.setOnClickListener{instruction.visibility=if(instruction.visibility==View.VISIBLE)View.GONE else View.VISIBLE;disclosure()}
+        }
+        add(card,instruction,-1,-2,if(compact)2 else 4)
+        if(single==null)for(p in players){
+            val seatLabel=seatControl(p,label)
             if(allMatching.size>1){
                 val child=row();val seatTouch=maxOf(dp(48f),touchSize())
                 child.addView(seatLabel,LinearLayout.LayoutParams(0,seatTouch,1f))
                 val individual=pill("",false,Runnable{});individual.setPadding(0,0,0,0)
-                decorateMark(individual,NightChecklist.seatComplete(checked,id,p),label+" · "+p.name,false)
+                decorateMark(individual,NightChecklist.seatComplete(checked,id,p),label+" \u2022 "+p.name,false)
+                if(p.dead)individual.alpha=.8f
                 seatMarks[p]=individual;individual.setOnClickListener{commit(listOf(p),!NightChecklist.seatComplete(checked,id,p),individual)}
                 val markParams=LinearLayout.LayoutParams(seatTouch,seatTouch);markParams.leftMargin=dp(3f)
                 child.addView(individual,markParams)
-                val rowParams=LinearLayout.LayoutParams(-1,seatTouch);rowParams.bottomMargin=dp(1f)
-                container.addView(child,rowParams)
-            }else add(container,seatLabel,-1,-2,1)
+                val rowParams=LinearLayout.LayoutParams(-1,seatTouch);rowParams.bottomMargin=dp(1f);card.addView(child,rowParams)
+            }else add(card,seatLabel,-1,-2,1)
         }
-        if(!narrowNight){
-            line.addView(tx,LinearLayout.LayoutParams(0,-2,1f));appendControl(line,mark,48,48,4);add(card,line,-1,-2,0)
-        }
-        card.setOnClickListener{mark.performClick()};add(list,card,-1,-2,6)
+        card.setOnClickListener{mark.performClick()};add(list,card,-1,-2,if(compact)2 else 6)
     }
 }
