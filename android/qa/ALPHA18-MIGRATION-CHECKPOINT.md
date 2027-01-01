@@ -27,3 +27,6 @@ Development only, not a new public APK. Alpha17 tag and download remain unchange
 ## 18F: board and draw
 - Replaced MainActivity board assembly, adaptive workspace/roster/route state and shared concealed draw surface with Kotlin. 92.43% production Kotlin raw, 92.24% excluding generated profile. Signed APK 28,503,931 bytes SHA256 1829a682e0b2e6a0f201af78e8632b24efa48b3846173f5dfd05f912dd32546b.
 - 35/36 native tests passed (More, focus, adaptive board and transient, local draw, Town draw, home navigation and screenshots). One legacy tablet cover test references the removed full-workspace cover wordmark; the original Java host already uses board-only cover-wordmark. All ten README captures byte-identical. No public build.
+
+## 18G: navigation, private windows, Town controls and Add palette
+- Replaced Java scene retention, private overlay lifecycle, local public Town prompts/phase controls and anchored Add hold/double-tap palette with Kotlin. Signed APK 28,516,219 bytes, SHA256 d99f5fa48f1d8edf91c8cfd97bd125451fbeb651015d6579bb64ab672660131f. 93.42% raw Kotlin, 93.25% excluding generated profile data. All integrated G tests pass; screenshots compared in native renderer.
