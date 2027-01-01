@@ -14,3 +14,8 @@ Development only, not a new public APK. Alpha17 tag and download remain unchange
 ## 18C: Remote Town client
 - Translated full remote authority/client state machine with the same index extension, membership gates, timer/backoff, one-shot key generation, authenticated routes and role-free public overlays. Approximately 88.97% Kotlin raw, 88.69% excluding generated profile data.
 - RemoteClient18Spec passed against Java baseline and Kotlin overlay: real loopback TLS host plus five independent guests, admission, public sync, player joins, locked bag, volatile encrypted draw (five distinct roles), phase advance and unpublished final archive. No role replay or public role exposure. Test uses an ephemeral test-only TLS key, no external relay and no radio.
+
+## 18D: shared sheet lifecycle
+- Exact integrated C build: 32 tests passed; signed APK 28,458,875 bytes, SHA256 42736cb4d13425416926d54efe644bc3129914167ba8a945c02e2361432c90c8.
+- Moved panel stack, retention and close/restore, fit, adaptive inspector and gesture wiring from Activity into SheetController.kt. Full signed D APK builds with original certificate; 28,471,163 bytes, SHA256 b908d1d07dd21178be085089966e96fcc334f780e4c114cf32c16517e161eefb.
+- Integrated renderer gate: 37 tests passed (GrimMore15, GrimFocus13, AdaptiveBoard12, AdaptiveTransientNative12, CharacterPanelUnified, ReadmeScreenshots, HomeNavigationAlpha07, SettingsAdaptive12). 90.02% Kotlin raw, 89.77% excluding generated profile data.
