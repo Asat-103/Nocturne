@@ -32,7 +32,7 @@ abstract class TownDrawController(h:MainActivity):LinkedTownController(h) {
     private var remoteDrawSubtitle:TextView?=null
     private var remoteDrawFooter:LinearLayout?=null
     private var remoteFooterSignature=""
-    private var privateFlip:MainActivity.FlipSurface?=null
+    private var privateFlip:DrawFlipSurface?=null
     private var privateMotion:ValueAnimator?=null
     @JvmField protected var receivingPrivate=false
     @JvmField protected var closingDraw=false
@@ -180,7 +180,7 @@ abstract class TownDrawController(h:MainActivity):LinkedTownController(h) {
     }
     private fun showOneShot(id:String,name:String,t:Team,script:ScriptRef,number:Int,startX:Float,startY:Float,startSize:Float,deadline:Long){
         val p=secureBase("One-time character reveal",true);revealDeadline=deadline;val role=revealRole(id,name,t,script);val stage=secureOverlay as FrameLayout
-        val flip=h.FlipSurface(number,role,startX,startY,startSize);privateFlip=flip;stage.addView(flip,0,FrameLayout.LayoutParams(-1,-1))
+        val flip=DrawFlipSurface(h,number,role,startX,startY,startSize);privateFlip=flip;stage.addView(flip,0,FrameLayout.LayoutParams(-1,-1))
         p.addView(View(h),LinearLayout.LayoutParams(-1,0,1f))
         val details=col();details.gravity=Gravity.CENTER_HORIZONTAL;details.setPadding(h.dp(12f),0,h.dp(12f),h.dp(6f))
         val title=h.title(role.name,24f);title.setTextColor(0xfff5e8ce.toInt());title.gravity=Gravity.CENTER;add(details,title,-2,5)

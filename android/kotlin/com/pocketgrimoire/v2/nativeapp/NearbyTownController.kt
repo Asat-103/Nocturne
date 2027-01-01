@@ -429,7 +429,7 @@ abstract class NearbyTownController(@JvmField protected val h:MainActivity) {
                         val instructions=col();val joinRow=if(wide)h.row()else body
                         if(wide){joinRow.gravity=Gravity.CENTER_VERTICAL;body.addView(joinRow,LinearLayout.LayoutParams(-1,-2))}
                         val instruction=label(if(networkStep)"1 / 2 · Scan this QR with the phone camera, then join the hotspot." else if(hotspot)"2 / 2 · Scan this QR to open the game. Keep the same browser and hotspot to reconnect." else "Scan this QR with the phone camera to join. Stay on the same Wi-Fi. Reopening the same browser reconnects while this table is open.",16,MainActivity.TEXT)
-                        instruction.gravity=Gravity.CENTER;instruction.setPadding(h.dp(6f),h.dp(4f),h.dp(6f),h.dp(4f));add(instructions,instruction,-2,8)
+                        instruction.text=instruction.text.toString()+" Tap the code to switch contrast.";instruction.gravity=Gravity.CENTER;instruction.setPadding(h.dp(6f),h.dp(4f),h.dp(6f),h.dp(4f));add(instructions,instruction,-2,8)
                         if(networkStep){
                             val wifi="WIFI:T:"+(if(hint.wpa3)"SAE" else "WPA")+";S:"+wifiQrEscape(hint.ssid)+";P:"+wifiQrEscape(hint.passphrase)+";;"
                             val qr=ThemedQr.image(h,wifi,512,"Join temporary private Wi-Fi");joinRow.addView(qr,LinearLayout.LayoutParams(qrSize,qrSize).apply{gravity=Gravity.CENTER})

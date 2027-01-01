@@ -120,7 +120,7 @@ internal object ScriptExportController {
                     if(code!=null) {
                         val side=minOf(host.dp(220f),host.dp(maxOf(150,host.sheetWidthEstimateDp()-52).toFloat()))
                         qrSection.addView(code,LayoutParams(side,side).apply{gravity=Gravity.CENTER_HORIZONTAL})
-                        host.add(qrSection,host.text("${plan.ids.size} characters · Scan to open script",12f,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER},-1,-2,4)
+                        host.add(qrSection,host.text("${plan.ids.size} characters · Scan to open script. Tap QR for contrast.",12f,MainActivity.MUTED,false).apply{gravity=Gravity.CENTER},-1,-2,4)
                     }else host.add(qrSection,host.text("Custom characters or rules need JSON, PDF or image sharing.",13f,MainActivity.MUTED,false),-1,-2,0)
                 }
                 qrSection.visibility=if(expand)View.VISIBLE else View.GONE
@@ -369,7 +369,7 @@ internal object ScriptExportController {
         val well = FrameLayout(host)
         well.addView(qr, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         base.addView(well, LayoutParams(-1, 0, 1f))
-        val detail = host.text("$count characters · Scan to open the role sheet", 12f, MainActivity.MUTED, false).apply { gravity = Gravity.CENTER }
+        val detail = host.text("$count characters · Scan to open the role sheet. Tap QR for contrast.", 12f, MainActivity.MUTED, false).apply { gravity = Gravity.CENTER }
         host.add(base, detail, -1, -2, 11)
         host.add(base, host.pill(if (fromSetup) "Done" else "Return to grimoire", true, done), -1, 48, if (fromSetup) 0 else 3)
         if (!fromSetup) host.add(base, host.pill("Cover", false) {

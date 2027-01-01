@@ -53,6 +53,7 @@ public class ThemedQr16Spec {
    int w=1500,h=900;view.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));view.layout(0,0,w,h);
    Bitmap b=((BitmapDrawable)view.getDrawable()).getBitmap();int cap=Math.round(300*c.getResources().getDisplayMetrics().density);
    Assert.assertTrue(b.getWidth()<=cap);Assert.assertEquals(Math.min(cap,h),b.getWidth());Assert.assertEquals(ImageView.ScaleType.CENTER,view.getScaleType());Assert.assertEquals(payload,decode(b));
+   Assert.assertTrue(view.performClick());Bitmap alternate=((BitmapDrawable)view.getDrawable()).getBitmap();Assert.assertEquals(MainActivity.GOLD,alternate.getPixel(0,0));int[] normal=new int[alternate.getWidth()*alternate.getHeight()];alternate.getPixels(normal,0,alternate.getWidth(),0,0,alternate.getWidth(),alternate.getHeight());Assert.assertEquals(payload,new MultiFormatReader().decode(new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(alternate.getWidth(),alternate.getHeight(),normal)))).getText());Assert.assertTrue(view.performClick());
    int small=250;view.measure(View.MeasureSpec.makeMeasureSpec(small,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(small,View.MeasureSpec.EXACTLY));view.layout(0,0,small,small);
    Assert.assertEquals(small,((BitmapDrawable)view.getDrawable()).getBitmap().getWidth());
   }finally{MainActivity.BG=priorBg;MainActivity.GOLD=priorGold;}

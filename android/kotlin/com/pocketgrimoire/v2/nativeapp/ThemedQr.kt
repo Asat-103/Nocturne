@@ -65,18 +65,23 @@ object ThemedQr {
 
     private class NativeImage(context: Context,private val matrix: BitMatrix?, pixels: Int, description: String,private val accent: Int,private val background:Int): ImageView(context) {
         private var rendered = 0
+        private var alternate = false
         private val sizeCap = (MAX_DISPLAY_DP * resources.displayMetrics.density).roundToInt()
         init {
             // Native pixels are centered rather than filling huge weighted tablet wells.
             scaleType = ScaleType.CENTER
             contentDescription = description
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+            tooltipText = "Switch QR contrast"
+            setOnClickListener { alternate=!alternate; val prior=rendered; rendered=0; bind(prior) }
             bind(minOf(pixels,sizeCap))
         }
         private fun bind(size: Int) {
             if (size == rendered || size <= 0) return
             rendered = size
-            setImageBitmap(render(matrix ?: return,size,accent,background))
+            val bitmap=if(alternate)render(matrix ?: return,size,background,ink(accent,background)) else render(matrix ?: return,size,accent,background)
+            bitmap.density=resources.displayMetrics.densityDpi
+            setImageBitmap(bitmap)
             (drawable as? BitmapDrawable)?.isFilterBitmap = false
         }
         override fun onSizeChanged(w: Int,h: Int,oldw: Int,oldh: Int) {
