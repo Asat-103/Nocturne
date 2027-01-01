@@ -74,12 +74,20 @@ same seven-second limit and no replay. Prior private archives remain private.
    rendering is not proof of physical-device frame rate or radio reliability.
 3. Record test results, limits, APK size, source byte counts and changes in
    `android/qa` / release documentation. Preserve in-place update compatibility.
-4. Commit source to the private development branch and create a version tag
-   after verification, then retain the signed APK under the private release.
-   Maintain a single local Git checkout and a versioned release folder, not
-   duplicate working trees. If developing from a temporary computer, keep a
-   complete private checkpoint before teardown.
-5. Public distribution is separate: audit artwork, content provenance and
+4. Commit source to the development branch and create an immutable version tag
+   after verification, then retain the signed APK in the local versioned
+   release folder and the matching GitHub prerelease. Maintain one local Git
+   checkout, not duplicate working trees. If developing from a temporary
+   computer, keep a complete private checkpoint before teardown.
+5. Refresh every README app screenshot and native renderer showcase from the
+   final build for each version. Run `python android/qa/renderer/run-windows.py
+   ReadmeScreenshotsSpec LogoShowcaseSpec` on Windows (or the native renderer
+   equivalent), inspect the actual captures, and replace the stable assets
+   referenced under `android/screens/`. Preserve the README layout, user copy
+   and custom download-button artwork. Use synthetic game fixtures, never a
+   user's active game, private roles, or personal device data. Update the
+   download link only after the matching APK is published.
+6. Public distribution is separate: audit artwork, content provenance and
    licensing before changing visibility or distributing outside private testing.
 
 Use `android/qa/check-setup08.sh` for the pure setup planner. For reproducible native renderer setup, run `bash android/qa/renderer/bootstrap.sh` once (downloads test-only dependencies), then `bash android/qa/renderer/run-native.sh TestClassName` with SDK configured and a matching compiled build. Do not commit the downloaded jars or test outputs. The QA

@@ -46,7 +46,7 @@ Automatically illustrated script logos with adaptive lettering, artwork and colo
 ## Built for All Layouts!
 
 <p align="center">
-<img src="android/screens/alpha15-tablet-board.jpg" alt="Tablet grimoire and Storyteller tools" width="68%">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+<img src="android/screens/tablet-board.jpg" alt="Tablet grimoire and Storyteller tools" width="68%">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 <img src="android/screens/phone-grimoire-parchment.png" alt="Parchment theme on a phone" width="20%">
 </p>
 
@@ -61,12 +61,12 @@ Automatically illustrated script logos with adaptive lettering, artwork and colo
 <details>
 <summary>More screenshots &amp; renderer details</summary>
 <p align="center"><img src="android/screens/token-icon-showcase.png" alt="Native character tokens and interface icons" width="100%"></p>
-<p align="center"><img src="android/screens/alpha12-tablet-scripts.jpg" alt="Adaptive script reference" width="100%"></p>
-<p align="center"><img src="android/screens/alpha12-towns.jpg" alt="Towns" width="100%"></p>
+<p align="center"><img src="android/screens/tablet-scripts.jpg" alt="Adaptive script reference" width="100%"></p>
+<p align="center"><img src="android/screens/towns.jpg" alt="Towns" width="100%"></p>
 <p align="center">
 <img src="android/screens/phone-appearance.png" alt="Appearance controls" width="30%">
-<img src="android/screens/alpha12-token-reference.jpg" alt="Interactive token reference" width="30%">
-<img src="android/screens/alpha15-tablet-portrait.jpg" alt="Portrait tablet grimoire" width="30%">
+<img src="android/screens/token-reference.jpg" alt="Interactive token reference" width="30%">
+<img src="android/screens/tablet-portrait.jpg" alt="Portrait tablet grimoire" width="30%">
 </p>
 </details>
 

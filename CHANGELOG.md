@@ -4,6 +4,16 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 16: Native polish and Kotlin migration
+
+- QR codes now use the active theme's accent and background, with a clear quiet zone and a maximum tablet display size. Tap a code to switch contrast if a phone camera needs conventional polarity.
+- Script-logo shimmer is more subtle, and the Home manage-scripts icon is smaller.
+- The information-token editor opens with front-side controls; reverse-side fields are available through a collapsed section.
+- More closes through a shared route on tablets, restores the correct panel after rotation, and cancels stale animation work. Logo cache eviction uses stable metadata to prevent a concurrent sorting crash.
+- Native script and logo rendering, Homebrew import and offline storage, character references, role draws, selected Town transport components and shared UI controls move to Kotlin. The migration continues; Java interfaces and large implementation boundaries remain where needed.
+
+**Verification:** 103 matching-build native regression tests passed, plus 7 native screenshot and renderer checks. 504 themed QR palette/size combinations decoded; original signing identity retained. Kotlin is approximately 80% of production source bytes; migration continues. Physical camera and foldable checks remain separate. [Detailed results](android/qa/ALPHA16-INTEGRATED-RESULT.txt).
+
 ## 9.0.0 Alpha 15: A more considered tablet experience
 
 - Landscape keeps a large grimoire and a slim, permanent Storyteller inspector. Flat portrait tablets use the existing pull tabs to reveal an adjacent narrow inspector while the board and its tokens retain their size. Cover and active panel state are retained during rotation.
