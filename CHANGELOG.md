@@ -4,6 +4,13 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 27: Compact portrait Night Order
+
+- Slim tablet Night Order cards keep the role, seat, artwork and completion action in a compact row, displaying more steps without reducing touch targets.
+- Actual Android 16 tablet-emulator testing verified in-place upgrades, 16:9 and portrait layouts, covered-board rotation, repeated More-panel closure, and independent unseated-token completion.
+
+**Verification:** Alpha26's independent CI passed 254 native tests. [Alpha27 integrated results](android/qa/ALPHA27-INTEGRATED-RESULT.md) distinguish the installed-emulator checks from real-device beta gates.
+
 ## 9.0.0 Alpha 26: Storyteller flow and adaptive polish
 
 - Seat One now follows the actual arrangement as a rotary control. Two-column seating moves around the ends, and attached reminders follow their seats while the arrangement changes.

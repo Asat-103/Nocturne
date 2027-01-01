@@ -104,6 +104,17 @@ public class NightOrder19Spec {
         Assert.assertEquals("Washerwoman must remain readable",0,title.getLayout().getEllipsisCount(0));
         screenshot("alpha26-unseated-night");
     }
+    @Test @Config(qualifiers="w720dp-h1280dp-port-mdpi") public void portraitInspectorCardsShareOneRoleSeatAndMarkRow()throws Exception{
+        a.getSharedPreferences("nocturne-night-order",0).edit().putInt("mode",NightOrderPreferences.CARDS).commit();
+        a.openNight();layout();
+        View heading=a.nightDrawer.findViewWithTag("night-role-washerwoman");
+        View mark=a.nightDrawer.findViewWithTag("night-complete-washerwoman");
+        Assert.assertNotNull(heading);Assert.assertNotNull(mark);
+        int[] hp=new int[2],mp=new int[2];heading.getLocationOnScreen(hp);mark.getLocationOnScreen(mp);
+        Assert.assertTrue("Role and completion must be in the same compact row",Math.abs(hp[1]+heading.getHeight()/2-mp[1]-mark.getHeight()/2)<=a.dp(55));
+        Assert.assertTrue(mark.getWidth()>=a.touchSize());Assert.assertTrue(mark.getHeight()>=a.touchSize());
+        screenshot("alpha27-compact-portrait-cards");
+    }
     @Test public void panelViewButtonChangesPersistedMode(){
         a.openNight();layout();View settings=a.nightDrawer.findViewWithTag("night-order-settings");Assert.assertNotNull(settings);settings.performClick();layout();
         Assert.assertNotNull(a.sheetBody);View picker=a.sheetBody.findViewWithTag("night-order-view");Assert.assertTrue(picker instanceof ViewGroup);

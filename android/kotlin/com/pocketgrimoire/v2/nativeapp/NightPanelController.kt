@@ -331,7 +331,7 @@ internal class NightPanelController(private val h:MainActivity){
         val heading=title(roleTitle,headingSize);heading.setTextColor(headingInk)
         heading.setSingleLine(false);heading.maxLines=2;heading.gravity=Gravity.CENTER_VERTICAL
         heading.ellipsize=TextUtils.TruncateAt.END
-        if(compact&&role!=null&&!roleTitle.contains(' '))fitLine(heading,9.5f,headingSize)
+        if((compact||tightSide)&&role!=null&&!roleTitle.contains(' '))fitLine(heading,9.5f,headingSize)
         if(role!=null){
             TravellerInk.name(heading,role,roleTitle);heading.tag="night-role-$id";heading.contentDescription="Read ${role.name} character"
             heading.minHeight=maxOf(touchSize(),dp(48f));heading.isFocusable=true
@@ -366,10 +366,10 @@ internal class NightPanelController(private val h:MainActivity){
             }
         }
         val nameParams=LinearLayout.LayoutParams(0,-2,1f);nameParams.leftMargin=dp(if(compact)3f else 5f)
-        if(tightSide&&!compact&&single!=null){
-            add(card,textBlock,-1,-2,3)
-            line.addView(View(this),LinearLayout.LayoutParams(0,1,1f))
-        }else line.addView(textBlock,nameParams)
+        // Even a slim portrait inspector has room for the art and completion
+        // targets beside the two-line role/seat block. A separate header row
+        // wastes a complete touch target's height on every waking player.
+        line.addView(textBlock,nameParams)
         appendControl(line,mark,48,48,4);add(card,line,-1,-2,if(compact)1 else 3)
         if(!compact)insetDivider(card,4)
         val first=checkNight==1
