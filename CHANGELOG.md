@@ -4,6 +4,14 @@ Changes are grouped by installable release, newest first. V9 is an alpha series;
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Alpha 28: Navigation and board refinements
+
+- Tab headers and script source toggles move with the page; Settings enters over the outgoing page with a fading background.
+- New loose reminders appear around the centre of the board. Existing positions and drag-to-gutter behavior remain intact.
+- The cover wordmark and caption centre as a group; player reminder-influence halos are clipped to the rounded board.
+
+**Verification:** 44 focused native cases passed. [Detailed results](android/qa/ALPHA28-INTEGRATED-RESULT.md).
+
 ## 9.0.0 Alpha 27: Compact portrait Night Order
 
 - Slim tablet Night Order cards keep the role, seat, artwork and completion action in a compact row, displaying more steps without reducing touch targets.
