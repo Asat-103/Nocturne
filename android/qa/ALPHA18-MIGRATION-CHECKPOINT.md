@@ -10,3 +10,7 @@ Development only, not a new public APK. Alpha17 tag and download remain unchange
 ## 18B: Towns UI
 - Entire TownsUi translated to Kotlin, including currently dormant social navigation and chat/archives. Removed only four unreferenced private helpers. 86.55% production Kotlin, 86.21% excluding generated profile data at this checkpoint.
 - Kotlin overlay: 22 native UI and game tests passed. All ten matching README native screenshots including Towns are byte-identical to Alpha17.
+
+## 18C: Remote Town client
+- Translated full remote authority/client state machine with the same index extension, membership gates, timer/backoff, one-shot key generation, authenticated routes and role-free public overlays. Approximately 88.97% Kotlin raw, 88.69% excluding generated profile data.
+- RemoteClient18Spec passed against Java baseline and Kotlin overlay: real loopback TLS host plus five independent guests, admission, public sync, player joins, locked bag, volatile encrypted draw (five distinct roles), phase advance and unpublished final archive. No role replay or public role exposure. Test uses an ephemeral test-only TLS key, no external relay and no radio.
