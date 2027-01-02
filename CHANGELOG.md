@@ -4,6 +4,15 @@ Changes are grouped by installable release, newest first. V9 is the current nati
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Beta 2: Gesture and setup polish
+
+- Independent hold delays for the Add and radial menus in Settings. Radial shortcuts default to 100 ms, while Add retains its 250 ms default.
+- The Grimoire setup action stays beneath the moving cover. Board and cover corners follow the selected corner shape.
+- The setup script picker fits up to three and a half rows, scrolls for larger libraries, and brings the selected Home script into view.
+- Refined the spiral question artwork by reducing and rotating the central mark within the original ornaments.
+
+**Verification:** 80 final native regression tests passed. [Integrated results](android/qa/BETA02-INTEGRATED-RESULT.md).
+
 ## 9.0.0 Beta 1: Refinement and wider testing
 
 - Faster radial shortcuts with the original Add hold timing, and stepped token-size sliders with inset endpoint marks.

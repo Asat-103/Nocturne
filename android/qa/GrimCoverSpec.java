@@ -90,6 +90,44 @@ public class GrimCoverSpec {
     @Test @Config(qualifiers="w1000dp-h800dp-land-mdpi") public void tabletPrivacy()throws Exception{
         verifyCoverage(app("midnight","teal"),"midnight-teal",true);
     }
+    private void verifyEmptyBoardCoverMotion() throws Exception {
+        MainActivity a=app("dark","gold");a.data.reduceMotion=false;a.showBoard();root(a);
+        View setup=a.emptyBoardAction;Assert.assertNotNull(setup);Assert.assertTrue(setup.isShown());
+        Assert.assertTrue(setup.isClickable());
+        a.setPanelFolderDragging(true);a.showCoverDrawer(true);root(a);
+        Assert.assertSame(setup,a.emptyBoardAction);
+        Assert.assertEquals("Setup button stays visible behind moving cover",View.VISIBLE,setup.getVisibility());
+        Assert.assertEquals(View.VISIBLE,a.board.getVisibility());
+        Assert.assertFalse("No setup activation while covering",setup.isClickable());
+        Assert.assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,setup.getImportantForAccessibility());
+        float travel=a.folderTravel("Cover",a.coverDrawer);
+        a.setFolderMotion("Cover",travel*.65f);
+        Assert.assertEquals(View.VISIBLE,setup.getVisibility());Assert.assertEquals(View.VISIBLE,a.board.getVisibility());
+        snap(root(a),"empty-board-cover-travel");
+        a.setPanelFolderDragging(false);a.setFolderMotion("Cover",0f);
+        Assert.assertEquals(View.INVISIBLE,setup.getVisibility());Assert.assertEquals(View.INVISIBLE,a.board.getVisibility());
+        a.setPanelFolderDragging(true);a.setFolderMotion("Cover",travel*.65f);
+        Assert.assertEquals("Setup button follows board on uncover drag",View.VISIBLE,setup.getVisibility());
+        Assert.assertEquals(View.VISIBLE,a.board.getVisibility());Assert.assertFalse(setup.isClickable());
+        a.setPanelFolderDragging(false);a.toggleCoverDrawer(false);root(a);
+        Assert.assertTrue(setup.isShown());Assert.assertTrue(setup.isClickable());
+        a.showCoverDrawer(false);root(a);Assert.assertEquals(View.INVISIBLE,setup.getVisibility());Assert.assertEquals(View.INVISIBLE,a.board.getVisibility());
+        a.toggleCoverDrawer(false);root(a);Assert.assertTrue(setup.isShown());a.finish();
+    }
+    @Test public void emptyBoardCoverMotionPhone()throws Exception{verifyEmptyBoardCoverMotion();}
+    @Test @Config(qualifiers="w1000dp-h800dp-land-mdpi") public void emptyBoardCoverMotionTablet()throws Exception{verifyEmptyBoardCoverMotion();}
+    @Test public void boardAndCoverUseSharedCornerStyle()throws Exception{
+        MainActivity a=app("dark","gold");for(String style:CornerStyles.KEYS){
+            a.data.cornerStyle=style;a.showBoard();root(a);
+            float density=a.getResources().getDisplayMetrics().density;
+            float expected=Math.round(CornerStyles.cardRadius(style,12f*density));
+            Assert.assertEquals(style,expected,GrimoireBoard.outlineRadius(a.data,density),.001f);
+            float inset=a.canvasStrokeInset()-GrimoireBoard.outlineInset(density);
+            Assert.assertEquals(style,Math.max(0,expected-inset),a.canvasCorner(),.001f);
+            a.showCoverDrawer(false);root(a);snap(a.root,"cover-corners-"+style);
+            a.toggleCoverDrawer(false);
+        }a.finish();
+    }
     @Test public void settingsRemovePickerAndMigrateAllLegacyChoices()throws Exception{
         MainActivity a=app("dark","violet");Assert.assertEquals("original",a.data.coverLook);a.currentHomeTab=4;a.showHome();root(a);a.settingsHub.gotoPage("grimoire",1);
         View v=root(a);for(String name:new String[]{"Original","Kintsugi","Ritual","Gothic","Smoke"}){Assert.assertNull(desc(v,name+" cover"));Assert.assertNull(desc(v,name+" cover, selected"));}

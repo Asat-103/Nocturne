@@ -372,8 +372,8 @@ internal class PullPanelSurface(private val h:MainActivity) {
     fun toggleCover(animate:Boolean) {
         val old=h.coverDrawer
         if(old!=null) {
-            h.coverDrawer=null;h.data.covered=false;h.data.save();h.hideGrimPrivacyOverlay();h.board?.let { it.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_YES;it.visibility=View.VISIBLE }
-            close(old,animate);h.emptyBoardAction?.visibility=View.VISIBLE;refreshFolders();return
+            h.coverDrawer=null;h.data.covered=false;h.data.save();h.hideGrimPrivacyOverlay();h.setCoverContentVisible(true)
+            close(old,animate);refreshFolders();return
         };showCover(animate)
     }
     fun showCover(animate:Boolean) {
@@ -402,19 +402,22 @@ internal class PullPanelSurface(private val h:MainActivity) {
         val verticalCrop=if(!h.adaptiveGrim()&&!h.edgeVertical("Cover"))reserve else 0
         val px=dp(if(h.adaptiveGrim())16 else 10);val py=dp(if(h.adaptiveGrim())12 else 8)
         face.setPadding(px+(if(ce==FourEdgePacking.RIGHT) horizontalCrop else 0),py+(if(ce==FourEdgePacking.BOTTOM) verticalCrop else 0),px+(if(ce==FourEdgePacking.LEFT) horizontalCrop else 0),py+(if(ce==FourEdgePacking.TOP) verticalCrop else 0))
-        boundary.isClickable=true;h.coverDrawer=boundary;val shutter=h.movingFolder(boundary) ?: boundary;board.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;h.emptyBoardAction?.visibility=View.INVISIBLE
+        boundary.isClickable=true;h.coverDrawer=boundary;val shutter=h.movingFolder(boundary) ?: boundary
+        // Keep the setup action below the travelling opaque face, just like tokens.
+        // Do not hide either before the face covers the board.
+        h.setCoverContentVisible(h.folderDragActive || (animate && !h.data.reduceMotion))
         if(h.folderDragActive) {
-            board.visibility=View.VISIBLE;h.setMovingOffset("Cover",shutter,h.folderTravel("Cover",boundary))
+            h.setMovingOffset("Cover",shutter,h.folderTravel("Cover",boundary))
         } else if(animate && !h.data.reduceMotion) {
             h.setMovingOffset("Cover",shutter,h.folderTravel("Cover",boundary))
             shutter.post {
                 if(h.coverDrawer!==boundary) return@post
                 h.setMovingOffset("Cover",shutter,h.folderTravel("Cover",boundary))
                 shutter.animate().translationX(0f).translationY(0f).setDuration(220).setUpdateListener { updateOcclusion() }.withEndAction {
-                    if(h.coverDrawer===boundary && !h.folderDragActive) { h.board?.visibility=View.INVISIBLE;h.tabFor("Cover")?.let { it.visibility=View.INVISIBLE;it.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS };updateOcclusion() }
+                    if(h.coverDrawer===boundary && !h.folderDragActive) { h.setCoverContentVisible(false);h.tabFor("Cover")?.let { it.visibility=View.INVISIBLE;it.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS };updateOcclusion() }
                 }.start()
             }
-        } else { board.visibility=View.INVISIBLE;h.tabFor("Cover")?.visibility=View.INVISIBLE }
+        } else { h.setCoverContentVisible(false);h.tabFor("Cover")?.visibility=View.INVISIBLE }
         refreshFolders();updateOcclusion()
     }
 

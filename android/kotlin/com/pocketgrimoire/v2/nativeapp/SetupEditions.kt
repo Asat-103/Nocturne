@@ -26,9 +26,45 @@ internal object SetupEditions {
     @JvmStatic fun height(h:MainActivity):Int{
         val size=entries(h).size;val cols=columns(size);val rows=(size+cols-1)/cols
         // Persistent actions, heading/handle, tabs, title/footer, sheet padding + rows.
-        // The sheet's own max-height clamps larger libraries; only the tiles scroll.
-        val measured=(if(h.compactSetup())244 else 356)+rows*(tileHeight(h,cols)+5)
+        // Show three complete rows and a half-row affordance for longer libraries.
+        val tile=tileHeight(h,cols)
+        val measured=(if(h.compactSetup())244 else 356)+minOf(rows*(tile+5),3*(tile+5)+tile/2)
         return if(h.compactSetup())measured else maxOf(520,measured)
+    }
+
+    /** The cap belongs to the grid, not merely the enclosing sheet height:
+     * large tablet inspectors keep their full board-height frame. */
+    private class EditionScroll(h:MainActivity,private val maxHeight:Int):ScrollView(h){
+        private var selectedRow:View?=null
+        private var revealPending=false
+        private var initialOffset:Int?=null
+        private var previousViewport=0
+        init{PanelScrollbars.style(this);isFillViewport=false;clipToPadding=false;overScrollMode=View.OVER_SCROLL_IF_CONTENT_SCROLLS}
+        override fun onMeasure(w:Int,ht:Int){
+            val offered=if(View.MeasureSpec.getMode(ht)==View.MeasureSpec.UNSPECIFIED)maxHeight else minOf(maxHeight,View.MeasureSpec.getSize(ht))
+            super.onMeasure(w,View.MeasureSpec.makeMeasureSpec(offered,View.MeasureSpec.AT_MOST))
+        }
+        fun reveal(row:View?,offset:Int?=null){
+            selectedRow=row;revealPending=row!=null;initialOffset=offset
+            if(!isLayoutRequested&&height>0)revealNow()
+        }
+        private fun revealNow(){
+            initialOffset?.let{scrollTo(0,it)};initialOffset=null
+            val row=selectedRow?:return
+            if(height<=0||row.height<=0)return
+            if(row.top<scrollY)scrollTo(0,row.top)
+            else if(row.bottom>scrollY+height)scrollTo(0,if(row.height>height)row.top else row.bottom-height)
+            revealPending=false
+        }
+        override fun onLayout(changed:Boolean,l:Int,t:Int,r:Int,b:Int){
+            // Follow a visible selection through a viewport shrink, but never
+            // pull the user back to a selection they deliberately scrolled away from.
+            val row=selectedRow
+            val wasVisible=row!=null&&previousViewport>0&&row.top>=scrollY&&row.bottom<=scrollY+previousViewport
+            super.onLayout(changed,l,t,r,b)
+            if(revealPending||initialOffset!=null||(wasVisible&&height!=previousViewport))revealNow()
+            previousViewport=height
+        }
     }
     private fun selected(h:MainActivity,entry:Entry)=entry.key!="@import"&&if(entry.script==null)entry.key==h.data.edition else h.data.edition=="custom"&&GrimoireData.sameScript(entry.script,h.data.publicScript)
     private fun paint(h:MainActivity,tile:LinearLayout,entry:Entry){
@@ -37,15 +73,19 @@ internal object SetupEditions {
         tile.isSelected=active
         if(entry.key!="@import")tile.contentDescription=h.homeScriptName(entry.key,entry.script)+if(active)", selected" else ""
     }
-    @JvmStatic fun mount(h:MainActivity,l:LinearLayout,choose:BiConsumer<String,JSONArray?>){
+    @JvmStatic fun mount(h:MainActivity,l:LinearLayout,choose:BiConsumer<String,JSONArray?>)=mount(h,l,choose,null)
+
+    private fun mount(h:MainActivity,l:LinearLayout,choose:BiConsumer<String,JSONArray?>,offset:Int?){
         val entries=entries(h);val cols=columns(entries.size);val tileHeight=tileHeight(h,cols)
         val content=h.vertical().apply{tag="setup-editions-grid"}
+        var selectedRow:View?=null
         for(i in entries.indices step cols){
             val rr=h.row()
             for(j in 0 until cols){
                 if(i+j>=entries.size){h.weighted(rr,View(h),2);continue}
                 val entry=entries[i+j];val tile=h.vertical().apply{tag="setup-edition-"+entry.key;gravity=Gravity.CENTER;setPadding(h.dp(4f),h.dp(4f),h.dp(4f),h.dp(4f))}
                 paint(h,tile,entry)
+                if(tile.isSelected)selectedRow=rr
                 if(entry.key=="@import"){
                     val import=Runnable{h.importScriptMenu{h.showSetup(0)}}
                     // The whole tile is the affordance; avoid placing a second
@@ -66,7 +106,10 @@ internal object SetupEditions {
             }
             h.add(content,rr,-1,tileHeight,5)
         }
-        val sc=h.scroll(content).apply{tag="setup-editions-scroll"};l.addView(sc,LinearLayout.LayoutParams(-1,0,1f))
+        val rowPx=h.dp(tileHeight.toFloat())
+        val cap=3*(rowPx+h.dp(5f))+rowPx/2
+        val sc=EditionScroll(h,cap).apply{tag="setup-editions-scroll";addView(content,android.widget.FrameLayout.LayoutParams(-1,-2))}
+        l.addView(sc,LinearLayout.LayoutParams(-1,0,1f));sc.reveal(selectedRow,offset)
         val compact=h.compactSetup()
         val title=h.text(h.data.scriptName,13f,MainActivity.TEXT,true).apply{tag="setup-edition-title";gravity=Gravity.CENTER;setSingleLine(true);h.fitLine(this,10f,13f);contentDescription="Selected script: "+h.data.scriptName}
         if(!compact)h.add(l,title,-1,32,4)
@@ -84,8 +127,12 @@ internal object SetupEditions {
         }
         if(oldKeys!=current.map{it.key}){
             val y=l.findViewWithTag<ScrollView>("setup-editions-scroll")?.scrollY?:0
-            l.removeAllViews();mount(h,l,choose);l.findViewWithTag<ScrollView>("setup-editions-scroll")?.let{it.post{it.scrollTo(0,y)}}
-        }else for(entry in current)l.findViewWithTag<LinearLayout>("setup-edition-"+entry.key)?.let{paint(h,it,entry)}
+            l.removeAllViews();mount(h,l,choose,y)
+        }else{
+            var row:View?=null
+            for(entry in current)l.findViewWithTag<LinearLayout>("setup-edition-"+entry.key)?.let{tile->paint(h,tile,entry);if(tile.isSelected)row=tile.parent as? View}
+            l.findViewWithTag<EditionScroll>("setup-editions-scroll")?.reveal(row)
+        }
         l.findViewWithTag<TextView>("setup-edition-title")?.let{it.text=h.data.scriptName;it.contentDescription="Selected script: "+h.data.scriptName}
     }
 }

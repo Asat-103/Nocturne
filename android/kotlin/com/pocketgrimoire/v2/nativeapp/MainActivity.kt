@@ -582,7 +582,14 @@ fun grimPhysicalWidthDp():Int{val width=grimPhysicalPane()?.width?.takeIf{it>0}?
 fun grimInspectorWidth()=if(adaptiveGrim())grimInspectorBody?.width?.takeIf{it>0}?:grimPanePlannedWidth else 0
 fun grimInspectorHeight()=if(adaptiveGrim())grimInspectorBody?.height?.takeIf{it>0}?:maxOf(dp(240),(root?.height?:0)-dp(124))else 0
 fun restoreBoardAfterConfiguration(){val state=Bundle();captureGrimWorkspaceState(state);if(!restoreGrimWorkspaceState(state))showBoard()}
-fun mountEmptyBoardAction(){val empty=pill(when{townUi?.linked()==true&&townUi?.linkedPreparing()!=true->"Return to Town";data.drawActive->"Resume assignments";else->"Setup game"},true){showSetup(0)};val ep=FrameLayout.LayoutParams(dp(190),dp(50),Gravity.CENTER);ep.bottomMargin=folderPanelBottomMargin()-dp(5);emptyBoardAction=empty;boardFrame?.addView(empty,ep)}
+fun mountEmptyBoardAction(){val empty=pill(when{townUi?.linked()==true&&townUi?.linkedPreparing()!=true->"Return to Town";data.drawActive->"Resume assignments";else->"Setup game"},true){showSetup(0)};val ep=FrameLayout.LayoutParams(dp(190),dp(50),Gravity.CENTER);ep.bottomMargin=folderPanelBottomMargin()-dp(5);emptyBoardAction=empty;boardFrame?.addView(empty,ep);setCoverContentVisible(board?.visibility==View.VISIBLE)}
+    // The action is a physical board surface. Its visual lifetime follows the
+    // board exactly; suppress input/accessibility while a privacy cover is closing.
+    fun setCoverContentVisible(visible:Boolean){
+        val state=if(visible)View.VISIBLE else View.INVISIBLE
+        board?.let{it.visibility=state;it.importantForAccessibility=if(data.covered)View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_YES}
+        emptyBoardAction?.let{it.visibility=state;it.isClickable=!data.covered;it.isFocusable=!data.covered;it.importantForAccessibility=if(data.covered)View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_YES}
+    }
 fun setPanelTokenPreview(preview:GrimoireBoard.TokenView?,index:Int){playerTokenPreview=preview;playerTokenPreviewSeat=index}
 fun restoreInfoParent():Boolean{if(activePage?.caption=="Info")return true;if(sheetHistory.none{it.caption=="Info"})return false;while(activePage!=null&&activePage?.caption!="Info"&&sheetHistory.isNotEmpty())restoreParentSheet();return activePage?.caption=="Info"}
 override fun onActivityResult(request:Int,result:Int,intent:Intent?){super.onActivityResult(request,result,intent);scriptFiles.activityResult(request,result,intent)}
@@ -950,7 +957,7 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
         val cover=coverDrawer as? FrameLayout
         if(cover!=null){
             cover.getChildAt(0)?.let{it.animate().cancel();it.translationX=0f;it.translationY=0f}
-            board?.visibility=View.INVISIBLE;emptyBoardAction?.visibility=View.INVISIBLE
+            setCoverContentVisible(false)
         }else showCoverDrawer(false)
         refreshFolders()
     }
@@ -974,7 +981,7 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
     fun setFolderMotion(label:String,offset:Float){
         val folder=folderFor(label)?:return;val moving=movingFolder(folder);val d=offset.coerceIn(0f,folderTravel(label,folder))
         moving?.animate()?.cancel();setMovingOffset(label,moving,d)
-        if(label=="Cover")board?.visibility=if(adaptiveGrim()&&data.covered)View.INVISIBLE else if(d>.5f)View.VISIBLE else View.INVISIBLE
+        if(label=="Cover")setCoverContentVisible(d>.5f)
         updatePullOcclusion()
     }
     fun settleFolder(label:String){

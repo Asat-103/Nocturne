@@ -709,22 +709,23 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
     }
     /** Uniform hold/drag arbitration for actual board tokens, never triggering on an unselected lift. */
     private abstract inner class RadialDrag:DragGesture() {
-        private var downX=0f;private var downY=0f;private var cancelled=false;private var menuOpened=false
+        private var downX=0f;private var downY=0f;private var cancelled=false;private var menuOpened=false;private var radialMoved=false
         protected abstract fun actions():List<PlayerRadialMenu.Action>
         protected open fun center(v:View)=floatArrayOf(v.left+v.translationX+v.width*.5f,v.top+v.translationY+v.height*.5f)
         protected open fun tokenRadius(v:View)=max(v.width,v.height)*.5f
         protected abstract fun commit(action:String)
         override fun intercept(v:View,e:MotionEvent):Boolean{
             when(e.actionMasked){
-                MotionEvent.ACTION_DOWN->{clearRadial();cancelled=false;menuOpened=false;downX=e.rawX;downY=e.rawY
+                MotionEvent.ACTION_DOWN->{clearRadial();cancelled=false;menuOpened=false;radialMoved=false;downX=e.rawX;downY=e.rawY
                     if(PlayerRadialMenu.enabled(context)){
                         val hold=Runnable{pendingHold=null;if(!cancelled&&v.isAttachedToWindow){val point=center(v);menuOpened=openRadial(v,point[0],point[1],tokenRadius(v),actions());if(menuOpened){v.isPressed=false;v.parent?.requestDisallowInterceptTouchEvent(true)}}}
-                        pendingHold=hold;postDelayed(hold,PlayerRadialMenu.holdDelay())
+                        pendingHold=hold;postDelayed(hold,PlayerRadialMenu.holdDelay(context))
                     };return false}
                 MotionEvent.ACTION_POINTER_DOWN,MotionEvent.ACTION_CANCEL->{cancelled=true;clearRadial();cancel(v);return true}
                 MotionEvent.ACTION_MOVE->{
                     if(cancelled)return true
                     if(menuOpened){
+                        if(kotlin.math.hypot(e.rawX-downX,e.rawY-downY)>dp(7f))radialMoved=true
                         val plan=radialPlan?:return true;getLocationOnScreen(radialLocation)
                         val hit=if(kotlin.math.hypot(e.rawX-downX,e.rawY-downY)>dp(12f))plan.direction(e.rawX-radialLocation[0],e.rawY-radialLocation[1])else -1
                         if(hit!=radialSelected){radialSelected=hit;if(hit>=0)host.haptic();invalidateRadial()};return true
@@ -736,8 +737,13 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
                         val plan=radialPlan;getLocationOnScreen(radialLocation)
                         val hit=plan?.direction(e.rawX-radialLocation[0],e.rawY-radialLocation[1])?:-1
                         val action=if(hit>=0&&hit==radialSelected)plan?.targets?.getOrNull(hit)?.action?.key else null
-                        val valid=radialSource===v&&v.parent===this@GrimoireBoard&&!data.covered;clearRadial();v.isPressed=false
-                        if(action!=null&&valid)commit(action)
+                        val valid=radialSource===v&&v.parent===this@GrimoireBoard&&!data.covered
+                        // Fast radial timing can be shorter than an ordinary tap.
+                        // A brief stationary release remains a tap; moving towards
+                        // a target or holding longer retains the radial semantics.
+                        val quickTap=!radialMoved&&e.eventTime-e.downTime<180L&&kotlin.math.hypot(e.rawX-downX,e.rawY-downY)<=dp(7f)
+                        clearRadial();v.isPressed=false;v.parent?.requestDisallowInterceptTouchEvent(false)
+                        if(valid){if(action!=null)commit(action)else if(quickTap)tap(v)}
                         return true
                     }
                 }
@@ -1180,8 +1186,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         @JvmStatic fun outlineInset(density:Float)=Math.round(5*density)
         @JvmStatic fun outlineStroke(density:Float)=max(1,Math.round(density))
         @JvmStatic fun outlineRadius(data:GrimoireData?,density:Float):Float {
-            val scale=if(data==null||data.cornerStyle=="rounded")1f else if(data.cornerStyle=="square")0f else .4f
-            return Math.round(12*density*scale).toFloat()
+            return Math.round(CornerStyles.cardRadius(data?.cornerStyle,12f*density)).toFloat()
         }
         @JvmStatic fun outlineRect(left:Float,top:Float,right:Float,bottom:Float,density:Float):RectF{
             val inset=outlineInset(density);return RectF(left+inset,top+inset,right-inset,bottom-inset)

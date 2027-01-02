@@ -102,6 +102,42 @@ public class SetupShare07 {
     for(int i=0;i<7;i++){JSONArray s=ScriptTools.officialScript(a.data,"tb");ScriptTools.meta(s).put("name","Fixture "+i);a.data.library.put(s);}
     Assert.assertTrue("Larger library increases desired height",SetupEditions.height(a)>oneRow);a.closeSheet();a.finish();
   }
+  private View findHomeTile(View v,String title){
+    CharSequence d=v.getContentDescription();
+    if(d!=null&&d.toString().startsWith(title+", ")&&v.isClickable())return v;
+    if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View hit=findHomeTile(g.getChildAt(i),title);if(hit!=null)return hit;}
+    return null;
+  }
+  void cappedEditionGridAndHomeSelection()throws Exception{
+    MainActivity a=app();
+    for(int i=0;i<24;i++){JSONArray s=ScriptTools.officialScript(a.data,"tb");ScriptTools.meta(s).put("name","Setup Fixture "+i);a.data.library.put(s);}
+    a.data.scriptOrder.clear();a.data.scriptOrder.addAll(a.homeScriptMap().keySet());
+    int cap=SetupEditions.height(a);
+    for(int i=24;i<30;i++){JSONArray s=ScriptTools.officialScript(a.data,"tb");ScriptTools.meta(s).put("name","Setup Fixture "+i);a.data.library.put(s);}
+    Assert.assertEquals("Large libraries stop increasing the setup sheet height",cap,SetupEditions.height(a));
+    a.data.scriptOrder.clear();a.data.scriptOrder.addAll(a.homeScriptMap().keySet());
+    String lastTitle="Setup Fixture 29";
+    String lastKey=a.homeScriptMap().keySet().stream().reduce((x,y)->y).orElseThrow();
+    a.currentHomeTab=0;a.showHome();idle(150);
+    View homeTile=findHomeTile(surface(a),lastTitle);Assert.assertNotNull("Actual Home entry",homeTile);homeTile.performClick();idle(200);
+    Assert.assertEquals(lastTitle,a.data.scriptName);Assert.assertEquals("Setup",a.activePage.caption);
+    LinearLayout grid=(LinearLayout)tag(a,"setup-editions-grid");ScrollView scroll=(ScrollView)tag(a,"setup-editions-scroll");
+    View tile=tag(a,"setup-edition-"+lastKey);View row=(View)tile.getParent();
+    int rowH=grid.getChildAt(0).getHeight(),stride=grid.getChildAt(1).getTop()-grid.getChildAt(0).getTop();
+    Assert.assertTrue("Enough rows to scroll",grid.getChildCount()>4);
+    Assert.assertTrue("Maximum 3.5 rows",scroll.getHeight()<=3*stride+rowH/2+1);
+    Assert.assertTrue("Viewport does not collapse",scroll.getHeight()>=rowH);
+    Assert.assertTrue("Whole selected row automatically in view",row.getTop()>=scroll.getScrollY()&&row.getBottom()<=scroll.getScrollY()+scroll.getHeight());
+    Assert.assertTrue("Home selection scrolled to late script",scroll.getScrollY()>0);
+    Assert.assertTrue(tile.isSelected());
+    View footer=((ViewGroup)scroll.getParent()).getChildAt(((ViewGroup)scroll.getParent()).getChildCount()-1);
+    Assert.assertTrue("Select Characters stays accessible",footer.getHeight()>=a.touchSize()&&footer.getGlobalVisibleRect(new Rect()));
+    scroll.scrollTo(0,0);surface(a);Assert.assertEquals("Manual scroll must not be yanked back to selection",0,scroll.getScrollY());
+    a.closeSheet();a.finish();
+  }
+  @Test public void editionGridCapPhoneAndSelectedHomeTile()throws Exception{cappedEditionGridAndHomeSelection();}
+  @Test @Config(qualifiers="w960dp-h600dp-mdpi") public void editionGridCapLandscapeTabletAndSelectedHomeTile()throws Exception{cappedEditionGridAndHomeSelection();}
+  @Test @Config(qualifiers="w800dp-h1200dp-mdpi") public void editionGridCapPortraitTabletAndSelectedHomeTile()throws Exception{cappedEditionGridAndHomeSelection();}
   @Test public void printImagesMultiShare()throws Exception{
     MainActivity a=app();JSONArray source=ScriptTools.officialScript(a.data,"tb");
     List<Uri> pages=ScriptImageExport.INSTANCE.prepare(a,ScriptTools.roleLines(a.data,source),ScriptTools.meta(source),new PdfExportOptions.Selection("dark","simple","print"),"Trouble Brewing");

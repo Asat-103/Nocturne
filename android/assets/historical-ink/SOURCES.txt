@@ -117,3 +117,8 @@ spiral retains irregular outline and light historical ink grain. Original
 artists, source publications and licenses have not been identified. No
 public-domain or CC license is asserted; redistribution rights remain
 unverified. Neither asset uses generated artwork.
+
+Beta 2: ink_question.webp retains the original outer marks; the supplied
+spiral is scaled down by 20% and rotated clockwise 9 degrees for more
+negative space and a more upright composition. Source and rights caveats
+above remain unchanged.

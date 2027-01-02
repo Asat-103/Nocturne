@@ -26,19 +26,79 @@ public class PlayerRadial20Spec {
   }
   void idle(long ms){Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));}
   void layout(){View root=a.getWindow().getDecorView();int w=a.getResources().getDisplayMetrics().widthPixels,h=a.getResources().getDisplayMetrics().heightPixels;root.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));root.layout(0,0,w,h);idle(100);}
-  @Before public void init(){var c=RuntimeEnvironment.getApplication();for(String key:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","nocturne_player_radial"))c.getSharedPreferences(key,0).edit().clear().commit();c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.resetGame();a.data.reduceMotion=true;for(String id:List.of("washerwoman","chef","monk","poisoner","imp"))a.data.players.add(new GrimoireData.Player(id,id,id,a.data.role(id).evil()));host=new Host();board=new GrimoireBoard(a,a.data,host);a.setContentView(board);layout();float[] center=board.publicSeatCenters()[0];x=center[0]*board.getWidth();y=center[1]*board.getHeight();}
+  @Before public void init(){var c=RuntimeEnvironment.getApplication();for(String key:List.of("pg_native_v2","nocturne_first_game_help","nocturne_ui_personalization","nocturne_player_radial","nocturne_interactions"))c.getSharedPreferences(key,0).edit().clear().commit();c.getSharedPreferences("nocturne_first_game_help",0).edit().putBoolean("intro_seen",true).putBoolean("context_hints_enabled",false).putBoolean("known_install",true).commit();a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.resetGame();a.data.reduceMotion=true;for(String id:List.of("washerwoman","chef","monk","poisoner","imp"))a.data.players.add(new GrimoireData.Player(id,id,id,a.data.role(id).evil()));host=new Host();board=new GrimoireBoard(a,a.data,host);a.setContentView(board);layout();float[] center=board.publicSeatCenters()[0];x=center[0]*board.getWidth();y=center[1]*board.getHeight();}
   void event(int type,float px,float py){int[] loc=new int[2];board.getLocationOnScreen(loc);long now=android.os.SystemClock.uptimeMillis();if(type==MotionEvent.ACTION_DOWN)down=now;MotionEvent e=MotionEvent.obtain(down,now,type,px+loc[0],py+loc[1],0);e.offsetLocation(-loc[0],-loc[1]);board.dispatchTouchEvent(e);e.recycle();}
   void press(){event(MotionEvent.ACTION_DOWN,x,y);}
   PlayerRadialMenu.Plan plan(){return PlayerRadialMenu.INSTANCE.plan(board.getWidth(),board.getHeight(),a.getResources().getDisplayMetrics().density,x,y,board.actualTokenDiameterPx()*.56f,PlayerRadialMenu.INSTANCE.actions(a,a.data,a.data.players.get(0)));}
-  @Test public void quickTapAndMoveAndCancelledHold(){press();idle(100);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(1,host.taps);press();event(MotionEvent.ACTION_MOVE,x+70,y+65);idle(1300);event(MotionEvent.ACTION_UP,x+70,y+65);Assert.assertEquals(0,host.actions);layout();float[] center=board.publicSeatCenters()[0];x=center[0]*board.getWidth();y=center[1]*board.getHeight();press();idle(1100);event(MotionEvent.ACTION_CANCEL,x,y);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(0,host.actions);}
+  @Test public void quickTapAndMoveAndCancelledHold(){press();idle(60);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(1,host.taps);press();event(MotionEvent.ACTION_MOVE,x+70,y+65);idle(1300);event(MotionEvent.ACTION_UP,x+70,y+65);Assert.assertEquals(0,host.actions);layout();float[] center=board.publicSeatCenters()[0];x=center[0]*board.getWidth();y=center[1]*board.getHeight();press();idle(1100);event(MotionEvent.ACTION_CANCEL,x,y);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(0,host.actions);}
   @Test public void fastHoldPolicyAndDeviceAccessibility(){
-    var menu=PlayerRadialMenu.INSTANCE;
-    Assert.assertEquals(250L,InteractionPreferences.addHoldTimeout());
-    for(int device:new int[]{250,400,500,1000,1500})Assert.assertEquals(InteractionPreferences.radialHoldTimeout(device),menu.holdDelay(device));
-    Assert.assertEquals(180L,menu.holdDelay(400));Assert.assertEquals(180L,menu.holdDelay(500));
-    Assert.assertEquals(180L,menu.holdDelay(250));Assert.assertEquals(1000L,menu.holdDelay(1000));Assert.assertEquals(1500L,menu.holdDelay(1500));
+    for(int device:new int[]{250,400,500,1000,1500}){
+      Assert.assertEquals(250L,InteractionPreferences.resolveHoldTimeout(false,-1,device));
+      Assert.assertEquals(device>500?device:100L,InteractionPreferences.resolveHoldTimeout(true,-1,device));
+      Assert.assertEquals(device,InteractionPreferences.resolveHoldTimeout(true,0,device));
+      Assert.assertEquals(device,InteractionPreferences.resolveHoldTimeout(false,0,device));
+      Assert.assertEquals(350L,InteractionPreferences.resolveHoldTimeout(true,350,device));
+    }
+    InteractionPreferences.setHoldOverride(a,true,350);
+    InteractionPreferences.setHoldOverride(a,false,750);
+    Assert.assertEquals(350L,PlayerRadialMenu.INSTANCE.holdDelay(a));
+    Assert.assertEquals(750L,InteractionPreferences.holdTimeout(a,false));
+    Assert.assertEquals(350,InteractionPreferences.holdOverride(a.getApplicationContext(),true));
+    InteractionPreferences.setHoldOverride(a,true,0);
+    Assert.assertEquals(ViewConfiguration.getLongPressTimeout(),PlayerRadialMenu.INSTANCE.holdDelay(a));
+    InteractionPreferences.reset(a);
+    Assert.assertEquals(-1,InteractionPreferences.holdOverride(a,true));
+    Assert.assertEquals(-1,InteractionPreferences.holdOverride(a,false));
   }
-  @Test public void deliberateSelectionAndNoActionOnStationaryRelease(){long hold=PlayerRadialMenu.INSTANCE.holdDelay();press();idle(hold+25);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(0,host.actions);Assert.assertEquals(0,host.taps);var plan=plan();Assert.assertNotNull(plan);var first=plan.getTargets().get(0);press();idle(hold+25);event(MotionEvent.ACTION_MOVE,first.getX(),first.getY());idle(10);event(MotionEvent.ACTION_UP,first.getX(),first.getY());Assert.assertEquals(1,host.actions);Assert.assertEquals("shroud",host.action);}
+  View findLabel(View v,String label){
+    if(v.getContentDescription()!=null&&v.getContentDescription().toString().startsWith(label))return v;
+    if(v instanceof android.widget.TextView t&&t.getText().toString().replace("\uFFFC","").replace("\u2009","").trim().equals(label))return v;
+    if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View match=findLabel(g.getChildAt(i),label);if(match!=null)return match;}
+    return null;
+  }
+  void clickLabel(View v){
+    Assert.assertNotNull(v);while(!v.isClickable()&&v.getParent() instanceof View p)v=p;
+    Assert.assertTrue(v.performClick());idle(250);
+  }
+  void selectHold(String caption,String choice){
+    clickLabel(findLabel(a.settingsHub.page,caption));
+    Assert.assertNotNull(a.sheet);View root=a.sheet.getWindow().getDecorView();
+    int w=a.getResources().getDisplayMetrics().widthPixels,h=a.getResources().getDisplayMetrics().heightPixels;
+    root.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));
+    root.layout(0,0,w,h);idle(200);
+    clickLabel(findLabel(root,choice));layout();
+  }
+  @Test public void settingsHoldChoicesDriveActualAddMenu(){
+    a.currentHomeTab=0;a.showHome();a.navigateHomeTab(4);layout();a.settingsHub.gotoPage("grimoire",1);layout();
+    Assert.assertNotNull(findLabel(a.settingsHub.page,"Radial Menu Hold Delay: Default"));
+    Assert.assertNotNull(findLabel(a.settingsHub.page,"Add Menu Hold Delay: Default"));
+    selectHold("Radial Menu Hold Delay","350 ms");Assert.assertEquals(350,InteractionPreferences.holdOverride(a,true));
+    selectHold("Add Menu Hold Delay","150 ms");Assert.assertEquals(150,InteractionPreferences.holdOverride(a,false));
+    // Fresh activity proves the preferences survive remount; the original
+    // fixture temporarily replaced its Activity content with an isolated board.
+    a.finish();a=Robolectric.buildActivity(MainActivity.class).setup().get();a.data.reduceMotion=true;a.showBoard();layout();
+    Assert.assertEquals(150L,InteractionPreferences.holdTimeout(a,false));
+    View add=a.root.findViewWithTag("dock-add");Assert.assertNotNull(add);
+    Assert.assertTrue("Live dock laid out",add.isAttachedToWindow()&&add.getWidth()>0&&add.getHeight()>0);
+    Assert.assertNotNull(a.boardFrame);Assert.assertFalse(a.addPanelActive());
+    float px=add.getWidth()/2f,py=add.getHeight()/2f;long t=android.os.SystemClock.uptimeMillis();
+    MotionEvent e=MotionEvent.obtain(t,t,MotionEvent.ACTION_DOWN,px,py,0);
+    try{Assert.assertTrue(add.dispatchTouchEvent(e));}finally{e.recycle();}
+    idle(120);Assert.assertNull(a.addStrip);idle(40);Assert.assertNotNull("Add opens at the saved 150ms delay",a.addStrip);
+    e=MotionEvent.obtain(t,android.os.SystemClock.uptimeMillis(),MotionEvent.ACTION_CANCEL,px,py,0);
+    try{Assert.assertTrue(add.dispatchTouchEvent(e));}finally{e.recycle();}
+    Assert.assertNull(a.addStrip);
+  }
+  @Test public void configuredDelayChangesLiveWithoutRemount(){
+    InteractionPreferences.setHoldOverride(a,true,350);
+    press();idle(120);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(1,host.taps);
+    InteractionPreferences.setHoldOverride(a,true,100);
+    press();idle(120);event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(2,host.taps);
+    var target=plan().getTargets().get(0);
+    press();idle(105);event(MotionEvent.ACTION_MOVE,target.getX(),target.getY());event(MotionEvent.ACTION_UP,target.getX(),target.getY());
+    Assert.assertEquals(1,host.actions);Assert.assertEquals("shroud",host.action);
+  }
+  @Test public void deliberateSelectionAndNoActionOnStationaryRelease(){long hold=PlayerRadialMenu.INSTANCE.holdDelay(a);press();idle(Math.max(200,hold+25));event(MotionEvent.ACTION_UP,x,y);Assert.assertEquals(0,host.actions);Assert.assertEquals(0,host.taps);var plan=plan();Assert.assertNotNull(plan);var first=plan.getTargets().get(0);press();idle(hold+25);event(MotionEvent.ACTION_MOVE,first.getX(),first.getY());idle(10);event(MotionEvent.ACTION_UP,first.getX(),first.getY());Assert.assertEquals(1,host.actions);Assert.assertEquals("shroud",host.action);}
   @Test public void offCentreHoldAndDirectionalRelease(){
     float near=x+board.actualTokenDiameterPx()*.16f;var p=plan();Assert.assertNotNull(p);
     var first=p.getTargets().get(0);float dx=first.getX()-p.getX(),dy=first.getY()-p.getY();float distance=(float)Math.hypot(dx,dy);
@@ -93,13 +153,13 @@ public class PlayerRadial20Spec {
     GrimoireBoard.Chip chip=null;for(int i=0;i<board.getChildCount();i++)if(board.getChildAt(i) instanceof GrimoireBoard.Chip c&&c.reminder==r)chip=c;
     Assert.assertNotNull(chip);float cx=chip.getX()+chip.getWidth()/2f,cy=chip.getY()+chip.getHeight()/2f;
     var p=PlayerRadialMenu.INSTANCE.plan(board.getWidth(),board.getHeight(),a.getResources().getDisplayMetrics().density,cx,cy,chip.boardVisualSize*.5f,PlayerRadialMenu.INSTANCE.reminderActions(a,-1));Assert.assertNotNull(p);
-    var target=p.getTargets().get(0);event(MotionEvent.ACTION_DOWN,cx,cy);idle(PlayerRadialMenu.INSTANCE.holdDelay()+50);event(MotionEvent.ACTION_MOVE,target.getX(),target.getY());event(MotionEvent.ACTION_UP,target.getX(),target.getY());Assert.assertEquals(1,host.reminderActions);Assert.assertEquals("attach",host.action);
+    var target=p.getTargets().get(0);event(MotionEvent.ACTION_DOWN,cx,cy);idle(PlayerRadialMenu.INSTANCE.holdDelay(a)+50);event(MotionEvent.ACTION_MOVE,target.getX(),target.getY());event(MotionEvent.ACTION_UP,target.getX(),target.getY());Assert.assertEquals(1,host.reminderActions);Assert.assertEquals("attach",host.action);
     a.data.fabled.add("sentinel");a.data.supportPositions.put("sentinel",new float[]{.5f,.68f});board.reload();layout();View support=null;
     for(int i=0;i<board.getChildCount();i++){View v=board.getChildAt(i);if(v.getContentDescription()!=null&&v.getContentDescription().toString().startsWith("Support token"))support=v;}
     Assert.assertNotNull(support);cx=support.getX()+support.getWidth()/2f;cy=support.getY()+support.getHeight()/2f;
-    event(MotionEvent.ACTION_DOWN,cx,cy);idle(100);event(MotionEvent.ACTION_UP,cx,cy);Assert.assertEquals(1,host.supportTaps);
+    event(MotionEvent.ACTION_DOWN,cx,cy);idle(60);event(MotionEvent.ACTION_UP,cx,cy);Assert.assertEquals(1,host.supportTaps);
     p=PlayerRadialMenu.INSTANCE.plan(board.getWidth(),board.getHeight(),a.getResources().getDisplayMetrics().density,cx,cy,Math.max(support.getWidth(),support.getHeight())*.5f,PlayerRadialMenu.INSTANCE.supportActions(a,a.data,"sentinel"));Assert.assertNotNull(p);target=p.getTargets().get(0);
-    event(MotionEvent.ACTION_DOWN,cx,cy);idle(PlayerRadialMenu.INSTANCE.holdDelay()+50);event(MotionEvent.ACTION_MOVE,target.getX(),target.getY());event(MotionEvent.ACTION_UP,target.getX(),target.getY());Assert.assertEquals(1,host.supportActions);Assert.assertEquals("show",host.action);
+    event(MotionEvent.ACTION_DOWN,cx,cy);idle(PlayerRadialMenu.INSTANCE.holdDelay(a)+50);event(MotionEvent.ACTION_MOVE,target.getX(),target.getY());event(MotionEvent.ACTION_UP,target.getX(),target.getY());Assert.assertEquals(1,host.supportActions);Assert.assertEquals("show",host.action);
   }
   @Test public void rapidArrangementRotationKeepsSeatsSeparated(){
     a.data.reduceMotion=false;float[][] original=board.publicSeatCenters();int n=original.length;

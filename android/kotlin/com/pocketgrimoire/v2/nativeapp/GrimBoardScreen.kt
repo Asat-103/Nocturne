@@ -77,10 +77,14 @@ internal class GrimBoardScreen(private val h:MainActivity) {
         val frame=object:FrameLayout(h) {
             val sealedRim=Paint(Paint.ANTI_ALIAS_FLAG);val interior=Path();val pullClip=Path()
             override fun drawChild(c:Canvas,child:View,drawingTime:Long):Boolean {
-                if(child.tag=="Cover" && h.data.covered){
-                    val result=super.drawChild(c,child,drawingTime)
+                if(child.tag=="Cover"){
+                    // Clip the complete moving surface, including its leaf artwork,
+                    // to the same inset corner geometry as the gold board rim.
+                    val save=c.save();pullClip.reset();val radius=h.canvasCorner()
+                    pullClip.addRoundRect(h.canvasLeft().toFloat(),h.canvasTop().toFloat(),(width-h.canvasRight()).toFloat(),(height-h.canvasBottom()).toFloat(),radius,radius,Path.Direction.CW)
+                    c.clipPath(pullClip);val result=super.drawChild(c,child,drawingTime);c.restoreToCount(save)
                     val board=h.board
-                    if(board!=null&&board.parent===this&&board.visibility!=View.VISIBLE){
+                    if(h.data.covered&&board!=null&&board.parent===this&&board.visibility!=View.VISIBLE){
                         val density=resources.displayMetrics.density
                         val rim=GrimoireBoard.outlineRect(board.left.toFloat(),board.top.toFloat(),board.right.toFloat(),board.bottom.toFloat(),density)
                         GrimoireBoard.drawOutline(c,sealedRim,rim,GrimoireBoard.outlineRadius(h.data,density),density,GOLD)
