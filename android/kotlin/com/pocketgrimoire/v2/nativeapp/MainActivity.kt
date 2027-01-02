@@ -743,7 +743,7 @@ inner class ConcealedToken(c:Context,@JvmField val number:Int,@JvmField var avai
         SettingsHub.tactileToggle(this,logos,"Expressive script titles",data.expressiveLogo,Consumer{on->data.expressiveLogo=on;data.save()});actionDivider(logos)
         SettingsHub.tactileToggle(this,logos,"Skull artwork in script titles",data.skullArtwork,Consumer{on->data.skullArtwork=on;data.save()});actionDivider(logos)
         SettingsHub.tactileToggle(this,logos,"Script logo shimmer",data.scriptLogoShimmer,Consumer{on->data.scriptLogoShimmer=on;data.save()});add(base,logos,-1,-2,8)
-        val panel=card();add(panel,title("Script PDF",15f),-1,-2,8);PdfExportOptions.defaultControls(this,panel)
+        val panel=card();add(panel,title("Script Export",15f),-1,-2,8);PdfExportOptions.defaultControls(this,panel)
         insetDivider(panel,6);sectionSubheading(panel,"Layout style")
         pdfSelector(panel,arrayOf("simple","fancy"),arrayOf("Simple","Fancy"),data.pdfStyle,"PDF style",Consumer{data.pdfStyle=it},0)
         add(base,panel,-1,-2,12)

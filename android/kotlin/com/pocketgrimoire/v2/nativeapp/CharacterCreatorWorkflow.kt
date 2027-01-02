@@ -141,23 +141,9 @@ internal class CharacterCreatorWorkflow(private val ui:CharactersUi){
     }
     fun export(){
         if(!model.canExport())return
-        a.openBottom("Export script",550){l->
-            val options=PdfExportOptions(data);add(l,options.content(a),-2,4)
-            lateinit var pdf:TextView
-            pdf=action("Export PDF","file-text",true,Runnable{
-                val chosen=options.selection();pdf.isEnabled=false;pdf.alpha=.55f
-                model.sharePdf(a,chosen.theme,chosen.style,chosen.print()).whenComplete{_,error->a.runOnUiThread{
-                    pdf.isEnabled=true;pdf.alpha=1f;if(error!=null)a.toast("Couldn't export PDF")
-                }}
-            })
-            val pdfRow=row()
-            weight(pdfRow,action("Preview PDF","eye",false,Runnable{try{ScriptTools.openPdfPreview(a,data,model.script(),options.selection())}catch(_:Exception){a.toast("Couldn't preview PDF")}}),touch(),6)
-            weight(pdfRow,pdf,touch(),6);add(l,pdfRow,-2,8)
-            ui.separate(l,8)
-            val json=row()
-            weight(json,action("Copy JSON","copy",false,Runnable{try{model.copyJson(a)}catch(_:Exception){a.toast("Couldn't copy JSON")}}),touch(),6)
-            weight(json,action("Export JSON","file-up",false,Runnable{try{model.shareJson(a)}catch(_:Exception){a.toast("Couldn't export JSON")}}),touch(),6)
-            add(l,json,-2,6)
-        }
+        // The creator and catalogue share exactly the same export controls,
+        // rendering choices and JSON/QR actions.
+        try { ScriptExportController.share(a, data, model.script()) }
+        catch (_: Exception) { a.toast("Couldn't export the script") }
     }
 }

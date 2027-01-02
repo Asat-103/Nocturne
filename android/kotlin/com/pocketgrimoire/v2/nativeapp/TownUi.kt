@@ -89,16 +89,16 @@ internal class TownUi(h:MainActivity):TownGameController(h){
         val labels=arrayOf("Draw Roles Simultaneously","Share Game Script","Live Town Square Info","No App Needed")
         val glyphs=arrayOf("dice-5","file-text","users","scan-qr")
         val block=object:LinearLayout(h){
-            init{orientation=VERTICAL;tag="town-feature-grid"}
+            init{orientation=VERTICAL;tag="town-feature-grid";background=h.bg(SURFACE,LINE,14f);clipToOutline=true;setPadding(h.dp(4f),h.dp(4f),h.dp(4f),h.dp(4f))}
             override fun onMeasure(widthSpec:Int,heightSpec:Int){
                 val maxWidth=if(MeasureSpec.getMode(widthSpec)==MeasureSpec.UNSPECIFIED)h.dp(410f) else minOf(MeasureSpec.getSize(widthSpec),h.dp(410f))
                 super.onMeasure(MeasureSpec.makeMeasureSpec(maxWidth,MeasureSpec.EXACTLY),heightSpec)
             }
         }
         for(i in labels.indices step 2){
-            val row=h.row().apply{gravity=Gravity.CENTER_VERTICAL;tag="town-feature-row-${i/2}"}
+            val row=h.row().apply{gravity=Gravity.TOP;tag="town-feature-row-${i/2}"}
             for(j in i..i+1){
-                val cell=col().apply{gravity=Gravity.CENTER;tag="town-feature-$j";minimumHeight=h.dp(if(compact)32f else 38f);setPadding(h.dp(4f),h.dp(4f),h.dp(4f),h.dp(4f))}
+                val cell=col().apply{gravity=Gravity.TOP or Gravity.CENTER_HORIZONTAL;tag="town-feature-$j";minimumHeight=h.dp(if(compact)48f else 58f);setPadding(h.dp(6f),h.dp(if(compact)4f else 7f),h.dp(6f),h.dp(if(compact)4f else 7f))}
                 // Each feature owns one center axis. Icon above label leaves
                 // the entire column for text, including wrapped accessible
                 // labels, without leaving lone glyphs to the left.
@@ -110,10 +110,12 @@ internal class TownUi(h:MainActivity):TownGameController(h){
                     gravity=Gravity.CENTER;typeface=AppTypography.body(h,h.data.bodyFont)
                     contentDescription=labels[j]
                 }
-                cell.addView(word,LinearLayout.LayoutParams(-2,-2))
-                row.addView(cell,LinearLayout.LayoutParams(0,-2,1f).apply{if(j>i)leftMargin=h.dp(7f)})
+                cell.addView(word,LinearLayout.LayoutParams(-1,-2))
+                if(j>i)row.addView(View(h).apply{setBackgroundColor(LINE)},LinearLayout.LayoutParams(maxOf(1,h.dp(1f)),-1))
+                row.addView(cell,LinearLayout.LayoutParams(0,-2,1f))
             }
-            block.addView(row,LinearLayout.LayoutParams(-1,-2).apply{if(i>0)topMargin=h.dp(3f)})
+            if(i>0)block.addView(View(h).apply{setBackgroundColor(LINE)},LinearLayout.LayoutParams(-1,maxOf(1,h.dp(1f))))
+            block.addView(row,LinearLayout.LayoutParams(-1,-2))
         }
         features.addView(block,LinearLayout.LayoutParams(-2,-2).apply{gravity=Gravity.CENTER_HORIZONTAL})
         return features

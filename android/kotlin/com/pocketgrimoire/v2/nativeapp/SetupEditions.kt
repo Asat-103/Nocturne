@@ -21,27 +21,48 @@ internal object SetupEditions {
         keys.addAll(map.keys);keys.add("@import")
         return keys.map{Entry(it,map[it])}
     }
-    private fun columns(size:Int)=if(size==4)4 else 3
+    private fun columns(h:MainActivity,size:Int):Int{
+        val width=h.sheetWidthEstimateDp()
+        return minOf(size,when {
+            width>=640 -> 5
+            width>=480 || size==4 -> 4
+            else -> 3
+        })
+    }
     private fun tileHeight(h:MainActivity,cols:Int)=minOf(106,maxOf(72,(h.sheetWidthEstimateDp()-28)/cols))
+    private fun chromeHeight(h:MainActivity)=if(h.compactSetup())244 else 356
+    /** A compact phone initially shows 3.5 rows when available. On larger
+     * displays start with the space in the real pane (not the full screen),
+     * and leave the remaining space available when the panel is expanded. */
+    private fun initialGridHeight(h:MainActivity,rows:Int,tile:Int):Int{
+        val w=AdaptiveWindow.of(h);val stride=tile+5
+        val compactPhone=w.widthDp<600&&!h.compactSetup()
+        val viewportPx=if(h.adaptiveGrim())h.grimInspectorHeight().takeIf{it>0}?:w.heightPx else AdaptiveTransient.height(w)
+        val viewport=Math.round(viewportPx/(w.density*h.layoutScale()))
+        val room=maxOf(stride,viewport-chromeHeight(h))
+        val target=if(compactPhone)minOf(room,3*stride+tile/2) else room
+        return minOf(rows*stride,target)
+    }
     @JvmStatic fun height(h:MainActivity):Int{
-        val size=entries(h).size;val cols=columns(size);val rows=(size+cols-1)/cols
-        // Persistent actions, heading/handle, tabs, title/footer, sheet padding + rows.
-        // Show three complete rows and a half-row affordance for longer libraries.
+        val size=entries(h).size;val cols=columns(h,size);val rows=(size+cols-1)/cols
         val tile=tileHeight(h,cols)
-        val measured=(if(h.compactSetup())244 else 356)+minOf(rows*(tile+5),3*(tile+5)+tile/2)
+        val measured=chromeHeight(h)+initialGridHeight(h,rows,tile)
         return if(h.compactSetup())measured else maxOf(520,measured)
     }
 
-    /** The cap belongs to the grid, not merely the enclosing sheet height:
-     * large tablet inspectors keep their full board-height frame. */
-    private class EditionScroll(h:MainActivity,private val maxHeight:Int):ScrollView(h){
+    /** The initial intrinsic measurement guides the bottom sheet's first
+     * size. The weighted viewport must accept EXACTLY when the user
+     * drags the sheet or the side inspector is larger than that first size. */
+    private class EditionScroll(h:MainActivity,private val initialHeight:Int):ScrollView(h){
         private var selectedRow:View?=null
         private var revealPending=false
         private var initialOffset:Int?=null
         private var previousViewport=0
         init{PanelScrollbars.style(this);isFillViewport=false;clipToPadding=false;overScrollMode=View.OVER_SCROLL_IF_CONTENT_SCROLLS}
         override fun onMeasure(w:Int,ht:Int){
-            val offered=if(View.MeasureSpec.getMode(ht)==View.MeasureSpec.UNSPECIFIED)maxHeight else minOf(maxHeight,View.MeasureSpec.getSize(ht))
+            val mode=View.MeasureSpec.getMode(ht)
+            if(mode==View.MeasureSpec.EXACTLY){super.onMeasure(w,ht);return}
+            val offered=if(mode==View.MeasureSpec.UNSPECIFIED)initialHeight else minOf(initialHeight,View.MeasureSpec.getSize(ht))
             super.onMeasure(w,View.MeasureSpec.makeMeasureSpec(offered,View.MeasureSpec.AT_MOST))
         }
         fun reveal(row:View?,offset:Int?=null){
@@ -76,7 +97,7 @@ internal object SetupEditions {
     @JvmStatic fun mount(h:MainActivity,l:LinearLayout,choose:BiConsumer<String,JSONArray?>)=mount(h,l,choose,null)
 
     private fun mount(h:MainActivity,l:LinearLayout,choose:BiConsumer<String,JSONArray?>,offset:Int?){
-        val entries=entries(h);val cols=columns(entries.size);val tileHeight=tileHeight(h,cols)
+        val entries=entries(h);val cols=columns(h,entries.size);val tileHeight=tileHeight(h,cols)
         val content=h.vertical().apply{tag="setup-editions-grid"}
         var selectedRow:View?=null
         for(i in entries.indices step cols){
@@ -106,14 +127,13 @@ internal object SetupEditions {
             }
             h.add(content,rr,-1,tileHeight,5)
         }
-        val rowPx=h.dp(tileHeight.toFloat())
-        val cap=3*(rowPx+h.dp(5f))+rowPx/2
-        val sc=EditionScroll(h,cap).apply{tag="setup-editions-scroll";addView(content,android.widget.FrameLayout.LayoutParams(-1,-2))}
+        val preferred=h.dp(initialGridHeight(h,(entries.size+cols-1)/cols,tileHeight).toFloat())
+        val sc=EditionScroll(h,preferred).apply{tag="setup-editions-scroll";addView(content,android.widget.FrameLayout.LayoutParams(-1,-2))}
         l.addView(sc,LinearLayout.LayoutParams(-1,0,1f));sc.reveal(selectedRow,offset)
         val compact=h.compactSetup()
         val title=h.text(h.data.scriptName,13f,MainActivity.TEXT,true).apply{tag="setup-edition-title";gravity=Gravity.CENTER;setSingleLine(true);h.fitLine(this,10f,13f);contentDescription="Selected script: "+h.data.scriptName}
-        if(!compact)h.add(l,title,-1,32,4)
-        val next=h.pill("Select characters",true){h.showSetup(1)}.apply{IconGlyph.apply(this,"arrow-right",MainActivity.ON_ACCENT,19,true);setSingleLine(true);h.fitLine(this,12f,14f)}
+        h.add(l,title,-1,if(compact)24 else 32,if(compact)2 else 4)
+        val next=h.pill("Select characters",true){h.showSetup(1)}.apply{tag="setup-edition-next";IconGlyph.apply(this,"arrow-right",MainActivity.ON_ACCENT,19,true);setSingleLine(true);h.fitLine(this,12f,14f)}
         h.setupAction(l,next,52,if(compact)2 else 6)
     }
 

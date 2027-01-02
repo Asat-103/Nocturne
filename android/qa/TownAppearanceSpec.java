@@ -45,6 +45,13 @@ public class TownAppearanceSpec {
   View features=v.findViewWithTag("towns-features");Assert.assertNotNull(features);
   int previous=-1;
   for(int i=0;i<4;i++){ViewGroup cell=features.findViewWithTag("town-feature-"+i);Assert.assertNotNull(cell);Assert.assertTrue(cell.getHeight()>0);View icon=cell.getChildAt(0);TextView label=(TextView)cell.getChildAt(1);Assert.assertTrue(icon instanceof ImageView);Assert.assertTrue("Icon/label unit horizontally centred",Math.abs(icon.getLeft()+icon.getRight()-cell.getWidth())<=a.dp(2)&&Math.abs(label.getLeft()+label.getRight()-cell.getWidth())<=a.dp(2));Assert.assertTrue("Icon sits directly above its label",label.getTop()>=icon.getBottom()&&label.getTop()-icon.getBottom()<=a.dp(3));Assert.assertEquals(Gravity.CENTER,label.getGravity());Assert.assertSame(features.findViewWithTag("town-feature-row-"+i/2),cell.getParent());}
+  ViewGroup featureGrid=features.findViewWithTag("town-feature-grid");Assert.assertNotNull(featureGrid.getBackground());
+  for(int row=0;row<2;row++){
+   ViewGroup left=featureGrid.findViewWithTag("town-feature-"+(row*2)),right=featureGrid.findViewWithTag("town-feature-"+(row*2+1));
+   Assert.assertEquals("Balanced feature columns",left.getWidth(),right.getWidth(),1);
+   Assert.assertEquals("Same icon baseline despite wrapping",left.getChildAt(0).getTop(),right.getChildAt(0).getTop());
+   Assert.assertEquals("Same text baseline despite wrapping",left.getChildAt(1).getTop(),right.getChildAt(1).getTop());
+  }
   for(String label:new String[]{"Draw Roles Simultaneously","Share Game Script","Live Town Square Info","No App Needed"})Assert.assertNotNull(text(features,label));
   View start=text(v,"Start Town"),hotspot=text(v,"Start Using Hotspot");Assert.assertNotNull(start);Assert.assertNotNull(hotspot);
   Assert.assertTrue(start.getHeight()>=a.touchSize());Assert.assertTrue(hotspot.getHeight()>=a.touchSize());
@@ -58,6 +65,16 @@ public class TownAppearanceSpec {
  @Test @Config(qualifiers="w320dp-h640dp-mdpi") public void narrowLight()throws Exception{town("light",130,"pill","narrow");}
  @Test @Config(qualifiers="w640dp-h360dp-land-mdpi") public void shortLandscape()throws Exception{town("midnight",120,"rounded","landscape");}
  @Test @Config(qualifiers="w1000dp-h800dp-land-mdpi") public void tablet()throws Exception{town("dark",100,"pill","tablet");}
+ @Test public void historicalTownArtRemovesOnlyUpperDetachedBranch()throws Exception{
+  try(InputStream input=RuntimeEnvironment.getApplication().getAssets().open("historical-ink/town.webp")){
+   Bitmap art=BitmapFactory.decodeStream(input);Assert.assertNotNull(art);Assert.assertEquals(565,art.getWidth());Assert.assertEquals(446,art.getHeight());
+   int fragment=0,spire=0,village=0;
+   for(int y=0;y<60;y++)for(int x=210;x<300;x++)fragment=Math.max(fragment,Color.alpha(art.getPixel(x,y)));
+   for(int y=3;y<90;y++)for(int x=365;x<416;x++)spire=Math.max(spire,Color.alpha(art.getPixel(x,y)));
+   for(int y=200;y<400;y++)for(int x=260;x<500;x++)village=Math.max(village,Color.alpha(art.getPixel(x,y)));
+   Assert.assertEquals("Disconnected upper branch erased",0,fragment);Assert.assertTrue("Spire retained",spire>80);Assert.assertTrue("Village retained",village>160);art.recycle();
+  }
+ }
  @Test public void cornersPreserveAndCap()throws Exception{
   MainActivity a=launch("dark",100,"rounded");Assert.assertEquals(1f,CornerStyles.factor("rounded"),0);Assert.assertEquals(.4f,CornerStyles.factor("soft"),0);Assert.assertEquals(0f,CornerStyles.factor("square"),0);
   for(String style:CornerStyles.KEYS){a.data.cornerStyle=style;JSONObject state=a.data.fullJson();a.data.load(state);Assert.assertEquals(style,a.data.cornerStyle);AppearanceBackup.validatePrefs(AppearanceBackup.preferences(a.data));}

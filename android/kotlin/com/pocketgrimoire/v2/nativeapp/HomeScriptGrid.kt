@@ -31,10 +31,27 @@ internal class HomeScriptGrid(
     private var before:ArrayList<String>?=null
     private var dragged:String?=null
     private var accepted=false
+    // Packing can leave a different-sized tile over the same pointer after a
+    // reorder. Require genuine pointer/scroll movement before accepting another
+    // destination rather than oscillating at a stationary hover.
+    private class ReflowGate {
+        private var pointX=Float.NaN;private var pointY=Float.NaN
+        private val hover=RectF()
+        fun accept(x:Float,y:Float,target:RectF,threshold:Float):Boolean{
+            if(!pointX.isNaN()&&(hover.contains(x,y)||Math.hypot((x-pointX).toDouble(),(y-pointY).toDouble())<threshold))return false
+            pointX=x;pointY=y;hover.set(target)
+            // Keep the last occupied destination locked until the finger has
+            // really crossed out of it, including a narrow edge dead zone.
+            hover.inset(-threshold*.25f,-threshold*.25f);hover.union(x,y)
+            return true
+        }
+        fun reset(){pointX=Float.NaN;pointY=Float.NaN;hover.setEmpty()}
+    }
+    private val nativeGate=ReflowGate()
     // Home uses a local gesture so its originating View remains the touch target
     // when editing starts. Other editors retain their native drag-and-drop flow.
     private data class HomeDrag(val key:String,val original:ArrayList<String>,val anchorX:Float,val anchorY:Float,
-        var rawX:Float,var rawY:Float,var moved:Boolean=false)
+        var rawX:Float,var rawY:Float,var moved:Boolean=false,val gate:ReflowGate=ReflowGate())
     private var homeDrag:HomeDrag?=null
     private val location=IntArray(2)
     private val autoScroll=Runnable{advanceHomeScroll()}
@@ -152,8 +169,10 @@ internal class HomeScriptGrid(
         val drag=homeDrag?:return;val tile=tiles[drag.key]?:return
         getLocationOnScreen(location)
         val from=order.indexOf(drag.key)
-        val to=hit(drag.rawX-location[0]-drag.anchorX+tile.width*.5f,drag.rawY-location[1]-drag.anchorY+tile.height*.5f)
-        if(from>=0&&to>=0&&from!=to){reflow(from,to);haptic()}
+        val x=drag.rawX-location[0]-drag.anchorX+tile.width*.5f
+        val y=drag.rawY-location[1]-drag.anchorY+tile.height*.5f
+        val to=hit(x,y)
+        if(from>=0&&to>=0&&from!=to&&drag.gate.accept(x,y,slotBounds(to),reflowThreshold())){reflow(from,to);haptic()}
         positionHomeDrag()
     }
     private fun advanceHomeScroll(){
@@ -258,11 +277,17 @@ internal class HomeScriptGrid(
     fun commit(){val out=ArrayList(order);out.remove("@manage");committed.accept(out)}
     fun haptic(){if(activity.data.haptics)performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)}
     private fun widthCell()=maxOf(1,(measuredWidth-gap*(columns-1))/columns)
+    private fun reflowThreshold()=maxOf(1f,minOf(activity.dp(14f).toFloat(),widthCell()*.18f,cellHeight*.18f))
     private fun leftOf(c:HomeGridPacking.Cell)=c.col*(widthCell()+gap)
     private fun topOf(c:HomeGridPacking.Cell)=c.row*(cellHeight+gap)
     private fun widthOf(c:HomeGridPacking.Cell)=c.width*widthCell()+(c.width-1)*gap
     private fun heightOf(c:HomeGridPacking.Cell)=c.height*cellHeight+(c.height-1)*gap
     private fun pack()=HomeGridPacking.pack(order,sizes,columns)
+    private fun slotBounds(index:Int):RectF{
+        val c=packing?.cells?.get(order[index])?:return RectF()
+        val x=leftOf(c);val y=topOf(c)
+        return RectF(x.toFloat(),y.toFloat(),(x+widthOf(c)).toFloat(),(y+heightOf(c)).toFloat())
+    }
     private fun measureTiles(){
         val layout=packing?:return
         for(k in order){val c=layout.cells.getValue(k);tiles.getValue(k).measure(MeasureSpec.makeMeasureSpec(widthOf(c),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(heightOf(c),MeasureSpec.EXACTLY))}
@@ -299,8 +324,8 @@ internal class HomeScriptGrid(
         val key=e.localState as? String?:return false
         if(!tiles.containsKey(key)||key=="@manage")return false
         when(e.action){
-            DragEvent.ACTION_DRAG_STARTED->{dragged=key;before=ArrayList(order);accepted=false;tiles.getValue(key).alpha=.22f}
-            DragEvent.ACTION_DRAG_LOCATION->{if(key==dragged){val from=order.indexOf(key);val to=hit(e.x,e.y);if(to>=0&&from!=to){reflow(from,to);haptic()}}}
+            DragEvent.ACTION_DRAG_STARTED->{dragged=key;before=ArrayList(order);accepted=false;nativeGate.reset();tiles.getValue(key).alpha=.22f}
+            DragEvent.ACTION_DRAG_LOCATION->{if(key==dragged){val from=order.indexOf(key);val to=hit(e.x,e.y);if(to>=0&&from!=to&&nativeGate.accept(e.x,e.y,slotBounds(to),reflowThreshold())){reflow(from,to);haptic()}}}
             DragEvent.ACTION_DROP->{accepted=true;commit()}
             DragEvent.ACTION_DRAG_ENDED->{
                 val prior=before

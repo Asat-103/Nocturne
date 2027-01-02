@@ -11,7 +11,7 @@ etching on blue laid paper. National Gallery of Art, Andrew W. Mellon Fund,
 accession 1980.60.1. The object media are public domain per the NGA object
 record. Church and hillside village excerpt cropped and converted to a
 transparent ink mask, with feathered edges. Detached sky flecks removed from
-the alpha mask; original village/ground engraving retained.
+the alpha mask; isolated upper-tree fragment feathered away without cropping the church spire; original village/ground engraving retained.
 https://www.nga.gov/artworks/59880-landscape-village-church
 
 eye.webp / eyes.webp - T. Milton, The human eye: ten figures, showing the eye

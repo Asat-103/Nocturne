@@ -156,7 +156,12 @@ internal class ScriptSheetPdf private constructor(
     private val title = meta.optString("name", "Clocktower script")
     private val author = meta.optString("author", "")
     private val byId = LinkedHashMap<String, ScriptTools.RoleLine>()
-    private val jinxes = LinkedHashMap<String, List<String>>()
+    private data class Jinx(val owner:String,val partner:String,val reason:String)
+    private val jinxes=LinkedHashMap<String,Jinx>()
+    private fun addJinx(owner:String,partner:String,reason:String){
+        val key=listOf(owner,partner).sorted().joinToString("|")+"|"+reason.trim()
+        jinxes.putIfAbsent(key,Jinx(owner,partner,reason.trim()))
+    }
     private val supporters = ArrayList<ScriptTools.RoleLine>()
     private val art = HashMap<String, Art?>()
     private var page: PdfDocument.Page? = null
@@ -197,23 +202,23 @@ internal class ScriptSheetPdf private constructor(
                     val id = owner.optString("id")
                     if (id !in byId) continue
                     val rows = owner.optJSONArray("jinx") ?: continue
-                    val ids = LinkedHashSet<String>()
+
                     for (k in 0 until rows.length()) {
                         val row = rows.optJSONObject(k)
-                        if (row != null && byId.containsKey(row.optString("id"))) ids.add(row.optString("id"))
+                        if (row != null && byId.containsKey(row.optString("id"))) addJinx(id,row.optString("id"),row.optString("reason"))
                     }
-                    if (ids.isNotEmpty()) jinxes[id] = ArrayList(ids)
+
                 }
             }
         } catch (_: Exception) { }
         for (role in roles) {
             val rows = role.raw.optJSONArray("jinxes") ?: continue
-            val ids = LinkedHashSet(jinxes[role.id] ?: emptyList())
+
             for (i in 0 until rows.length()) {
                 val row = rows.optJSONObject(i)
-                if (row != null && byId.containsKey(row.optString("id"))) ids.add(row.optString("id"))
+                if (row != null && byId.containsKey(row.optString("id"))) addJinx(role.id,row.optString("id"),row.optString("reason"))
             }
-            if (ids.isNotEmpty()) jinxes[role.id] = ArrayList(ids)
+
         }
     }
 
@@ -405,20 +410,12 @@ internal class ScriptSheetPdf private constructor(
         val isContinuation: Boolean
     ) {
         val titleLines = wrap(role.name + if(isContinuation) " (continued)" else "", TEXT_W, size(), true)
-        val badges = if (isContinuation) emptyList() else jinxes[role.id] ?: emptyList()
-        val extraBadgeRows: Int
         val titleHeight: Float
         val bodyHeight: Float
         val height: Float
         init {
             if (titleLines.isEmpty()) titleLines.add(Line())
-            val used = titleLines.last().width
-            val step = 10f * scale
-            val first = Math.max(0, ((TEXT_W-used-4f*scale)/step).toInt())
-            val more = Math.max(0, badges.size-first)
-            val per = Math.max(1, (TEXT_W/step).toInt())
-            extraBadgeRows = (more+per-1)/per
-            titleHeight = (titleLines.size+extraBadgeRows)*leading()
+            titleHeight = titleLines.size*leading()
             bodyHeight = titleHeight+ability.size*leading()
             height = Math.max(iconSize(),bodyHeight)
         }
@@ -453,30 +450,7 @@ internal class ScriptSheetPdf private constructor(
         val textTop = top+(row.height-row.bodyHeight)*.5f
         var baseline = textTop+size()*.86f
         val color = roleColor(row.role)
-        val badgeStep = 10f*scale
-        var b = 0
-        for (i in row.titleLines.indices) {
-            val line = row.titleLines[i]
-            drawLine(line,tx,baseline,size(),color)
-            if (i == row.titleLines.size-1) {
-                var bx = tx+line.width+4f*scale
-                while (b<row.badges.size && bx+badgeStep<=tx+TEXT_W) {
-                    val partner = byId[row.badges[b++]]
-                    if (partner != null) drawIcon(partner,bx,baseline-size()*.32f,8.6f*scale)
-                    bx += badgeStep
-                }
-            }
-            baseline += leading()
-        }
-        while (b<row.badges.size) {
-            var bx = tx
-            while (b<row.badges.size && bx+badgeStep<=tx+TEXT_W) {
-                val partner = byId[row.badges[b++]]
-                if (partner != null) drawIcon(partner,bx,baseline-size()*.32f,8.6f*scale)
-                bx += badgeStep
-            }
-            baseline += leading()
-        }
+        for(line in row.titleLines){drawLine(line,tx,baseline,size(),color);baseline+=leading()}
         for (line in row.ability) { drawLine(line,tx,baseline,size(),palette.ink);baseline+=leading() }
     }
 
@@ -899,10 +873,26 @@ internal class ScriptSheetPdf private constructor(
         pageStartY=y
     }
 
+    private fun footer(kind:String, copyright:Boolean=false) {
+        val small=7f
+        rule(M,FOOTER-13,W-M,FOOTER-13,palette.gold,.45f)
+        if(copyright) text("c Steven Medway, bloodontheclocktower.com",M,FOOTER,regular,small,palette.muted)
+        else text(kind,M,FOOTER,regular,small,palette.muted)
+        val markFace=ScriptIdentity.typeface(a)
+        val credit="Made using "
+        val mark="Nocturne"
+        val markSize=11f
+        val creditWidth=measure(credit,regular,small)
+        val markWidth=measure(mark,markFace,markSize)
+        val center=(W-creditWidth-markWidth)/2f
+        text(credit,center,FOOTER,regular,small,palette.muted)
+        text(mark,center+creditWidth,FOOTER,markFace,markSize,palette.gold)
+        val n=if(copyright) "Player Script | * Not the first night | $pageIndex" else pageIndex.toString()
+        text(n,W-M-measure(n,regular,small),FOOTER,regular,small,palette.muted)
+    }
+
     private fun finish() {
-        text("© Steven Medway, bloodontheclocktower.com",M,FOOTER,regular,8.5f,palette.muted)
-        val note="* Not the first night"
-        text(note,W-M-measure(note,regular,8.5f),FOOTER,regular,8.5f,palette.muted)
+        footer("Player Script",true)
         endPage()
     }
 
@@ -924,11 +914,11 @@ internal class ScriptSheetPdf private constructor(
         return result
     }
 
-    private fun rosterLimit() = LIMIT - if (extras?.splitTable == true) 85f else 0f
+    private fun rosterLimit() = LIMIT
 
     private fun fitMain() {
         // Only reduce enough for ordinary one-page full scripts, never sacrifice legibility.
-        val floor=if(extras?.splitTable==true) .81f else if(fancy) .87f else .91f
+        val floor=if(fancy) .87f else .91f
         var s=1f
         while(s>=floor) {
             scale=s
@@ -963,155 +953,6 @@ internal class ScriptSheetPdf private constructor(
         }
     }
 
-    private fun setupRules(rules: JSONArray?) {
-        if(rules==null||rules.length()==0) return
-        var first=true
-        for(i in 0 until rules.length()) {
-            val lines=wrap(rules.optString(i),W-M*2-4,size(),false)
-            if(lines.isEmpty()) continue
-            for(line in lines) {
-                if(first||y+leading()+7>rosterLimit()) {
-                    if(y+leading()+26>rosterLimit()) next()
-                    divider(if(first) "CUSTOM SETUP" else "CUSTOM SETUP  ·  CONTINUED",y)
-                    y+=17f*scale
-                    first=false
-                }
-                drawLine(line,M,y+size()*.86f,size(),palette.ink)
-                y+=leading()
-            }
-            y+=gap()
-        }
-    }
-
-    /** Full square shared title logo, cropped once and fitted to printable reverse area. */
-    private fun fullCoverLogo(): Bitmap {
-        val side=1700
-        val full=Bitmap.createBitmap(side,side,Bitmap.Config.ARGB_8888)
-        full.eraseColor(Color.TRANSPARENT)
-        val spec=ScriptIdentity.LogoSpec(a,title,false,false,0)
-        ScriptIdentity.Renderer(a,spec).draw(Canvas(full),side.toFloat(),side.toFloat(),true)
-        var left=side;var right=-1;var top=side;var bottom=-1
-        val row=IntArray(side)
-        for(yy in 0 until side) {
-            full.getPixels(row,0,side,0,yy,side,1)
-            for(xx in 0 until side) if((row[xx] ushr 24)>0) {
-                left=Math.min(left,xx);right=Math.max(right,xx);top=Math.min(top,yy);bottom=Math.max(bottom,yy)
-            }
-        }
-        if(right<0||bottom<0) {
-            full.recycle()
-            throw IllegalStateException("Could not generate the script cover logo")
-        }
-        val result=Bitmap.createBitmap(full,left,top,right-left+1,bottom-top+1)
-        if(result!==full) full.recycle()
-        return result
-    }
-
-    /** Ink-friendly complementary paper and lattice with an unprinted outer margin. */
-    private fun reverseStock() {
-        val pigment=reversePigment(title)
-        val base=mix(0xfffffcf4.toInt(),pigment,.17f)
-        val central=mix(0xfffffcf4.toInt(),pigment,.07f)
-        val bounds=RectF(M,M,W-M,H-M)
-        paint.style=Paint.Style.FILL
-        paint.alpha=255
-        paint.shader=RadialGradient(W*.5f,H*.5f,H*.61f,intArrayOf(central,base),floatArrayOf(.18f,1f),Shader.TileMode.CLAMP)
-        c.drawRect(bounds,paint)
-        paint.shader=null
-
-        // Authorized existing paper/print plate stock reduced to a subtle seamless mask.
-        val fiber=paperSample("token/background-img.webp")
-        val plate=paperSample("logo-material/clocktower-print.png")
-        if(fiber!=null||plate!=null) {
-            val size=192
-            val texture=IntArray(size*size)
-            val shade=mix(pigment,0xff443627.toInt(),.20f)
-            for(yy in 0 until size) for(xx in 0 until size) {
-                val grain=if(fiber==null) 0f else (fiber.gray(xx,yy)-207f)*.15f
-                val wear=if(plate==null) 0f else (plate.gray(xx*plate.w/size,yy*plate.h/size)-229f)*.10f
-                val alpha=Math.max(0,Math.min(20,Math.round(Math.abs(grain+wear))))
-                val rgb=if(grain+wear<0) shade else 0xffffff
-                texture[yy*size+xx]=(alpha shl 24) or (rgb and 0xffffff)
-            }
-            val material=Bitmap.createBitmap(texture,size,size,Bitmap.Config.ARGB_8888)
-            val shader=BitmapShader(material,Shader.TileMode.REPEAT,Shader.TileMode.REPEAT)
-            val matrix=Matrix()
-            matrix.setScale(.63f,.63f)
-            shader.setLocalMatrix(matrix)
-            paint.shader=shader
-            paint.alpha=210
-            c.drawRect(bounds,paint)
-            paint.shader=null
-            paint.alpha=255
-        }
-
-        c.save()
-        c.clipRect(bounds)
-        paint.style=Paint.Style.STROKE
-        paint.strokeWidth=.65f
-        val line=mix(base,pigment,.16f)
-        val step=38f
-        var yy=M-step
-        while(yy<=H-M+step) {
-            var xx=M-step
-            while(xx<=W-M+step) {
-                val d=Math.hypot(((xx-W*.5f)/(W*.5f)).toDouble(),((yy-H*.5f)/(H*.5f)).toDouble()).toFloat()
-                paint.color=line
-                paint.alpha=Math.round(75+100*Math.min(1f,d))
-                val diamond=Path()
-                diamond.moveTo(xx,yy-step*.5f)
-                diamond.lineTo(xx+step*.5f,yy)
-                diamond.lineTo(xx,yy+step*.5f)
-                diamond.lineTo(xx-step*.5f,yy)
-                diamond.close()
-                c.drawPath(diamond,paint)
-                val small=step*.095f
-                val detail=Path()
-                detail.moveTo(xx,yy-small)
-                detail.lineTo(xx+small,yy)
-                detail.lineTo(xx,yy+small)
-                detail.lineTo(xx-small,yy)
-                detail.close()
-                c.drawPath(detail,paint)
-                xx+=step
-            }
-            yy+=step
-        }
-        c.restore()
-        paint.style=Paint.Style.STROKE
-        paint.alpha=255
-        paint.color=mix(pigment,0xffffffff.toInt(),.38f)
-        paint.strokeWidth=1.15f
-        c.drawRect(bounds,paint)
-        val inner=RectF(bounds)
-        inner.inset(6f,6f)
-        paint.color=mix(pigment,0xffffffff.toInt(),.57f)
-        paint.strokeWidth=.5f
-        c.drawRect(inner,paint)
-        paint.style=Paint.Style.FILL
-        paint.shader=null
-    }
-
-    private fun appendPrintReverse() {
-        if(printExtraPages(pageIndex)==2) { beginPage();c.drawColor(Color.WHITE);endPage() }
-        beginPage()
-        c.drawColor(Color.WHITE)
-        if(fancy) reverseStock()
-        val logo=fullCoverLogo()
-        val inset=if(fancy) M+12f else M
-        val coverSide=Math.min(W,H)-inset*2f
-        val fit=coverSide/Math.max(logo.width,logo.height)
-        val dw=logo.width*fit
-        val dh=logo.height*fit
-        paint.shader=null
-        paint.style=Paint.Style.FILL
-        paint.color=Color.WHITE
-        paint.alpha=255
-        paint.colorFilter=null
-        c.drawBitmap(logo,null,RectF((W-dw)*.5f,(H-dh)*.5f,(W+dw)*.5f,(H+dh)*.5f),paint)
-        endPage()
-    }
-
     private fun referenceStart(heading:String,continued:Boolean=false):Float{
         beginPage();c.drawColor(palette.background)
         if(fancy){drawFancyPaper();patternedBorder()}
@@ -1122,9 +963,7 @@ internal class ScriptSheetPdf private constructor(
         return baseline+18f
     }
     private fun referenceFinish(){
-        rule(M,FOOTER-13,W-M,FOOTER-13,palette.gold,.6f)
-        text("Nocturne | Storyteller Reference",M,FOOTER,regular,9f,palette.muted)
-        val n=pageIndex.toString();text(n,W-M-measure(n,regular,9f),FOOTER,regular,9f,palette.muted)
+        footer("Night Order")
         endPage()
     }
     private data class NightEntry(val label:String,val instruction:String,val role:ScriptTools.RoleLine?,val rank:String)
@@ -1158,7 +997,7 @@ internal class ScriptSheetPdf private constructor(
             else if(role!=null){val note=instruction(role);if(note.isNotBlank())entries.add(NightEntry(role.name,note,role,(++rank).toString()))}
         }
         // Never guess a wake position for homebrew without a supplied order.
-        for(role in roles){if(role.id in seen)continue;val note=instruction(role);if(note.isNotBlank())entries.add(NightEntry(role.name, "Storyteller discretion: "+note,role,"�"))}
+        for(role in roles){if(role.id in seen)continue;val note=instruction(role);if(note.isNotBlank())entries.add(NightEntry(role.name, "Storyteller discretion: "+note,role,"?"))}
         return entries
     }
 
@@ -1265,7 +1104,6 @@ internal class ScriptSheetPdf private constructor(
         val first=if(extras?.firstNight==true)nightEntries(meta,true) else null
         val other=if(extras?.otherNights==true)nightEntries(meta,false) else null
         if(first==null&&other==null)return
-        if(compactNightSheet(first,other))return
         // Extraordinary homebrew scripts can exceed a readable printed page.
         // Preserve every instruction and fall back to separate sheets.
         if(first!=null&&!compactNightSheet(first,null))longNightSheet(first,"First Night Order")
@@ -1274,7 +1112,7 @@ internal class ScriptSheetPdf private constructor(
 
     /** Compact official-style base-count matrix embedded in the roster footer,
      * not an extra reference page. The main roster reserves its exact height. */
-    private fun splitTable(meta:JSONObject){
+    private fun splitTable(meta:JSONObject,top:Float):Float{
         val type=meta.optString("script_type")
         val core=roles.count{it.team in TEAMS.take(4)}
         val max=if(type.equals("Teensyville",true)||!type.equals("Full",true)&&core in 1..13)7 else 15
@@ -1284,7 +1122,6 @@ internal class ScriptSheetPdf private constructor(
         val labelWidth=58f;val cellWidth=25f;val rowHeight=11.5f
         val width=labelWidth+count*cellWidth
         val left=(W-width)/2f
-        val top=LIMIT-70f
         text("Player Split",left,top-5f,bold,9f,palette.gold)
         text("Base counts",left+width-measure("Base counts",regular,8f),top-5f,regular,8f,palette.muted)
         for(r in labels.indices){
@@ -1304,17 +1141,133 @@ internal class ScriptSheetPdf private constructor(
         rule(left,top,left,top+rowHeight*labels.size,palette.gold,.5f)
         rule(left+width,top,left+width,top+rowHeight*labels.size,palette.gold,.5f)
         rule(left+labelWidth,top,left+labelWidth,top+rowHeight*labels.size,palette.muted,.35f)
+        return top+rowHeight*labels.size+18f
+    }
+
+    /** Storyteller reference with chronological night order icon rails on
+     * each edge. The printed other-night rail rotates end-for-end. */
+    private fun storyteller(meta:JSONObject) {
+        val left=62f
+        val right=W-left
+        val available=right-left
+        val first=nightEntries(meta,true)
+        val other=nightEntries(meta,false)
+        val perRail=39
+        val railPages=maxOf(1,(first.size+perRail-1)/perRail,(other.size+perRail-1)/perRail)
+        var index=0
+        var cursor=0f
+        fun centerText(value:String,at:Float,face:Typeface,font:Float,color:Int) {
+            text(value,(left+right-measure(value,face,font))/2,at,face,font,color)
+        }
+        fun railText(value:String,cx:Float,baseline:Float,font:Float){
+            text(value,cx-measure(value,regular,font)/2f,baseline,regular,font,palette.muted)
+        }
+        fun rail(entries:List<NightEntry>,cx:Float,flip:Boolean,label:String) {
+            val top=97f
+            val bottom=LIMIT-10f
+            val slice=entries.drop(index*perRail).take(perRail)
+            c.save()
+            if(flip)c.rotate(180f,cx,(top+bottom)*.5f)
+            val caption=if(index==0)label else label+" "+(index+1)
+            railText(caption,cx,top-7f,7f)
+            val spacing=minOf(30f,(bottom-top)/maxOf(1,slice.size))
+            val extent=minOf(23f,spacing-3f)
+            for((i,entry) in slice.withIndex()) {
+                val cy=top+spacing*(i+.5f)
+                val role=entry.role
+                if(role!=null&&icon(role)!=null) {
+                    drawIcon(role,cx-extent*.5f,cy,extent)
+                } else {
+                    val parts=plainWrap(entry.label,39f,regular,7f)
+                    parts.forEachIndexed{n,part->railText(part,cx,cy+(n-(parts.size-1)*.5f)*7.5f+2f,7f)}
+                }
+                if(entry.rank.isNotEmpty())text(entry.rank,cx+extent*.43f,cy-extent*.28f,bold,6f,palette.muted)
+            }
+            if(slice.isEmpty())railText("-",cx,top+14f,8f)
+            c.restore()
+        }
+        fun startStory() {
+            beginPage();c.drawColor(palette.background)
+            if(fancy){drawFancyPaper();patternedBorder()}
+            centerText(if(index==0)"Storyteller Script" else "Storyteller Script (continued)",35f,serif,20f,palette.header)
+            val titleLines=plainWrap(title,available,serif,12f)
+            var at=53f
+            for(part in titleLines){centerText(part,at,serif,12f,palette.header);at+=14f}
+            if(author.isNotBlank())for(part in plainWrap("by "+author,available,italic,9f)){centerText(part,at,italic,9f,palette.muted);at+=11f}
+            rule(left,at+2f,right,at+2f,palette.gold,.65f)
+            rule(left-6f,90f,left-6f,LIMIT,palette.gold,.35f)
+            rule(right+6f,90f,right+6f,LIMIT,palette.gold,.35f)
+            rail(first,34f,false,"First Night")
+            rail(other,W-34f,print,"Other Nights")
+            cursor=maxOf(99f,at+15f)
+            if(index==0)cursor=splitTable(meta,cursor)
+        }
+        fun finishStory() { footer("Storyteller Script");endPage();index++ }
+        fun nextStory() { finishStory();startStory() }
+        fun heading(label:String) {
+            if(cursor+35f>LIMIT)nextStory()
+            text(label,left,cursor+11f,bold,12f,palette.gold)
+            rule(left,cursor+15f,right,cursor+15f,palette.gold,.5f)
+            cursor+=23f
+        }
+        fun entry(label:String,body:String,images:List<ScriptTools.RoleLine>,color:Int) {
+            val font=10f
+            val lineHeight=12f
+            val indent=if(images.isEmpty())0f else 43f
+            val x=left+indent
+            val width=right-x
+            val lines=wrap(body,width,font,false)
+            var consumed=0
+            var continued=false
+            do {
+                val titleLines=wrap(label+if(continued)" (continued)" else "",width,font,true)
+                val titleHeight=titleLines.size*lineHeight
+                if(cursor+maxOf(30f,titleHeight+lineHeight+5f)>LIMIT)nextStory()
+                val capacity=maxOf(1,((LIMIT-cursor-titleHeight-6f)/lineHeight).toInt())
+                val take=minOf(lines.size-consumed,capacity)
+                val rowHeight=maxOf(if(images.isEmpty())0f else 31f,titleHeight+take*lineHeight+6f)
+                if(!continued&&images.isNotEmpty()){
+                    val size=if(images.size==1)30f else 19f
+                    images.forEachIndexed{i,role->drawIcon(role,left+i*(size+2f),cursor+14f,size)}
+                }
+                titleLines.forEachIndexed{i,line->drawLine(line,x,cursor+font+i*lineHeight,font,color)}
+                for(i in 0 until take)drawLine(lines[consumed+i],x,cursor+font+titleHeight+i*lineHeight,font,palette.ink)
+                cursor+=rowHeight
+                if(consumed+take<lines.size)nextStory()
+                consumed+=take
+                continued=true
+            }while(consumed<lines.size)
+        }
+        startStory()
+        for(i in 4 until TEAMS.size){
+            val list=if(TEAMS[i]=="fabled"||TEAMS[i]=="loric")supporters.filter{it.team==TEAMS[i]} else team(TEAMS[i])
+            if(list.isEmpty())continue
+            heading(LABELS[i])
+            for(role in list)entry(role.name,role.ability,listOf(role),roleColor(role))
+        }
+        if(jinxes.isNotEmpty()){
+            heading("JINXES")
+            for(jinx in jinxes.values){
+                val one=byId[jinx.owner]?:continue
+                val two=byId[jinx.partner]?:continue
+                entry(one.name+" + "+two.name,jinx.reason.ifBlank{"Refer to the official jinx ruling."},listOf(one,two),palette.ink)
+            }
+        }
+        val rules=meta.optJSONArray("bootlegger")
+        if(rules!=null&&rules.length()>0){
+            heading("CUSTOM SETUP")
+            for(i in 0 until rules.length())entry("Rule "+(i+1),rules.optString(i),emptyList(),palette.ink)
+        }
+        while(index+1<railPages)nextStory()
+        finishStory()
     }
 
     private fun drawAll(meta: JSONObject) {
         start()
         fitMain()
-        for(i in 0 until 4) teamSection(LABELS[i],team(TEAMS[i]))
-        for(i in 4 until TEAMS.size) teamSection(LABELS[i],team(TEAMS[i]))
-        setupRules(meta.optJSONArray("bootlegger"))
-        if(extras?.splitTable==true)splitTable(meta)
+        for(i in 0 until 4)teamSection(LABELS[i],team(TEAMS[i]))
         finish()
-        if(print) appendPrintReverse()
+        storyteller(meta)
         nightReference(meta)
     }
 

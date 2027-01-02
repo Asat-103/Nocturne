@@ -1,5 +1,6 @@
 package com.pocketgrimoire.v2.nativeapp
 
+import android.graphics.Color
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
@@ -7,7 +8,7 @@ import android.widget.LinearLayout
 import android.widget.LinearLayout.LayoutParams
 import android.widget.TextView
 
-/** Compact labelled PDF choices. The three chips are a single expandable control,
+/** Compact labelled export choices. The three chips are a single expandable control,
  * while the actual native segmented settings remain in PdfExportOptions.
  */
 internal class SharePdfSummary(private val host: MainActivity, showOptions: Runnable) : LinearLayout(host) {
@@ -24,19 +25,19 @@ internal class SharePdfSummary(private val host: MainActivity, showOptions: Runn
         setPadding(unit(6f), unit(5f), unit(6f), unit(6f))
         isClickable = true
         isFocusable = true
-        contentDescription = "Customize PDF options"
+        contentDescription = "Customize Export Options"
         setOnClickListener { host.haptic(); showOptions.run() }
         host.pressFeedback(this)
         val header = host.row().apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
-        val title = host.text(if (compact) "PDF" else "PDF Options", 12f, MainActivity.GOLD, false).apply {
+        val title = host.text(if (compact) "Export\nOptions" else "Export Options", 12f, MainActivity.GOLD, false).apply {
             typeface = AppTypography.bold(host, host.data.bodyFont)
             gravity = Gravity.CENTER_VERTICAL
             setPadding(unit(4f), 0, 0, 0)
         }
         if (compact) {
             title.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            host.fitLine(title, 9f, 12f)
-            addView(title, LayoutParams(unit(42f), unit(44f)))
+            host.fitTwoLines(title, 9f, 12f)
+            addView(title, LayoutParams(unit(64f), unit(44f)))
         } else {
             header.addView(title, LayoutParams(0, unit(21f), 1f))
             header.addView(arrow, LayoutParams(unit(24f), unit(23f)))
@@ -86,14 +87,14 @@ internal class SharePdfSummary(private val host: MainActivity, showOptions: Runn
             IconGlyph.apply(values[i], glyphs[i], MainActivity.TEXT, 15, true)
         }
         arrow.setImageDrawable(IconGlyph.drawable(host, if (expanded) "chevron-up" else "chevron-down", MainActivity.GOLD, 18))
-        val refs=listOfNotNull("First night".takeIf{selection.firstNight},"Other nights".takeIf{selection.otherNights},"Player split".takeIf{selection.splitTable})
-        referenceNote.text=refs.joinToString(" · ")
-        referenceNote.visibility=if(refs.isEmpty())View.GONE else View.VISIBLE
+        val refs = listOfNotNull("Player + Storyteller", "First Night".takeIf { selection.firstNight }, "Other Nights".takeIf { selection.otherNights })
+        referenceNote.text = refs.joinToString(" Â· ")
+        referenceNote.visibility = View.VISIBLE
         if (android.os.Build.VERSION.SDK_INT >= 30) stateDescription = "$output, $theme, $style, ${refs.joinToString(", ")}, ${if (expanded) "expanded" else "collapsed"}"
     }
 }
 
-/** Compact JSON controls retain accessible names while the primary PDF action owns the width. */
+/** Two independent JSON actions share one divided tactile surface. */
 internal object ShareActions {
     @JvmStatic
     fun json(host: MainActivity, label: String, description: String, glyph: String, action: Runnable): TextView =
@@ -101,9 +102,27 @@ internal object ShareActions {
             text = label
             contentDescription = description
             gravity = Gravity.CENTER
-            setPadding(host.dp(5f), host.dp(4f), host.dp(5f), host.dp(4f))
-            setCompoundDrawablesWithIntrinsicBounds(null, IconGlyph.drawable(host, glyph, MainActivity.TEXT, 19), null, null)
-            compoundDrawablePadding = host.dp(4f)
+            setPadding(host.dp(3f), host.dp(4f), host.dp(3f), host.dp(4f))
+            background = host.actionSurface(Color.TRANSPARENT, 0, 0f, MainActivity.TEXT)
+            setCompoundDrawablesWithIntrinsicBounds(null, IconGlyph.drawable(host, glyph, MainActivity.TEXT, 14), null, null)
+            compoundDrawablePadding = host.dp(2f)
             host.fitLine(this, 8.5f, 11.5f)
         }
+
+    fun jsonGroup(host: MainActivity, copy: TextView, share: TextView): LinearLayout = host.row().apply {
+        tag = "share-json-group"
+        gravity = Gravity.CENTER_VERTICAL
+        background = host.bg(MainActivity.RAISED, MainActivity.LINE, 10f)
+        clipToOutline = true
+        addView(copy, LayoutParams(0, -1, 1f))
+        addView(View(host).apply {
+            tag = "share-json-divider"
+            setBackgroundColor(MainActivity.LINE)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }, LayoutParams(maxOf(1, host.dp(1f)), -1).apply {
+            topMargin = host.dp(7f)
+            bottomMargin = host.dp(7f)
+        })
+        addView(share, LayoutParams(0, -1, 1f))
+    }
 }

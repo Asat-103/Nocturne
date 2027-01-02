@@ -27,10 +27,12 @@ public class Visual {
   a.onBackPressed();Assert.assertEquals("appearance",a.settingsRoute);a.data.reduceMotion=true;
   a.currentHomeTab=0;a.showHome();ScriptTools.share(a,a.data,a.data.publicScript);
   shot(a,prefix+"share");
-  View options=find(surf(a),"Customize PDF options"),copy=find(surf(a),"Copy JSON"),json=find(surf(a),"Share JSON file"),pdf=find(surf(a),"Share PDF"),tool=find(surf(a),"Open Official Script Tool");
+  View options=find(surf(a),"Customize Export Options"),copy=find(surf(a),"Copy JSON"),json=find(surf(a),"Share JSON file"),pdf=find(surf(a),"Share PDF"),tool=find(surf(a),"Open Official Script Tool");
   Assert.assertNotNull(options);Assert.assertNotNull(copy);Assert.assertNotNull(json);Assert.assertNotNull(pdf);Assert.assertNotNull(tool);
   for(View action:new View[]{copy,json,pdf}){Rect r=new Rect();Assert.assertTrue(action.getGlobalVisibleRect(r)&&r.height()==action.getHeight()&&r.width()==action.getWidth());}
   Assert.assertTrue(pdf.getWidth()>copy.getWidth()&&copy.getWidth()==json.getWidth());
+  View group=surf(a).findViewWithTag("share-json-group"),divider=surf(a).findViewWithTag("share-json-divider");
+  Assert.assertNotNull(group);Assert.assertNotNull(divider);Assert.assertSame(group,copy.getParent());Assert.assertSame(group,json.getParent());Assert.assertSame(group,divider.getParent());
   options.performClick();shot(a,prefix+"expand");options.performClick();shot(a,prefix+"direct");
   a.closeSheet();a.data.resetGame();
   for(String id:new String[]{"chef","imp","empath","washerwoman","monk","spy","mayor"})a.data.players.add(new GrimoireData.Player(id,id,id,false));

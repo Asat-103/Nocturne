@@ -108,13 +108,14 @@ public class SetupShare07 {
     if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View hit=findHomeTile(g.getChildAt(i),title);if(hit!=null)return hit;}
     return null;
   }
-  void cappedEditionGridAndHomeSelection()throws Exception{
+  void adaptiveEditionGridAndHomeSelection()throws Exception{
     MainActivity a=app();
     for(int i=0;i<24;i++){JSONArray s=ScriptTools.officialScript(a.data,"tb");ScriptTools.meta(s).put("name","Setup Fixture "+i);a.data.library.put(s);}
     a.data.scriptOrder.clear();a.data.scriptOrder.addAll(a.homeScriptMap().keySet());
     int cap=SetupEditions.height(a);
     for(int i=24;i<30;i++){JSONArray s=ScriptTools.officialScript(a.data,"tb");ScriptTools.meta(s).put("name","Setup Fixture "+i);a.data.library.put(s);}
-    Assert.assertEquals("Large libraries stop increasing the setup sheet height",cap,SetupEditions.height(a));
+    if(!a.adaptiveGrim())Assert.assertEquals("Phone initial height does not grow with an already long library",cap,SetupEditions.height(a));
+    else Assert.assertTrue("Large displays can reveal additional rows as the library grows",SetupEditions.height(a)>=cap);
     a.data.scriptOrder.clear();a.data.scriptOrder.addAll(a.homeScriptMap().keySet());
     String lastTitle="Setup Fixture 29";
     String lastKey=a.homeScriptMap().keySet().stream().reduce((x,y)->y).orElseThrow();
@@ -125,23 +126,66 @@ public class SetupShare07 {
     View tile=tag(a,"setup-edition-"+lastKey);View row=(View)tile.getParent();
     int rowH=grid.getChildAt(0).getHeight(),stride=grid.getChildAt(1).getTop()-grid.getChildAt(0).getTop();
     Assert.assertTrue("Enough rows to scroll",grid.getChildCount()>4);
-    Assert.assertTrue("Maximum 3.5 rows",scroll.getHeight()<=3*stride+rowH/2+1);
+    if(!a.adaptiveGrim())Assert.assertTrue("Phone starts near 3.5 rows, rather than opening fully",scroll.getHeight()<=3*stride+rowH/2+a.dp(8));
+    if(a.adaptiveGrim()&&a.getResources().getConfiguration().screenHeightDp>=900)Assert.assertTrue("Tall tablet fills its inspector with more than 3.5 rows",scroll.getHeight()>3*stride+rowH/2);
     Assert.assertTrue("Viewport does not collapse",scroll.getHeight()>=rowH);
     Assert.assertTrue("Whole selected row automatically in view",row.getTop()>=scroll.getScrollY()&&row.getBottom()<=scroll.getScrollY()+scroll.getHeight());
     Assert.assertTrue("Home selection scrolled to late script",scroll.getScrollY()>0);
     Assert.assertTrue(tile.isSelected());
-    View footer=((ViewGroup)scroll.getParent()).getChildAt(((ViewGroup)scroll.getParent()).getChildCount()-1);
+    View footer=tag(a,"setup-edition-next");
     Assert.assertTrue("Select Characters stays accessible",footer.getHeight()>=a.touchSize()&&footer.getGlobalVisibleRect(new Rect()));
     scroll.scrollTo(0,0);surface(a);Assert.assertEquals("Manual scroll must not be yanked back to selection",0,scroll.getScrollY());
+    assertEditionFooterAtBottom(a);
+    int before=a.sheetSurface.getHeight();
+    tag(a,"setup-edition-bmr").performClick();surface(a);
+    Assert.assertEquals("Selecting a different edition never refits the enclosing sheet",before,a.sheetSurface.getHeight());
+    Assert.assertSame(scroll,tag(a,"setup-editions-scroll"));
+    assertEditionFooterAtBottom(a);
+    if(a.sheet!=null){
+      int initialHeight=scroll.getHeight();
+      View handle=byDescription(surface(a),"Drag to expand, collapse or dismiss panel");
+      Assert.assertNotNull("Actual sheet drag handle",handle);
+      float x=handle.getWidth()/2f,y=handle.getHeight()/2f,travel=a.dp(150);
+      gesture(handle,MotionEvent.ACTION_DOWN,x,y);
+      gesture(handle,MotionEvent.ACTION_MOVE,x,y-travel);surface(a);
+      gesture(handle,MotionEvent.ACTION_UP,x,y-travel);surface(a);
+      Assert.assertTrue("Dragging expands the script viewport, revealing more rows",scroll.getHeight()>initialHeight+a.dp(20));
+      Assert.assertSame(scroll,tag(a,"setup-editions-scroll"));
+      assertEditionFooterAtBottom(a);
+      int expanded=a.sheetSurface.getHeight();
+      tag(a,"setup-edition-snv").performClick();surface(a);
+      Assert.assertEquals("Selecting after expanding retains the sheet height",expanded,a.sheetSurface.getHeight());
+      assertEditionFooterAtBottom(a);
+      a.showSetup(1);surface(a);a.showSetup(0);surface(a);
+      Assert.assertEquals("Tab round trip retains expanded sheet height",expanded,a.sheetSurface.getHeight());
+      Assert.assertSame(scroll,tag(a,"setup-editions-scroll"));
+      assertEditionFooterAtBottom(a);
+    }
     a.closeSheet();a.finish();
   }
-  @Test public void editionGridCapPhoneAndSelectedHomeTile()throws Exception{cappedEditionGridAndHomeSelection();}
-  @Test @Config(qualifiers="w960dp-h600dp-mdpi") public void editionGridCapLandscapeTabletAndSelectedHomeTile()throws Exception{cappedEditionGridAndHomeSelection();}
-  @Test @Config(qualifiers="w800dp-h1200dp-mdpi") public void editionGridCapPortraitTabletAndSelectedHomeTile()throws Exception{cappedEditionGridAndHomeSelection();}
+  private void assertEditionFooterAtBottom(MainActivity a){
+    View scroll=tag(a,"setup-editions-scroll"),title=tag(a,"setup-edition-title"),next=tag(a,"setup-edition-next");
+    ViewGroup page=(ViewGroup)scroll.getParent();
+    LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)next.getLayoutParams();
+    Assert.assertEquals("Select Characters is anchored to the bottom",page.getHeight()-page.getPaddingBottom()-lp.bottomMargin,next.getBottom(),1);
+    Assert.assertTrue("Selected script title follows the scroll viewport",title.getTop()>=scroll.getBottom()&&next.getTop()>=title.getBottom());
+  }
+  private View byDescription(View v,String s){
+    if(s.contentEquals(v.getContentDescription()==null?"":v.getContentDescription()))return v;
+    if(v instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++){View found=byDescription(g.getChildAt(i),s);if(found!=null)return found;}
+    return null;
+  }
+  private void gesture(View v,int action,float x,float y){
+    MotionEvent e=MotionEvent.obtain(10,20,action,x,y,0);
+    Assert.assertTrue("Sheet drag event handled",v.dispatchTouchEvent(e));e.recycle();
+  }
+  @Test public void editionGridExpandsPhoneAndRetainsSelection()throws Exception{adaptiveEditionGridAndHomeSelection();}
+  @Test @Config(qualifiers="w960dp-h600dp-mdpi") public void editionGridAdaptsLandscapeTabletAndSelectedHomeTile()throws Exception{adaptiveEditionGridAndHomeSelection();}
+  @Test @Config(qualifiers="w800dp-h1200dp-mdpi") public void editionGridAdaptsPortraitTabletAndSelectedHomeTile()throws Exception{adaptiveEditionGridAndHomeSelection();}
   @Test public void printImagesMultiShare()throws Exception{
     MainActivity a=app();JSONArray source=ScriptTools.officialScript(a.data,"tb");
     List<Uri> pages=ScriptImageExport.INSTANCE.prepare(a,ScriptTools.roleLines(a.data,source),ScriptTools.meta(source),new PdfExportOptions.Selection("dark","simple","print"),"Trouble Brewing");
-    Assert.assertTrue(pages.size()>=2);Assert.assertEquals(0,pages.size()%2);Assert.assertEquals(pages.size(),new HashSet<>(pages).size());
+    Assert.assertEquals("Default print export has one Player and one Storyteller sheet",2,pages.size());Assert.assertEquals(pages.size(),new HashSet<>(pages).size());
     ShareProvider.shareUris(a,"image/png",pages,"Share script images");
     Intent chosen=Shadows.shadowOf(a).getNextStartedActivity();Assert.assertEquals(Intent.ACTION_CHOOSER,chosen.getAction());
     Intent send=chosen.getParcelableExtra(Intent.EXTRA_INTENT);Assert.assertEquals(Intent.ACTION_SEND_MULTIPLE,send.getAction());Assert.assertEquals(pages.size(),send.getClipData().getItemCount());Assert.assertEquals(pages,send.getParcelableArrayListExtra(Intent.EXTRA_STREAM));Assert.assertEquals("image/png",send.getType());
@@ -152,11 +196,29 @@ public class SetupShare07 {
     MainActivity a=app();a.emptyBoardAction.performClick();idle(150);View tray=tag(a,"setup-public-actions");tray.findViewWithTag("setup-public-share").performClick();idle(160);
     TextView pdf=(TextView)tag(a,"share-pdf-action");Assert.assertTrue(pdf.getText().toString().contains("Share PDF"));
     View qr=tag(a,"share-qr");qr.performClick();idle(120);Assert.assertEquals(View.VISIBLE,tag(a,"share-inline-qr").getVisibility());Assert.assertTrue(((ViewGroup)tag(a,"share-inline-qr")).getChildAt(0) instanceof ImageView);snap(a,"share-inline-qr");qr.performClick();idle(120);Assert.assertEquals(View.GONE,tag(a,"share-inline-qr").getVisibility());
-    View image=tag(a,"share-image-action");image.performClick();final Intent[] chooser={null};waitFor(a,()->{Intent i=Shadows.shadowOf(a).getNextStartedActivity();if(i!=null&&Intent.ACTION_CHOOSER.equals(i.getAction()))chooser[0]=i;return chooser[0]!=null;},"Real PNG share chooser");
+    ViewGroup format=(ViewGroup)tag(a,"share-export-format");Assert.assertEquals("Export Format PDF, selected",format.getChildAt(0).getContentDescription());
+    format.getChildAt(1).performClick();surface(a);Assert.assertEquals("Share PNG",pdf.getContentDescription());Assert.assertEquals("Preview PNG",tag(a,"share-preview").getContentDescription());
+    View group=tag(a,"share-json-group");Assert.assertSame(group,tag(a,"share-copy-json").getParent());Assert.assertSame(group,tag(a,"share-json-action").getParent());Assert.assertSame(group,tag(a,"share-json-divider").getParent());
+    View summary=tag(a,"share-pdf-summary");summary.performClick();surface(a);
+    Assert.assertNotNull(byDescription(surface(a),"PNG output Print"));
+    MainActivity.NativeToggle first=(MainActivity.NativeToggle)byDescription(surface(a),"First Night Order"),others=(MainActivity.NativeToggle)byDescription(surface(a),"Other Nights Order");
+    Assert.assertNotNull(first);Assert.assertNotNull(others);Assert.assertFalse(first.checked);Assert.assertFalse(others.checked);
+    Assert.assertNull("Player split is built into Storyteller sheet",byDescription(surface(a),"Player split table"));
+    first.requestRectangleOnScreen(new Rect(0,0,first.getWidth(),first.getHeight()),true);surface(a);Assert.assertTrue(first.getGlobalVisibleRect(new Rect()));
+    first.performClick();surface(a);Assert.assertTrue(first.checked);Assert.assertFalse(others.checked);
+    summary.performClick();surface(a);snap(a,"share-format-png");
+    pdf.performClick();final Intent[] chooser={null};waitFor(a,()->{Intent i=Shadows.shadowOf(a).getNextStartedActivity();if(i!=null&&Intent.ACTION_CHOOSER.equals(i.getAction()))chooser[0]=i;return chooser[0]!=null;},"Real PNG share chooser");
     Intent send=chooser[0].getParcelableExtra(Intent.EXTRA_INTENT);Assert.assertEquals("image/png",send.getType());Assert.assertTrue((send.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION)!=0);Assert.assertNotNull(send.getClipData());
     ArrayList<Uri> uris=new ArrayList<>();if(Intent.ACTION_SEND_MULTIPLE.equals(send.getAction())){uris.addAll(send.getParcelableArrayListExtra(Intent.EXTRA_STREAM));}else uris.add(send.getParcelableExtra(Intent.EXTRA_STREAM));
-    Assert.assertFalse(uris.isEmpty());for(Uri uri:uris){Assert.assertEquals(ShareProvider.AUTHORITY,uri.getAuthority());File f=new File(new File(new File(a.getCacheDir(),"script_share"),uri.getPathSegments().get(0)),uri.getPathSegments().get(1));Bitmap b=BitmapFactory.decodeFile(f.getPath());Assert.assertNotNull("Real decoded PNG",b);Assert.assertEquals(ScriptImageExport.WIDTH,b.getWidth());Assert.assertEquals(ScriptImageExport.HEIGHT,b.getHeight());b.recycle();}
+    Assert.assertEquals("Two script sheets plus only the chosen detailed First Night sheet",3,uris.size());for(Uri uri:uris){Assert.assertEquals(ShareProvider.AUTHORITY,uri.getAuthority());File f=new File(new File(new File(a.getCacheDir(),"script_share"),uri.getPathSegments().get(0)),uri.getPathSegments().get(1));Bitmap b=BitmapFactory.decodeFile(f.getPath());Assert.assertNotNull("Real decoded PNG",b);Assert.assertEquals(ScriptImageExport.WIDTH,b.getWidth());Assert.assertEquals(ScriptImageExport.HEIGHT,b.getHeight());b.recycle();}
     try{ShareProvider.create(a,"image/png","bad.png",new byte[]{1,2,3,4});Assert.fail("Invalid PNG accepted");}catch(IOException expected){}
+    format.getChildAt(0).performClick();surface(a);Assert.assertEquals("Share PDF",pdf.getContentDescription());Assert.assertEquals("Preview PDF",tag(a,"share-preview").getContentDescription());
+    summary.performClick();surface(a);Assert.assertTrue(first.checked);Assert.assertFalse(others.checked);first.performClick();surface(a);summary.performClick();surface(a);
+    pdf.performClick();chooser[0]=null;waitFor(a,()->{Intent i=Shadows.shadowOf(a).getNextStartedActivity();if(i!=null&&Intent.ACTION_CHOOSER.equals(i.getAction()))chooser[0]=i;return chooser[0]!=null;},"Real PDF share chooser");
+    Intent pdfSend=chooser[0].getParcelableExtra(Intent.EXTRA_INTENT);Assert.assertEquals("application/pdf",pdfSend.getType());Assert.assertEquals(Intent.ACTION_SEND,pdfSend.getAction());
+    Uri pdfUri=pdfSend.getParcelableExtra(Intent.EXTRA_STREAM);Assert.assertEquals(ShareProvider.AUTHORITY,pdfUri.getAuthority());
+    File pdfFile=new File(new File(new File(a.getCacheDir(),"script_share"),pdfUri.getPathSegments().get(0)),pdfUri.getPathSegments().get(1));
+    try(InputStream file=new FileInputStream(pdfFile)){Assert.assertEquals("%PDF",new String(file.readNBytes(4),java.nio.charset.StandardCharsets.US_ASCII));}
     Assert.assertEquals("digital",a.data.pdfOutput);a.dismissUserSheet();idle(180);Assert.assertSame(tray,tag(a,"setup-public-actions"));a.closeSheet();a.finish();
   }
 }

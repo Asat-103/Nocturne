@@ -51,6 +51,26 @@ internal object ScriptExportController {
             }
             ScriptTools.add(body, title, 0)
             val options = PdfExportOptions(data)
+            var png = false
+            lateinit var preview: TextView
+            lateinit var shareAction: TextView
+            lateinit var status: TextView
+            val formatRow = host.row()
+            val format = AnimatedSegments(activity, arrayOf("PDF", "PNG"), null, 0) { index ->
+                png = index == 1
+                options.setFormat(png)
+                val label = if (png) "PNG" else "PDF"
+                shareAction.text = "Share $label"
+                shareAction.contentDescription = "Share $label"
+                IconGlyph.apply(shareAction, "share-2", MainActivity.ON_ACCENT, 20, true)
+                preview.text = "Preview $label"
+                preview.contentDescription = "Preview $label"
+                IconGlyph.apply(preview, "eye", MainActivity.TEXT, 17, true)
+                status.visibility = View.GONE
+                if (current()) host.refitActiveSheet(body)
+            }.setContentDescriptions(arrayOf("Export Format PDF", "Export Format PNG")).apply { tag = "share-export-format" }
+            formatRow.addView(format, LayoutParams(0, ScriptTools.touch(activity), 2f))
+            ScriptTools.add(body, formatRow, 7)
             val customize = ScriptTools.column(activity).apply {
                 tag = "share-pdf-options"
                 background = host.bg(MainActivity.PANEL, MainActivity.LINE, 12f)
@@ -75,7 +95,13 @@ internal object ScriptExportController {
             ScriptTools.add(body, customize, 5)
 
             val secondary = host.row()
-            val preview = host.pill("Preview PDF", false) { if(current())openPdfPreview(activity, data, script, options.selection()) }.apply {
+            preview = host.pill("Preview PDF", false) {
+                if (current()) {
+                    val selected = options.selection()
+                    if (png) openPdfPreview(activity, data, script, selected, "PNG Preview")
+                    else openPdfPreview(activity, data, script, selected)
+                }
+            }.apply {
                 contentDescription = "Preview PDF"
                 tag = "share-preview"
             }
@@ -105,18 +131,9 @@ internal object ScriptExportController {
                 contentDescription = "Show public script QR"
                 IconGlyph.apply(this, "scan-qr", MainActivity.TEXT, 18, true)
             }
-            val imageAction = host.pill("Share image", false, Runnable {}).apply {
-                tag = "share-image-action"
-                contentDescription = "Share script as PNG image"
-                IconGlyph.apply(this, "image", MainActivity.TEXT, 18, true)
-            }
-            val mediaActions = host.row()
-            listOf(qrButton, imageAction).forEachIndexed { index, action ->
-                action.setPadding(host.dp(7f), 0, host.dp(7f), 0)
-                host.fitLine(action, 10f, 13f)
-                mediaActions.addView(action, LayoutParams(0, ScriptTools.touch(activity), 1f).apply { if(index>0)leftMargin=host.dp(6f) })
-            }
-            ScriptTools.add(body, mediaActions, 6)
+            qrButton.setPadding(host.dp(7f), 0, host.dp(7f), 0)
+            host.fitLine(qrButton, 10f, 13f)
+            formatRow.addView(qrButton, LayoutParams(0, ScriptTools.touch(activity), 1f).apply { leftMargin = host.dp(6f) })
             ScriptTools.add(body, qrSection, 5)
             qrButton.setOnClickListener {
                 if(!current())return@setOnClickListener
@@ -137,64 +154,56 @@ internal object ScriptExportController {
                 host.refitActiveSheet(body)
                 if(expand)qrSection.post{scroll.smoothScrollTo(0,qrSection.top)}
             }
-            val status = ScriptTools.t(activity, "", 13, MainActivity.MUTED, false).apply { visibility = View.GONE }
+            status = ScriptTools.t(activity, "", 13, MainActivity.MUTED, false).apply { visibility = View.GONE }
             ScriptTools.add(body, status, 4)
 
-            val pdf = host.pill("Share PDF", true, Runnable {}).apply {
+            shareAction = host.pill("Share PDF", true, Runnable {}).apply {
+                // Retain tag for existing native panel automation.
                 tag = "share-pdf-action"
                 contentDescription = "Share PDF"
                 IconGlyph.apply(this, "share-2", MainActivity.ON_ACCENT, 20, true)
                 host.fitLine(this, 11f, 15f)
             }
-            pdf.setOnClickListener {
-                if(!current()||!pdf.isEnabled)return@setOnClickListener
-                host.haptic()
-                val selected = options.selection()
-                pdf.isEnabled = false
-                imageAction.isEnabled = false
-                status.visibility = View.VISIBLE
-                host.refitActiveSheet(body)
-                status.text = if (selected.print()) "Preparing double-sided print sheet…" else "Preparing PDF…"
-                // The public roster and metadata are frozen before async dispatch; no private state.
-                val roles = ScriptExportCodec.roleLines(data, script)
-                val metadata = GrimoireData.cloneObj(ScriptExportCodec.meta(script))
-                val output = filename + selected.suffix() + ".pdf"
-                ScriptTools.IO.execute {
-                    try {
-                        val bytes = ScriptSheetPdf.render(activity, roles, metadata, selected)
-                        activity.runOnUiThread {
-                            pdf.isEnabled = true
-                            imageAction.isEnabled = true
-                            status.text = "PDF ready"
-                            if(current())ShareProvider.share(activity, "application/pdf", output, bytes)
-                        }
-                    } catch (_: Exception) {
-                        activity.runOnUiThread {
-                            pdf.isEnabled = true
-                            imageAction.isEnabled = true
-                            status.text = "Couldn't generate the PDF"
-                        }
-                    }
+            fun busy(value: Boolean) {
+                shareAction.isEnabled = !value
+                for (i in 0 until format.childCount) format.getChildAt(i).isEnabled = !value
+            }
+            fun complete(message: String, deliver: (() -> Unit)? = null) {
+                activity.runOnUiThread {
+                    busy(false)
+                    status.text = message
+                    if (current() && deliver != null) try { deliver() }
+                    catch (_: Exception) { status.text = "Couldn't open sharing" }
                 }
             }
-
-            imageAction.setOnClickListener {
-                if(!current()||!imageAction.isEnabled)return@setOnClickListener
+            shareAction.setOnClickListener {
+                if (!current() || !shareAction.isEnabled) return@setOnClickListener
                 host.haptic()
-                val selected=options.selection()
-                imageAction.isEnabled=false;pdf.isEnabled=false
-                status.visibility=View.VISIBLE;status.text="Preparing PNG pages…";host.refitActiveSheet(body)
-                val roles=ScriptExportCodec.roleLines(data,script)
-                val metadata=GrimoireData.cloneObj(ScriptExportCodec.meta(script))
+                val selected = options.selection()
+                val images = png
+                busy(true)
+                status.visibility = View.VISIBLE
+                status.text = if (images) "Preparing PNG pages." else "Preparing PDF."
+                host.refitActiveSheet(body)
+                // Freeze only public script data before dispatching work off the UI thread.
+                val roles = ScriptExportCodec.roleLines(data, script)
+                val metadata = GrimoireData.cloneObj(ScriptExportCodec.meta(script))
                 ScriptTools.IO.execute {
                     try {
-                        val uris=ScriptImageExport.prepare(activity,roles,metadata,selected,filename)
-                        activity.runOnUiThread {
-                            imageAction.isEnabled=true;pdf.isEnabled=true
-                            status.text=if(uris.size==1)"Image ready" else "${uris.size} images ready"
-                            if(current())try{ShareProvider.shareUris(activity,"image/png",uris,"Share script image")}catch(_:Exception){status.text="Couldn't open image sharing"}
+                        if (images) {
+                            val uris = ScriptImageExport.prepare(activity, roles, metadata, selected, filename)
+                            complete(if (uris.size == 1) "Image ready" else "${uris.size} images ready") {
+                                ShareProvider.shareUris(activity, "image/png", uris, "Share script images")
+                            }
+                        } else {
+                            val bytes = ScriptSheetPdf.render(activity, roles, metadata, selected)
+                            complete("PDF ready") {
+                                ShareProvider.share(activity, "application/pdf", filename + selected.suffix() + ".pdf", bytes)
+                            }
                         }
-                    }catch(_:Exception){activity.runOnUiThread{imageAction.isEnabled=true;pdf.isEnabled=true;status.text="Couldn't generate the script image"}}
+                    } catch (_: Exception) {
+                        complete(if (images) "Couldn't generate the script images" else "Couldn't generate the PDF")
+                    }
                 }
             }
 
@@ -218,9 +227,8 @@ internal object ScriptExportController {
             val barHeight = if (ScriptTools.shortLandscape(activity)) host.touchSize()
                             else maxOf(ScriptTools.touch(activity), host.dp(54f))
             val compactWidth = maxOf(host.touchSize(), minOf(host.dp(82f), host.dp(maxOf(48, (host.sheetWidthEstimateDp() - 108) / 2).toFloat())))
-            footer.addView(copy, LayoutParams(compactWidth, barHeight))
-            footer.addView(json, LayoutParams(compactWidth, barHeight).apply { leftMargin = host.dp(5f) })
-            footer.addView(pdf, LayoutParams(0, barHeight, 1f).apply { leftMargin = host.dp(7f) })
+            footer.addView(ShareActions.jsonGroup(host, copy, json), LayoutParams(compactWidth * 2 + maxOf(1, host.dp(1f)), barHeight))
+            footer.addView(shareAction, LayoutParams(0, barHeight, 1f).apply { leftMargin = host.dp(7f) })
             container.addView(footer)
         }
     }

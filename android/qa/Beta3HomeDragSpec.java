@@ -44,6 +44,29 @@ public class Beta3HomeDragSpec {
     }
     @Test public void phoneOneHoldDragCommitsOnlyOnDone(){continuous(false,false);}
     @Test @Config(qualifiers="w960dp-h600dp-hdpi") public void tabletOneGestureCancelsTransactionally(){continuous(true,false);}
+    @Test public void mixedSpanHoverDoesNotOscillateOrRepeatHapticReflows(){
+        MainActivity a=launch();a.data.haptics=true;View root=layout(a);
+        HomeScriptGrid grid=(HomeScriptGrid)root.findViewWithTag("home-script-grid");
+        ArrayList<String> orig=new ArrayList<>(grid.order);orig.remove("@manage");Assert.assertEquals(3,grid.columns);Assert.assertTrue(orig.size()>=3);
+        for(String k:orig)grid.setSpan(k,1);grid.setSpan(orig.get(2),4);root=layout(a);
+        View source=grid.tiles.get(orig.get(0)),wide=grid.tiles.get(orig.get(2));
+        int[] from=new int[2],at=new int[2];source.getLocationOnScreen(from);
+        long down=SystemClock.uptimeMillis();touch(root,down,MotionEvent.ACTION_DOWN,from[0]+source.getWidth()/2f,from[1]+source.getHeight()/2f);waitHold();layout(a);
+        wide.getLocationOnScreen(at);float x=at[0]+wide.getWidth()/2f,y=at[1]+wide.getHeight()/2f;
+        touch(root,down,MotionEvent.ACTION_MOVE,x,y);
+        ArrayList<String> settled=new ArrayList<>(grid.order);Assert.assertEquals(orig.get(0),settled.get(2));
+        // After the reflow, the wide tile still occupies this region. Native
+        // MOVE events over it previously swapped orders and buzzed every time.
+        for(int i=0;i<20;i++){
+            touch(root,down,MotionEvent.ACTION_MOVE,x+(i%3-1)*a.dp(1f),y);
+            Assert.assertEquals("Same destination remains latched",settled,grid.order);
+        }
+        // A genuine move out of the latched region permits a different target.
+        View other=grid.tiles.get(orig.get(1));other.getLocationOnScreen(at);
+        touch(root,down,MotionEvent.ACTION_MOVE,at[0]+other.getWidth()/2f,at[1]+other.getHeight()/2f);
+        Assert.assertEquals(orig.get(0),grid.order.get(0));
+        touch(root,down,MotionEvent.ACTION_CANCEL,x,y);clickText(layout(a),"Discard");a.finish();
+    }
     @Test public void accessibilityLongClickKeepsResizeAndMoveActions(){
         MainActivity a=launch();HomeScriptGrid grid=grid(a);String key=grid.order.get(0);View tile=grid.tiles.get(key);
         Assert.assertTrue(tile.performLongClick());Assert.assertSame(grid,grid(a));Assert.assertTrue(tile.performAccessibilityAction(0x1021021,null));

@@ -26,6 +26,8 @@ internal class SetupFlowController(private val h:MainActivity) {
 
     private fun dp(n:Int)=h.dp(n.toFloat())
     private var pageAnimator:ValueAnimator?=null
+    private var editionFitHeight=0
+    private var editionOpenHeight=0
     fun setupTabs(l:LinearLayout,n:Int) {
         if(h.townUi?.linked()==true) {
             val locked=h.text("Town game · "+h.data.count+" locked players",13,GOLD,false)
@@ -54,11 +56,26 @@ internal class SetupFlowController(private val h:MainActivity) {
         }
         incoming.bringToFront();if(n==1) refreshBag()
         val page=h.activePage;val surface=h.sheetSurface;val mounted=mountedSetup()&&page!=null&&surface!=null;val dock=mounted && h.docked();val window=if(mounted) h.sheet else null
-        val target=if(mounted && page!=null) {
-            page.height=if(n==0) SetupEditions.height(h) else 836
-            minOf(h.maxSheetHeight(dock),dp(page.height)).also { page.fitHeight=it }
-        } else 0
         val start=surface?.height ?: 0
+        if(mounted&&n==1&&old!==incoming&&old===h.setupEditionPage){
+            editionFitHeight=page?.fitHeight?:0;editionOpenHeight=start
+        }
+        val target=if(mounted&&page!=null&&surface!=null){
+            page.height=if(n==0)SetupEditions.height(h) else 836
+            val maximum=h.maxSheetHeight(dock)
+            if(n==0){
+                // The first visit uses the grid's intrinsic initial viewport;
+                // returning from Characters restores the user's expanded size.
+                val fixed=if(editionFitHeight>0)editionFitHeight else if(h.adaptiveGrim()&&dock)maximum else {
+                    old?.takeIf{it!==incoming}?.visibility=View.GONE
+                    val fit=h.contentFitHeight(surface as LinearLayout,page,dock)
+                    old?.takeIf{it!==incoming}?.visibility=View.VISIBLE
+                    fit
+                }
+                page.fitHeight=minOf(maximum,fixed)
+                minOf(maximum,maxOf(page.fitHeight,editionOpenHeight))
+            }else minOf(maximum,dp(page.height)).also{page.fitHeight=it}
+        }else 0
         if(old!=null && old!==incoming && mounted && motion && !h.data.reduceMotion && ValueAnimator.areAnimatorsEnabled() && switcher.height>0 && start>0 && surface!=null) {
             val travel=dp(36)*(if(n==1) 1f else -1f);incoming.translationY=travel; incoming.alpha=0f
             val animation=ValueAnimator.ofFloat(0f,1f);pageAnimator=animation
@@ -91,7 +108,7 @@ internal class SetupFlowController(private val h:MainActivity) {
         if(h.data.drawActive) { if(h.data.manualDraw) h.manualSheet() else h.showDrawHandover();return }
         val n=if(requestedStep==0) 0 else 1
         if(mountedSetup()) { if(h.setupStep!=n) swapSetup(n,true) else if(n==1) refreshBag();return }
-        h.setupStep=n;h.setupWarnings=null;h.setupWarningButton=null
+        h.setupStep=n;h.setupWarnings=null;h.setupWarningButton=null;editionFitHeight=0;editionOpenHeight=0
         h.openBottom("Setup",if(n==0) SetupEditions.height(h) else 836) { l ->
             h.setupOwner=h.sheetSurface;setupTabs(l,n)
             val switcher=FrameLayout(h);h.setupSwitcher=switcher;switcher.tag="setup-pages"
@@ -106,12 +123,12 @@ internal class SetupFlowController(private val h:MainActivity) {
         h.setupCharacterPage?.let { switcher.removeView(it);h.setupCharacterPage=null }
         h.setupSegment?.setLabel(1,"Characters ("+h.data.bag.size+")")
         SetupEditions.refresh(h,editionPage,h::selectSetupEdition)
-        h.root?.findViewWithTag<LinearLayout>("grim-script-header-holder")?.let { holder -> holder.removeAllViews();val mark=ScriptIdentity.header(h,h.data.scriptName);mark.contentDescription=h.data.scriptName+", script options";h.add(holder,mark,-1,46,0) }
+        h.root?.findViewWithTag<LinearLayout>("grim-script-header-holder")?.let { holder -> val bounds=holder.getChildAt(0)?.layoutParams;holder.removeAllViews();val mark=ScriptIdentity.header(h,h.data.scriptName);mark.contentDescription=h.data.scriptName+", script options";holder.addView(mark,bounds?:LinearLayout.LayoutParams(-1,h.catalogueControlHeightPx())) }
         h.board?.reload()
         if(h.data.players.isEmpty() && h.emptyBoardAction==null && h.boardFrame!=null) h.mountEmptyBoardAction()
         h.statusChanged();h.refreshGameNotification(true)
-        val active=h.activePage;val surface=h.sheetSurface
-        if(active!=null&&surface!=null){active.height=SetupEditions.height(h);active.fitHeight=minOf(h.maxSheetHeight(h.docked()),dp(active.height));h.snapHeight(surface,h.sheet,active.fitHeight,h.docked())}
+        // Selection changes only retained views. Keep the current measured
+        // panel height and bottom anchor, whether collapsed or expanded.
         return true
     }
     fun refreshBag() {

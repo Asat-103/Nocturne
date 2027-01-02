@@ -59,6 +59,10 @@ public class SharePanelVisual {
         View strip=byTag(root,"share-action-strip"),copy=byTag(strip,"share-copy-json"),json=byTag(strip,"share-json-action"),pdf=byTag(strip,"share-pdf-action");
         for(View action:new View[]{copy,json,pdf}){Assert.assertTrue(action.isClickable());visible(action);Assert.assertTrue("48dp touch target "+action.getTag(),action.getWidth()>=a.touchSize()&&action.getHeight()>=a.touchSize());}
         Assert.assertEquals("Equal compact JSON controls",copy.getWidth(),json.getWidth());Assert.assertTrue("Large primary share",pdf.getWidth()>copy.getWidth());
+        View group=byTag(strip,"share-json-group"),divider=byTag(group,"share-json-divider");
+        Assert.assertSame(group,copy.getParent());Assert.assertSame(group,json.getParent());
+        Assert.assertSame(group,divider.getParent());Assert.assertTrue(divider.getWidth()>0&&divider.getHeight()>0);
+        for(View action:new View[]{copy,json})Assert.assertTrue(((TextView)action).getCompoundDrawables()[1].getIntrinsicWidth()<=a.dp(15f));
     }
     private void bringIntoView(MainActivity a,View v){Rect local=new Rect();v.getDrawingRect(local);v.requestRectangleOnScreen(local,true);idle(120);surface(a);Rect exposed=new Rect();Assert.assertTrue("Reachable: "+v.getContentDescription(),v.getGlobalVisibleRect(exposed));}
     private void clickDesc(MainActivity a,String desc){View v=byDesc(surface(a),desc);Assert.assertNotNull(desc,v);bringIntoView(a,v);v.performClick();idle(280);}
@@ -66,7 +70,7 @@ public class SharePanelVisual {
         MainActivity a=launch(theme,scale);a.showBoard();layout(a,null);Assert.assertNotNull(a.emptyBoardAction);a.emptyBoardAction.performClick();
         View tray=byTag(surface(a),"setup-public-actions");byTag(tray,"setup-public-share").performClick();idle(250);
         View root=surface(a);View summary=byTag(root,"share-pdf-summary");Assert.assertNotNull(summary);Assert.assertEquals(View.GONE,byTag(root,"share-pdf-options").getVisibility());
-        values(root,"Digital","Light","Simple");footer(a,root);visible(byTag(root,"share-preview"));visible(byTag(root,"share-script-tool"));snap(a,name+"-collapsed");
+        values(root,"Digital","Light","Simple");footer(a,root);bringIntoView(a,byTag(root,"share-preview"));visible(byTag(root,"share-preview"));visible(byTag(root,"share-script-tool"));snap(a,name+"-collapsed");
         byTag(root,"share-copy-json").performClick();idle(120);
         ClipboardManager clipboard=(ClipboardManager)a.getSystemService(Context.CLIPBOARD_SERVICE);Assert.assertNotNull(clipboard.getPrimaryClip());
         String exported=clipboard.getPrimaryClip().getItemAt(0).getText().toString();Assert.assertEquals(ScriptTools.exportScript(a.data.publicScript).toString(),exported);
@@ -83,6 +87,12 @@ public class SharePanelVisual {
         clickDesc(a,"PDF output Print");values(surface(a),"Print","Light","Simple");Assert.assertNull("Print hides theme choices",byDesc(surface(a),"PDF theme Dark"));
         clickDesc(a,"PDF style Fancy");values(surface(a),"Print","Light","Fancy");footer(a,surface(a));snap(a,name+"-print");
         clickDesc(a,"PDF output Digital");values(surface(a),"Digital","Dark","Fancy");Assert.assertNotNull(byDesc(surface(a),"PDF theme Dark"));footer(a,surface(a));
+        clickDesc(a,"Export Format PNG");
+        Assert.assertNotNull(byDesc(surface(a),"PNG output Digital"));Assert.assertNotNull(byDesc(surface(a),"PNG theme Dark"));Assert.assertNotNull(byDesc(surface(a),"PNG style Fancy"));
+        Assert.assertEquals("Share PNG",byTag(surface(a),"share-pdf-action").getContentDescription());Assert.assertEquals("Preview PNG",byTag(surface(a),"share-preview").getContentDescription());
+        values(surface(a),"Digital","Dark","Fancy");
+        clickDesc(a,"Export Format PDF");Assert.assertEquals("Share PDF",byTag(surface(a),"share-pdf-action").getContentDescription());
+        Assert.assertNotNull(byDesc(surface(a),"PDF output Digital"));
         snap(a,name+"-expanded");
         bringIntoView(a,summary);summary.performClick();idle(250);values(surface(a),"Digital","Dark","Fancy");footer(a,surface(a));
         byTag(surface(a),"share-preview").performClick();idle(250);Dialog preview=ShadowDialog.getLatestDialog();Assert.assertNotNull(preview);Assert.assertTrue(preview.isShowing());Assert.assertNotSame(a.sheet,preview);preview.dismiss();idle(200);

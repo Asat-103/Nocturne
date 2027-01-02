@@ -133,11 +133,14 @@ internal open class GlossaryCatalogue(
         list=if(picking)ListView(a) else CharactersUi.CatalogueList(ui)
         list.divider=null;list.dividerHeight=0;list.selector=ColorDrawable(Color.TRANSPARENT)
         PanelScrollbars.style(list);list.isVerticalScrollBarEnabled=false;list.isHorizontalScrollBarEnabled=false
-        list.clipToPadding=false;list.setPadding(0,dp(3),0,dp(4))
+        // Keep top breathing room outside ListView. On its very first layout
+        // setSelectionFromTop uses the as-yet unresolved native list padding;
+        // an inner top inset would manufacture a few pixels of scroll.
+        list.clipToPadding=false;list.setPadding(0,0,0,dp(4))
         // Java nested adapter is an ABI-compatible constructor boundary only.
         adapter=ui.CatalogAdapter(this as CharactersUi.Catalog)
         list.adapter=adapter
-        host.addView(list,LinearLayout.LayoutParams(-1,0,1f).apply{topMargin=dp(3)})
+        host.addView(list,LinearLayout.LayoutParams(-1,0,1f).apply{topMargin=dp(6)})
         list.setOnScrollListener(object:AbsListView.OnScrollListener{
             override fun onScrollStateChanged(v:AbsListView,s:Int){}
             override fun onScroll(v:AbsListView,first:Int,visible:Int,total:Int){

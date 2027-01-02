@@ -50,6 +50,10 @@ public class CatalogueMomentumSpec {
         Assert.assertNotNull(list);Assert.assertNotNull(ui.topTabs);
         AnimatedSegments tabs=ui.topTabs;int selected=tabs.selectedIndex(),boundary=CatalogueHeaderMorph.boundary(a);
         int initialHeader=ui.headerMorph.getHeight();
+        Assert.assertEquals("Fresh Glossary starts at first row",0,list.getFirstVisiblePosition());
+        Assert.assertEquals("No manufactured top-padding scroll",list.getPaddingTop(),list.getChildAt(0).getTop());
+        Assert.assertEquals(0,list.headerOffset());
+        Assert.assertEquals(0f,ui.headerFraction,.001f);
         long t=begin(list);list.scrollListBy(boundary/3-list.headerOffset());frames(a,4);
         int partial=list.headerOffset();Assert.assertTrue("virtual list offset "+partial,partial>0&&partial<boundary);
         if(!wide&&!reduced)Assert.assertTrue(ui.headerFraction>0&&ui.headerFraction<1);noSettingsOverlap(tabs);

@@ -344,7 +344,7 @@ internal open class NativeSheetViewer(@JvmField val a:Activity,interactive:Boole
     fun select(idx:Int){
         if(pages.isEmpty())return
         current=Math.max(0,Math.min(idx,pages.size-1));pageView.setPage(pages[current]);counter.text="${current+1} / ${pages.size}"
-        counter.contentDescription="Page ${current+1} of ${pages.size}"+if(printOutput&&current==pages.size-1)", reverse logo cover" else ""
+        counter.contentDescription="Page ${current+1} of ${pages.size}"
         previous.isEnabled=current>0;next.isEnabled=current<pages.size-1;previous.alpha=if(current>0)1f else .42f;next.alpha=if(current<pages.size-1)1f else .42f
     }
 }
