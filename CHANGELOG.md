@@ -4,6 +4,15 @@ Changes are grouped by installable release, newest first. V9 is the current nati
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Beta 5: Script exports and setup
+
+- Player and Storyteller script sheets are now separate by default, with an optional detailed First Night and Other Nights sheet. Printed night icons invert for turning the paper; digital exports remain upright.
+- Unified PDF/PNG options, preview and sharing, combined JSON actions and a discreet Nocturne credit on each generated page.
+- The setup script grid adapts to display size and expands while keeping the selected script and Select Characters action anchored.
+- Stable tile drag haptics, accurate initial Glossary position, tidier Town artwork and aligned feature cards.
+
+**Verification:** 52 native regression tests passed; real two- and four-page PDFs and four high-resolution PNGs generated on installed Android. [Integrated results](android/qa/BETA05-INTEGRATED-RESULT.md).
+
 ## 9.0.0 Beta 4: Continuous navigation
 
 - A retained tab bar morphs between regular navigation and the Grimoire controls. Settings covers the entire workspace, then returns to the underlying view.
