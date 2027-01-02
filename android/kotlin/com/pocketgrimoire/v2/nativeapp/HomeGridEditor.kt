@@ -128,11 +128,19 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
         columnButton.contentDescription="Home script columns: $label"
         IconGlyph.apply(columnButton,"columns-2",TEXT,17,true)
     }
-    private fun begin(){
+    private fun begin(){begin(null)}
+    private fun begin(grid:HomeScriptGrid?){
         if(editing)return
         draftOrder.clear();draftOrder.addAll(h.homeScriptKeys());draftSize.clear();draftSize.putAll(h.uiPersonalization.scriptSizes())
         draftColumns=h.uiPersonalization.homeColumns();editing=true;h.setHomeGridDiscard(Runnable(::finish));paintColumns()
-        tools.visibility=View.GONE;spacer.visibility=View.VISIBLE;overlay.visibility=View.VISIBLE;overlay.bringToFront();draw();h.haptic()
+        tools.visibility=View.GONE;spacer.visibility=View.VISIBLE;overlay.visibility=View.VISIBLE;overlay.bringToFront()
+        if(grid==null){draw();h.haptic()}else{
+            grid.removeManageTile()
+            val map=h.homeScriptMap()
+            for(key in grid.order){val tile=grid.tiles.getValue(key) as FrameLayout
+                decorateEditTile(grid,key,tile,h.homeScriptName(key,map[key]),grid.sizes[key]?:1)
+            }
+        }
     }
     private fun finish(){
         editing=false;h.setHomeGridDiscard(null);overlay.visibility=View.GONE;spacer.visibility=View.GONE;tools.visibility=View.VISIBLE;draw()
@@ -142,6 +150,28 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
         catch(_:RuntimeException){h.toast("Could not save Home layout")}
     }
     private fun sizeLabel(size:Int,columns:Int)="${minOf(columns,HomeGridPacking.spanWidth(size))} × ${HomeGridPacking.spanHeight(size)}"
+    private fun paintArt(host:FrameLayout,name:String){
+        host.removeAllViews();val logo=ScriptIdentity.homeTileLogo(h,name);logo.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        host.addView(logo,FrameLayout.LayoutParams(-1,-1))
+        if(editing&&!h.data.reduceMotion){logo.alpha=0f;logo.animate().alpha(1f).setDuration(170).start()}
+    }
+    private fun decorateEditTile(grid:HomeScriptGrid,key:String,tile:FrameLayout,name:String,size:Int){
+        val columns=grid.columns;val artHost=tile.getChildAt(0) as FrameLayout
+        tile.contentDescription="$name, ${sizeLabel(size,columns)}, edit tile"
+        tile.setOnClickListener(null);tile.isClickable=true;grid.bindMoveAccessibility(key,tile)
+        val resize=CornerResizeHandle(h).apply{contentDescription="Resize $name, ${sizeLabel(size,columns)}"}
+        tile.addView(resize,FrameLayout.LayoutParams(maxOf(dp(48),h.touchSize()),maxOf(dp(48),h.touchSize()),Gravity.BOTTOM or Gravity.RIGHT))
+        val changed=IntConsumer{n->
+            if(n==1)draftSize.remove(key)else draftSize[key]=n
+            grid.setSpan(key,n);resize.contentDescription="Resize $name, ${sizeLabel(n,columns)}"
+            tile.contentDescription="$name, ${sizeLabel(n,columns)}, edit tile";paintArt(artHost,name)
+        }
+        resize.setOnClickListener{
+            val sizes=(1..6).filter{HomeGridPacking.spanWidth(it)<=columns}
+            h.chooseSheet("Tile Size",sizes.map{sizeLabel(it,columns)}.toTypedArray(),{i->changed.accept(sizes[i]);h.dismissUserSheet()},h::dismissUserSheet)
+        }
+        grid.bindResizeHandle(key,resize,changed)
+    }
     private fun draw(){
         holder.removeAllViews()
         val map=h.homeScriptMap()
@@ -165,32 +195,13 @@ internal class HomeGridEditor(private val h:MainActivity,private val base:Linear
             }
             val name=h.homeScriptName(key,script);val artHost=FrameLayout(h)
             tile.addView(artHost,FrameLayout.LayoutParams(-1,-1).apply{setMargins(dp(3),dp(3),dp(3),dp(3))})
-            val art=Runnable{
-                artHost.removeAllViews();val logo=ScriptIdentity.homeTileLogo(h,name);logo.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                artHost.addView(logo,FrameLayout.LayoutParams(-1,-1))
-                if(editing&&!h.data.reduceMotion){logo.alpha=0f;logo.animate().alpha(1f).setDuration(170).start()}
-            };art.run()
+            paintArt(artHost,name)
             val size=if(editing)draftSize[key]?:1 else h.uiPersonalization.scriptSize(key)
             tile.contentDescription="$name, ${sizeLabel(size,columns)}, hold to edit"
-            if(!editing){tile.setOnClickListener{h.openHomeScript(key,script)};tile.setOnLongClickListener{begin();true}}
-            val resize=if(editing)CornerResizeHandle(h)else null
-            resize?.let{
-                it.contentDescription="Resize $name, ${sizeLabel(size,columns)}"
-                tile.addView(it,FrameLayout.LayoutParams(maxOf(dp(48),h.touchSize()),maxOf(dp(48),h.touchSize()),Gravity.BOTTOM or Gravity.RIGHT))
-            }
-            grid.addTile(key,tile,tile,editing,size)
-            if(resize!=null){
-                val changed=IntConsumer{n->
-                    if(n==1)draftSize.remove(key)else draftSize[key]=n
-                    grid.setSpan(key,n);resize.contentDescription="Resize $name, ${sizeLabel(n,columns)}"
-                    tile.contentDescription="$name, ${sizeLabel(n,columns)}, edit tile";art.run()
-                }
-                resize.setOnClickListener{
-                    val sizes=(1..6).filter{HomeGridPacking.spanWidth(it)<=columns}
-                    h.chooseSheet("Tile Size",sizes.map{sizeLabel(it,columns)}.toTypedArray(),{i->changed.accept(sizes[i]);h.dismissUserSheet()},h::dismissUserSheet)
-                }
-                grid.bindResizeHandle(key,resize,changed)
-            }
+            if(!editing)tile.setOnClickListener{h.openHomeScript(key,script)}
+            grid.addTile(key,tile,tile,false,size)
+            grid.bindHomeDrag(key,tile){begin(grid)}
+            if(editing)decorateEditTile(grid,key,tile,name,size)
         }
         h.add(holder,grid,-1,-2,8)
     }

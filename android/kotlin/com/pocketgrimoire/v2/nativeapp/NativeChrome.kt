@@ -9,6 +9,8 @@ import android.text.TextUtils
 import android.util.TypedValue
 import android.view.*
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.PathInterpolator
+import android.view.animation.OvershootInterpolator
 import android.widget.*
 import java.util.Locale
 import java.util.Random
@@ -203,13 +205,19 @@ internal class NativeChrome(private val h: MainActivity) {
         view.postDelayed({if(surfaceTargets[view]===target)surfaceTargets.remove(view);if(view.background===transition){target.alpha=255;view.background=next}},160)
     }
     fun pressFeedback(view:View){
-        if(data==null||data.reduceMotion){view.stateListAnimator=null;view.scaleX=1f;view.scaleY=1f;view.translationZ=0f;return}
+        if(data==null||data.reduceMotion||!ValueAnimator.areAnimatorsEnabled()){view.stateListAnimator=null;view.scaleX=1f;view.scaleY=1f;view.translationZ=0f;view.setOnHoverListener(null);return}
         val states=StateListAnimator()
         fun feedback(scale:Float,z:Float,duration:Long):AnimatorSet=AnimatorSet().apply{
             playTogether(ObjectAnimator.ofFloat(view,"scaleX",scale),ObjectAnimator.ofFloat(view,"scaleY",scale),ObjectAnimator.ofFloat(view,"translationZ",z));this.duration=duration
         }
-        val down=feedback(.97f,dp(1).toFloat(),90)
-        val up=feedback(1f,0f,155).apply{interpolator=DecelerateInterpolator()}
+        val down=feedback(.965f,dp(1).toFloat(),85).apply{interpolator=PathInterpolator(.22f,.1f,.3f,1f)}
+        // A restrained spatial settle; never bounce color, opacity, or layout.
+        val up=AnimatorSet().apply{
+            val sx=ObjectAnimator.ofFloat(view,"scaleX",1f).apply{duration=190;interpolator=OvershootInterpolator(.65f)}
+            val sy=ObjectAnimator.ofFloat(view,"scaleY",1f).apply{duration=190;interpolator=OvershootInterpolator(.65f)}
+            val z=ObjectAnimator.ofFloat(view,"translationZ",0f).apply{duration=155;interpolator=DecelerateInterpolator()}
+            playTogether(sx,sy,z)
+        }
         states.addState(intArrayOf(android.R.attr.state_enabled,android.R.attr.state_pressed),down);states.addState(intArrayOf(),up);view.stateListAnimator=states
         view.setOnHoverListener(HoverSheen())
     }

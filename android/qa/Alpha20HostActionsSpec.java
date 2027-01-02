@@ -76,6 +76,61 @@ public class Alpha20HostActionsSpec {
         a.selectSupport(support.id);View sheet=layout(a,true);Assert.assertTrue(a.hasActiveSheet());Assert.assertTrue(hasText(sheet,"Overview"));Assert.assertTrue(hasText(sheet,"Token"));a.closeSheet();
         a.radialSupportAction(support.id,"remove");Assert.assertFalse(a.data.fabled.contains(support.id));a.finish();
     }
+    @Test public void ghostVoteUsesSharedUndoablePlayerAction(){
+        MainActivity a=start();var p=a.data.players.get(0);
+        a.radialAction(0,"ghost");Assert.assertFalse(p.ghost);
+        Assert.assertFalse(PlayerRadialMenu.INSTANCE.actions(a,a.data,p).stream().anyMatch(v->v.getKey().equals("ghost")));
+        var liveShroud=PlayerRadialMenu.INSTANCE.actions(a,a.data,p).stream().filter(v->v.getKey().equals("shroud")).findFirst().orElseThrow();
+        a.radialAction(0,"shroud");Assert.assertTrue(p.dead);Assert.assertTrue(p.ghost);
+        var deadActions=PlayerRadialMenu.INSTANCE.actions(a,a.data,p);
+        Assert.assertTrue(deadActions.size()<=5);
+        var activeShroud=deadActions.stream().filter(v->v.getKey().equals("shroud")).findFirst().orElseThrow();
+        Assert.assertNotEquals(liveShroud.getIcon(),activeShroud.getIcon());
+        var normalGlyph=IconGlyph.drawable(a,liveShroud.getIcon(),Color.WHITE,24);
+        var activeGlyph=IconGlyph.drawable(a,activeShroud.getIcon(),Color.WHITE,24);
+        Assert.assertNotNull(normalGlyph);Assert.assertNotNull(activeGlyph);
+        Bitmap normal=Bitmap.createBitmap(normalGlyph.getBounds().width(),normalGlyph.getBounds().height(),Bitmap.Config.ARGB_8888);
+        Bitmap active=Bitmap.createBitmap(activeGlyph.getBounds().width(),activeGlyph.getBounds().height(),Bitmap.Config.ARGB_8888);
+        normalGlyph.draw(new android.graphics.Canvas(normal));activeGlyph.draw(new android.graphics.Canvas(active));
+        Assert.assertFalse("Checked shroud glyph must render differently",normal.sameAs(active));
+        Assert.assertEquals("ghost",deadActions.stream().filter(v->v.getKey().equals("ghost")).findFirst().orElseThrow().getIcon());
+        a.radialAction(0,"ghost");Assert.assertTrue(p.dead);Assert.assertFalse(p.ghost);
+        Assert.assertEquals("x",PlayerRadialMenu.INSTANCE.actions(a,a.data,p).stream().filter(v->v.getKey().equals("ghost")).findFirst().orElseThrow().getIcon());
+        a.radialAction(0,"ghost");Assert.assertTrue(p.ghost);
+        Assert.assertTrue(a.data.undoBoard());Assert.assertFalse(a.data.players.get(0).ghost);Assert.assertTrue(a.data.players.get(0).dead);
+        a.getSharedPreferences("nocturne_player_radial",0).edit().putBoolean("ghost",false).commit();
+        Assert.assertFalse(PlayerRadialMenu.INSTANCE.actions(a,a.data,a.data.players.get(0)).stream().anyMatch(v->v.getKey().equals("ghost")));
+        a.finish();
+    }
+    @Test public void reminderShowsItsSourceCharacterPrivately(){
+        MainActivity a=start();var player=a.data.players.get(0);
+        var role=new GrimoireData.Reminder("Is Alchemist","alchemist",0xffd9c89b);
+        var generic=new GrimoireData.Reminder("Good Team","",0xffd9c89b);
+        player.reminders.add(role);player.reminders.add(generic);
+        Assert.assertTrue(PlayerRadialMenu.INSTANCE.reminderActions(a,a.data,0,role).stream().anyMatch(v->v.getKey().equals("show")));
+        Assert.assertFalse(PlayerRadialMenu.INSTANCE.reminderActions(a,a.data,0,generic).stream().anyMatch(v->v.getKey().equals("show")));
+        a.radialReminderAction(0,1,"show");Assert.assertTrue(a.privateLayers.isEmpty());
+        a.radialReminderAction(0,0,"show");
+        Assert.assertEquals(1,a.privateLayers.size());
+        Dialog reveal=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        Assert.assertNotNull(reveal);
+        Assert.assertTrue("Source role, not attached player",hasDescription(reveal.getWindow().getDecorView(),"Alchemist"));
+        reveal.onBackPressed();Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(250));
+        Assert.assertTrue(a.privateLayers.isEmpty());
+        Assert.assertEquals("chef",player.roleId);Assert.assertSame(role,player.reminders.get(0));
+        var scriptOnly=new GrimoireData.Role(new org.json.JSONObject(Map.of("id","localtestrole","name","Local Test Role","team","townsfolk","ability","A test-only ability.")));
+        a.data.roles.put(scriptOnly.id,scriptOnly);
+        var localReminder=new GrimoireData.Reminder("Test Source",scriptOnly.id,0xffd9c89b);a.data.orphan.add(localReminder);
+        Assert.assertTrue(PlayerRadialMenu.INSTANCE.reminderActions(a,a.data,-1,localReminder).stream().anyMatch(v->v.getKey().equals("show")));
+        a.radialReminderAction(-1,a.data.orphan.indexOf(localReminder),"show");
+        Assert.assertTrue(hasDescription(org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView(),"Local Test Role"));
+        a.finish();
+    }
+    private boolean hasDescription(View root,String description){
+        if(description.contentEquals(root.getContentDescription()==null?"":root.getContentDescription()))return true;
+        if(root instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++)if(hasDescription(g.getChildAt(i),description))return true;
+        return false;
+    }
     @Test public void demonArtIsSmallLegibleTransparentMask(){
         MainActivity a=start();
         Bitmap b=a.data.image(InfoEngraving.assetPath("demon"));

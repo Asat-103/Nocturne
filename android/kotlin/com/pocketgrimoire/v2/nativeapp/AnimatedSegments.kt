@@ -35,6 +35,7 @@ internal class AnimatedSegments(a:Activity, options:Array<String>, icons:Array<S
     private var motion:ValueAnimator?=null
     private var selected=initial.coerceIn(0,options.lastIndex.coerceAtLeast(0))
     private var position=selected.toFloat()
+    private var flex=0f
     private var afterAnimation=false
     private var generation=0
     private var queued=-1
@@ -118,13 +119,13 @@ internal class AnimatedSegments(a:Activity, options:Array<String>, icons:Array<S
         motion?.cancel();queued=-1;selected=index;updateSelection()
         if(notify&&afterAnimation)queued=index
         if(!animate||reduced()||!isLaidOut){
-            position=index.toFloat();updateColors();finish(ticket)
+            position=index.toFloat();flex=0f;updateColors();finish(ticket)
         }else{
             motion=ValueAnimator.ofFloat(position,index.toFloat()).apply{
-                duration=210;interpolator=PathInterpolator(.2f,.0f,.0f,1f)
-                addUpdateListener{position=it.animatedValue as Float;updateColors()}
+                duration=210;interpolator=PathInterpolator(.22f,.08f,.18f,1f)
+                addUpdateListener{position=it.animatedValue as Float;flex=kotlin.math.sin(Math.PI*it.animatedFraction).toFloat();updateColors()}
                 addListener(object:AnimatorListenerAdapter(){
-                    override fun onAnimationEnd(animation:Animator){if(ticket==generation){position=selected.toFloat();updateColors();finish(ticket)}}
+                    override fun onAnimationEnd(animation:Animator){if(ticket==generation){position=selected.toFloat();flex=0f;updateColors();finish(ticket)}}
                 })
                 start()
             }
@@ -138,7 +139,8 @@ internal class AnimatedSegments(a:Activity, options:Array<String>, icons:Array<S
         val l=from.left+(to.left-from.left)*f+gap;val r=from.right+(to.right-from.right)*f-gap
         val top=inset.toFloat();val bottom=(height-inset).toFloat()
         if(r>l&&bottom>top){
-            indicator.set(l,top,r,bottom)
+            val spread=min(2*density,(r-l)*.018f)*flex
+            indicator.set(max(inset.toFloat(),l-spread),top,min(width-inset.toFloat(),r+spread),bottom)
             val outer=if(app==null)trackRadius*density else app.dp(app.corner(trackRadius)).toFloat()
             val radius=min((bottom-top)/2,min((r-l)/2,max(0f,outer-inset-gap)))
             indicatorPaint.color=MainActivity.GOLD;c.drawRoundRect(indicator,radius,radius,indicatorPaint)
@@ -147,7 +149,7 @@ internal class AnimatedSegments(a:Activity, options:Array<String>, icons:Array<S
         super.dispatchDraw(c)
     }
     override fun onDetachedFromWindow(){
-        generation++;queued=-1;motion?.cancel();motion=null;position=selected.toFloat();updateColors();super.onDetachedFromWindow()
+        generation++;queued=-1;motion?.cancel();motion=null;position=selected.toFloat();flex=0f;updateColors();super.onDetachedFromWindow()
     }
     private inner class Segment(val index:Int):TextView(owner){
         val glyph:Drawable?
@@ -161,6 +163,7 @@ internal class AnimatedSegments(a:Activity, options:Array<String>, icons:Array<S
             glyph=if(icon.isNullOrEmpty())null else IconGlyph.drawable(owner,icon,MainActivity.TEXT,if(labels[index].isEmpty())20 else 15)
             refreshText()
             isFocusable=true;isClickable=true;importantForAccessibility=IMPORTANT_FOR_ACCESSIBILITY_YES
+            app?.pressFeedback(this)
             setOnClickListener{
                 if(index!=selected){app?.haptic();select(index,true,true);sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED)}
             }

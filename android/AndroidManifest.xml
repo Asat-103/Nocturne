@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
   package="com.pocketgrimoire.nativegrimoire"
-  android:versionCode="80149" android:versionName="9.0.0-beta2">
+  android:versionCode="80150" android:versionName="9.0.0-beta3">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>

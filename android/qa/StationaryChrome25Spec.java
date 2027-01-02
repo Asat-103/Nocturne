@@ -39,6 +39,33 @@ public class StationaryChrome25Spec extends Visual {
     }
     Assert.assertEquals("Close Settings",gear.getContentDescription());View settings=tagged(a.root,"adaptive-page-header");Rect start=bounds(settings);a.prepareRootBackLayer();Assert.assertTrue(a.progressStationaryBack(.6f));Assert.assertTrue("Settings header follows its page upward",bounds(settings).top<start.top);Assert.assertEquals(headBounds,bounds(gear));Assert.assertEquals(navBounds,bounds(nav));Assert.assertEquals(1f,nav.getAlpha(),.01f);Assert.assertEquals(1f,gear.getAlpha(),.01f);a.clearBackLayers();a.closeSettings();tick(a,260);Assert.assertEquals(7,a.currentHomeTab);Assert.assertSame(nav,tagged(a.root,"home-nav-tabs"));a.finish();
   }
+  @Test public void navMarkerNeverFlashesAndRapidTapRetargetsFromRenderedPosition()throws Exception{
+    MainActivity a=launch("dark",100);a.data.reduceMotion=false;a.data.townsEnabled=true;a.scriptsSaved=true;tick(a,260);
+    View nav=tagged(a.root,"home-nav-tabs"),marker=tagged(nav,"home-nav-indicator");
+    float start=marker.getX();View glossary=tagged(nav,"route-6"),scripts=tagged(nav,"route-1");
+    a.navigateHomeTab(6);layoutOnly(a);
+    Assert.assertEquals("No target flash at tap",start,marker.getX(),1f);
+    tick(a,55);float midway=marker.getX();
+    Assert.assertTrue("Marker is travelling",midway>start+1&&midway<glossary.getLeft()-1);
+    a.navigateHomeTab(1);layoutOnly(a);
+    Assert.assertEquals("Fast retarget starts at the actual current position",midway,marker.getX(),1f);
+    tick(a,270);Assert.assertEquals(scripts.getLeft(),marker.getX(),1f);Assert.assertEquals(1f,marker.getScaleX(),.001f);
+    a.data.reduceMotion=true;a.navigateHomeTab(6);layoutOnly(a);
+    Assert.assertEquals("Reduced motion snaps directly without motion",glossary.getLeft(),marker.getX(),1f);
+    a.finish();
+  }
+  @Test @Config(qualifiers="w960dp-h600dp-land-mdpi") public void railSelectionRetargetsFromCurrentInk()throws Exception{
+    MainActivity a=launch("dark",100);a.data.reduceMotion=false;a.data.townsEnabled=true;a.scriptsSaved=true;tick(a,260);
+    View nav=tagged(a.root,"home-nav-tabs"),home=tagged(nav,"route-0"),glossary=tagged(nav,"route-6");
+    Assert.assertEquals(1f,HomeNavigationUi.adaptiveSelectionProgress(home),.001f);
+    a.navigateHomeTab(6);layoutOnly(a);
+    Assert.assertEquals(0f,HomeNavigationUi.adaptiveSelectionProgress(glossary),.001f);
+    tick(a,55);float mid=HomeNavigationUi.adaptiveSelectionProgress(glossary);
+    Assert.assertTrue(mid>0&&mid<1);
+    a.navigateHomeTab(0);layoutOnly(a);Assert.assertEquals(mid,HomeNavigationUi.adaptiveSelectionProgress(glossary),.001f);
+    tick(a,240);Assert.assertEquals(0f,HomeNavigationUi.adaptiveSelectionProgress(glossary),.001f);
+    Assert.assertEquals(1f,HomeNavigationUi.adaptiveSelectionProgress(home),.001f);a.finish();
+  }
   @Test public void phoneHeaderNavigationAndPredictiveBackStayStationary()throws Exception{routeTest();}
   @Test @Config(qualifiers="w960dp-h600dp-land-mdpi") public void tabletRailAndHeaderStayStationary()throws Exception{routeTest();}
   @Test @Config(qualifiers="w720dp-h1280dp-mdpi") public void portraitTabletGearAndHeaderStayStationary()throws Exception{routeTest();}

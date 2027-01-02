@@ -216,7 +216,7 @@ internal class NavigationScenes(private val h:MainActivity) {
             val settings=h.screen=="home"&&h.currentHomeTab==4
             backMotion=StationaryBack(pageParts(prior),pageParts(scene),settings,if(settings)maxOf(dp(100),scene.height/5).toFloat() else maxOf(dp(220),scene.width).toFloat(),h.homeSlideDirection(currentRoute(),h.homeBackTab()).toFloat())
             val indicator=live?.findViewWithTag<View>("home-nav-indicator");h.slideIndicator=indicator;val target=live?.findViewWithTag<View>("route-"+h.homeBackTab())
-            if(indicator!=null){h.slideIndicatorX=indicator.x;h.slideIndicatorTarget=target?.left?.toFloat()?:h.slideIndicatorX}
+            if(indicator!=null){HomeNavigationUi.freezeMarkerMotion(indicator);h.slideIndicatorX=indicator.x;h.slideIndicatorTarget=target?.left?.toFloat()?:h.slideIndicatorX}
             backMotion?.apply(0f)
         } else { host.addView(preview,0,FrameLayout.LayoutParams(-1,-1));h.layoutBackLayer(preview,host) }
     }
@@ -292,14 +292,13 @@ internal class NavigationScenes(private val h:MainActivity) {
         h.currentHomeTab=route;h.showHome()
         if(route==4||old==4){pageMotion(prior,1,0f,route==4,animate,oldDock);return}
         if(!animate||h.data.reduceMotion||prior==null||h.root==null||h.screen!="home"||prior===h.root)return
-        val live=liveHomeNav(h.root);pageMotion(prior,0,h.homeSlideDirection(old,route).toFloat(),false,true,oldDock)
-        val marker=live?.findViewWithTag<View>("home-nav-indicator");val from=live?.findViewWithTag<View>("route-"+old);val to=live?.findViewWithTag<View>("route-"+route)
-        if(marker!=null && from!=null && to!=null) marker.post { marker.x=from.left.toFloat();marker.animate().x(to.left.toFloat()).setDuration(220).start() }
+        pageMotion(prior,0,h.homeSlideDirection(old,route).toFloat(),false,true,oldDock)
     }
     fun clearBackLayers() {
         backMotion?.restore();backMotion=null
         h.slideNavHidden?.visibility=View.VISIBLE;h.slideNavHidden=null;h.slideContent?.let { it.animate().cancel();it.translationX=0f };h.slideContent=null
-        h.slideIndicator?.let { it.animate().cancel();it.x=h.slideIndicatorX };h.slideIndicator=null
+        val indicator=h.slideIndicator;h.slideIndicator=null
+        indicator?.let{it.animate().cancel();HomeNavigationUi.restoreMarkerMotion(h,it,liveHomeNav(h.root))}
         for(layer in arrayOf(h.rootBackPreview,h.sheetBackPreview)) if(layer!=null) { layer.removeAllViews();detach(layer) }
         h.rootBackPreview=null;h.sheetBackPreview=null
     }

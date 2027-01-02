@@ -16,23 +16,25 @@ internal object PlayerRadialMenu {
         fun hit(px:Float,py:Float)=geometry.direct(px,py)
         fun direction(px:Float,py:Float)=geometry.direction(px,py)
     }
-    private val keys=listOf("shroud","show","change","reminder","roleReminders","reminderShortcuts","supportShortcuts")
-    private val titles=listOf("Shroud / unshroud","Show token","Change role","Add reminder","Role-specific reminders","Reminder token shortcuts","Support token shortcuts")
+    private val keys=listOf("shroud","show","change","reminder","roleReminders","reminderShortcuts","supportShortcuts","ghost")
+    private val titles=listOf("Shroud / unshroud","Show token","Change role","Add reminder","Role-specific reminders","Reminder token shortcuts","Support token shortcuts","Ghost votes")
     private fun prefs(c:Context)=c.getSharedPreferences("nocturne_player_radial",Context.MODE_PRIVATE)
     fun enabled(c:Context)=prefs(c).getBoolean("enabled",true)
     private fun available(c:Context,key:String)=prefs(c).getBoolean(key,true)
     fun actions(c:Context,d:GrimoireData,p:GrimoireData.Player):List<Action> = buildList {
         if(!enabled(c))return@buildList
-        if(available(c,"shroud"))add(Action("shroud",if(p.dead)"Unshroud" else "Shroud","shroud"))
+        if(available(c,"shroud"))add(Action("shroud",if(p.dead)"Unshroud" else "Shroud",if(p.dead)"bookmark-check" else "shroud"))
+        if(p.dead&&available(c,"ghost"))add(Action("ghost",if(p.ghost)"Use Ghost Vote" else "Restore Vote",if(p.ghost)"ghost" else "x"))
         if(available(c,"show"))add(Action("show","Show","eye"))
         if(available(c,"change"))add(Action("change","Change role","refresh-cw"))
         if(available(c,"reminder"))add(Action("reminder","Reminder","plus"))
         if(available(c,"roleReminders"))d.role(p.roleId)?.reminders?.distinct()?.take(minOf(2,5-size))?.forEach{label->add(Action("reminder:$label",label,"",GrimoireData.Reminder(label,p.roleId,0xffd9c89b.toInt())))}
     }
-    fun reminderActions(c:Context,owner:Int):List<Action> = buildList {
+    fun reminderActions(c:Context,d:GrimoireData,owner:Int,reminder:GrimoireData.Reminder):List<Action> = buildList {
         if(!enabled(c)||!available(c,"reminderShortcuts"))return@buildList
         add(Action("attach","Attach","user-round"))
         if(owner>=0)add(Action("detach","Detach","circle-minus"))
+        if(available(c,"show")&&d.role(reminder.roleId)!=null)add(Action("show","Show Character","eye"))
         add(Action("delete","Delete","trash-2"))
     }
     fun supportActions(c:Context,d:GrimoireData,id:String):List<Action> = buildList {

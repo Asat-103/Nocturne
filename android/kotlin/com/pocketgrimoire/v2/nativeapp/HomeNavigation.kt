@@ -1,5 +1,8 @@
 package com.pocketgrimoire.v2.nativeapp
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.ClipData
 import android.graphics.Color
 import android.graphics.Canvas
@@ -15,12 +18,14 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.function.Consumer
+import java.util.WeakHashMap
 import com.pocketgrimoire.v2.nativeapp.MainActivity.*
 import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.PANEL
 import com.pocketgrimoire.v2.nativeapp.MainActivity.Companion.RAISED
@@ -67,6 +72,7 @@ internal class HomeNavigationDrag(private val h:MainActivity,private val root:Vi
         for(id in movable){
             val v=cells[id]?:continue
             v.setOnLongClickListener{
+                marker?.let{HomeNavigationUi.finishMarkerMotion(it)}
                 val slots=cells.mapValues{slot(it.value)}
                 val session=Session(id,routes.toMutableList(),slots,marker?.translationX?:0f,marker?.translationY?:0f);active=session
                 h.haptic();v.isPressed=false
@@ -139,6 +145,88 @@ internal class HomeNavigationDrag(private val h:MainActivity,private val root:Vi
 /** Compact native nav plate, using the exact existing width/overflow policy.
  * Rail/fold reuse the shared drag binder too. */
 internal object HomeNavigationUi {
+    // The retained marker, not the route's outgoing page, owns its motion.
+    // Retarget from its current rendered position; never post a snap to either
+    // route. No layout pass may overwrite an in-flight visual position.
+    private data class MarkerMotion(val target:Float,val animator:ValueAnimator)
+    private val markerMotion=WeakHashMap<View,MarkerMotion>()
+    fun isMovingIndicator(marker:View)=markerMotion.containsKey(marker)
+    fun finishMarkerMotion(marker:View){
+        val old=markerMotion.remove(marker)?:return
+        old.animator.cancel();marker.x=old.target;marker.scaleX=1f
+    }
+    fun freezeMarkerMotion(marker:View){
+        markerMotion.remove(marker)?.animator?.cancel();marker.scaleX=1f
+    }
+    fun restoreMarkerMotion(h:MainActivity,marker:View,nav:View?){
+        val cell=nav?.findViewWithTag<View>("route-"+selectedRoute(h))?:return
+        if(cell.width>0)moveMarker(h,marker,cell.left.toFloat())
+    }
+    /** Rail/fold cells sit in separate physical surfaces. Their selection ink
+     * crossfades from current opacity, never drawing a travelling pill across
+     * a separating hinge or outside a scrollable rail. Keep the game outline
+     * independent of selection so it is always visible. */
+    private class SelectionSurface(
+        private val fill:Drawable,private val outline:Drawable,selected:Boolean
+    ):Drawable(){
+        private var motion:ValueAnimator?=null
+        var fraction=if(selected)1f else 0f;private set
+        private var target=fraction
+        private var opacity=255
+        fun select(selected:Boolean,reduced:Boolean){
+            val next=if(selected)1f else 0f
+            if(target==next&&!reduced)return
+            val prior=motion;motion=null;prior?.cancel();target=next
+            if(reduced||abs(fraction-next)<.001f){fraction=next;invalidateSelf();return}
+            val animator=ValueAnimator.ofFloat(fraction,next);motion=animator
+            animator.duration=170;animator.interpolator=PathInterpolator(.22f,.08f,.18f,1f)
+            animator.addUpdateListener{a->if(motion===a){fraction=a.animatedValue as Float;invalidateSelf()}}
+            animator.addListener(object:AnimatorListenerAdapter(){
+                override fun onAnimationEnd(animation:Animator){if(motion===animation){motion=null;fraction=next;invalidateSelf()}}
+            });animator.start()
+        }
+        override fun onBoundsChange(b:android.graphics.Rect){fill.bounds=b;outline.bounds=b}
+        override fun draw(c:Canvas){
+            if(fraction>.001f){fill.alpha=Math.round(opacity*fraction);fill.draw(c)}
+            outline.draw(c)
+        }
+        override fun setAlpha(alpha:Int){opacity=alpha;outline.alpha=alpha;invalidateSelf()}
+        override fun setColorFilter(filter:ColorFilter?){fill.colorFilter=filter;outline.colorFilter=filter;invalidateSelf()}
+        @Suppress("DEPRECATION") override fun getOpacity()=PixelFormat.TRANSLUCENT
+    }
+    private fun selectionSurface(h:MainActivity,selected:Boolean,active:Boolean,rail:Boolean):SelectionSurface{
+        val outer=if(rail)13f else 15f;val inset=if(rail)4f else 5f
+        return SelectionSurface(h.innerBg(RAISED,0,outer,inset),h.innerBg(Color.TRANSPARENT,if(active)GOLD else 0,outer,inset),selected)
+    }
+    @JvmStatic fun adaptiveSelectionProgress(cell:View)=(cell.background as? SelectionSurface)?.fraction?:-1f
+
+    private fun moveMarker(h:MainActivity,marker:View,target:Float){
+        if(h.isSlidingHomeIndicator(marker))return
+        val existing=markerMotion[marker]
+        if(existing?.target==target&&!h.data.reduceMotion&&ValueAnimator.areAnimatorsEnabled())return
+        markerMotion.remove(marker)?.animator?.cancel()
+        val from=marker.x;val startingFlex=marker.scaleX-1f
+        if(h.data.reduceMotion||!ValueAnimator.areAnimatorsEnabled()||marker.width<=0||abs(target-from)<.5f){
+            marker.x=target;marker.scaleX=1f;return
+        }
+        val animator=ValueAnimator.ofFloat(0f,1f)
+        markerMotion[marker]=MarkerMotion(target,animator)
+        animator.duration=220;animator.interpolator=PathInterpolator(.22f,.08f,.18f,1f)
+        animator.addUpdateListener{a->
+            if(markerMotion[marker]?.animator!==a)return@addUpdateListener
+            val t=a.animatedValue as Float
+            marker.x=from+(target-from)*t
+            // Slight spatial flex while travelling, settled at exact bounds.
+            marker.scaleX=1f+startingFlex*(1f-t)+.035f*kotlin.math.sin(Math.PI*t).toFloat()*(1f-(startingFlex/.035f).coerceIn(0f,1f))
+        }
+        animator.addListener(object:AnimatorListenerAdapter(){
+            override fun onAnimationEnd(animation:Animator){
+                if(markerMotion[marker]?.animator===animation){
+                    markerMotion.remove(marker);marker.x=target;marker.scaleX=1f
+                }
+            }
+        });animator.start()
+    }
     fun selectedRoute(h:MainActivity)=when(h.currentHomeTab){4->h.settingsReturnTab;3->h.gamesReturnTab;else->h.currentHomeTab}
     fun refreshSelection(h:MainActivity,nav:View,routes:List<Int>,inGame:Boolean,w:AdaptiveWindow){
         val selectedRoute=selectedRoute(h)
@@ -150,17 +238,18 @@ internal object HomeNavigationUi {
             val glyph=if(w.rail()&&railCellHeightPx(w,routes.size)==Math.round(52*w.density))20 else if(w.separatingHinge()!=null&&!w.rail())23 else 24
             (cell.getChildAt(0) as? ImageView)?.setImageDrawable(IconGlyph.drawable(h,h.homeTabIcon(n),ink,glyph))
             (cell.getChildAt(1) as? TextView)?.setTextColor(ink)
-            if(w.rail()||w.separatingHinge()!=null) cell.background=h.innerBg(if(selected)RAISED else Color.TRANSPARENT,if(active)GOLD else 0,if(w.rail())13f else 15f,if(w.rail())4f else 5f)
+            if(w.rail()||w.separatingHinge()!=null) {
+                val surface=cell.background as? SelectionSurface
+                if(surface!=null)surface.select(selected,h.data.reduceMotion||!ValueAnimator.areAnimatorsEnabled())
+                else cell.background=selectionSurface(h,selected,active,w.rail())
+            }
         }
-        // A retained bar may keep exactly the same measured bounds, so its
-        // layout-change listener is not guaranteed to fire on a route change.
-        // Explicitly reposition the live phone indicator; never leave the old
-        // Home highlight beneath a newly selected Town/Glossary cell.
         val marker=nav.findViewWithTag<View>("home-nav-indicator")
         val selected=nav.findViewWithTag<View>("route-$selectedRoute")?:nav.findViewWithTag<View>("route-0")
-        if(marker!=null&&selected!=null){
-            fun position(){if(selected.width>0){val lp=marker.layoutParams as FrameLayout.LayoutParams;if(lp.width!=selected.width){lp.width=selected.width;marker.layoutParams=lp};marker.x=selected.left.toFloat()}}
-            position();nav.post{if(!h.isSlidingHomeIndicator(marker))position()}
+        if(marker!=null&&selected!=null&&selected.width>0){
+            val lp=marker.layoutParams as FrameLayout.LayoutParams
+            if(lp.width!=selected.width){lp.width=selected.width;marker.layoutParams=lp}
+            moveMarker(h,marker,selected.left.toFloat())
         }
         nav.requestLayout()
     }
@@ -248,7 +337,7 @@ internal object HomeNavigationUi {
         for(n in routes){
             val name=h.homeTabLabel(n);val selected=n==selectedRoute(h);val active=n==8&&inGame
             val cell=h.vertical().apply{gravity=Gravity.CENTER;tag="route-$n";contentDescription=if(active)"Grimoire, in game" else name;isSelected=selected;isFocusable=true}
-            val color=if(selected)GOLD else MUTED;cell.background=h.innerBg(if(selected)RAISED else Color.TRANSPARENT,if(active)GOLD else 0,13f,4f)
+            val color=if(selected)GOLD else MUTED;cell.background=selectionSurface(h,selected,active,true)
             val icon=ImageView(h);val glyph=if(short)20 else 24;icon.setImageDrawable(IconGlyph.drawable(h,h.homeTabIcon(n),color,glyph))
             val size=Math.round(glyph*d);cell.addView(icon,LinearLayout.LayoutParams(size,size))
             val label=h.text(name,10.5f,color,false);label.setSingleLine(true);label.ellipsize=null;label.gravity=Gravity.CENTER;label.includeFontPadding=false
@@ -285,7 +374,7 @@ internal object HomeNavigationUi {
             for(i in begin until end){
                 val n=routes[i];val selected=n==selectedRoute(h);val active=n==8&&inGame
                 val cell=h.vertical().apply{gravity=Gravity.CENTER;tag="route-$n";isSelected=selected;isFocusable=true;contentDescription=if(active)"Grimoire, in game" else h.homeTabLabel(n)}
-                cell.background=h.innerBg(if(selected)RAISED else Color.TRANSPARENT,if(active)GOLD else 0,15f,5f)
+                cell.background=selectionSurface(h,selected,active,false)
                 val art=ImageView(h);art.setImageDrawable(IconGlyph.drawable(h,h.homeTabIcon(n),if(selected)GOLD else MUTED,23));cell.addView(art,h.lp(23,23))
                 val label=h.text(h.homeTabLabel(n),12f,if(selected)GOLD else MUTED,false)
                 label.gravity=Gravity.CENTER;label.setSingleLine(true);label.includeFontPadding=false
@@ -345,7 +434,7 @@ internal object HomeNavigationUi {
         val update=Runnable{
             val n=routes.indexOf(selectedRoute(h)).coerceAtLeast(0);val v=tabs.getChildAt(n)?:return@Runnable
             if(v.width<=0)return@Runnable
-            if(!h.isSlidingHomeIndicator(indicator)){
+            if(!h.isSlidingHomeIndicator(indicator)&&!isMovingIndicator(indicator)){
                 val mark=indicator.layoutParams as FrameLayout.LayoutParams
                 val mw=v.width;val mh=maxOf(1,tabs.height-dp(8))
                 if(mark.width!=mw||mark.height!=mh){mark.width=mw;mark.height=mh;indicator.layoutParams=mark}

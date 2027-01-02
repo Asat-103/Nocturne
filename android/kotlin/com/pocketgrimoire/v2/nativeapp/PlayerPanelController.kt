@@ -422,7 +422,7 @@ internal class PlayerPanelController(private val h:MainActivity){
             statusButton(status,dead);statusButton(status,ghost);statusButton(status,alignment)
             add(list,status,-1,48,5);groups["status"]=listOf(status)
             val refreshStatus=Runnable{
-                dead.setGlyph("shroud",if(p.dead)"Shrouded" else "Shroud",TEXT)
+                dead.setGlyph(if(p.dead)"bookmark-check" else "shroud",if(p.dead)"Shrouded" else "Shroud",if(p.dead)GOLD else TEXT)
                 dead.contentDescription=if(p.dead)"Unshroud player" else "Shroud player";dead.isSelected=p.dead
                 dead.background=bg(RAISED,if(p.dead)GOLD else LINE,9f)
                 ghost.setGlyph(if(p.dead&&!p.ghost)"x" else "ghost",if(!p.dead||p.ghost)"Ghost Vote" else "Vote Used",TEXT)
@@ -437,7 +437,7 @@ internal class PlayerPanelController(private val h:MainActivity){
                 toggleShroud(index,p,updateStatus)
                 panelTokenPreview(index)?.animateShroud(p.dead)
             }
-            ghost.setOnClickListener{if(p.dead){data.checkpoint();p.ghost=!p.ghost;updateStatus.run()}}
+            ghost.setOnClickListener{toggleGhostVote(index,p,updateStatus)}
             alignment.setOnClickListener{data.checkpoint();p.alignment=if(p.alignment=="evil")"good" else "evil";updateStatus.run()}
             val show=action("visibility","Show character",true,Runnable{present(p)});add(list,show,-1,52,5);groups["show"]=listOf(show)
             val reminderBar=row();reminderBar.gravity=Gravity.CENTER_VERTICAL
@@ -577,6 +577,11 @@ internal class PlayerPanelController(private val h:MainActivity){
         data.checkpoint();p.dead=!p.dead;p.ghost=p.dead
         if(refresh!=null)refresh.run()else{data.save();board?.reload();haptic()}
         board?.animateShroudForPlayer(index,p.dead)
+    }
+    fun toggleGhostVote(index:Int,p:GrimoireData.Player,refresh:Runnable?=null)=with(h){
+        if(data.players.getOrNull(index)!==p||!p.dead)return@with
+        data.checkpoint();p.ghost=!p.ghost
+        if(refresh!=null)refresh.run()else{data.save();board?.reload();haptic()}
     }
     fun changeRole(p:GrimoireData.Player,role:GrimoireData.Role,refresh:Runnable?=null)=with(h){
         if(data.players.none{it===p})return@with

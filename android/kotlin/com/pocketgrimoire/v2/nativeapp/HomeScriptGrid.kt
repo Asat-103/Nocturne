@@ -11,6 +11,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.ScrollView
 import java.util.function.Consumer
 import java.util.function.IntConsumer
 
@@ -30,6 +31,13 @@ internal class HomeScriptGrid(
     private var before:ArrayList<String>?=null
     private var dragged:String?=null
     private var accepted=false
+    // Home uses a local gesture so its originating View remains the touch target
+    // when editing starts. Other editors retain their native drag-and-drop flow.
+    private data class HomeDrag(val key:String,val original:ArrayList<String>,val anchorX:Float,val anchorY:Float,
+        var rawX:Float,var rawY:Float,var moved:Boolean=false)
+    private var homeDrag:HomeDrag?=null
+    private val location=IntArray(2)
+    private val autoScroll=Runnable{advanceHomeScroll()}
     private val resizePaint=Paint(Paint.ANTI_ALIAS_FLAG)
     private var resizingOutline:RectF?=null
     init{clipChildren=false}
@@ -56,6 +64,9 @@ internal class HomeScriptGrid(
                 };return true
             }
         })
+        bindMoveAccessibility(key,tile)
+    }
+    fun bindMoveAccessibility(key:String,tile:View){
         tile.accessibilityDelegate=object:View.AccessibilityDelegate(){
             override fun onInitializeAccessibilityNodeInfo(v:View,i:AccessibilityNodeInfo){
                 super.onInitializeAccessibilityNodeInfo(v,i)
@@ -71,6 +82,103 @@ internal class HomeScriptGrid(
             }
         }
     }
+    /** Remove only the Manage tile during hold-to-edit. Never detach the
+     * held script View: Android continues delivering the same pointer. */
+    fun removeManageTile(){
+        val manage=tiles.remove("@manage")?:return
+        order.remove("@manage");sizes.remove("@manage");removeView(manage);packing=pack();requestLayout()
+    }
+
+    fun bindHomeDrag(key:String,tile:View,enterEdit:()->Unit){
+        var touching=false;var rawX=0f;var rawY=0f
+        tile.setOnLongClickListener{
+            if(homeDrag!=null)return@setOnLongClickListener false
+            enterEdit()
+            if(touching&&tile.isAttachedToWindow&&tile.width>0){
+                tile.isPressed=false;tile.stateListAnimator=null;tile.animate().cancel()
+                tile.scaleX=1f;tile.scaleY=1f
+                tile.getLocationOnScreen(location)
+                val anchorX=(rawX-location[0]).coerceIn(0f,tile.width.toFloat())
+                val anchorY=(rawY-location[1]).coerceIn(0f,tile.height.toFloat())
+                homeDrag=HomeDrag(key,ArrayList(order),anchorX,anchorY,rawX,rawY)
+                tile.translationZ=activity.dp(12f).toFloat()
+                tile.parent?.requestDisallowInterceptTouchEvent(true)
+                positionHomeDrag();haptic()
+            }
+            true
+        }
+        tile.setOnTouchListener{v,e->
+            when(e.actionMasked){
+                MotionEvent.ACTION_DOWN->{touching=true;rawX=e.rawX;rawY=e.rawY;false}
+                MotionEvent.ACTION_MOVE->{
+                    rawX=e.rawX;rawY=e.rawY
+                    val drag=homeDrag
+                    if(drag?.key!=key)false else{
+                        drag.rawX=rawX;drag.rawY=rawY;drag.moved=true
+                        moveHomeDrag();removeCallbacks(autoScroll);postOnAnimation(autoScroll);true
+                    }
+                }
+                MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL,MotionEvent.ACTION_POINTER_DOWN->{
+                    touching=false
+                    val drag=homeDrag
+                    if(drag?.key!=key)false else{
+                        if(e.actionMasked==MotionEvent.ACTION_UP){drag.rawX=e.rawX;drag.rawY=e.rawY;if(drag.moved)moveHomeDrag()}
+                        finishHomeDrag(e.actionMasked==MotionEvent.ACTION_UP&&insideHomeGrid(drag));v.isPressed=false;true
+                    }
+                }
+                else->homeDrag?.key==key
+            }
+        }
+    }
+    private fun homeScroll():ScrollView?{
+        var ancestor=parent
+        while(ancestor is View){if(ancestor is ScrollView)return ancestor;ancestor=(ancestor as View).parent}
+        return null
+    }
+    private fun insideHomeGrid(drag:HomeDrag):Boolean{
+        getLocationOnScreen(location)
+        val x=drag.rawX-location[0];val y=drag.rawY-location[1]
+        if(x<0||x>=width||y<0||y>=height)return false
+        homeScroll()?.let{sc->sc.getLocationOnScreen(location);if(drag.rawY<location[1]||drag.rawY>=location[1]+sc.height)return false}
+        return true
+    }
+    private fun positionHomeDrag(){
+        val drag=homeDrag?:return;val tile=tiles[drag.key]?:return
+        getLocationOnScreen(location)
+        tile.translationX=drag.rawX-location[0]-drag.anchorX-tile.left
+        tile.translationY=drag.rawY-location[1]-drag.anchorY-tile.top
+    }
+    private fun moveHomeDrag(){
+        val drag=homeDrag?:return;val tile=tiles[drag.key]?:return
+        getLocationOnScreen(location)
+        val from=order.indexOf(drag.key)
+        val to=hit(drag.rawX-location[0]-drag.anchorX+tile.width*.5f,drag.rawY-location[1]-drag.anchorY+tile.height*.5f)
+        if(from>=0&&to>=0&&from!=to){reflow(from,to);haptic()}
+        positionHomeDrag()
+    }
+    private fun advanceHomeScroll(){
+        val drag=homeDrag?:return
+        if(!drag.moved)return
+        val sc=homeScroll()?:return;sc.getLocationOnScreen(location)
+        val edge=activity.dp(46f).toFloat();val y=drag.rawY-location[1]
+        val direction=when{y<edge->-1;y>sc.height-edge->1;else->0}
+        if(direction==0||!sc.canScrollVertically(direction))return
+        sc.scrollBy(0,direction*maxOf(1,activity.dp(7f)));moveHomeDrag();postOnAnimation(autoScroll)
+    }
+    private fun finishHomeDrag(drop:Boolean){
+        val drag=homeDrag?:return;val tile=tiles[drag.key]?:return
+        val oldX=tile.x;val oldY=tile.y;homeDrag=null;removeCallbacks(autoScroll)
+        if(!drop){order.clear();order.addAll(drag.original);packing=pack()
+            for(v in tiles.values){v.animate().cancel();v.translationX=0f;v.translationY=0f}
+            onLayout(false,left,top,right,bottom);requestLayout()
+        }else if(order!=drag.original)commit()
+        tile.translationZ=0f;activity.pressFeedback(tile)
+        tile.translationX=if(activity.data.reduceMotion)0f else oldX-tile.left
+        tile.translationY=if(activity.data.reduceMotion)0f else oldY-tile.top
+        if(!activity.data.reduceMotion)tile.animate().translationX(0f).translationY(0f).setDuration(180).start()
+        parent?.requestDisallowInterceptTouchEvent(false)
+    }
+    override fun onDetachedFromWindow(){finishHomeDrag(false);removeCallbacks(autoScroll);super.onDetachedFromWindow()}
     fun setSpan(key:String,size:Int){
         if(!tiles.containsKey(key)||key=="@manage"||size !in 1..6||sizes[key]==size)return
         val old=positions();sizes[key]=size;packing=pack()
@@ -166,12 +274,13 @@ internal class HomeScriptGrid(
     override fun onLayout(changed:Boolean,l:Int,t:Int,r:Int,b:Int){
         val layout=packing?:pack().also{packing=it}
         for(k in order){val c=layout.cells.getValue(k);val x=leftOf(c);val y=topOf(c);tiles.getValue(k).layout(x,y,x+widthOf(c),y+heightOf(c))}
+        positionHomeDrag()
     }
     fun reflow(from:Int,to:Int){
         if(from==to||from<0||to<0||from>=moveLimit()||to>=moveLimit())return
         val old=positions();val key=order.removeAt(from);order.add(to,key);packing=pack()
         onLayout(false,left,top,right,bottom);requestLayout()
-        for(k in order){val v=tiles.getValue(k);val p=old.getValue(k)
+        for(k in order){if(k==homeDrag?.key)continue;val v=tiles.getValue(k);val p=old.getValue(k)
             v.translationX=if(activity.data.reduceMotion)0f else p[0]-v.left;v.translationY=if(activity.data.reduceMotion)0f else p[1]-v.top
             if(!activity.data.reduceMotion)v.animate().translationX(0f).translationY(0f).setDuration(180).start()
         }

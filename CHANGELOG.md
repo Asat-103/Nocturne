@@ -4,6 +4,13 @@ Changes are grouped by installable release, newest first. V9 is the current nati
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Beta 3: Tactile controls
+
+- Editable delay fields and sliders replace numeric menus. Radial hold now defaults to 100 ms independently of Android's system delay.
+- Character-linked reminder shortcuts reveal the source character. Shrouded players gain a ghost-vote shortcut and clearer state cues.
+- Navigation indicators retarget smoothly from their current position, with restrained reactive touch feedback.
+- Hold and drag a Home script tile in one continuous gesture to begin editing and reposition it.
+
 ## 9.0.0 Beta 2: Gesture and setup polish
 
 - Independent hold delays for the Add and radial menus in Settings. Radial shortcuts default to 100 ms, while Add retains its 250 ms default.

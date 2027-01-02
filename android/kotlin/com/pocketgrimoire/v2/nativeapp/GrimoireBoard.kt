@@ -933,7 +933,7 @@ class GrimoireBoard(c:Context,private val data:GrimoireData,private val host:Hos
         c.setOnTouchListener(ReminderDrag(c))
     }
     private inner class ReminderDrag(private val c:Chip):RadialDrag() {
-        override fun actions()=PlayerRadialMenu.reminderActions(context,c.owner)
+        override fun actions()=PlayerRadialMenu.reminderActions(context,data,c.owner,c.reminder)
         override fun tokenRadius(v:View)=max(1,c.boardVisualSize)*.5f
         override fun commit(action:String){
             val list=if(c.owner<0)data.orphan else data.players.getOrNull(c.owner)?.reminders?:return

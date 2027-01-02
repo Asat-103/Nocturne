@@ -1221,6 +1221,7 @@ override fun radialAction(seat:Int,action:String){
     val p=data.players.getOrNull(seat)?:return
     when(action){
         "shroud"->playerPanel.toggleShroud(seat,p)
+        "ghost"->playerPanel.toggleGhostVote(seat,p)
         "show"->playerPanel.present(p)
         "change"->playerPanel.picker("Change character",townUi?.linkedRoleOptions(p)?:data.scriptRoles(),Consumer{role->
             if(data.players.getOrNull(seat)===p){playerPanel.changeRole(p,role);dismissUserSheet()}
@@ -1240,6 +1241,7 @@ override fun radialReminderAction(owner:Int,index:Int,action:String){
     if(owner< -1||owner>=data.players.size)return
     val list=reminderList(owner);val reminder=list.getOrNull(index)?:return
     when(action){
+        "show"->data.role(reminder.roleId)?.let{TokenStudio.presentRole(this,data,it)}
         "attach"->if(data.players.indices.any{it!=owner})moveReminderPicker(owner,index)
         "detach"->if(owner>=0){
             val live=board
