@@ -15,7 +15,7 @@ internal class NavigationScenes(private val h:MainActivity) {
     private fun dp(n:Int)=h.dp(n.toFloat())
     private var settingsPlate:FrameLayout?=null
     private var navigation:View?=null
-    private val tabBar=PersistentTabBar(h)
+    private val tabBar by lazy(LazyThreadSafetyMode.NONE) { PersistentTabBar(h) }
     private var homeNavParams:FrameLayout.LayoutParams?=null
     private var settingsOrigin:FrameLayout?=null
     private var navKey=""
