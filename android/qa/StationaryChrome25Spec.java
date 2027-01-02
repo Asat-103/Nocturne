@@ -50,7 +50,7 @@ public class StationaryChrome25Spec extends Visual {
     var motion=animator(scenes(a),"moving");if(motion!=null)motion.end();
   }
   Object tabBar(MainActivity a)throws Exception{
-    Object s=scenes(a);var f=s.getClass().getDeclaredField("tabBar");f.setAccessible(true);return f.get(s);
+    Object s=scenes(a);var f=s.getClass().getDeclaredField("tabBar$delegate");f.setAccessible(true);return ((kotlin.Lazy<?>)f.get(s)).getValue();
   }
   void boardMorphTest()throws Exception{
     MainActivity a=launch("dark",100);a.data.reduceMotion=false;tick(a,260);View host=tagged(a.root,"persistent-tab-bar");View homeNav=tagged(a.root,"home-nav-tabs");
