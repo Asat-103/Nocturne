@@ -62,7 +62,7 @@ public class SharePanelVisual {
         View group=byTag(strip,"share-json-group"),divider=byTag(group,"share-json-divider");
         Assert.assertSame(group,copy.getParent());Assert.assertSame(group,json.getParent());
         Assert.assertSame(group,divider.getParent());Assert.assertTrue(divider.getWidth()>0&&divider.getHeight()>0);
-        for(View action:new View[]{copy,json})Assert.assertTrue(((TextView)action).getCompoundDrawables()[1].getIntrinsicWidth()<=a.dp(15f));
+        for(View action:new View[]{copy,json})Assert.assertTrue(((TextView)action).getCompoundDrawables()[1].getBounds().width()<=a.dp(15f));
     }
     private void bringIntoView(MainActivity a,View v){Rect local=new Rect();v.getDrawingRect(local);v.requestRectangleOnScreen(local,true);idle(120);surface(a);Rect exposed=new Rect();Assert.assertTrue("Reachable: "+v.getContentDescription(),v.getGlobalVisibleRect(exposed));}
     private void clickDesc(MainActivity a,String desc){View v=byDesc(surface(a),desc);Assert.assertNotNull(desc,v);bringIntoView(a,v);v.performClick();idle(280);}

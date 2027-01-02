@@ -41,13 +41,13 @@ public class TownsAdaptiveAlpha15Spec {
  private void landing(MainActivity a,View root,String name)throws Exception{
   for(String s:new String[]{"Start town","Start using hotspot"}){View control=desc(root,s);Assert.assertNotNull(s,control);Assert.assertTrue(s,control.getHeight()>=a.touchSize());}
   View engraving=root.findViewWithTag("town-engraving");Assert.assertNotNull(engraving);Assert.assertTrue("Engraving uses a meaningful visual area",engraving.getHeight()>=a.dp(125));
-  ViewGroup outer=(ViewGroup)root.findViewWithTag("towns-features");Assert.assertNotNull(outer);ViewGroup features=(ViewGroup)outer.findViewWithTag("town-feature-grid");Assert.assertNotNull(features);Assert.assertEquals("Two compact rows",2,features.getChildCount());Assert.assertTrue("Centred feature grid",Math.abs(features.getLeft()+features.getRight()-outer.getWidth())<=a.dp(2));
+  ViewGroup outer=(ViewGroup)root.findViewWithTag("towns-features");Assert.assertNotNull(outer);ViewGroup features=(ViewGroup)outer.findViewWithTag("town-feature-grid");Assert.assertNotNull(features);Assert.assertEquals("Two compact rows and a divider",3,features.getChildCount());Assert.assertTrue("Centred feature grid",Math.abs(features.getLeft()+features.getRight()-outer.getWidth())<=a.dp(2));
   for(int row=0;row<2;row++){
-   ViewGroup group=(ViewGroup)features.getChildAt(row);Assert.assertEquals("Two feature columns",2,group.getChildCount());
-   View left=group.getChildAt(0),right=group.getChildAt(1);
-   Assert.assertTrue("Feature gutter",right.getLeft()-left.getRight()>=a.dp(4));Assert.assertTrue("Equal column widths",Math.abs(left.getWidth()-right.getWidth())<=1);
+   ViewGroup group=(ViewGroup)features.getChildAt(row*2);Assert.assertEquals("Two feature columns and a divider",3,group.getChildCount());
+   View left=group.getChildAt(0),right=group.getChildAt(2);
+   Assert.assertTrue("Feature gutter",right.getLeft()-left.getRight()>=Math.max(1,a.dp(1)));Assert.assertTrue("Equal column widths",Math.abs(left.getWidth()-right.getWidth())<=1);
    for(int col=0;col<2;col++){
-    ViewGroup cell=(ViewGroup)group.getChildAt(col);View icon=cell.getChildAt(0);TextView label=(TextView)cell.getChildAt(1);
+    ViewGroup cell=(ViewGroup)group.getChildAt(col*2);View icon=cell.getChildAt(0);TextView label=(TextView)cell.getChildAt(1);
     Assert.assertTrue(icon instanceof ImageView);Assert.assertTrue("Centred icon and text",Math.abs(icon.getLeft()+icon.getRight()-cell.getWidth())<=a.dp(2)&&Math.abs(label.getLeft()+label.getRight()-cell.getWidth())<=a.dp(2));Assert.assertTrue("Icon sits directly above its label",label.getTop()>=icon.getBottom()&&label.getTop()-icon.getBottom()<=a.dp(3));Assert.assertEquals(Gravity.CENTER,label.getGravity());Assert.assertTrue("Text has remaining room",label.getWidth()>a.dp(24));Assert.assertEquals("Full visible text",label.getText().length(),label.getLayout().getLineEnd(label.getLineCount()-1));
    }
   }

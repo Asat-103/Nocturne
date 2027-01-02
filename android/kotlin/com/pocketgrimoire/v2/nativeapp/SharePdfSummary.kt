@@ -85,6 +85,7 @@ internal class SharePdfSummary(private val host: MainActivity, showOptions: Runn
         labels.forEachIndexed { i, label ->
             values[i].text = label
             IconGlyph.apply(values[i], glyphs[i], MainActivity.TEXT, 15, true)
+            values[i].contentDescription = label
         }
         arrow.setImageDrawable(IconGlyph.drawable(host, if (expanded) "chevron-up" else "chevron-down", MainActivity.GOLD, 18))
         val refs = listOfNotNull("Player + Storyteller", "First Night".takeIf { selection.firstNight }, "Other Nights".takeIf { selection.otherNights })
@@ -104,7 +105,7 @@ internal object ShareActions {
             gravity = Gravity.CENTER
             setPadding(host.dp(3f), host.dp(4f), host.dp(3f), host.dp(4f))
             background = host.actionSurface(Color.TRANSPARENT, 0, 0f, MainActivity.TEXT)
-            setCompoundDrawablesWithIntrinsicBounds(null, IconGlyph.drawable(host, glyph, MainActivity.TEXT, 14), null, null)
+            setCompoundDrawables(null, IconGlyph.drawable(host, glyph, MainActivity.TEXT, 14), null, null)
             compoundDrawablePadding = host.dp(2f)
             host.fitLine(this, 8.5f, 11.5f)
         }
