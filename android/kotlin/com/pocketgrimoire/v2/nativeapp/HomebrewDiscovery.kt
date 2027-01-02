@@ -83,6 +83,7 @@ internal class HomebrewDiscovery(
     lateinit var search:EditText
     lateinit var adapter:PageAdapter
     private var artworkEpoch=0
+    private var offlinePanel:OfflineCatalogueState?=null
     private val positionObserver=ViewTreeObserver.OnPreDrawListener{capturePosition();true}
 
     init {
@@ -212,12 +213,17 @@ internal class HomebrewDiscovery(
         request?.cancel(true)
         val ticket=++generation
         if(ScriptTools.definitelyOffline(a)){
-            loading=false;refresh.isEnabled=true;count.text="Offline · Connect to the internet"
+            loading=false;refresh.isEnabled=true
             if(session.directory==null){
                 pageRows=emptyList();setPageEnabled(false,false,false);adapter.notifyDataSetChanged()
-            }else art.retry(false)
+                if(offlinePanel==null)offlinePanel=OfflineCatalogueState(a,host,Runnable{load(true)},Runnable{
+                    ui.state.homebrewTab=2;ui.renderMode()
+                },"Open Saved Characters")
+                offlinePanel?.show()
+            }else{offlinePanel?.hide();count.text="Offline · Cached for this session";art.retry(false)}
             return
         }
+        offlinePanel?.hide()
         if(explicit)art.retry(true)
         loading=true;count.text="Homebrew Wiki · Loading…";refresh.isEnabled=false
         request=indexIO.submit{
@@ -282,7 +288,7 @@ internal class HomebrewDiscovery(
         pageRows=HomebrewIndex.page(filtered,session.page)
         artworkEpoch++
         art.page(pageRows,!ScriptTools.definitelyOffline(a))
-        count.text=String.format(Locale.getDefault(),"Homebrew Wiki · %,d of %,d",filtered.size,directory.cards.size)
+        count.text=if(ScriptTools.definitelyOffline(a))"Offline · Cached for this session" else String.format(Locale.getDefault(),"Homebrew Wiki · %,d of %,d",filtered.size,directory.cards.size)
         setPageEnabled((session.page > 1),(session.page < total),(total > 1))
         pageButton.text=if(compact)"${session.page} / $total" else "Page ${session.page} / $total"
         if(compact){

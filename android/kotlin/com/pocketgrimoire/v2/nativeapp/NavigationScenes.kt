@@ -15,6 +15,9 @@ internal class NavigationScenes(private val h:MainActivity) {
     private fun dp(n:Int)=h.dp(n.toFloat())
     private var settingsPlate:FrameLayout?=null
     private var navigation:View?=null
+    private val tabBar=PersistentTabBar(h)
+    private var homeNavParams:FrameLayout.LayoutParams?=null
+    private var settingsOrigin:FrameLayout?=null
     private var navKey=""
     private var sharedAction:TextView?=null
     private var actionKey=""
@@ -25,18 +28,24 @@ internal class NavigationScenes(private val h:MainActivity) {
     private fun chromeKey()=h.homeLayerStyle()+"|"+h.data.cornerStyle+"|"+h.resources.configuration.screenWidthDp+"|"+h.resources.configuration.screenHeightDp
     fun mountHomeNavigation(){
         val root=h.root?:return
-        if(buildingPreview)return // previews never own or duplicate the live chrome
+        if(buildingPreview||h.currentHomeTab==4)return // Settings is a complete cover; previews never own live chrome
         val w=AdaptiveWindow.of(h);val routes=h.visibleHomeRoutes();val active=h.data.hasActiveSession()
         val key=chromeKey()+"|"+w.widthPx+"|"+w.heightPx+"|"+routes+"|"+active
         val retained=navigation
         if(retained!=null&&navKey==key){
-            if(retained.parent!==root){val lp=retained.layoutParams as FrameLayout.LayoutParams;detach(retained);root.addView(retained,FrameLayout.LayoutParams(lp))}
+            val lp=homeNavParams ?: return
+            tabBar.mount(retained,root,lp)
             retained.visibility=View.VISIBLE;retained.alpha=1f;retained.translationX=0f;retained.translationY=0f
-            HomeNavigationUi.refreshSelection(h,retained,routes,active,w);retained.bringToFront();return
+            HomeNavigationUi.refreshSelection(h,retained,routes,active,w);return
         }
         liveHomeNav(root)?.let(::detach)
         when{w.rail()->HomeNavigationUi.mountRail(h,routes,active);w.separatingHinge()!=null->HomeNavigationUi.mountFold(h,routes,active,w);else->HomeNavigationUi.mountPhone(h,routes,active,w)}
         navigation=liveHomeNav(root);navKey=key
+        navigation?.let{homeNavParams=FrameLayout.LayoutParams(it.layoutParams as FrameLayout.LayoutParams);tabBar.mount(it,root,homeNavParams!!)}
+    }
+    fun mountGrimNavigation(dock:LinearLayout){
+        val parent=dock.parent as? FrameLayout ?: return
+        tabBar.mount(dock,parent,FrameLayout.LayoutParams(dock.layoutParams as FrameLayout.LayoutParams))
     }
     // Pages reserve their own control space. Only one actual gear is mounted
     // to the stationary root, so a page's collapse or transition cannot move it.
@@ -61,7 +70,7 @@ internal class NavigationScenes(private val h:MainActivity) {
         val top=AdaptiveHeaderChrome.actionTop(h,w)
         root.addView(button,FrameLayout.LayoutParams(size,size,Gravity.TOP or Gravity.RIGHT).apply{rightMargin=dp(14);topMargin=top})
         sharedAction=button;actionKey=key
-        liveHomeNav(root)?.bringToFront()
+        tabBar.frame.takeIf{it.parent===root}?.bringToFront()
     }
     private data class Pose(val v:View,val x:Float=v.translationX,val y:Float=v.translationY,val a:Float=v.alpha,val clip:android.graphics.Rect?=v.clipBounds){
         fun moveY(delta:Float){v.translationY=y+delta;if(delta<0&&v.width>0&&v.height>0){val top=(-delta).toInt().coerceIn(0,v.height);val rect=android.graphics.Rect(0,top,v.width,v.height);clip?.let{if(!rect.intersect(it))rect.setEmpty()};v.clipBounds=rect}else v.clipBounds=clip}
@@ -154,7 +163,17 @@ internal class NavigationScenes(private val h:MainActivity) {
             h.setContentView(host)
             ImeMotion.install(host,h) { arrayOf(liveHomeNav(h.root),if(!h.landscape() && !h.adaptiveGrim()) h.dockTabs else null,if(!h.landscape() && !h.adaptiveGrim() && h.activePage?.let{it.edgePullKey==null}==true) h.dockSurface else null,if(!h.adaptiveGrim() && h.edgeFor("Notes")==FourEdgePacking.BOTTOM) h.notesDrawer else null) }
         }
-        val host=h.navigationHost ?: return;if(previous=="home")navigation?.let(::detach);host.removeAllViews();host.setBackgroundColor(BG)
+        val host=h.navigationHost ?: return
+        val enteringSettings=which=="home"&&h.currentHomeTab==4
+        val leavingSettings=previous=="home"&&h.renderedHomeTab==4&&!enteringSettings
+        if(enteringSettings&&!(previous=="home"&&h.renderedHomeTab==4))settingsOrigin=old
+        // The actual origin stays under the Settings cover. On ordinary page
+        // replacement the same tab host is detached, never copied.
+        if(!enteringSettings){
+            if(!leavingSettings&&((previous=="board"&&which=="home")||(previous=="home"&&which=="board")))tabBar.capture()
+            tabBar.detach()
+        }
+        host.removeAllViews();host.setBackgroundColor(BG)
         h.closingFolders.clear();h.privateOverlayView=null;h.privateOverlayBack=null;h.drawStage=null;h.nightDrawer=null;h.coverDrawer=null;h.notesDrawer=null;h.emptyBoardAction=null;h.boardStatus=null;h.folderRail=null;h.townControls=null;h.townPhaseState=null;h.townPhaseAction=null;h.townPromptAction=null;h.screen=which
         applyPrivacyProtection();val freshRoot=FrameLayout(h).apply{background=h.gradient(BG,PANEL,0f,0);preferInteractiveRefresh(this)};h.root=freshRoot;h.dockTabs=null;h.dockSurface=null;h.dockTool=null
         if(which=="home") { h.renderedHomeTab=h.currentHomeTab;h.layerStyle=h.homeLayerStyle() }
@@ -197,7 +216,11 @@ internal class NavigationScenes(private val h:MainActivity) {
     }
     fun liveHomeNav(layer:FrameLayout?):View? {
         if(layer==null) return null
-        for(i in 0 until layer.childCount) { val child=layer.getChildAt(i);if(child.tag=="home-nav-tabs") return child }
+        for(i in 0 until layer.childCount) {
+            val child=layer.getChildAt(i)
+            if(child.tag=="home-nav-tabs")return child
+            if(child.tag=="persistent-tab-bar")return child.findViewWithTag("home-nav-tabs")
+        }
         return null
     }
     private fun detach(view:View) { (view.parent as? ViewGroup)?.removeView(view) }
@@ -205,15 +228,15 @@ internal class NavigationScenes(private val h:MainActivity) {
     private fun preparePreview(view:View) { detach(view);view.animate().cancel();view.translationX=0f;view.translationY=0f;view.alpha=1f;view.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS }
     fun prepareRootBackLayer() {
         val host=h.navigationHost ?: return;val scene=h.root ?: return;if(h.rootBackPreview!=null) return
-        var prior=when { h.screen=="board"->h.homeLayers[h.homeBackTab()];h.screen=="home" && (h.currentHomeTab!=0||h.hasTabHistory())->h.homeLayers[h.homeBackTab()];h.screen=="private"->h.safePrivateLayer;else->null }
+        val settings=h.screen=="home"&&h.currentHomeTab==4
+        var prior=when { settings->settingsOrigin;h.screen=="board"->h.homeLayers[h.homeBackTab()];h.screen=="home" && (h.currentHomeTab!=0||h.hasTabHistory())->h.homeLayers[h.homeBackTab()];h.screen=="private"->h.safePrivateLayer;else->null }
         if(prior==null && h.homeBackTab()==8) return
         if(prior==null && (h.screen=="board" || h.screen=="home")) prior=makeSafeHomeLayer(h.homeBackTab())
         if(prior==null) return
         preparePreview(prior);val preview=previewFrame();h.rootBackPreview=preview;preview.addView(prior,FrameLayout.LayoutParams(-1,-1))
         if(h.screen=="board"||h.screen=="home"&&(h.currentHomeTab!=0||h.hasTabHistory())) {
-            val live=liveHomeNav(scene);h.slideNavHidden=liveHomeNav(prior);h.slideNavHidden?.visibility=View.INVISIBLE
+            val live=liveHomeNav(scene);h.slideNavHidden=if(settings)null else liveHomeNav(prior);h.slideNavHidden?.visibility=View.INVISIBLE
             scene.addView(preview,0,FrameLayout.LayoutParams(-1,-1));h.layoutBackLayer(preview,scene)
-            val settings=h.screen=="home"&&h.currentHomeTab==4
             backMotion=StationaryBack(pageParts(prior),pageParts(scene),settings,if(settings)maxOf(dp(100),scene.height/5).toFloat() else maxOf(dp(220),scene.width).toFloat(),h.homeSlideDirection(currentRoute(),h.homeBackTab()).toFloat())
             val indicator=live?.findViewWithTag<View>("home-nav-indicator");h.slideIndicator=indicator;val target=live?.findViewWithTag<View>("route-"+h.homeBackTab())
             if(indicator!=null){HomeNavigationUi.freezeMarkerMotion(indicator);h.slideIndicatorX=indicator.x;h.slideIndicatorTarget=target?.left?.toFloat()?:h.slideIndicatorX}
@@ -249,23 +272,21 @@ internal class NavigationScenes(private val h:MainActivity) {
         if(!animate||h.data.reduceMotion||prior==null||prior===scene)return
         finishSettingsMotion();detach(prior)
         val plate=previewFrame();settingsPlate=plate;plate.addView(prior,FrameLayout.LayoutParams(-1,-1))
-        val oldBg=prior.background;val oldDockVisibility=oldDock?.visibility
-        oldDock?.visibility=View.INVISIBLE
-        // Both page shells keep their real layout; a foreground outgoing Settings
-        // must not paint an opaque full-window background over the new page.
-        if(axis==1&&!enteringSettings)prior.background=null
-        val index=if(axis==1&&!enteringSettings){val nav=scene.findViewWithTag<View>("stationary-settings-action")?:liveHomeNav(scene)?:h.dockTabs;nav?.let{scene.indexOfChild(it).takeIf{index->index>=0}}?:scene.childCount}else 0
+        val settings=axis==1
+        val oldDockVisibility=oldDock?.visibility
+        if(!settings)oldDock?.visibility=View.INVISIBLE
+        val index=if(settings&&!enteringSettings)scene.childCount else 0
         scene.addView(plate,index.coerceIn(0,scene.childCount),FrameLayout.LayoutParams(-1,-1));h.layoutBackLayer(plate,scene)
-        val fadePlate=if(axis==1&&enteringSettings)View(h).apply{background=h.gradFelt();alpha=0f;importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO;scene.addView(this,(scene.indexOfChild(plate)+1).coerceAtMost(scene.childCount),FrameLayout.LayoutParams(-1,-1))}else null
-        scene.findViewWithTag<View>("stationary-settings-action")?.bringToFront();liveHomeNav(scene)?.bringToFront();h.dockTabs?.bringToFront()
-        val out=pageParts(prior);val inc=pageParts(scene)
-        val distance=if(axis==1)maxOf(dp(100),scene.height/5).toFloat()else maxOf(dp(220),AdaptiveWindow.of(h).contentWidthPx()).toFloat()
+        if(settings&&!enteringSettings)plate.elevation=dp(20).toFloat()
+        else {scene.findViewWithTag<View>("stationary-settings-action")?.bringToFront();if(tabBar.frame.parent===scene)tabBar.frame.bringToFront();h.dockTabs?.let{PersistentTabBar.syncDock(it)}}
+        val out=if(settings&&!enteringSettings)listOf(Pose(prior)) else pageParts(prior)
+        val inc=pageParts(scene)
+        val distance=if(settings)maxOf(dp(100),scene.height/5).toFloat()else maxOf(dp(220),AdaptiveWindow.of(h).contentWidthPx()).toFloat()
         fun apply(f:Float){
-            fadePlate?.alpha=f
-            for(p in out){p.v.translationX=p.x+if(axis==0)-dir*distance*f else 0f;p.moveY(if(axis==1&&!enteringSettings)-distance*f else 0f);p.v.alpha=p.a*if(axis==0||!enteringSettings)(1f-f)else 1f}
-            for(p in inc){p.v.translationX=p.x+if(axis==0)dir*distance*(1f-f)else 0f;p.moveY(if(axis==1&&enteringSettings)-distance*(1f-f)else 0f);p.v.alpha=p.a*if(axis==0||enteringSettings)f else 1f}
+            for(p in out){p.v.translationX=p.x+if(axis==0)-dir*distance*f else 0f;p.moveY(if(settings&&!enteringSettings)-distance*f else 0f);p.v.alpha=p.a*if(axis==0||!enteringSettings)(1f-f)else 1f}
+            for(p in inc){p.v.translationX=p.x+if(axis==0)dir*distance*(1f-f)else 0f;p.moveY(if(settings&&enteringSettings)-distance*(1f-f)else 0f);p.v.alpha=p.a*if(axis==0||enteringSettings)f else 1f}
         }
-        motionRestore={ (out+inc).forEach(Pose::restore);prior.background=oldBg;fadePlate?.let(::detach);if(oldDock!=null&&oldDockVisibility!=null)oldDock.visibility=oldDockVisibility }
+        motionRestore={ (out+inc).forEach(Pose::restore);if(oldDock!=null&&oldDockVisibility!=null)oldDock.visibility=oldDockVisibility }
         apply(0f)
         val animation=android.animation.ValueAnimator.ofFloat(0f,1f);moving=animation;animation.duration=if(axis==1)230 else 220;animation.interpolator=android.view.animation.DecelerateInterpolator(1.4f)
         animation.addUpdateListener{if(moving===animation)apply(it.animatedValue as Float)}
@@ -285,12 +306,12 @@ internal class NavigationScenes(private val h:MainActivity) {
             if(h.currentHomeTab==4)h.currentHomeTab=h.tabHistory.toList().lastOrNull{it!=4&&it!=8&&valid(it)}?:0
             if(h.data.hasActiveSession())h.resumeExistingGame()else h.showBoard()
             if(covered&&h.screen=="board"&&!h.data.drawActive)h.showCoverDrawer(false)
-            if(old==4)pageMotion(prior,1,0f,false,animate,oldDock)
+            if(old==4){pageMotion(prior,1,0f,false,animate,oldDock);settingsOrigin=null}
             return
         }
         if(route==1&&old!=1&&ScriptTools.definitelyOffline(h)){h.scriptsSaved=true;h.scriptsHomebrew=false}
         h.currentHomeTab=route;h.showHome()
-        if(route==4||old==4){pageMotion(prior,1,0f,route==4,animate,oldDock);return}
+        if(route==4||old==4){pageMotion(prior,1,0f,route==4,animate,oldDock);if(old==4)settingsOrigin=null;return}
         if(!animate||h.data.reduceMotion||prior==null||h.root==null||h.screen!="home"||prior===h.root)return
         pageMotion(prior,0,h.homeSlideDirection(old,route).toFloat(),false,true,oldDock)
     }

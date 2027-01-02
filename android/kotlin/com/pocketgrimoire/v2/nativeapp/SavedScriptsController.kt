@@ -52,7 +52,15 @@ internal object SavedScriptsController{
     private val scroll=WeakHashMap<MainActivity,Int>()
     private val heights=intArrayOf(48,84,112)
     private val labels=arrayOf("Compact list","Standard list","Large list")
-    private val glyphs=arrayOf("list","material:view_agenda","image")
+    private val glyphs=arrayOf("list","saved-list-standard","saved-list-large")
+    @JvmStatic fun compactInk(title:String,surface:Int,foreground:Int):Int{
+        val base=ScriptIdentity.color(title)
+        for(step in 0..20){
+            val tint=ScriptIdentity.mix(base,foreground,step*.05f)
+            if(ScriptIdentity.contrast(tint,surface)>=4.8)return tint
+        }
+        return foreground
+    }
     private fun mode(a:Activity)=a.getSharedPreferences("nocturne_catalogue_views",Activity.MODE_PRIVATE).getInt("saved_density",1).coerceIn(0,2)
     @JvmStatic fun saveAdaptiveState(a:MainActivity,out:Bundle){
         if(query.containsKey(a)){out.putString("nocturne.catalogue.saved.query",query[a]);out.putInt("nocturne.catalogue.saved.scroll",scroll[a]?:0)}
@@ -115,11 +123,11 @@ internal object SavedScriptsController{
                 }else card.setPadding(dp(a,8f),0,dp(a,8f),0)
                 val info=column(a);info.gravity=Gravity.CENTER_VERTICAL
                 card.addView(info,LinearLayout.LayoutParams(0,-1,1f).apply{leftMargin=space(a,8f);rightMargin=space(a,8f)})
-                val name=compactText(a,title,14,MainActivity.TEXT,true).apply{setSingleLine(density==0);maxLines=if(density==0)1 else 2;ellipsize=android.text.TextUtils.TruncateAt.END;breakStrategy=Layout.BREAK_STRATEGY_SIMPLE;hyphenationFrequency=Layout.HYPHENATION_FREQUENCY_NONE};add(info,name,0)
+                val name=compactText(a,title,14,if(density==0)compactInk(title,MainActivity.SURFACE,MainActivity.TEXT)else MainActivity.TEXT,true).apply{setSingleLine(density==0);maxLines=if(density==0)1 else 2;ellipsize=android.text.TextUtils.TruncateAt.END;breakStrategy=Layout.BREAK_STRATEGY_SIMPLE;hyphenationFrequency=Layout.HYPHENATION_FREQUENCY_NONE};add(info,name,0)
                 var author=item.optString("author");if(author.isEmpty()&&official.isNotEmpty())author="The Pandemonium Institute"
                 if(density>0&&author.isNotEmpty()){val byline=compactText(a,author,11,MainActivity.MUTED,false);ScriptDetailController.authorLink(byline,author,a,data,use,save);add(info,byline,2)}
                 val version=item.optString("version");if(density>0)add(info,compactText(a,inferType(data,script)+(if(version.isEmpty())"" else " · v$version"),10,MainActivity.MUTED,false),2)
-                if(pane==null&&density>0){card.addView(iconAction(a,"material:share","Share $title"){share(a,data,script)},LinearLayout.LayoutParams(touch(a),touch(a)));card.addView(saveIcon(a,data,script,save,refresh),LinearLayout.LayoutParams(touch(a),touch(a)))}
+                if(pane==null&&density>0){card.addView(iconAction(a,"material:share","Share $title"){share(a,data,script)},LinearLayout.LayoutParams(touch(a),touch(a)));card.addView(saveIcon(a,data,script,save,refresh),LinearLayout.LayoutParams(touch(a),touch(a)).apply{leftMargin=space(a,5f)})}
                 val detail=Runnable{catalogueDetail(card,a,data,item,script,official,use,save,refresh,null)}
                 card.setOnClickListener{detail.run()}
                 val selection=GrimoireData.scriptIdentity(script)

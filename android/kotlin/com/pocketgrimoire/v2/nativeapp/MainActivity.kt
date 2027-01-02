@@ -520,6 +520,7 @@ fun homeSlideDirection(from:Int,to:Int):Int{if(from==to)return 0;val routes=visi
 fun scroll(content:LinearLayout):ScrollView=PanelScrollbars.create(this).also{it.isFillViewport=false;it.clipToPadding=false;it.overScrollMode=View.OVER_SCROLL_IF_CONTENT_SCROLLS;it.addView(content,FrameLayout.LayoutParams(-1,-2))}
 fun ensureTownUi(){if(townUi==null){val ui=TownUi(this);townUi=ui;data.onSaved=Runnable{ui.onGrimSaved()}}}
 fun homeTabs(){navigationScenes.mountHomeNavigation()}
+ fun mountGrimNavigation(dock:LinearLayout){navigationScenes.mountGrimNavigation(dock)}
 fun sharedSettingsButton(close:Boolean=false):TextView=navigationScenes.settingsButton(close)
     fun mountStationarySettingsAction()=navigationScenes.mountSettingsAction()
 fun progressStationaryBack(f:Float):Boolean=navigationScenes.progressStationaryBack(f)

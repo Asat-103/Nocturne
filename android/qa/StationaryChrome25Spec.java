@@ -27,7 +27,7 @@ public class StationaryChrome25Spec extends Visual {
   void routeTest()throws Exception{
     MainActivity a=launch("dark",100);a.data.reduceMotion=false;a.data.townsEnabled=true;a.scriptsSaved=true;a.data.hiddenHomeTabs.remove("7");a.navigateHomeTab(1);tick(a,260);
     View nav=tagged(a.root,"home-nav-tabs"),gear=tagged(a.root,"stationary-settings-action");Rect navBounds=bounds(nav);Rect headBounds=bounds(gear);
-    for(int route:new int[]{6,0,1,5,7,4}){
+    for(int route:new int[]{6,0,1,5,7}){
       a.navigateHomeTab(route);tick(a,70);View root=layoutOnly(a);
       Assert.assertSame("One retained navigation instance",nav,tagged(a.root,"home-nav-tabs"));Assert.assertSame("One retained settings action",gear,tagged(a.root,"stationary-settings-action"));
       Assert.assertEquals("Nav never translates with content",navBounds,bounds(nav));Assert.assertEquals(1f,nav.getAlpha(),.01f);Assert.assertEquals(1f,gear.getAlpha(),.01f);
@@ -37,8 +37,57 @@ public class StationaryChrome25Spec extends Visual {
       View indicator=nav.findViewWithTag("home-nav-indicator");int expected=route==4?7:route;View selected=nav.findViewWithTag("route-"+expected);
       if(indicator!=null&&selected!=null)Assert.assertEquals("Live marker follows current tab",selected.getLeft(),indicator.getX(),1f);
     }
-    Assert.assertEquals("Close Settings",gear.getContentDescription());View settings=tagged(a.root,"adaptive-page-header");Rect start=bounds(settings);a.prepareRootBackLayer();Assert.assertTrue(a.progressStationaryBack(.6f));Assert.assertTrue("Settings header follows its page upward",bounds(settings).top<start.top);Assert.assertEquals(headBounds,bounds(gear));Assert.assertEquals(navBounds,bounds(nav));Assert.assertEquals(1f,nav.getAlpha(),.01f);Assert.assertEquals(1f,gear.getAlpha(),.01f);a.clearBackLayers();a.closeSettings();tick(a,260);Assert.assertEquals(7,a.currentHomeTab);Assert.assertSame(nav,tagged(a.root,"home-nav-tabs"));a.finish();
+    a.navigateHomeTab(4);tick(a,260);finishPageMotion(a);layoutOnly(a);
+    Assert.assertNull("Settings cover owns no navigation",a.root.findViewWithTag("home-nav-tabs"));Assert.assertEquals("Close Settings",gear.getContentDescription());View settings=tagged(a.root,"adaptive-page-header");Rect start=bounds(settings);a.prepareRootBackLayer();Assert.assertTrue(a.progressStationaryBack(.6f));Assert.assertTrue("Settings header follows its page upward",bounds(settings).top<start.top);Assert.assertEquals(headBounds,bounds(gear));Assert.assertEquals(navBounds,bounds(nav));Assert.assertEquals(1f,nav.getAlpha(),.01f);Assert.assertEquals(1f,gear.getAlpha(),.01f);a.clearBackLayers();a.closeSettings();tick(a,260);finishPageMotion(a);Assert.assertEquals(7,a.currentHomeTab);Assert.assertSame(nav,tagged(a.root,"home-nav-tabs"));a.finish();
   }
+  Object scenes(MainActivity a)throws Exception{
+    var f=MainActivity.class.getDeclaredField("navigationScenes");f.setAccessible(true);return f.get(a);
+  }
+  android.animation.ValueAnimator animator(Object owner,String field)throws Exception{
+    var f=owner.getClass().getDeclaredField(field);f.setAccessible(true);return (android.animation.ValueAnimator)f.get(owner);
+  }
+  void finishPageMotion(MainActivity a)throws Exception{
+    var motion=animator(scenes(a),"moving");if(motion!=null)motion.end();
+  }
+  Object tabBar(MainActivity a)throws Exception{
+    Object s=scenes(a);var f=s.getClass().getDeclaredField("tabBar");f.setAccessible(true);return f.get(s);
+  }
+  void boardMorphTest()throws Exception{
+    MainActivity a=launch("dark",100);a.data.reduceMotion=false;tick(a,260);View host=tagged(a.root,"persistent-tab-bar");View homeNav=tagged(a.root,"home-nav-tabs");
+    a.navigateHomeTab(8);layoutOnly(a);host.getViewTreeObserver().dispatchOnPreDraw();
+    Assert.assertSame("Board uses the same physical navigation host",host,tagged(a.root,"persistent-tab-bar"));
+    Assert.assertSame(host,a.dockTabs.getParent());Assert.assertNull("Home cells are replaced as controls",a.root.findViewWithTag("home-nav-tabs"));
+    View add=tagged(a.dockTabs,"dock-add");
+    var entering=animator(tabBar(a),"motion");Assert.assertNotNull("Morph has a live animator",entering);Assert.assertEquals("No destination flash",0f,add.getAlpha(),.01f);
+    entering.setCurrentPlayTime(75);Assert.assertTrue(add.getAlpha()>0&&add.getAlpha()<1);
+    entering.end();Assert.assertEquals(1f,add.getAlpha(),.01f);Assert.assertEquals(0f,add.getTranslationX(),.01f);
+    a.navigateHomeTab(4);layoutOnly(a);finishPageMotion(a);layoutOnly(a);
+    Assert.assertNull("Settings cover does not display even the board controls",a.root.findViewWithTag("persistent-tab-bar"));
+    a.prepareRootBackLayer();Assert.assertTrue(a.progressStationaryBack(.6f));Assert.assertSame("Actual board toolbar appears beneath predictive Settings cover",host,tagged(a.root,"persistent-tab-bar"));
+    a.clearBackLayers();a.closeSettings();layoutOnly(a);finishPageMotion(a);
+    Assert.assertEquals("board",a.screen);Assert.assertSame(host,tagged(a.root,"persistent-tab-bar"));
+    tagged(a.dockTabs,"dock-home").performClick();layoutOnly(a);host.getViewTreeObserver().dispatchOnPreDraw();
+    Assert.assertSame(host,tagged(a.root,"persistent-tab-bar"));homeNav=tagged(a.root,"home-nav-tabs");
+    var leaving=animator(tabBar(a),"motion");Assert.assertNotNull(leaving);leaving.setCurrentPlayTime(70);View scripts=tagged(homeNav,"route-1");Assert.assertTrue(scripts.getAlpha()>0&&scripts.getAlpha()<1);leaving.end();
+    Assert.assertEquals("Returning controls settle at real positions",0f,scripts.getTranslationX(),.01f);Assert.assertEquals(1f,scripts.getAlpha(),.01f);a.finish();
+  }
+  @Test public void rapidBoardHomeReversalKeepsOneHostAndRetargets()throws Exception{
+    MainActivity a=launch("dark",100);a.data.reduceMotion=false;tick(a,260);
+    View host=tagged(a.root,"persistent-tab-bar");a.navigateHomeTab(8);layoutOnly(a);host.getViewTreeObserver().dispatchOnPreDraw();
+    var entering=animator(tabBar(a),"motion");Assert.assertNotNull(entering);entering.setCurrentPlayTime(55);
+    View home=tagged(a.dockTabs,"dock-home");Rect prior=bounds(home);
+    home.performClick();layoutOnly(a);host.getViewTreeObserver().dispatchOnPreDraw();
+    Assert.assertSame(host,tagged(a.root,"persistent-tab-bar"));Assert.assertEquals(1,count(layoutOnly(a),"persistent-tab-bar"));
+    var reverse=animator(tabBar(a),"motion");Assert.assertNotNull(reverse);Assert.assertNotSame(entering,reverse);
+    View grim=tagged(a.root,"route-8");Assert.assertEquals(0f,grim.getAlpha(),.01f);
+    Rect start=bounds(grim);Assert.assertTrue("Round-trip slot stays anchored during reversal",Math.abs(start.centerX()-prior.centerX())<a.dp(12f));
+    reverse.setCurrentPlayTime(55);grim.performClick();layoutOnly(a);host.getViewTreeObserver().dispatchOnPreDraw();
+    var returnMotion=animator(tabBar(a),"motion");Assert.assertNotNull(returnMotion);Assert.assertNotSame(reverse,returnMotion);returnMotion.end();
+    Assert.assertEquals(1,count(layoutOnly(a),"persistent-tab-bar"));Assert.assertSame(host,a.dockTabs.getParent());Assert.assertEquals(1f,tagged(a.dockTabs,"dock-home").getAlpha(),.01f);a.finish();
+  }
+  @Test public void phoneToolbarMorphAndSettingsCover()throws Exception{boardMorphTest();}
+  @Test @Config(qualifiers="w960dp-h600dp-land-mdpi") public void landscapeRailMorphAndSettingsCover()throws Exception{boardMorphTest();}
+  @Test @Config(qualifiers="w800dp-h1200dp-mdpi") public void portraitTabletToolbarMorphAndSettingsCover()throws Exception{boardMorphTest();}
   // Robolectric's PAUSED looper can advance handler time without advancing
   // the native Choreographer. Seek the actual production animator to a
   // deterministic in-flight frame, rather than relying on scheduler cadence.

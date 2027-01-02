@@ -1,9 +1,11 @@
 package com.pocketgrimoire.v2.nativeapp
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
-import android.text.Layout
 import android.transition.AutoTransition
 import android.transition.TransitionManager
 import android.util.TypedValue
@@ -11,15 +13,17 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
+import android.view.animation.PathInterpolator
 import java.util.function.Consumer
 
 /** The native settings scene: one page model, independently mounted in phone or adaptive split views. */
 internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: LinearLayout) {
     companion object {
-        @JvmField val NAMES = arrayOf("Appearance", "Personalization", "Grimoire", "Content & PDF", "Data & backups", "About")
+        @JvmField val NAMES = arrayOf("Appearance", "Navigation & Touch", "Grimoire", "Library & Export", "Data & Privacy", "About & Help")
         @JvmField val ICONS = arrayOf("palette", "layout-grid", "book-open", "file-text", "folder-open", "info")
-        @JvmField val DETAILS = arrayOf("Theme, colour and materials", "Tabs, panels and interaction", "In-game display and tokens", "Characters, scripts and PDF", "Privacy, Archives & Restore", "Version, credits and help")
+        @JvmField val DETAILS = arrayOf("Themes, materials and type", "Home, motion and hints", "Table, panels and gestures", "Characters, scripts and PDF", "Backups, privacy and reset", "Version, credits and guide")
         @JvmField val ROUTES = arrayOf("appearance", "personalization", "grimoire", "scripts", "data", "about")
+        @JvmField val GROUPS = arrayOf("Customize", "Storytelling", "System & Support")
         @JvmStatic fun touchDp(h: MainActivity): Int = maxOf(48, Math.ceil((h.touchSize() / (h.resources.displayMetrics.density * h.layoutScale())).toDouble()).toInt())
         @JvmStatic fun tactileToggle(h: MainActivity, host: LinearLayout, label: String, value: Boolean, on: Consumer<Boolean>) {
             h.switchRow(host, label, value, on)
@@ -40,8 +44,8 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
             h.pill(label, primary, run).apply { h.fitTwoLines(this, 11f, 14f); minHeight = maxOf(h.touchSize(), h.dp(48f)) }
         @JvmStatic fun split(h: MainActivity): Boolean {
             val w = AdaptiveWindow.of(h)
-            return w.workspace() && if (w.separatingHinge() == null) w.contentWidthDp() >= 720
-                else w.leftPanePx() - w.railWidthPx() >= Math.round(220 * w.density) && w.rightPanePx() >= Math.round(320 * w.density)
+            return w.workspace() && if (w.separatingHinge() == null) w.widthDp >= 720
+                else w.leftPanePx() >= Math.round(220 * w.density) && w.rightPanePx() >= Math.round(320 * w.density)
         }
     }
 
@@ -56,6 +60,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     @JvmField var fittedListener: View.OnLayoutChangeListener? = null
     @JvmField var detailTitleListener: View.OnLayoutChangeListener? = null
     @JvmField var detailWidth = 0
+    @JvmField var customThemeAnimator: ValueAnimator? = null
     private val body get() = requireNotNull(page)
     private fun dp(n: Int) = h.dp(n.toFloat())
     private val density get() = h.resources.displayMetrics.density
@@ -67,7 +72,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     init { draw(false, 1) }
 
     fun visibleRoute(): String = if (splitMode && h.settingsRoute.isEmpty()) "appearance" else h.settingsRoute
-    fun selectedCategory(): String = visibleRoute().let { if (it.startsWith("appearance/")) "appearance" else it }
+    fun selectedCategory(): String = visibleRoute().substringBefore("/")
     fun child(): Boolean = if (splitMode) h.settingsRoute.contains("/") || h.settingsRoute=="archives" else h.settingsRoute.isNotEmpty()
     fun scroller(): ScrollView? {
         if (splitMode) return detailScroll
@@ -76,7 +81,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         return null
     }
     private fun standaloneWidth():Int {
-        val available=maxOf(1,AdaptiveWindow.of(h).contentWidthPx()-host.paddingLeft-host.paddingRight)
+        val available=maxOf(1,AdaptiveWindow.of(h).widthPx-host.paddingLeft-host.paddingRight)
         return minOf(available,Math.round(680*density))
     }
     fun usableWidthDp(): Int = Math.round((if(splitMode&&detailWidth>0)detailWidth else standaloneWidth())/density)
@@ -124,6 +129,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         if (desc != null) findDescription(body, desc)?.requestFocus()
     }
     fun draw(animate: Boolean, dir: Int) {
+        val oldMotion=customThemeAnimator;customThemeAnimator=null;oldMotion?.cancel()
         val route = visibleRoute()
         if (splitMode) mountSplit(route) else {
             host.removeAllViews(); host.gravity = Gravity.CENTER_VERTICAL
@@ -157,11 +163,11 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
 
     fun mountSplit(route: String) {
         val w = AdaptiveWindow.of(h)
-        val width = maxOf(1, w.contentWidthPx() - host.paddingLeft - host.paddingRight)
+        val width = maxOf(1, w.widthPx - host.paddingLeft - host.paddingRight)
         // Tall tablets are held at the sides. Keep short preference groups
         // near the middle, while overflowing groups still use the full viewport.
         val handReach=w.heightDp>=850&&w.heightDp>w.widthDp
-        val left = if (w.separatingHinge() != null) maxOf(dp(180), w.leftPanePx()-w.railWidthPx()-host.paddingLeft-dp(6))
+        val left = if (w.separatingHinge() != null) maxOf(dp(180), w.leftPanePx()-host.paddingLeft-dp(6))
             else minOf(Math.round(248*density),maxOf(Math.round(180*density),Math.round(width*.27f)))
         val gutter = if (w.separatingHinge() != null) w.hingeGapPx()+dp(12) else dp(12)
         detailWidth = maxOf(1, minOf(width-left-gutter, Math.round(760*w.density)))
@@ -191,9 +197,10 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         val categories=requireNotNull(categoryScroll)
         val nav=requireNotNull(splitNav)
         val y=categories.scrollY;nav.removeAllViews()
-        val saved=compactTile("folder-open","Saved games & archives",archiveSubtitle(),Runnable{gotoPage("archives",1)},false)
-        saved.tag="settings-archives";nav.addView(saved,size(-1,-2).apply{topMargin=dp(3);gravity=Gravity.CENTER_HORIZONTAL})
+        val saved=compactTile("folder-open","Saved Games & Archives",archiveSubtitle(),Runnable{gotoPage("archives",1)},route=="archives")
+        saved.tag="settings-archives";saved.isSelected=route=="archives";nav.addView(saved,size(-1,-2).apply{topMargin=dp(3);gravity=Gravity.CENTER_HORIZONTAL})
         for(i in ROUTES.indices){
+            if(i%2==0)groupHeading(nav,GROUPS[i/2],true)
             val chosen=ROUTES[i]==selectedCategory()
             val row=h.row().apply { gravity=Gravity.CENTER_VERTICAL;setPadding(dp(8),dp(9),dp(7),dp(9));background=h.innerBg(if(chosen)MainActivity.RAISED else MainActivity.SURFACE,if(chosen)MainActivity.GOLD else 0,14f,5f);isSelected=chosen }
             row.addView(ImageView(h).apply { setImageDrawable(IconGlyph.drawable(h,ICONS[i],if(chosen)MainActivity.GOLD else MainActivity.MUTED,22));importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO },h.lp(34,34))
@@ -203,7 +210,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
             row.addView(words,size(0,-2,1f).apply { leftMargin=dp(7) })
             if(chosen) row.addView(ImageView(h).apply { setImageDrawable(IconGlyph.drawable(h,"check",MainActivity.GOLD,18));importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO },h.lp(22,22))
             row.contentDescription=NAMES[i]+" · "+DETAILS[i]+if(chosen)", selected" else ""
-            row.minimumHeight=maxOf(h.touchSize(),dp(68));row.isFocusable=true;row.setOnClickListener{h.haptic();gotoPage(ROUTES[i],1)};h.pressFeedback(row)
+            row.minimumHeight=maxOf(h.touchSize(),dp(58));row.tag="settings-category:${ROUTES[i]}";row.isFocusable=true;row.setOnClickListener{h.haptic();gotoPage(ROUTES[i],1)};h.pressFeedback(row)
             nav.addView(row,size(-1,-2).apply{topMargin=dp(3);gravity=Gravity.CENTER_HORIZONTAL})
         }
         categories.post{categories.scrollTo(0,y)}
@@ -218,7 +225,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
 
     fun caption(route: String): String = when(route) {
         "appearance" -> "Appearance";"appearance/colours"->"Theme & colour";"appearance/surface"->"Material";"appearance/typography"->"Typography & scale"
-        "archives","data/archives"->"Saved Games";"personalization"->"Personalization";"grimoire"->"Grimoire";"scripts"->"Content & PDF";"data"->"Data & backups";"about"->"About";else->"Settings"
+        "archives","data/archives"->"Saved Games";in ROUTES->NAMES[ROUTES.indexOf(route)];else->"Settings"
     }
     fun syncHeader(): Boolean {
         val anchor=if(splitMode)host else scroller()?:return false
@@ -232,7 +239,7 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         val text=label?:return false;text.tag="settings-header-title"
         var display=if(splitMode)"Settings" else caption(h.settingsRoute)
         if(child()&&!splitMode){
-            display=when(h.settingsRoute){"appearance/colours"->"Colours";"appearance/typography"->"Typography";"personalization"->"Personalize";"data"->"Backups";else->display}
+            display=when(h.settingsRoute){"appearance/colours"->"Colours";"appearance/typography"->"Typography";"personalization"->"Navigation & Touch";"data"->"Data & Privacy";else->display}
             val back=h.vectorButton("chevron-left","Back to "+caption(parent(h.settingsRoute)),Runnable{back()}).apply{tag="settings-header-back";background=h.bg(MainActivity.SURFACE,MainActivity.LINE,15f)}
             val target=maxOf(dp(48),h.touchSize());header.addView(back,0,size(target,target).apply{rightMargin=dp(8)})
         }
@@ -253,20 +260,30 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     }
 
     private fun archiveSubtitle():String = when(val count=h.data.archives.length()){0->"No archived games";1->"1 saved game";else->"$count saved games"}
+    private fun groupHeading(target:LinearLayout,title:String,compact:Boolean=false){
+        val label=h.text(UiLabels.titleCase(title),if(compact)11f else 13f,MainActivity.MUTED,false).apply{
+            tag="settings-group:$title";setPadding(dp(if(compact)8 else 3),0,0,0)
+            if(android.os.Build.VERSION.SDK_INT>=28)isAccessibilityHeading=true
+        }
+        add(target,label,gap=3)
+        label.layoutParams=(label.layoutParams as LinearLayout.LayoutParams).apply{topMargin=dp(if(compact)9 else 12)}
+    }
     fun root(){
-        val saved=compactTile("folder-open","Saved games & archives",archiveSubtitle(),Runnable{gotoPage("archives",1)},false)
-        saved.tag="settings-archives";saved.minimumHeight=maxOf(h.touchSize(),dp(64));add(body,saved,gap=10)
+        val saved=compactTile("folder-open","Saved Games & Archives",archiveSubtitle(),Runnable{gotoPage("archives",1)},false)
+        saved.tag="settings-archives";saved.minimumHeight=maxOf(h.touchSize(),dp(64));add(body,saved,gap=6)
         val usable=usableWidthDp()/maxOf(1f,h.uiScale())
-        val cols=if(usable>=560)3 else if(usable>=300)2 else 1
-        val rows=h.landscape()||usable>=520;val short=h.resources.configuration.screenHeightDp<420
-        for(i in NAMES.indices step cols){
-            val row=h.row()
-            for(j in i until minOf(i+cols,NAMES.size)){
-                val action=Runnable{gotoPage(ROUTES[j],1)}
-                val cell=if(rows)compactTile(ICONS[j],NAMES[j],DETAILS[j],action,j==0)else tile(ICONS[j],NAMES[j],DETAILS[j],action,j==0)
-                row.addView(cell,size(0,-1,1f).apply{if(i!=j)leftMargin=dp(8)})
+        val pair=usable>=520
+        for(group in GROUPS.indices){
+            groupHeading(body,GROUPS[group])
+            val row=if(pair)h.row() else null
+            for(i in group*2..group*2+1){
+                val cell=compactTile(ICONS[i],NAMES[i],DETAILS[i],Runnable{gotoPage(ROUTES[i],1)},false)
+                cell.tag="settings-category:${ROUTES[i]}"
+                cell.minimumHeight=maxOf(h.touchSize(),dp(62))
+                if(row!=null)row.addView(cell,size(0,-1,1f).apply{if(i%2==1)leftMargin=dp(8)})
+                else add(body,cell,gap=5)
             }
-            add(body,row,if(rows)if(short)72 else 82 else 136,if(rows)8 else 10)
+            if(row!=null)add(body,row,gap=5)
         }
         add(body,h.text(h.appVersionLabel(),12f,MainActivity.MUTED,false).apply { gravity=Gravity.CENTER;contentDescription=h.appVersionLabel() },30,8)
     }
@@ -280,16 +297,6 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         add(words,h.text(UiLabels.titleCase(name),14f,MainActivity.GOLD,false).apply{typeface=AppTypography.bold(h,h.data.bodyFont);setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(13).toFloat());maxLines=2;h.fitTwoLines(this,10f,13f)},gap=3)
         add(words,h.text(details,11f,MainActivity.MUTED,false).apply{h.fitTwoLines(this,9f,11f)})
         tile.addView(words,size(0,-2,1f).apply{leftMargin=dp(7)});activate(tile,name,details,action);return tile
-    }
-    fun tile(glyph:String,name:String,details:String,action:Runnable,hero:Boolean):LinearLayout{
-        val tile=h.vertical().apply{gravity=Gravity.START;setPadding(dp(12),dp(11),dp(12),dp(10));background=h.bg(if(hero)MainActivity.PANEL else MainActivity.SURFACE,if(hero)MainActivity.GOLD else MainActivity.LINE,16f)}
-        val line=h.row()
-        line.addView(ImageView(h).apply{setImageDrawable(IconGlyph.drawable(h,glyph,MainActivity.GOLD,24));background=h.bg(MainActivity.RAISED,0,12f);setPadding(dp(7),dp(7),dp(7),dp(7))},h.lp(40,40))
-        line.addView(View(h),size(0,1,1f));line.addView(ImageView(h).apply{setImageDrawable(IconGlyph.drawable(h,"chevron-right",MainActivity.MUTED,16))},h.lp(18,24))
-        add(tile,line,40,4)
-        add(tile,h.text(UiLabels.titleCase(name),14f,MainActivity.GOLD,false).apply{typeface=AppTypography.bold(h,h.data.bodyFont);setTextSize(TypedValue.COMPLEX_UNIT_PX,dp(14).toFloat());maxLines=2;breakStrategy=Layout.BREAK_STRATEGY_SIMPLE},32,2)
-        tile.addView(h.text(details,12f,MainActivity.MUTED,false).apply{h.fitTwoLines(this,9f,12f);gravity=Gravity.TOP},size(-1,0,1f))
-        tile.isClickable=true;activate(tile,name,details,action);return tile
     }
     fun rowTile(glyph:String,title:String,description:String,action:Runnable)=rowTile(body,glyph,title,description,action,false)
     fun rowTile(target:LinearLayout,glyph:String,title:String,description:String,action:Runnable,grouped:Boolean){
@@ -340,43 +347,86 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
     }
     private fun customSection(theme:LinearLayout,divider:Boolean){
         if(divider)h.actionDivider(theme)
-        val custom=h.vertical().apply{tag="theme-custom-controls"}
-        val toggle=h.pill("Custom theme",false,Runnable{})
-        fun paintCustom(open:Boolean){
-            custom.visibility=if(open)View.VISIBLE else View.GONE
+        val custom=FrameLayout(h).apply{tag="theme-custom-controls";clipChildren=true}
+        val controls=h.vertical()
+        custom.addView(controls,FrameLayout.LayoutParams(-1,-2))
+        val toggle=h.pill("Custom theme",false,Runnable{}).apply{tag="theme-custom-toggle"}
+        fun paintToggle(open:Boolean){
             toggle.contentDescription="Custom theme, "+if(open)"expanded" else "collapsed"
             IconGlyph.apply(toggle,if(open)"chevron-up" else "chevron-down",MainActivity.TEXT,17,true)
         }
-        toggle.setOnClickListener{
-            val open=custom.visibility!=View.VISIBLE
-            ThemePresets.setCustomExpanded(h,open)
-            if(!h.data.reduceMotion)TransitionManager.beginDelayedTransition(theme,AutoTransition().setDuration(180))
-            // On the paired workspace, expanding below the overview should
-            // bring the revealed controls into view instead of hiding them
-            // behind the bottom edge of the detail viewport.
-            if(open&&!divider)custom.addOnLayoutChangeListener(object:View.OnLayoutChangeListener{
-                override fun onLayoutChange(v:View,l:Int,t:Int,r:Int,b:Int,ol:Int,ot:Int,or:Int,ob:Int){
-                    if(b<=t)return
-                    custom.removeOnLayoutChangeListener(this)
-                    val scroll=scroller()?:return
-                    scroll.post {
-                        if(custom.visibility!=View.VISIBLE)return@post
-                        val vp=IntArray(2);val start=IntArray(2);val end=IntArray(2)
-                        scroll.getLocationInWindow(vp);toggle.getLocationInWindow(start);custom.getLocationInWindow(end)
-                        if(end[1]+custom.height>vp[1]+scroll.height-dp(8)){
-                            val target=maxOf(0,scroll.scrollY+start[1]-vp[1]-dp(8))
-                            if(h.data.reduceMotion)scroll.scrollTo(0,target) else scroll.smoothScrollTo(0,target)
-                        }
-                    }
-                }
-            })
-            paintCustom(open)
+        fun setHeight(height:Int){
+            if(custom.layoutParams.height!=height)custom.layoutParams=custom.layoutParams.apply{this.height=height}
         }
-        add(theme,toggle,touchDp(h),if(divider)5 else 0)
-        AppearanceSettings.colours(h,custom,usableWidthDp()-24)
-        if(h.data.theme=="midnight")add(custom,h.text("AMOLED uses a pure black background with tinted surfaces.",11f,MainActivity.MUTED,false),gap=1)
+        fun bringIntoView(){
+            if(divider)return
+            custom.post {
+                if(!ThemePresets.customExpanded(h)||!custom.isAttachedToWindow)return@post
+                val scroll=scroller()?:return@post
+                val vp=IntArray(2);val start=IntArray(2);val end=IntArray(2)
+                scroll.getLocationInWindow(vp);toggle.getLocationInWindow(start);custom.getLocationInWindow(end)
+                if(end[1]+custom.height>vp[1]+scroll.height-dp(8)){
+                    val y=maxOf(0,scroll.scrollY+start[1]-vp[1]-dp(8))
+                    if(h.data.reduceMotion||!ValueAnimator.areAnimatorsEnabled())scroll.scrollTo(0,y)
+                    else scroll.smoothScrollTo(0,y)
+                }
+            }
+        }
+        fun finish(open:Boolean){
+            custom.visibility=if(open)View.VISIBLE else View.GONE
+            setHeight(-2);controls.layoutParams=controls.layoutParams.apply{height=-2}
+            custom.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            if(open)bringIntoView()
+        }
+        toggle.setOnClickListener{
+            // Retarget from the live height, not the previous expansion endpoint.
+            // A height animation naturally reflows every following card, including
+            // siblings outside the Theme card, while clipping unrevealed controls.
+            val open=!ThemePresets.customExpanded(h)
+            ThemePresets.setCustomExpanded(h,open)
+            paintToggle(open)
+            val prior=customThemeAnimator
+            val current=if(custom.visibility==View.GONE)0 else custom.layoutParams.height.takeIf{it>=0}?:custom.height
+            customThemeAnimator=null;prior?.cancel()
+            val width=theme.width-theme.paddingLeft-theme.paddingRight
+            if(h.data.reduceMotion||!ValueAnimator.areAnimatorsEnabled()||width<=0){
+                if(open&&!divider)custom.addOnLayoutChangeListener(object:View.OnLayoutChangeListener{
+                    override fun onLayoutChange(v:View,l:Int,t:Int,r:Int,b:Int,ol:Int,ot:Int,or:Int,ob:Int){
+                        if(b<=t)return
+                        custom.removeOnLayoutChangeListener(this);bringIntoView()
+                    }
+                })
+                finish(open)
+                return@setOnClickListener
+            }
+            custom.visibility=View.VISIBLE
+            controls.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
+            val expandedHeight=controls.measuredHeight
+            val destination=if(open)expandedHeight else 0
+            controls.layoutParams=controls.layoutParams.apply{height=expandedHeight}
+            if(current==destination){finish(open);return@setOnClickListener}
+            setHeight(current)
+            custom.importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            val animator=ValueAnimator.ofInt(current,destination).apply{
+                duration=240L;interpolator=PathInterpolator(.2f,0f,0f,1f)
+                addUpdateListener{if(customThemeAnimator===it)setHeight(it.animatedValue as Int)}
+                addListener(object:AnimatorListenerAdapter(){
+                    override fun onAnimationEnd(a:Animator){
+                        if(customThemeAnimator!==a)return
+                        customThemeAnimator=null;finish(open)
+                    }
+                })
+            }
+            customThemeAnimator=animator;animator.start()
+        }
+        add(theme,toggle,touchDp(h),0)
+        toggle.layoutParams=(toggle.layoutParams as LinearLayout.LayoutParams).apply{topMargin=dp(12)}
+        AppearanceSettings.colours(h,controls,usableWidthDp()-24)
+        if(h.data.theme=="midnight")add(controls,h.text("AMOLED uses a pure black background with tinted surfaces.",11f,MainActivity.MUTED,false),gap=1)
         add(theme,custom)
-        paintCustom(ThemePresets.customExpanded(h))
+        val open=ThemePresets.customExpanded(h)
+        custom.visibility=if(open)View.VISIBLE else View.GONE
+        paintToggle(open)
     }
     private fun textureCard(width:Int=usableWidthDp(),paired:Boolean=false):LinearLayout=card().also{texture->
         headingText(texture,"Surface texture");AppearanceSettings.surface(h,texture,width-24,paired)
@@ -424,12 +474,8 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         val actions=h.row();val target=maxOf(dp(48),h.touchSize())
         actions.addView(h.pill("Cancel",false,expand),size(0,target,1f));actions.addView(h.pill("Reset",true){h.uiPersonalization.resetScriptSizes();expand.run();h.toast("Home script sizes reset")},size(0,target,1f).apply{leftMargin=dp(8)})
         add(confirm,actions,touchDp(h),6);add(home,confirm)
-        val grim=card();headingText(grim,"Grimoire")
-        rowTile(grim,"sliders-horizontal","Player controls","Arrange and resize controls",Runnable{PersonalizationEditor.show(h,null)},true);h.actionDivider(grim)
-        rowTile(grim,"sliders-horizontal","Information Controls","Reorder sections and actions",Runnable{InfoLayoutEditor.show(h,null)},true);h.actionDivider(grim)
-        rowTile(grim,"grip-vertical","Grimoire Tabs","Choose pull tabs and bottom tabs",Runnable(h::editPullTabs),true)
-        pairCards(home,grim)
-        val interaction=card();headingText(interaction,"Interaction")
+        add(body,home,gap=10)
+        val interaction=card();headingText(interaction,"Touch & Motion")
         if(roomy()){
             val pair=h.row().apply{gravity=Gravity.CENTER_VERTICAL}
             val left=h.vertical();toggle(left,"Haptic feedback",h.data.haptics){h.data.haptics=it}
@@ -441,6 +487,9 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
             toggle(interaction,"Reduce motion",h.data.reduceMotion){h.data.reduceMotion=it}
         }
         add(body,interaction,gap=10)
+        val hints=card();headingText(hints,"Guidance")
+        toggle(hints,"Contextual hints",FirstRunHelp.hintsEnabled(h)){FirstRunHelp.setHintsEnabled(h,it)};h.actionDivider(hints)
+        rowTile(hints,"rotate-cw","Reset Hints","Show first-use hints again",Runnable{FirstRunHelp.reset(h)},true);add(body,hints,gap=10)
         if(h.uiPersonalization.needsBackup()){val backup=card();headingText(backup,"Backup");rowTile(backup,"file-down","Back Up Layout","Layout changes haven't been backed up",Runnable(h::backupRestorePage),true);add(body,backup,gap=10)}
     }
     fun scriptPreferences(){
@@ -454,34 +503,33 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
         h.renderPdfSettings(body)
     }
     fun grimoire(){
-        val info=card();headingText(info,"Information tokens")
+        val players=card();headingText(players,"Player Display")
+        toggle(players,"Grayscale character icons",h.data.grayscaleIcons){h.data.grayscaleIcons=it};h.actionDivider(players)
+        toggle(players,"Show seat numbers",h.data.showSeats){h.data.showSeats=it};h.actionDivider(players)
+        toggle(players,"Show player names",h.data.showNames){h.data.showNames=it}
+        val night=card();headingText(night,"Night Order Markers")
+        toggle(night,"First-night markers",h.data.showFirst){h.data.showFirst=it};h.actionDivider(night)
+        toggle(night,"Other-night markers",h.data.showOther){h.data.showOther=it}
+        pairCards(players,night,true,"grimoire-display-pair")
+
+        val panels=card();headingText(panels,"Tabs & Panels");panels.tag="settings-grimoire-panels"
+        rowTile(panels,"grip-vertical","Grimoire Tabs","Choose pull tabs and bottom tabs",Runnable(h::editPullTabs),true);h.actionDivider(panels)
+        rowTile(panels,"sliders-horizontal","Player Controls","Arrange and resize controls",Runnable{PersonalizationEditor.show(h,null)},true);h.actionDivider(panels)
+        rowTile(panels,"sliders-horizontal","Information Controls","Reorder sections and actions",Runnable{InfoLayoutEditor.show(h,null)},true)
+        add(body,panels,gap=10)
+
+        val info=card();headingText(info,"Information Tokens")
         val layout=AnimatedSegments(h,arrayOf("Horizontal","Vertical"),null,if(h.data.verticalInfoTokens)1 else 0){i->h.data.verticalInfoTokens=i==1;h.data.infoLayoutChosen=true;h.data.save()}.setContentDescriptions(arrayOf("Information tokens Horizontal","Information tokens Vertical"))
         add(info,layout,touchDp(h))
-        if(usableWidthDp()/maxOf(1f,h.uiScale())>=500){
+        if(usableWidthDp()/maxOf(1f,h.uiScale())>=500)
             layout.layoutParams=(layout.layoutParams as LinearLayout.LayoutParams).apply{width=dp(340);gravity=Gravity.START}
-            val players=card();headingText(players,"Player display")
-            toggle(players,"Grayscale character icons",h.data.grayscaleIcons){h.data.grayscaleIcons=it};h.actionDivider(players)
-            toggle(players,"Show seat numbers",h.data.showSeats){h.data.showSeats=it};h.actionDivider(players)
-            toggle(players,"Show player names",h.data.showNames){h.data.showNames=it}
-            val night=card();headingText(night,"Night order")
-            toggle(night,"First-night markers",h.data.showFirst){h.data.showFirst=it};h.actionDivider(night)
-            toggle(night,"Other-night markers",h.data.showOther){h.data.showOther=it}
-            if(roomy())pairCards(players,night,true,"grimoire-display-pair")
-            else{add(body,players,gap=10);add(body,night,gap=8)}
-            add(body,info,gap=10)
-        }else{
-            add(body,info,gap=10)
-            val display=card();headingText(display,"Grimoire display")
-            toggle(display,"Grayscale character icons",h.data.grayscaleIcons){h.data.grayscaleIcons=it};h.actionDivider(display)
-            toggle(display,"Show seat numbers",h.data.showSeats){h.data.showSeats=it};h.actionDivider(display)
-            toggle(display,"Show player names",h.data.showNames){h.data.showNames=it};h.actionDivider(display)
-            toggle(display,"First-night markers",h.data.showFirst){h.data.showFirst=it};h.actionDivider(display)
-            toggle(display,"Other-night markers",h.data.showOther){h.data.showOther=it};add(body,display,gap=10)
-        }
-        val nightPreferences=card();headingText(nightPreferences,"Night order panel")
+        add(body,info,gap=10)
+        add(body,ReminderGutterSettings.card(h),gap=10)
+
+        val nightPreferences=card();headingText(nightPreferences,"Night Order Panel")
         NightOrderPreferences.mount(h,nightPreferences,Runnable{})
         add(body,nightPreferences,gap=10)
-        add(body,ReminderGutterSettings.card(h),gap=10)
+        // Gesture actions and timing stay together at the end of Grimoire.
         add(body,PlayerRadialMenu.settingsCard(h),gap=10)
         InteractionPreferences.mount(h,body)
     }
@@ -493,16 +541,15 @@ internal class SettingsHub(@JvmField val h: MainActivity, @JvmField val host: Li
             if(h.data.recoveryPending()){h.actionDivider(recovery);rowTile(recovery,"file-up","Restore Full Backup","Choose a backup file",Runnable{h.pick(MainActivity.IMPORT_BACKUP)},true)}
             add(body,recovery,gap=10)
         }
-        rowTile("folder-open","Saved games & archives",archiveSubtitle()+" · View and restore saved games",Runnable{gotoPage("data/archives",1)})
-        rowTile("file-down","Backup & restore","Export appearance, layout or full game data",Runnable(h::backupRestorePage));h.insetDivider(body,8)
-        rowTile("rotate-cw","Reset options","Choose which settings or saved data to clear",Runnable(h::resetOptions))
+        val backups=card();headingText(backups,"Saved Data")
+        rowTile(backups,"folder-open","Saved Games & Archives",archiveSubtitle()+" · View and restore saved games",Runnable{gotoPage("data/archives",1)},true);h.actionDivider(backups)
+        rowTile(backups,"file-down","Backup & Restore","Export appearance, layout or full game data",Runnable(h::backupRestorePage),true);add(body,backups,gap=10)
         val privacy=card();headingText(privacy,"Privacy");toggle(privacy,"Protect screenshots & Recents",h.data.privacyProtection){h.data.privacyProtection=it;h.applyPrivacyProtection()}
         add(privacy,h.text("Hide Nocturne from screenshots and recent-app previews.",12f,MainActivity.MUTED,false));add(body,privacy,gap=10)
+        val reset=card();headingText(reset,"Reset");rowTile(reset,"rotate-cw","Reset Options","Choose which settings or saved data to clear",Runnable(h::resetOptions),true);add(body,reset,gap=10)
     }
     fun about(){
-        val help=card();headingText(help,"Help");rowTile(help,"book-open","Personalize Nocturne","Theme, community content and navigation",Runnable{FirstRunHelp.replay(h)},true);h.actionDivider(help)
-        toggle(help,"Contextual hints",FirstRunHelp.hintsEnabled(h)){FirstRunHelp.setHintsEnabled(h,it)};h.actionDivider(help)
-        rowTile(help,"rotate-cw","Reset Hints","Show first-use hints again",Runnable{FirstRunHelp.reset(h)},true);add(body,help,gap=10)
+        val help=card();headingText(help,"Help");rowTile(help,"book-open","Personalize Nocturne","Theme, community content and navigation",Runnable{FirstRunHelp.replay(h)},true);add(body,help,gap=10)
         add(body,h.title(h.appVersionLabel(),17f).apply{h.fitTwoLines(this,12f,17f)},50,10)
         readableActionGroup(body,"Acknowledgements",Array(6){"external-link"},arrayOf("Pocket Grimoire","BotC Scripts","The Pandemonium Institute","Logo artwork · Micaela Dawn","Texture · John Forster (MIT)","Devil mask · Delapouite (CC BY 3.0)"),arrayOf(
             Runnable{h.openSite("https://www.pocketgrimoire.co.uk/")},Runnable{h.openSite("https://www.botcscripts.com/")},Runnable{h.openSite("https://bloodontheclocktower.com/")},Runnable{h.openSite("https://www.micaeladawn.com/")},Runnable{h.openSite("https://github.com/JohnForster/botc-icon-generator")},Runnable{h.openSite("https://game-icons.net/1x1/delapouite/devil-mask.html")}))

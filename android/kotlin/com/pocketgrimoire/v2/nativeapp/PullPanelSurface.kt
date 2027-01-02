@@ -86,7 +86,7 @@ internal class PullPanelSurface(private val h:MainActivity) {
         h.folderRail?.elevation=dp(z+1).toFloat()
         z+=3
         for(surface in surfaces.filter(::regular).sortedBy(PullStackOrder::of)) place(surface)
-        h.dockTabs?.elevation=dp(z+2).toFloat()
+        h.dockTabs?.elevation=dp(z+2).toFloat();PersistentTabBar.syncDock(h.dockTabs)
     }
     private fun dp(n:Int)=h.dp(n.toFloat())
     private fun MainActivity.bg(fill:Int,stroke:Int,radius:Int)=bg(fill,stroke,radius.toFloat())
@@ -289,7 +289,7 @@ internal class PullPanelSurface(private val h:MainActivity) {
         for((id,t) in h.extraPullTabs) { if(h.addStrip!=null && h.addStripPull && id=="Add") continue;decorate(t,id,open.containsKey(id)) }
         updateStackElevation()
         h.folderRail?.let { rail->rail.bringToFront();if(rail.width>0) updateOcclusion();rail.post { if(h.folderRail===rail) updateOcclusion() } }
-        h.dockTabs?.bringToFront();h.updateBackRegistration()
+        h.dockTabs?.bringToFront();PersistentTabBar.syncDock(h.dockTabs);h.updateBackRegistration()
     }
     fun updateOcclusion() {
         val railView=h.folderRail ?: return

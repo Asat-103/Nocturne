@@ -113,7 +113,7 @@ internal open class NativeCatalogueExplorer(
     private lateinit var filterButton:Button
     private lateinit var status:TextView
     private lateinit var pageText:TextView
-    private var offlinePanel:LinearLayout?=null
+    private var offlinePanel:OfflineCatalogueState?=null
     private lateinit var layoutButton:TextView
     private lateinit var sortButton:TextView
     private lateinit var pageNumbers:LinearLayout
@@ -449,18 +449,12 @@ internal open class NativeCatalogueExplorer(
         stopRequests()
         if(::results.isInitialized){results.removeAllViews();slots.clear();displayed=emptyList()}
         if(offlinePanel==null){
-            val panel=column(a);offlinePanel=panel;panel.gravity=Gravity.CENTER
-            val msg=t(a,"Offline · Connect to the internet",17,MainActivity.TEXT,true);msg.gravity=Gravity.CENTER;add(panel,msg,0)
-            panel.addView(button(a,"Retry",false,::runSearch),LinearLayout.LayoutParams(dp(a,126f),touch(a)).apply{gravity=Gravity.CENTER_HORIZONTAL;topMargin=dp(a,12f)})
-            savedFallback(panel)
-            body.addView(panel,LinearLayout.LayoutParams(-1,0,1f))
+            val saved=if(a is MainActivity)Runnable(::openSaved) else null
+            offlinePanel=OfflineCatalogueState(a,body,Runnable(::runSearch),saved)
         }
-        for(i in 0 until body.childCount){val child=body.getChildAt(i);child.visibility=if(child===offlinePanel)View.VISIBLE else View.GONE}
+        offlinePanel?.show()
     }
-    private fun hideOffline(){
-        if(offlinePanel==null)return
-        for(i in 0 until body.childCount){val child=body.getChildAt(i);child.visibility=if(child===offlinePanel)View.GONE else View.VISIBLE}
-    }
+    private fun hideOffline(){offlinePanel?.hide()}
     fun titleTerm():String{val q=get(search);return if(q.startsWith("@"))"" else q}
     fun authorTerm():String{authorPage?.let{return it};val q=get(search);return if(q.startsWith("@"))q.substring(1).trim()else get(author)}
     fun runSearch(){
@@ -544,13 +538,14 @@ internal open class NativeCatalogueExplorer(
         },12)
     }
     fun load(url:String,n:Int)=load(url,n,0)
+    private fun openSaved(){
+        if(a !is MainActivity)return
+        w?.d?.dismiss();a.scriptsSaved=true;a.scriptsHomebrew=false
+        if(a.currentHomeTab==1)a.showHome()else a.navigateHomeTab(1)
+    }
     private fun savedFallback(parent:LinearLayout){
         if(a !is MainActivity)return
-        val button=button(a,"Open Saved scripts",false){
-            w?.d?.dismiss();a.scriptsSaved=true;a.scriptsHomebrew=false
-            if(a.currentHomeTab==1)a.showHome()else a.navigateHomeTab(1)
-        }
-        add(parent,button,8)
+        add(parent,button(a,"Open Saved scripts",false,::openSaved),8)
     }
     private fun displayCache(cached:ScriptTools.CataloguePage,restorePosition:Int,g:Int){
         pageControls(cached.page,cached.count,pageUrl(cached.previous),pageUrl(cached.next))

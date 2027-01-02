@@ -85,6 +85,7 @@ internal class HomebrewBrowseUi(
     lateinit var count:TextView
     lateinit var sort:TextView
     private var viewButton:TextView?=null
+    private var offlinePanel:OfflineCatalogueState?=null
     lateinit var refresh:TextView
     lateinit var previous:TextView
     lateinit var next:TextView
@@ -205,10 +206,16 @@ internal class HomebrewBrowseUi(
         request?.cancel(true);val ticket=++generation
         if(ScriptTools.definitelyOffline(a)){
             loading=false;refresh.isEnabled=true
-            if(session.rows==null)empty("Offline · Connect to the internet")
-            else {count.text="Offline · Cached for this session";art.retry(false)}
+            if(session.rows==null){
+                if(offlinePanel==null)offlinePanel=OfflineCatalogueState(a,root,Runnable{load(true)},Runnable{
+                    if(characters!=null){characters.state.homebrewTab=2;characters.renderMode()}
+                    else{a.scriptsSaved=true;a.scriptsHomebrew=false;a.showHome()}
+                },if(characters!=null)"Open Saved Characters" else "Open Saved Scripts")
+                offlinePanel?.show()
+            }else {offlinePanel?.hide();count.text="Offline · Cached for this session";art.retry(false)}
             return
         }
+        offlinePanel?.hide()
         loading=true;refresh.isEnabled=false;count.text="Loading botchomebrew.wiki…"
         request=io.submit{
             val result=try{loader.load(kind)}catch(_:Exception){null}
@@ -258,7 +265,7 @@ internal class HomebrewBrowseUi(
         val n=HomebrewBrowseIndex.pages(filtered.size)
         session.page=session.page.coerceIn(1,n)
         val rows=HomebrewBrowseIndex.page(filtered,session.page)
-        count.text=String.format(Locale.getDefault(),"botchomebrew.wiki · %,d of %,d",filtered.size,all.size)
+        count.text=if(ScriptTools.definitelyOffline(a))"Offline · Cached for this session" else String.format(Locale.getDefault(),"botchomebrew.wiki · %,d of %,d",filtered.size,all.size)
         setPageEnabled((session.page>1),(session.page<n),(n>1))
         pages.text=if(compact)"${session.page} / $n" else "Page ${session.page} / $n"
         if(compact){pages.setSingleLine(true);pages.contentDescription="Jump to page ${session.page} of $n"}

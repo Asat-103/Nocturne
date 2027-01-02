@@ -15,8 +15,8 @@ internal class Workspace(private val host: MainActivity, private val geometry: A
 
     fun mount() = with(host) {
         val bounds = FrameLayout.LayoutParams(-1, -1).apply {
-            leftMargin = geometry.railWidthPx()
-            bottomMargin = if (geometry.rail()) 0 else dp(83f)
+            leftMargin = if(page == Page.SETTINGS) 0 else geometry.railWidthPx()
+            bottomMargin = if (page == Page.SETTINGS || geometry.rail()) 0 else dp(83f)
         }
         if (page == Page.DESK) {
             GameDesk(host, geometry).mount(bounds)
@@ -33,6 +33,7 @@ internal class Workspace(private val host: MainActivity, private val geometry: A
         })
         base.setPadding(inset,topInset,inset,dp(18f))
         val shell = if (page.ownsScroll) base else vertical()
+        if(page==Page.SETTINGS)shell.background=gradFelt()
         (root ?: return@with).addView(shell, bounds)
         if (page == Page.TOWNS) {
             ensureTownUi()
@@ -54,7 +55,7 @@ internal class Workspace(private val host: MainActivity, private val geometry: A
                 else scroll(base).apply { isFillViewport = true }
             shell.addView(body, LayoutParams(-1, 0, 1f))
         }
-        homeTabs()
+        if(page!=Page.SETTINGS)homeTabs()
         when (page) {
             Page.SCRIPTS -> renderScripts(base)
             Page.GAMES -> renderGames(base)
@@ -85,7 +86,7 @@ internal class Workspace(private val host: MainActivity, private val geometry: A
         header.addView(label, LayoutParams(0, -1, 1f).apply {
             rightMargin = dp(6f)
             if (hinged) {
-                width = maxOf(dp(100f), geometry.leftPanePx() - geometry.railWidthPx() - dp(28f))
+                width = maxOf(dp(100f), geometry.leftPanePx() - (if(page==Page.SETTINGS)0 else geometry.railWidthPx()) - dp(28f))
                 weight = 0f
             }
         })

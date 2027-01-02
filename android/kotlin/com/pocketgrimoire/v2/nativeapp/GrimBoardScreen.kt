@@ -192,6 +192,7 @@ internal class GrimBoardScreen(private val h:MainActivity) {
             val dd=FrameLayout.LayoutParams(if(wide) dp(82) else -1,if(wide) -1 else dp(70),if(wide) Gravity.RIGHT else Gravity.BOTTOM)
             dd.setMargins(side,dp(6),side,if(wide) dp(6) else dp(9));h.boardFrame?.addView(dock,dd)
         }
+        h.mountGrimNavigation(dock)
     }
     private fun mountRail() {
         val frame=h.boardFrame?:return
