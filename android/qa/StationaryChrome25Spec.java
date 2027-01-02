@@ -39,17 +39,33 @@ public class StationaryChrome25Spec extends Visual {
     }
     Assert.assertEquals("Close Settings",gear.getContentDescription());View settings=tagged(a.root,"adaptive-page-header");Rect start=bounds(settings);a.prepareRootBackLayer();Assert.assertTrue(a.progressStationaryBack(.6f));Assert.assertTrue("Settings header follows its page upward",bounds(settings).top<start.top);Assert.assertEquals(headBounds,bounds(gear));Assert.assertEquals(navBounds,bounds(nav));Assert.assertEquals(1f,nav.getAlpha(),.01f);Assert.assertEquals(1f,gear.getAlpha(),.01f);a.clearBackLayers();a.closeSettings();tick(a,260);Assert.assertEquals(7,a.currentHomeTab);Assert.assertSame(nav,tagged(a.root,"home-nav-tabs"));a.finish();
   }
+  // Robolectric's PAUSED looper can advance handler time without advancing
+  // the native Choreographer. Seek the actual production animator to a
+  // deterministic in-flight frame, rather than relying on scheduler cadence.
+  android.animation.ValueAnimator markerAnimator(View marker)throws Exception{
+    java.lang.reflect.Field motions=HomeNavigationUi.class.getDeclaredField("markerMotion");motions.setAccessible(true);
+    Object motion=((java.util.Map<?,?>)motions.get(null)).get(marker);Assert.assertNotNull("Live indicator animator",motion);
+    java.lang.reflect.Field animator=motion.getClass().getDeclaredField("animator");animator.setAccessible(true);
+    return (android.animation.ValueAnimator)animator.get(motion);
+  }
+  android.animation.ValueAnimator selectionAnimator(View cell)throws Exception{
+    Object surface=cell.getBackground();java.lang.reflect.Field field=surface.getClass().getDeclaredField("motion");field.setAccessible(true);
+    android.animation.ValueAnimator motion=(android.animation.ValueAnimator)field.get(surface);Assert.assertNotNull("Live selection-ink animator",motion);return motion;
+  }
   @Test public void navMarkerNeverFlashesAndRapidTapRetargetsFromRenderedPosition()throws Exception{
     MainActivity a=launch("dark",100);a.data.reduceMotion=false;a.data.townsEnabled=true;a.scriptsSaved=true;tick(a,260);
     View nav=tagged(a.root,"home-nav-tabs"),marker=tagged(nav,"home-nav-indicator");
     float start=marker.getX();View glossary=tagged(nav,"route-6"),scripts=tagged(nav,"route-1");
     a.navigateHomeTab(6);layoutOnly(a);
     Assert.assertEquals("No target flash at tap",start,marker.getX(),1f);
-    tick(a,55);float midway=marker.getX();
-    Assert.assertTrue("Marker is travelling",midway>start+1&&midway<glossary.getLeft()-1);
+    android.animation.ValueAnimator first=markerAnimator(marker);first.setCurrentPlayTime(55);float midway=marker.getX();
+    Assert.assertTrue("Marker is travelling: "+start+" -> "+midway+" -> "+glossary.getLeft(),midway>start+1&&midway<glossary.getLeft()-1);
     a.navigateHomeTab(1);layoutOnly(a);
     Assert.assertEquals("Fast retarget starts at the actual current position",midway,marker.getX(),1f);
-    tick(a,270);Assert.assertEquals(scripts.getLeft(),marker.getX(),1f);Assert.assertEquals(1f,marker.getScaleX(),.001f);
+    android.animation.ValueAnimator retarget=markerAnimator(marker);Assert.assertNotSame(first,retarget);
+    retarget.setCurrentPlayTime(55);float redirected=marker.getX();
+    Assert.assertTrue("Retarget advances toward new destination",redirected>Math.min(midway,scripts.getLeft())&&redirected<Math.max(midway,scripts.getLeft()));
+    retarget.end();Assert.assertEquals(scripts.getLeft(),marker.getX(),1f);Assert.assertEquals(1f,marker.getScaleX(),.001f);
     a.data.reduceMotion=true;a.navigateHomeTab(6);layoutOnly(a);
     Assert.assertEquals("Reduced motion snaps directly without motion",glossary.getLeft(),marker.getX(),1f);
     a.finish();
@@ -60,11 +76,14 @@ public class StationaryChrome25Spec extends Visual {
     Assert.assertEquals(1f,HomeNavigationUi.adaptiveSelectionProgress(home),.001f);
     a.navigateHomeTab(6);layoutOnly(a);
     Assert.assertEquals(0f,HomeNavigationUi.adaptiveSelectionProgress(glossary),.001f);
-    tick(a,55);float mid=HomeNavigationUi.adaptiveSelectionProgress(glossary);
-    Assert.assertTrue(mid>0&&mid<1);
+    android.animation.ValueAnimator first=selectionAnimator(glossary);first.setCurrentPlayTime(55);selectionAnimator(home).setCurrentPlayTime(55);float mid=HomeNavigationUi.adaptiveSelectionProgress(glossary);
+    Assert.assertTrue("Selection ink is fading: "+mid,mid>0&&mid<1);
     a.navigateHomeTab(0);layoutOnly(a);Assert.assertEquals(mid,HomeNavigationUi.adaptiveSelectionProgress(glossary),.001f);
-    tick(a,240);Assert.assertEquals(0f,HomeNavigationUi.adaptiveSelectionProgress(glossary),.001f);
-    Assert.assertEquals(1f,HomeNavigationUi.adaptiveSelectionProgress(home),.001f);a.finish();
+    android.animation.ValueAnimator retarget=selectionAnimator(glossary);Assert.assertNotSame(first,retarget);
+    retarget.setCurrentPlayTime(55);float redirected=HomeNavigationUi.adaptiveSelectionProgress(glossary);
+    Assert.assertTrue("Ink fades from interrupted opacity",redirected>0&&redirected<mid);
+    retarget.end();Assert.assertEquals(0f,HomeNavigationUi.adaptiveSelectionProgress(glossary),.001f);
+    selectionAnimator(home).end();Assert.assertEquals(1f,HomeNavigationUi.adaptiveSelectionProgress(home),.001f);a.finish();
   }
   @Test public void phoneHeaderNavigationAndPredictiveBackStayStationary()throws Exception{routeTest();}
   @Test @Config(qualifiers="w960dp-h600dp-land-mdpi") public void tabletRailAndHeaderStayStationary()throws Exception{routeTest();}

@@ -11,6 +11,8 @@ Back up your games and preferences before updating. APKs signed with the same in
 - Navigation indicators retarget smoothly from their current position, with restrained reactive touch feedback.
 - Hold and drag a Home script tile in one continuous gesture to begin editing and reposition it.
 
+**Verification:** 67 native cases verified after correcting two paused test-clock assertions. [Integrated results](android/qa/BETA03-INTEGRATED-RESULT.md).
+
 ## 9.0.0 Beta 2: Gesture and setup polish
 
 - Independent hold delays for the Add and radial menus in Settings. Radial shortcuts default to 100 ms, while Add retains its 250 ms default.
