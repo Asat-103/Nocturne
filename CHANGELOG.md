@@ -4,6 +4,15 @@ Changes are grouped by installable release, newest first. V9 is the current nati
 
 Back up your games and preferences before updating. APKs signed with the same installation identity can update in place; Android may prevent downgrades. Individual source-linked releases begin with 8.5.16. The older APK archive is preserved for historical reference.
 
+## 9.0.0 Beta 4: Continuous navigation
+
+- A retained tab bar morphs between regular navigation and the Grimoire controls. Settings covers the entire workspace, then returns to the underlying view.
+- Settings is grouped by customization, storytelling and system preferences. Custom Theme expands and collapses with smooth reflow and improved spacing.
+- Discover and Homebrew use consistent centered offline states with equal-width actions, and saved content remains available offline.
+- Compact saved scripts use readable identity colors, distinct view icons and better spacing between sharing and saving.
+
+**Verification:** 327 native tests and 1,396 official setup assertions passed on [GitHub Actions](https://github.com/Asat-103/Nocturne/actions/runs/53302117182). [Integrated results](android/qa/BETA04-INTEGRATED-RESULT.md).
+
 ## 9.0.0 Beta 3: Tactile controls
 
 - Editable delay fields and sliders replace numeric menus. Radial hold now defaults to 100 ms independently of Android's system delay.
